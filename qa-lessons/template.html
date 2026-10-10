@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аудит навчання Vulyk</title>
+<meta name="claude:search" content="Звіт перевірки всіх уроків навчання застосунку для пасічників Vulyk на телефоні: знімок кожного кроку з підписом і позначкою бага чи зауваження. Зверху зведення головних проблем і таблиця, що кожен урок додає в справжні дані пасіки. Темна медова палітра, галерея екранів телефона по уроках, фільтр «лише баги».">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf4e6,#1b1411);--card:light-dark(#fff,#2a201b);--ink:light-dark(#241a14,#f4ead9);--mut:light-dark(#6e5d50,#b9a893);--line:light-dark(#e8dac4,#3b2e26);--honey:#e8a33d;--honey2:light-dark(#b8761a,#f0b85c);--bug:#d9483b;--note:light-dark(#7a6a1f,#d6c46a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:#1b1411;color:#f4ead9}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 12px}
+h3{font-size:19px;margin:0 0 6px}
+.lead{font-size:17px;color:#d9cab3;max-width:62ch;margin:0}
+.nums{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:22px}
+.nums div{font-size:14px;color:#b9a893}
+.nums b{display:block;font-size:34px;line-height:1.1;color:#f0b85c}
+.nums .r b{color:#ff7a6b}
+.phones{display:flex;gap:10px;justify-content:center}
+.phones img{width:31%;border-radius:18px;border:2px solid #3b2e26;box-shadow:0 10px 30px #0008}
+.phones img:nth-child(2){transform:translateY(-14px)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);align-items:center}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:6px 11px;border-radius:99px;border:1px solid var(--line)}
+nav a:hover{border-color:var(--honey)}
+nav label{flex:none;font-size:14px;display:flex;gap:6px;align-items:center;margin-left:auto;padding-left:10px;cursor:pointer}
+nav input{width:18px;height:18px;accent-color:var(--honey)}
+.top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.iss{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.iss p{margin:0;color:var(--mut);font-size:15px}
+.iss .w{font-size:13px;color:var(--honey2);margin-top:8px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;vertical-align:2px;margin-right:6px}
+.tag.BUG{background:var(--bug);color:#fff}.tag.BUGq{background:#f3a097;color:#3a0d08}.tag.NOTE{background:var(--note);color:var(--bg)}.tag.CODE{background:#4f6b8a;color:#fff}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td b{font-weight:700}
+.yes{color:var(--honey2);font-weight:700}
+.lesson{border-top:1px solid var(--line)}
+.lesson header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:6px}
+.lesson header span{color:var(--mut);font-size:14px}
+.adds{margin:0 0 18px;color:var(--mut);max-width:80ch}
+.adds b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.step.BUG{border-color:var(--bug);box-shadow:0 0 0 1px var(--bug)}
+.step.BUGq{border-color:#f3a097}
+.step img{width:100%;aspect-ratio:348/782;object-fit:cover;object-position:top;display:block;background:#000;cursor:zoom-in}
+.step div{padding:10px 12px 12px;font-size:14px;line-height:1.45}
+.step i{font-style:normal;color:var(--mut);font-size:12px;display:block;margin-bottom:3px}
+body.onlybugs .step:not(.BUG):not(.BUGq):not(.NOTE){display:none}
+.code li{margin-bottom:10px}
+.code{padding-left:20px;max-width:90ch}
+.code small{color:var(--mut)}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}
+dialog::backdrop{background:#000c}
+dialog img{max-height:92vh;max-width:96vw;border-radius:14px;display:block}
+dialog p{color:#fff;max-width:520px;margin:8px auto 0;font-size:15px}
+footer{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<section class="band hero">
+<div class="wrap">
+<div>
+<h1>Навчання Vulyk: 11 уроків на всіх розмірах шрифту, і в кожному знайшлося що виправити</h1>
+<p class="lead">16.12.2026 на телефоні (Realme, через «Зв'язок зі смартфоном») скинуто навчання і пройдено знайомство та всі 10 уроків, а для уроків Складу й ШІ-помічника ці модулі ввімкнено. Кожен крок знято. Потім усі уроки пройдено ще раз на найбільшому шрифті (5 з 5), а на шрифтах 4, 3 і 2 перевірено екрани, які зламалися на найбільшому. Нижче зведення головних проблем, таблиця «що урок додає в пасіку» і всі знімки по уроках.</p>
+<div class="nums" id="nums"></div>
+</div>
+<div class="phones" id="phones"></div>
+</div>
+</section>
+<nav><div class="wrap" id="nav"><a href="#top">Головне</a><a href="#adds">Що додає в пасіку</a><a href="#code">З коду</a><label><input type="checkbox" id="only"> Лише баги й зауваження</label></div></nav>
+
+<section class="band" id="top"><div class="wrap">
+<h2>Головні проблеми, що повторюються в кількох уроках</h2>
+<div class="top" id="topl"></div>
+</div></section>
+
+<section class="band" id="adds"><div class="wrap">
+<h2>Що кожен урок додає в справжню пасіку</h2>
+<p class="adds">Усі уроки йдуть у пісочниці, тобто в окремій тимчасовій базі. У справжніх даних лишаються тільки позначки прогресу (`lesson_*`), а ще те, що вказано нижче. Перевірене на телефоні позначено «перевірено», решта — з коду гілки main.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Урок</th><th>Що з'являється в справжніх даних</th><th>Як прибрати</th></tr></thead>
+<tbody id="addt"></tbody></table></div>
+<p class="adds" style="margin-top:14px">Стан справжніх даних після обох проходів. Пасіки «Пасіка 1–3» без змін. «Пасіка 5», створену повторним уроком «Базові поняття», видалено. Є ще «Пасіка 4» з одним вуликом, якої до перевірки не було; власник вирішив її залишити. Шаблон «гора» з уроку «Шаблони» видалено обидва рази. Справжній шаблон «Вулик» 1×1 випадково видалено під час прибирання («Відмінити» його не повернуло) і створено заново вручну з тим самим значком: це новий запис. «Новий шаблон» 2×2 був і до перевірки. Справжній склад порожній. Шрифт повернуто на «Звичайний».</p>
+</div></section>
+
+<div id="lessons"></div>
+
+<section class="band lesson" id="code"><div class="wrap">
+<h2>Знайдене в коді (на телефоні не видно або не перевірялось)</h2>
+<ol class="code" id="codel"></ol>
+</div></section>
+
+<footer class="band"><div class="wrap">Звіт складено автоматично: знімки з дзеркала екрана телефона, аналіз коду гілки origin/main (a1aaecd, 13.12.2026). Яка саме збірка стоїть на телефоні, не перевірялось.</div></footer>
+
+<dialog id="dlg"><img id="dimg" alt=""><p id="dcap"></p></dialog>
+
+<script>
+{
+const D = __DATA__;
+const ORDER = __ORDER__;
+const ADDS = [
+ ["Знайомство","Нічого. Лише позначки «знайомство пройдено» й режим навчання.","—"],
+ ["Базові поняття","<b>Перше проходження:</b> нова справжня пасіка «Пасіка N» з «Вулик 1» і записами огляду (мітка матки, кількість вуличок, дата обходу = сьогодні). <b>Після «Скинути навчання»:</b> нічого (перевірено, пасік не додалося). <b>Повтор з «Навчання» без скидання:</b> ще одна «Пасіка N» щоразу.","Мої пасіки → кошик під плиткою"],
+ ["Групи показників","Нічого: параметр «сила», група «Обходи» й прив'язки лишаються в пісочниці.","—"],
+ ["Мої пасіки","Нічого.","—"],
+ ["Налаштування","Нічого.","—"],
+ ["Шаблони","<span class=yes>Так:</span> створений шаблон копіюється в справжні шаблони (перевірено: «гора», 2×2). Якщо назва зайнята, додається « 2», « 3».","Налаштування → Шаблони → кошик (зроблено)"],
+ ["Зворотний зв'язок","Нічого, повідомлення не надсилається.","—"],
+ ["QR-код","Нічого: коди й наліпки лише в пісочниці.","—"],
+ ["Фінанси","Нічого (перевірено: витрата 250 ₴ у справжні фінанси не потрапила).","—"],
+ ["Склад","Нічого (перевірено: «вощина» лишилась у пісочниці, справжній склад порожній). Фото нової позиції, якщо його додати, ймовірно лишиться файлом у папці застосунку.","—"],
+ ["ШІ-помічник","Нічого: демо-режим, на сервер нічого не йде, ліміт не витрачається.","—"],
+ ["«Додати модуль»","Не урок, а перехід у Налаштування → Модулі; зміни там справжні. Під час перевірки ввімкнено Склад і ШІ-помічник.","Налаштування → Модулі → «Прибрати»"]
+];
+const TOP = [
+ ["BUG","Повторний урок «Базові поняття» створює справжню пасіку","Запуск уроку з плитки «Навчання» без скидання наприкінці додав «Пасіка 5» у справжні «Мої пасіки» (перевірено на телефоні).","Базові поняття"],
+ ["BUG","Урок «Склад» хвалить списання, якого не було","Натиснули «Скасувати» у вікні списання, а урок каже «Списано! Залишок зменшився». Залишок лишився 5 уп.","Склад"],
+ ["BUG","Найбільший шрифт: обрізані й розірвані підписи","«Зворотний зв'яз…», «Перешкод / и», чип «Усі «Вулик»», «Факти…» у переобліку. У «Новій номенклатурі»: «упаков…», «інша…», «Мінімальний залиш…», «Кількіс…», «Коментар (необов'я…». «упаковк / а» розривається і на шрифтах 4 і 3; «інша…» обрізано навіть на шрифті 2.","Шаблони, Групи показників, Склад, Зворотний зв'язок"],
+ ["BUG","Найбільший шрифт: хмарка уроку закриває поля","На шрифті 5 хмарка закриває плитки «Так / Ні», «Список» і поле «Одиниця виміру» у «Новому параметрі», кнопку внизу огляду, суми під смугою у «Фінансах». На шрифті 4 ці екрани вже вміщуються.","Базові поняття, Групи показників, Фінанси"],
+ ["BUG","Урок «Зворотний зв'язок» показує старий екран","У уроці: велике поле, лічильник 0/5000 і кнопка «Надіслати». Справжній екран — чат із полем унизу.","Зворотний зв'язок"],
+ ["BUG","Перемикач режимів карти «вилазить» на інші екрани","Кнопка око/олівець з карти з'являється в уроках на картці вулика, таблиці параметрів, «Моїх пасіках», налаштуваннях, зворотному зв'язку, QR і фінансах. Вона закриває «Оглянути», «+ Карта», «Надіслати» і половину «Додати».","Групи показників, Мої пасіки, Налаштування, Шаблони, Зворотний зв'язок, QR-код, Фінанси, Склад, ШІ-помічник"],
+ ["BUG","Пасічник і хмарка закривають те, про що говорять","Закриті параметри, які треба перетягнути, «Мова» і «Шрифт», дві з трьох наліпок, категорії у фінансах, вступний текст зворотного зв'язку. Лист вибору матки, навпаки, закриває пасічника разом із «Завершити».","Базові поняття, Групи показників, Налаштування, QR-код, Фінанси"],
+ ["BUG","Текст просить дію, яку крок не дозволяє","«Торкнись «≡ Загальне»», «Торкнись вулика, щоб прибрати чи додати», «торкнись будь-якої [категорії]». Тап нічого не робить, працює лише «Далі» (перевірено).","Налаштування, QR-код, Фінанси"],
+ ["BUG","Вікна уроку закривають його ж пояснення","У «Складі» вікна «Нова номенклатура» і «Списання» відкриваються поверх уроку й ховають його репліку. Пояснення до списання з'являється вже після того, як вікно закрили. У ШІ-помічнику хмарка виходить за верх екрана.","Склад, ШІ-помічник"],
+ ["BUG","Урок «Шаблони» показує неіснуючі налаштування","Вкладки «Головне / Шаблони» є лише в уроці. Справжні налаштування — розділи «Загальне / Модулі / Шаблони / Акаунт і дані», і саме їх показує урок «Налаштування». Кажуть «в меню ☰», але на екрані лише стрілка «назад».","Шаблони"],
+ ["BUG","Група «обходи · 2», хоча перетягнули 3 параметри","«Періодичність обходу» на картці вулика не з'являється. «Дата останнього обходу» дублює плитку «Останній огляд», а підпис «Кількість днів до обходу (днів)» — тавтологія.","Групи показників"],
+ ["BUG","Урок згадує вимкнені модулі","У «Моїх пасіках» сказано: «модулі… (склад, фінанси, QR-код, ШІ-помічник)», хоча склад і ШІ-помічник вимкнені.","Мої пасіки"],
+ ["NOTE","Одне й те саме зветься по-різному","«Помічник ШІ» / «ШІ-помічник», «QR-коди» / «QR-код», «огляд» / «обхід», «Матка» / «Мітка матки», «додаток» / «застосунок».","Знайомство, Групи показників, Зворотний зв'язок"],
+ ["NOTE","«Ти» в уроках, «ви» на екранах","Уроки звертаються на «ти», а підписи екранів — на «ви»: «Торкніться екземпляра», «Натисніть — перейти», «Бажаєте… Напишіть», «Додасте модуль».","Шаблони, головний, Зворотний зв'язок, Навчання"],
+ ["CODE","Перемикач «Навчання по розділах» нічого не робить","Підпис обіцяє: «Коли відкриваєш розділ уперше, його урок запускається сам». Але автозапуск вимкнено в коді (autoSectionLessonsEnabled = false). Сьогодні перемикач був увімкнений, а відкриття «Моїх пасік» урок не запустило.","Навчання"],
+ ["CODE","Огляд меню й огляд модулів ніколи не показуються","Крок, з якого стартує огляд меню, недосяжний, а огляд модулів ніде не викликається. Новий користувач стартує без жодного модуля, хоча CLAUDE.md описує обидва огляди як робочі.","Знайомство, Базові поняття"]
+];
+const CODE = [
+ ["«Базові поняття»: хвіст уроку — мертвий код.","Стан _Lesson.magic/ask ніде не ставиться. Через це недосяжні кроки «menu», «drawer», «choose», «gear», «congrats», «menuTour», а також _startChosenLesson.","map_screen.dart:487-497, 576-626, 3095-3136"],
+ ["Повторне проходження «Базових понять» дублює пасіки.","Кожне завершення з «Навчання» без попереднього скидання, а також «Почати» на кроці 12, імпортує нову справжню «Пасіку N».","tutorial_screen.dart:184-201"],
+ ["Відсоток «Базових понять» не збігається з реальними кроками.","kBasicsScreens = 11 рахує недосяжне «вітання», тому прогрес стрибає з 36% одразу на 55%. Три підкроки форми огляду не враховано.","auto_lessons.dart:58-63"],
+ ["«Групи показників» не перекладені.","Назву групи «Обходи» треба ввести саме українською, і англомовний користувач теж мусить її так вводити. Назви параметрів у кроках зашиті в коді.","lessons.dart:51,133-137; parameters_screen.dart:817-823"],
+ ["Крок 5 «Груп показників» каже, що тип даних обов'язковий.","Насправді далі пропускає лише за назвою.","parameters_screen.dart:315-321"],
+ ["«Склад», крок «Списати».","Вікно списання відкривається поверх шару уроку, тому пояснення до нього з'являється вже після того, як вікно закрили.","stock_screen.dart:154-158"],
+ ["Порядок уроків модулів не той, що в меню.","В «Навчанні»: QR, Склад, Фінанси, ШІ. У меню: Склад, Фінанси, QR, ШІ. До того ж CLAUDE.md називає урок «Групи й параметри», а в застосунку він «Групи показників».","kGuidedLessons; CLAUDE.md:6,18"],
+ ["Невикористані рядки й код.","Рядки fillLesson0a…fillLesson5, lessonQueenColor, lessonModulesOverview, tutorialResetSection/Text, а також FillLesson.colorValue і kVerifiedLessons.","strings_uk.dart, fill_values_dialog.dart:85-92"],
+ ["Імпорт пасіки з уроку копіює записи без фільтра deleted.","Під час огляду в пісочниці ще й викликається reschedule() нагадувань.","repository.dart:321-328; map_screen.dart:2105"]
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cls = t => t === 'BUG?' ? 'BUGq' : t;
+const lab = {BUG:'Баг', 'BUG?':'Ймовірний баг', NOTE:'Зауваження', CODE:'З коду'};
+const tag = t => t ? `<span class="tag ${cls(t)}">${lab[t]}</span>` : '';
+const cnt = t => D.filter(x => x.t === t).length;
+document.getElementById('nums').innerHTML =
+ `<div><b>${D.length}</b>знімків</div><div class="r"><b>${cnt('BUG') + cnt('BUG?')}</b>багів на екрані</div><div><b>${cnt('NOTE')}</b>зауважень</div><div><b>${CODE.length + 2}</b>знахідок у коді</div>`;
+const pick = ['mcp-computer-use-blob-1797395768851-0rr5ck.jpg', 'mcp-computer-use-blob-1797395834319-mks2vu.jpg', 'mcp-computer-use-blob-1797396000749-c9p345.jpg'];
+document.getElementById('phones').innerHTML = pick.map(f => D.find(x => x.f === f)).filter(Boolean).map(x => `<img src="img/${x.i}.jpg" alt="${esc(x.d)}">`).join('');
+document.getElementById('topl').innerHTML = TOP.map(([t, h, p, w]) => `<div class="iss"><h3>${tag(t)}${esc(h)}</h3><p>${esc(p)}</p><div class="w">${esc(w)}</div></div>`).join('');
+document.getElementById('addt').innerHTML = ADDS.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${r[1]}</td><td>${esc(r[2])}</td></tr>`).join('');
+document.getElementById('codel').innerHTML = CODE.map(([h, p, f]) => `<li><b>${esc(h)}</b> ${esc(p)}<br><small>${esc(f)}</small></li>`).join('');
+const nav = document.getElementById('nav'), lab0 = nav.querySelector('label');
+document.getElementById('lessons').innerHTML = ORDER.map((name, k) => {
+ const items = D.filter(x => x.l === name);
+ const id = 'l' + k;
+ const a = document.createElement('a'); a.href = '#' + id; a.textContent = name.replace(/^\d+\s/, ''); nav.insertBefore(a, nav.querySelector('a[href="#code"]'));
+ const b = items.filter(x => x.t === 'BUG' || x.t === 'BUG?').length, n = items.filter(x => x.t === 'NOTE').length;
+ return `<section class="band lesson" id="${id}"><div class="wrap"><header><h2>${esc(name.replace(/^\d+\s/, ''))}</h2><span>${items.length} знімків · багів ${b} · зауважень ${n}</span></header><div class="grid">${
+  items.map(x => `<figure class="step ${cls(x.t)}" style="margin:0"><img loading="lazy" src="img/${x.i}.jpg" alt="${esc(x.d)}" data-i="${x.i}"><div><i>${esc(x.i)}</i>${tag(x.t)}${esc(x.d)}</div></figure>`).join('')
+ }</div></div></section>`;
+}).join('');
+document.getElementById('only').addEventListener('change', e => document.body.classList.toggle('onlybugs', e.target.checked));
+const dlg = document.getElementById('dlg');
+document.addEventListener('click', e => {
+ const im = e.target.closest('img[data-i]');
+ if (im) { document.getElementById('dimg').src = im.src; document.getElementById('dcap').textContent = im.alt; dlg.showModal(); return; }
+ if (e.target === dlg || e.target.closest('dialog')) dlg.close();
+});
+}
+</script>
+</body>
+</html>

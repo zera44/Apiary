@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apiary QA слайд-шоу</title>
+<style>
+  :root { --bg:#16110d; --fg:#f6e8cf; --accent:#ed9d2f; --note:#2a2018; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,sans-serif;
+         display:flex; height:100vh; }
+  #stage { flex:1; display:flex; align-items:center; justify-content:center; padding:12px; min-width:0; }
+  #stage img { max-height:100%; max-width:100%; border-radius:12px; box-shadow:0 0 0 2px var(--note); }
+  aside { width:380px; padding:20px; background:var(--note); display:flex; flex-direction:column; gap:12px; overflow:auto; }
+  h1 { font-size:18px; margin:0; color:var(--accent); }
+  #n { font-size:13px; opacity:.7; }
+  #cap { font-size:20px; font-weight:600; }
+  #obs { font-size:15px; line-height:1.45; }
+  .bug { color:#ffb35c; }
+  .ctl { display:flex; gap:8px; margin-top:auto; }
+  button { flex:1; padding:10px; border:0; border-radius:8px; background:var(--accent); color:#1b120a;
+           font-size:15px; font-weight:600; cursor:pointer; }
+  input[type=range] { width:100%; }
+  @media (max-width:800px) { body { flex-direction:column; } aside { width:auto; max-height:45vh; } }
+</style>
+</head>
+<body>
+<div id="stage"><img id="img" alt=""></div>
+<aside>
+  <h1>Apiary — тест на телефоні</h1>
+  <div id="n"></div>
+  <div id="cap"></div>
+  <div id="obs"></div>
+  <input type="range" id="rng" min="0" value="0">
+  <div class="ctl">
+    <button id="prev">◀</button>
+    <button id="play">▶ Авто</button>
+    <button id="next">▶</button>
+  </div>
+</aside>
+<script>
+const S = [
+ ["Запуск застосунку","Головний екран із вітанням «Доброго ранку, пасічнику!». Заголовок карти на фоні — «Vulyk» англійською, поки решта інтерфейсу українською.","bug"],
+ ["Після «Почати»","Карта пасіки, 5 червоних вуликів, підказка «Оглянути: 5 вуликів (червоні)». Працює."],
+ ["Тап по вулику","Бічна панель вулика: колір, QR, обхід. Усе читається."],
+ ["Панель вулика, прокрутка","«Кількість днів до обходу» = 0 при тому, що вулик червоний — узгоджено."],
+ ["Вкладка «Нотатки»","Порожній стан із поясненням і кнопкою «+ Нотатка». Працює."],
+ ["Параметри вулика","Назва «Кількість днів до обходу» впритул до іконки годинника, майже налазить на неї. Іконки годинника зліва трохи обрізані.","bug"],
+ ["Конструктор параметрів","Групи, перетягування. Картка «Обрані, але ще без групи» обрізана знизу блоком «Застосувати до» — чіп «Мітка матки» ледь видно.","bug"],
+ ["Назад з параметрів","Повернення на панель вулика коректне."],
+ ["Бургер-меню","Усі розділи на місці. Підписи «Фінанси», «Навчання», «Налаштування» стоять на ~7px лівіше за «Мої пасіки», «Склад», «Історія» — нерівне вирівнювання.","bug"],
+ ["Склад","Картки з залишками (7 кг, 70 шт тощо). Без помітних дефектів."],
+ ["Склад, прокрутка","Прокрутка плавна, кнопка «Додати номенклатуру» закріплена."],
+ ["Переоблік","Перемикач «По одному / Списком», кнопки «Перерахувати». Працює."],
+ ["Фінанси: витрати","Суми сходяться: 106 250 + 220 + 100 = 106 570. Відсотки округлено до 0%. Суми в рядках не вирівняні по правому краю між собою (106 250 ₴ правіше за 220 ₴).","bug"],
+ ["Фінанси, прокрутка","Кнопка «+» не перекриває рядки після прокрутки."],
+ ["Фінанси: дохід","1 100 ₴, баланс −105 470 ₴ = 1 100 − 106 570. Назва «Продаж меду» переноситься на 2 рядки, хоча місця вистачає.","bug"],
+ ["Історія","Список параметрів + «Звіт по пасіці (Excel)». Кнопка Excel виглядає як звичайний напис, без вигляду кнопки.","bug"],
+ ["Історія параметра","Порожній стан. Заголовок у два рядки притиснутий до верхнього краю шапки.","bug"],
+ ["Навчання","Три уроки з позначкою «скоро». Ілюстрація «Групи і параметри обходу» менша за інші, текст у три рядки — картки нерівні."],
+ ["Урок «Базові поняття»","Відкрив екран «Мої пасіки» без жодної пасіки: «де твоя пасіка? Натисни «Створити карту»». Реальні Пасіка 1 і 2 не показані — схоже на режим навчання. Не натискав «Створити карту», щоб не чіпати дані."],
+ ["Урок, повторний тап","Нічого не змінилось — урок чекає натискання кнопки."],
+ ["Вихід з уроку","Кнопка «Назад» повертає на «Навчання». Працює."],
+ ["Налаштування: Головне","Мова, розмір шрифту, орієнтація. «Горизонтальна» ледь вміщується в кнопку."],
+ ["Налаштування, прокрутка","Перемикач «Читати відповіді вголос» увімкнений. Працює."],
+ ["Налаштування: Шаблони","Мітка «4×4» накладається на значок вулика в шаблоні «пп». Назва шаблону «пп» — тестова.","bug"],
+ ["Налаштування: Акаунт","Профіль, синхронізація, резервні копії. Кадр містить особисті дані акаунта.","bug"],
+ ["Повернення на карту","Карта після відвідування розділів без змін."],
+ ["Карта: редагування","Режим редагування: з’явилась кнопка «+», підказка «Оберіть вулик»."],
+ ["Карта: зум","Зум +2 працює, вулики масштабуються разом із сіткою."],
+ ["Карта: режим перегляду","Режим перегляду повернуто."]
+];
+let i=0, timer=null;
+const img=document.getElementById('img'), rng=document.getElementById('rng');
+rng.max=S.length-1;
+function show(k){
+  i=(k+S.length)%S.length;
+  img.src='frames/'+String(i+1).padStart(3,'0')+'.png';
+  document.getElementById('n').textContent='Кадр '+(i+1)+' з '+S.length;
+  document.getElementById('cap').textContent=S[i][0];
+  const o=document.getElementById('obs');
+  o.textContent=S[i][1]; o.className=S[i][2]||'';
+  rng.value=i;
+}
+document.getElementById('prev').onclick=()=>show(i-1);
+document.getElementById('next').onclick=()=>show(i+1);
+rng.oninput=e=>show(+e.target.value);
+document.getElementById('play').onclick=e=>{
+  if(timer){clearInterval(timer);timer=null;e.target.textContent='▶ Авто';}
+  else{timer=setInterval(()=>show(i+1),3000);e.target.textContent='❚❚ Стоп';}
+};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1);});
+show(0);
+</script>
+</body>
+</html>

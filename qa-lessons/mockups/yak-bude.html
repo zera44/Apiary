@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vulyk — як буде після правок</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f3f0ea;color:#222;margin:0;padding:14px}
+h1{font-size:18px;font-weight:600;margin:0 0 4px}.sub{color:#666;font-size:13px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.p{background:#1b1411;border-radius:16px;height:300px;position:relative;overflow:hidden;color:#f4ead9;font-size:11px;line-height:1.3;padding:8px}
+.t{font-weight:600;font-size:12px;margin-bottom:6px}
+.k{position:absolute;left:5px;right:5px;bottom:5px;background:#2a1f19;border:1.5px solid #e8a23a;border-radius:10px;padding:5px 6px}
+.kt{display:flex;justify-content:space-between;color:#c9b8a3;font-size:10px;margin-bottom:3px}
+.km{display:flex;gap:5px;align-items:flex-start}.mb{width:22px;height:22px;border-radius:50%;background:#5a4636;flex:none}
+.nx{text-align:right;margin-top:3px}.nx span{background:#e8a23a;color:#1b1411;border-radius:6px;padding:2px 8px;font-weight:600}
+.hl{outline:2px solid #e8a23a;outline-offset:1px}.bx{background:#33261e;border-radius:7px;padding:5px;margin-bottom:4px}
+.dl{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;padding:10px}.dg{background:#33261e;border-radius:10px;padding:9px;width:100%}
+.b1{background:#e8a23a;color:#1b1411;border-radius:7px;padding:5px;text-align:center;font-weight:600;margin-top:5px}.b2{border:1px solid #6b5a4c;border-radius:7px;padding:5px;text-align:center;margin-top:5px}
+.dim{color:#9c8b78}.cap{font-size:12px;color:#555;margin-top:5px;line-height:1.35}.cap b{color:#111}
+.box{margin-top:14px;background:#fff;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55}
+</style></head><body>
+<h1>Vulyk — як буде після правок</h1><div class="sub">Уроки в новому форматі main: картка з пасічником унизу. Номери — пункти з decisions.md.</div>
+<div class="g" id="g"></div>
+<div class="box"><b>Без зміни вигляду:</b> 3 — «Відмінити» після видалення шаблону (перевірка в коді); 21, 25 — видалення мертвого коду й невживаних рядків, CLAUDE.md узгоджено; 23 — назви групи й параметрів у рядках uk/en; 26 — імпорт без видалених записів, без перепланування нагадувань у пісочниці.<br><br>
+<b>У main, схоже, вже виправлено — перевірю й не чіпатиму:</b> 11, 16 — хмарка над полями (тепер картка внизу); 13 — старі вкладки «Головне / Шаблони»; 14 — стара форма «Зворотного зв'язку»; 15 — копія перемикача режимів в уроках.</div>
+<script>
+const K=(txt,opt={})=>`<div class="k"><div class="kt"><span>←</span><span>⇥ Завершити урок</span></div><div class="km"><div class="mb"></div><div style="flex:1">${txt}</div></div>${opt.next===false?'':'<div class="nx"><span>Далі</span></div>'}</div>`;
+const S=[
+['1','Повтор «Базових понять»',`<div class="t">Пасіка уроку</div><div class="bx">Вулик 1 · Вулик 2</div><div class="dl"><div class="dg"><div style="font-weight:600">Зберегти цю пасіку собі?</div><div class="dim" style="margin-top:3px">Вона з'явиться в «Моїх пасіках».</div><div class="b1">Так, зберегти</div><div class="b2">Ні</div></div></div>`,'діалог замість тихого імпорту'],
+['2','Урок «Шаблони», фінал',`<div class="t">Шаблони</div><div class="bx">гора · 2×2</div><div class="dl"><div class="dg"><div style="font-weight:600">Залишити шаблон «гора» собі?</div><div class="b1">Так</div><div class="b2">Ні</div></div></div>`,'шаблон іде у ваші лише після «Так»'],
+['4','Склад: списання',`<div class="t">Списання: Апістан</div><div class="bx dim">Залишок: 5 уп</div><div class="bx">Кількість: 1</div><div style="display:flex;gap:4px"><div class="b2" style="flex:1">Скасувати</div><div class="b1 hl" style="flex:1;background:#c0392b;color:#fff">Списати</div></div>${K('Пішли ліки на обробку? Натисни «Списати».',{next:false})}`,'«Списати» підсвічена; «Скасувати» повертає крок назад, без «Списано!»'],
+['5','«Торкнись» працює',`<div class="t">Налаштування</div><div class="bx hl">≡ Загальне</div><div class="bx dim">Модулі</div><div class="bx dim">Шаблони</div>${K('Торкнись «Загальне».',{next:false})}`,'тап по підсвіченому веде далі (і вулик у QR, і категорія у Фінансах)'],
+['6','Модулі в тексті',`<div class="t">Мої пасіки</div><div class="bx">Пасіка 1</div>${K('У меню ще є фінанси й QR-код.')}`,'перелічено лише ввімкнені модулі'],
+['7','Фінанси',`<div class="t">Фінанси</div><div style="width:70px;height:70px;border-radius:50%;border:12px solid #e8a23a;border-right-color:#7aa05a;margin:4px auto;box-sizing:border-box"></div>${K('Кільце - куди пішли гроші.')}`,'де кільця немає — «Смуга - куди пішли гроші»'],
+['8','Вихід з уроку',`<div class="t dim">Фінанси</div><div class="dl"><div class="dg"><div style="font-weight:600">Вийти з уроку?</div><div class="dim" style="margin-top:3px">Прогрес збережеться.</div><div class="b1">Лишитися</div><div class="b2">Вийти</div></div></div>`,'після «Завершити урок» до фіналу'],
+['9','ШІ-помічник',`<div class="t" style="display:flex;justify-content:space-between">Ведмедик <span class="hl" style="padding:0 3px">＋💬</span></div><div class="bx dim">Я допоможу із застосунком…</div>${K('Значок поруч - нова розмова.')}`,'значок підсвічено, картка в межах екрана'],
+['10','Що нового · 0.3.15',`<div class="t">Що нового</div><div class="bx"><b>0.3.15</b><br>• Уроки не губляться під час прокрутки<br>• Пасіка з уроку не дублюється</div><div class="dim">Ще 2 зміни</div>`,'правильний лічильник, проста мова'],
+['12','Шрифт 5: нова номенклатура',`<div class="t" style="font-size:14px">Нова номенклатура</div><div class="bx" style="font-size:13px">Одиниця:</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:13px"><div class="bx">шт</div><div class="bx">упаковка</div><div class="bx">кг</div><div class="bx">інша</div></div><div class="bx" style="font-size:13px">Мінімальний залишок</div>`,'слова цілі, без «…» і розривів на всіх 5 шрифтах'],
+['17–18','Тексти',`<div class="t">Тексти</div><div class="bx"><span class="dim">було:</span> Помічник ШІ · Торкніться екземпляра · Бажаєте поділитись…</div><div class="bx"><span class="dim">стане:</span> ШІ-помічник · Торкнись екземпляра · Хочеш поділитися…</div>`,'єдині терміни, усюди на «ти»'],
+['19','Групи показників',`<div class="t">Картка вулика</div><div class="bx">▾ Обходи · 3</div><div class="bx dim">Днів до обходу</div><div class="bx dim">Сила</div>${K('Усі три параметри вже в групі «Обходи».')}`,'урок і картка збігаються; без «(днів)» і дубля дати'],
+['20, 24','Навчання',`<div class="t">Навчання</div><div class="bx">▸ Обходи · 3 з 3</div><div class="bx">▸ Налаштування · 1 з 3</div><div class="bx">▾ Модулі · 2 з 4</div><div class="dim" style="padding-left:6px">Склад · Фінанси · QR-код · ШІ-помічник</div><div class="dim" style="margin-top:8px;text-decoration:line-through">Навчання по розділах ●</div>`,'порядок як у меню; режим і перемикач прибрано'],
+['22','Прогрес «Базових понять»',`<div class="t">Базові поняття</div><div style="background:#33261e;border-radius:4px;height:6px;margin:8px 0"><div style="width:40%;height:6px;background:#e8a23a;border-radius:4px"></div></div><div class="dim">30% → 40% → 50%…<br>замість стрибка 36% → 55%</div>`,'рівні кроки за реальною кількістю'],
+];
+document.getElementById('g').innerHTML=S.map(([n,h,b,c])=>`<div><div class="p">${b}</div><div class="cap"><b>${n}. ${h}</b> — ${c}</div></div>`).join('');
+</script></body></html>
