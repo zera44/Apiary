@@ -189,9 +189,11 @@ jobs:
         run: |
           set -o pipefail
           if [ "$IS_RELEASE" = "true" ]; then
-            SUPABASE_URL="$SUPABASE_URL_PROD"; SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY_PROD"
+            # ТИМЧАСОВО: уся робота йде в одному проєкті (vulyk-test), тож реліз теж
+            # бере тестові секрети. Повернути _PROD, коли з'явиться робочий проєкт.
+            SUPABASE_URL="$SUPABASE_URL_TEST"; SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY_TEST"
             if [ "$ASSISTANT_IN_RELEASE" = "true" ]; then
-              ASSISTANT_URL="$ASSISTANT_URL_PROD"
+              ASSISTANT_URL="$ASSISTANT_URL_TEST"
               echo "::warning title=ПОМІЧНИК::Помічник у релізі (зараз ASSISTANT_IN_RELEASE = 'true'). Перед публікацією в Google Play змінити на 'false'"
             fi
           else
@@ -199,7 +201,7 @@ jobs:
             ASSISTANT_URL="$ASSISTANT_URL_TEST"
           fi
           if [ -z "${ASSISTANT_URL:-}" ]; then
-            echo "::notice::Помічник у цій збірці - demo (немає APIARY_ASSISTANT_URL (_PROD для релізу) або реліз без ASSISTANT_IN_RELEASE)"
+            echo "::notice::Помічник у цій збірці - demo (немає APIARY_ASSISTANT_URL або реліз без ASSISTANT_IN_RELEASE)"
           fi
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
             echo "::warning::Секретів Supabase для цієї збірки немає - синхронізація в APK вимкнена"
