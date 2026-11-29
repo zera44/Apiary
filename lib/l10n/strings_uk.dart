@@ -779,6 +779,10 @@ class AppStringsUk extends AppStrings {
   @override
   String get gotIt => 'Зрозуміло';
   @override
+  String get queenPresent => 'Є матка';
+  @override
+  String get queenAbsent => 'Немає матки';
+  @override
   String get continueAction => 'Продовжити';
   @override
   String get navMenu => 'Меню навігації';

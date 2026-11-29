@@ -1451,6 +1451,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('«Мітка матки» каскадом: спершу «Є матка» / «Немає матки», колір - лише коли матка є',
+      (tester) async {
+    const mark = Parameter(
+        id: 'q', name: 'Мітка матки', dataType: DataTypes.color, isBase: true, baseType: 'hive', baseKey: 'queen_mark');
+    Future<FillResult?> fill(Future<void> Function() choose) async {
+      FillResult? result;
+      await tester.pumpWidget(wrap(Builder(
+        builder: (ctx) => Center(
+          child: ElevatedButton(
+            onPressed: () async =>
+                result = await showFillValuesDialog(ctx, params: const [mark], latest: const {}),
+            child: const Text('відкрити'),
+          ),
+        ),
+      )));
+      await tester.tap(find.text('відкрити'));
+      await settle(tester);
+      // кольорів спершу не видно - лише «Є матка» / «Немає матки»
+      expect(find.byTooltip('Білий'), findsNothing);
+      expect(find.text('Є матка'), findsOneWidget);
+      expect(find.text('Немає матки'), findsOneWidget);
+      await choose();
+      await tester.tap(find.text('Зберегти'));
+      await settle(tester);
+      return result;
+    }
+
+    // є матка -> кольори; за замовчуванням «Без кольору», обрали білий
+    var r = await fill(() async {
+      await tester.tap(find.byKey(const ValueKey('queen-present')));
+      await settle(tester);
+      expect(find.byTooltip('Білий'), findsOneWidget);
+      await tester.tap(find.byTooltip('Білий'));
+      await settle(tester);
+    });
+    expect(r?.values, {'q': 'Білий'});
+
+    // є матка без мітки
+    r = await fill(() async {
+      await tester.tap(find.byKey(const ValueKey('queen-present')));
+      await settle(tester);
+    });
+    expect(r?.values, {'q': 'Без кольору'});
+
+    // немає матки -> кольорів немає
+    r = await fill(() async {
+      await tester.tap(find.byKey(const ValueKey('queen-absent')));
+      await settle(tester);
+      expect(find.byTooltip('Білий'), findsNothing);
+    });
+    expect(r?.values, {'q': 'Немає матки'});
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('новий параметр «Список»: варіанти задаються в самій формі', (tester) async {
     await tester.pumpWidget(wrap(ParametersScreen.catalog(repo: repo)));
     await settle(tester);

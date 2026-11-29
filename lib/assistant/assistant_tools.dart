@@ -8,7 +8,7 @@ import '../data/repository.dart';
 import '../data/user_reminders.dart';
 import '../logic/visit_reminders.dart';
 import '../ui/fin_style.dart' show kFinStockCategoryName;
-import '../ui/icons.dart' show queenTagChoices;
+import '../ui/icons.dart' show queenTagChoices, kQueenMarkKey, kQueenAbsent;
 import 'assistant_links.dart';
 import 'assistant_session.dart';
 import '../l10n/l10n.dart';
@@ -766,12 +766,18 @@ class AssistantTools {
         return _pick(p.options, v, (o) => o, '«${p.name}»: значення');
       case DataTypes.color:
         final l = _norm(v);
+        // мітка матки: «немає (матки)» - матки немає, «без мітки/кольору» - є, без мітки
+        if (p.baseKey == kQueenMarkKey &&
+            (l == 'немає' || l == 'нема' || l.contains('немає матк') || l.contains('нема матк') ||
+                l == 'no queen' || l == 'queenless')) {
+          return kQueenAbsent;
+        }
         for (final (label, _) in queenTagChoices) {
           final stem = _norm(label).substring(0, 3);
           if (_norm(label) == l || (l.length >= 3 && l.startsWith(stem))) return label;
         }
         if (l.startsWith('без') || l == 'немає' || l == 'нема') return queenTagChoices.first.$1;
-        throw _Bad('«${p.name}»: ${[for (final c in queenTagChoices) c.$1].join(', ')}');
+        throw _Bad('«${p.name}»: ${[for (final c in queenTagChoices) c.$1, if (p.baseKey == kQueenMarkKey) kQueenAbsent].join(', ')}');
       default:
         return v;
     }
@@ -816,7 +822,10 @@ class AssistantTools {
           [e.key.name, if (e.key.unit != null) '(${e.key.unit})'].join(' '),
           e.value,
           choices: switch (e.key.dataType) {
-            DataTypes.color => [for (final c in queenTagChoices) c.$1],
+            DataTypes.color => [
+                for (final c in queenTagChoices) c.$1,
+                if (e.key.baseKey == kQueenMarkKey) kQueenAbsent,
+              ],
             DataTypes.choice => e.key.options,
             DataTypes.bool_ => const [DataTypes.yes, DataTypes.no],
             _ => const [],

@@ -377,6 +377,8 @@ abstract class AppStrings {
   List<String> get guideQr;
   List<String> get guideFinance;
   String get gotIt;
+  String get queenPresent;
+  String get queenAbsent;
   String get continueAction;
   String get navMenu;
   String get navOtherFunctions;
