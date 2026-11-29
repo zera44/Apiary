@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
@@ -100,6 +102,29 @@ void main() {
           expect(steps.last.done, isTrue, reason: '${l.id}: останній крок не «done»');
         }
       }
+    });
+
+    test('кожна ціль кроку (target / waitFor) існує на екранах: урок не зависає на зниклій кнопці', () {
+      // цілі, що ставляться в коді: TourTarget('назва', ...) або шаблон 'префікс-$i'
+      final src = StringBuffer();
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+        if (f.path.endsWith('.dart')) src.writeln(f.readAsStringSync());
+      }
+      final text = src.toString();
+      final literal = {for (final m in RegExp(r"TourTarget\(\s*'([^'$]+)'").allMatches(text)) m[1]!};
+      final templates = [for (final m in RegExp(r"TourTarget\(\s*'([^'$]*)\$").allMatches(text)) m[1]!];
+      // цілі, що ставляться умовно ('a' чи 'b' залежно від стану) - теж літерали рядків поруч з TourTarget
+      final cond = {for (final m in RegExp(r"TourTarget\([^)]*?\?\s*'([^']+)'\s*:\s*'([^']+)'").allMatches(text)) ...[m[1]!, m[2]!]};
+      bool known(String t) => literal.contains(t) || cond.contains(t) || templates.any((p) => t.startsWith(p) && p.isNotEmpty);
+      final missing = <String>[];
+      for (final l in kGuidedLessons) {
+        for (final st in l.steps()) {
+          for (final t in [st.target, st.waitFor]) {
+            if (t != null && !known(t)) missing.add('${l.id}: $t');
+          }
+        }
+      }
+      expect(missing, isEmpty, reason: 'у кроках уроків є цілі, яких немає в TourTarget: $missing');
     });
 
     for (final id in ['apiaries', 'assistant', 'settings', 'feedback']) {

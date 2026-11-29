@@ -766,10 +766,11 @@ class AppStringsEn extends AppStrings {
         'Period - [day, week, month, year] or your own. Arrows below it move back and forward.',
         'The ring shows where the money went. Below it are categories: tap any to see its operations.',
         'New expense or income - the yellow [“+”].',
-        'Enter the {amount}, pick a {category} and [“Record”]. Got a receipt? Switch to “From receipt” - take a photo and the items are recognised.',
-        'A photo of a receipt - the [camera] in the top right corner: point it at the receipt and I\'ll recognise the total and items.',
+        'Got a receipt? Top right: [camera and gallery] - take a photo or pick a picture and I\'ll recognise the total and items.',
+        'Tap the {amount} and type it, pick a {category}, and if needed a date and a comment - all on one screen. Then [“Add”].',
+        'And here on the finance screen the [camera] in the top right opens the receipt camera for a new expense right away.',
         'Accounts, transfers, monthly statistics and categories are in the [“≡ Finances”] menu.',
-        'Tip: long-press the “Finances” tile on the home screen to open a new expense with the keyboard already in the amount field.',
+        'Tip: long-press the “Finances” tile on the home screen to open a new expense.',
       ];
   @override
   String get gotIt => 'Got it';
@@ -1036,6 +1037,8 @@ class AppStringsEn extends AppStrings {
   String get assistantExportEmpty => 'Nothing to export';
   @override
   String get receiptCaptured => 'Receipt captured';
+  @override
+  String get finItemsToggle => 'Items (for stock)';
   @override
   String get tutorialModeTitle => 'Lessons for each section';
   @override

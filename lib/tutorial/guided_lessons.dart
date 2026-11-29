@@ -78,10 +78,11 @@ List<GuideStep> _financeSteps() {
     GuideStep.look(_t(t, 1), target: 'fin-period', pic: LessonPic.scheming),
     GuideStep.look(_t(t, 2), target: 'fin-donut', pic: LessonPic.surprised),
     GuideStep.tap('fin-add', _t(t, 3), pic: LessonPic.scheming),
-    GuideStep.free(_t(t, 4), waitFor: 'fin-donut', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 5), target: 'fin-receipt', pic: LessonPic.laptop),
-    GuideStep.look(_t(t, 6), target: 'fin-menu', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 7)),
+    GuideStep.look(_t(t, 4), target: 'fin-add-scan', pic: LessonPic.laptop),
+    GuideStep.free(_t(t, 5), waitFor: 'fin-donut', pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 6), target: 'fin-receipt', pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 7), target: 'fin-menu', pic: LessonPic.thinking),
+    GuideStep.done(_t(t, 8)),
   ];
 }
 

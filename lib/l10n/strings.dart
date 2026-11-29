@@ -501,6 +501,7 @@ abstract class AppStrings {
   String assistantExportFile(int sheets);
   String get assistantExportEmpty;
   String get receiptCaptured;
+  String get finItemsToggle;
   String get tutorialModeTitle;
   String get tutorialModeHint;
   String get tutorialResetSection;
