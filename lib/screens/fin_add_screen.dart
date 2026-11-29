@@ -141,6 +141,9 @@ class _FinAddScreenState extends State<FinAddScreen> {
   double? _declared;
   bool _hasReceipt = false;
 
+  /// Таблицю товарів розкрито кнопкою біля коментаря (розпізнаний чек відкриває її сам).
+  bool _showTable = false;
+
   /// Розмічений чек (для перегляду розмітки на фото).
   MarkedReceipt? _marked;
 
@@ -632,14 +635,13 @@ class _FinAddScreenState extends State<FinAddScreen> {
       if (cur < t) note += tr.finDiscount(uah(t - cur));
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       child: Column(children: [
-        Text(tr.sum, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+        Text(tr.sum, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
         TextField(
           key: const ValueKey('fin-sum'),
           controller: _sum,
-          // вручну - одразу клавіатура для суми (як у Складі); з чека - ні
-          autofocus: widget.imagePath == null && !_editing,
+          // клавіатура - лише коли торкнулись суми: екран одразу видно цілим
           enabled: !_locked,
           textAlign: TextAlign.center,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -672,12 +674,15 @@ class _FinAddScreenState extends State<FinAddScreen> {
     );
   }
 
-  /// Перші п'ять категорій; обрана з-за межі п'яти підміняє останню.
+  /// Категорій на екрані: 4 колонки у два ряди - сім і кнопка «Більше» (чи «+»).
+  static const _shownCount = 7;
+
+  /// Перші сім категорій; обрана з-за межі семи підміняє останню.
   List<FinCategory> get _shownCats {
-    if (_cats.length <= 6) return _cats;
-    final top = _cats.take(5).toList();
+    if (_cats.length <= _shownCount) return _cats;
+    final top = _cats.take(_shownCount).toList();
     final c = _cat;
-    if (c != null && !top.any((x) => x.id == c.id)) top[4] = c;
+    if (c != null && !top.any((x) => x.id == c.id)) top[_shownCount - 1] = c;
     return top;
   }
 
@@ -715,15 +720,15 @@ class _FinAddScreenState extends State<FinAddScreen> {
   }
 
   Widget _categories() {
-    final more = _cats.length > 6;
+    final more = _cats.length > _shownCount;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(tr.category, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-        const SizedBox(height: 8),
+        Text(tr.category, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+        const SizedBox(height: 6),
         LayoutBuilder(builder: (context, box) {
-          final w = (box.maxWidth - 16) / 3;
-          return Wrap(spacing: 8, runSpacing: 12, children: [
+          final w = (box.maxWidth - 3 * 6) / 4;
+          return Wrap(spacing: 6, runSpacing: 8, children: [
             for (final c in _shownCats)
               SizedBox(
                 width: w,
@@ -915,46 +920,26 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   // ------------------------------------------------------------ сканування
 
-  Widget _scanHero() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Column(children: [
-        Material(
-          color: AppColors.create,
-          borderRadius: BorderRadius.circular(22),
-          child: InkWell(
-            key: const Key('fin-scan-receipt'),
-            borderRadius: BorderRadius.circular(22),
-            onTap: () => _pickReceipt(camera: true),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 84),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: const BoxDecoration(color: Color(0xFF1D1611), shape: BoxShape.circle),
-                  child: Icon(TablerIcons.camera, size: 30, color: AppColors.create),
-                ),
-                const SizedBox(width: 14),
-                Flexible(
-                  child: Text(tr.receiptPhoto,
-                      maxLines: 2,
-                      style: const TextStyle(
-                          color: Color(0xFF1D1611), fontSize: 19, fontWeight: FontWeight.w800)),
-                ),
-              ]),
+  /// Камера й галерея - у верхньому правому куті (і для нового запису, і щоб перезняти чек).
+  Widget _headerActions() {
+    Widget btn(Key key, IconData icon, String tip, VoidCallback onTap) => Tooltip(
+          message: tip,
+          child: Material(
+            color: AppColors.roundBtn,
+            shape: const CircleBorder(),
+            child: InkWell(
+              key: key,
+              customBorder: const CircleBorder(),
+              onTap: _reading || _saving ? null : onTap,
+              child: SizedBox.square(dimension: 44, child: Icon(icon, size: 24, color: AppColors.create)),
             ),
           ),
-        ),
-        TextButton(
-          key: const Key('fin-scan-gallery'),
-          style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-          onPressed: () => _pickReceipt(camera: false),
-          child: Text(tr.orFromGallery, style: TextStyle(color: AppColors.create, fontSize: 14)),
-        ),
-      ]),
-    );
+        );
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      btn(const Key('fin-scan-receipt'), TablerIcons.camera, tr.receiptPhoto, () => _pickReceipt(camera: true)),
+      const SizedBox(width: 6),
+      btn(const Key('fin-scan-gallery'), TablerIcons.photo, tr.fromGallery, () => _pickReceipt(camera: false)),
+    ]);
   }
 
   Widget _receiptPanel() {
@@ -1268,13 +1253,55 @@ class _FinAddScreenState extends State<FinAddScreen> {
     );
   }
 
-  /// Коментар до всього запису (у новому записі - під таблицею товарів).
-  Widget _noteField() => _card(
-        child: TextField(
-          controller: _note,
-          maxLength: 200,
-          decoration: InputDecoration(labelText: tr.commentOptional),
-        ),
+  /// Коментар до всього запису - одразу під датою. Праворуч (у новому записі) - кнопка
+  /// таблиці товарів: рядки «на склад» стають приходом.
+  Widget _noteRow() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('fin-note'),
+              controller: _note,
+              maxLength: 200,
+              maxLines: 1,
+              decoration: InputDecoration(
+                hintText: tr.commentOptional,
+                counterText: '',
+                filled: true,
+                fillColor: AppColors.card,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+          if (!_editing && !_hasReceipt && !_reading) ...[
+            const SizedBox(width: 8),
+            Tooltip(
+              message: tr.finItemsToggle,
+              child: Material(
+                color: _showTable ? AppColors.card : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  key: const Key('fin-table-toggle'),
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => setState(() => _showTable = !_showTable),
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                          color: _showTable ? AppColors.create : AppColors.darkBtn,
+                          width: _showTable ? 1.5 : 1),
+                    ),
+                    child: Icon(TablerIcons.list, color: AppColors.create),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ]),
       );
 
   /// Рядки запису зі складом - лише перегляд (змінити можна категорію, рахунок, дату, коментар).
@@ -1323,11 +1350,13 @@ class _FinAddScreenState extends State<FinAddScreen> {
           ScreenColumn(children: [
             TopBar(
                 title: _editing ? tr.finEditRecord : (_expense ? tr.newExpense : tr.newIncome),
-                onBack: _leave),
+                onBack: _leave,
+                // камера й галерея - вгорі праворуч (для чека; у редагуванні їх немає)
+                trailing: _editing ? null : _headerActions()),
             Expanded(
               child: ListView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.only(bottom: 12),
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -1343,35 +1372,40 @@ class _FinAddScreenState extends State<FinAddScreen> {
                   _foreignAmount(),
                   // тонка лінія відділяє суму від рахунку й категорії
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 2, 20, 12),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
                     child: Divider(height: 1, color: AppColors.textMuted.withValues(alpha: 0.35)),
                   ),
                   if (_hasReceipt || _reading) ...[
                     _compactPickers(),
                     FinDateRow(date: _date, onChanged: (d) => setState(() => _date = d), onPickCalendar: _pickDate),
-                    // розпізнаний чек - між датою й таблицею товарів
+                    _noteRow(),
+                    // розпізнаний чек - між коментарем і таблицею товарів
                     _receiptPanel(),
                   ] else ...[
-                    if (_accounts.length > 1 && _account != null) _accountTile(),
+                    if (_accounts.length > 1 && _account != null) _accountTile(margin: const EdgeInsets.fromLTRB(16, 10, 16, 0)),
                     _categories(),
                     FinDateRow(date: _date, onChanged: (d) => setState(() => _date = d), onPickCalendar: _pickDate),
-                    if (_editing) _noteField() else _scanHero(),
+                    _noteRow(),
                   ],
-                  if (!_editing) ...[_table(), _noteField()] else if (_locked) _lockedTable(),
-                  // «Додати» - одразу під таблицею, а не прибита до низу екрана
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: PillButton(
-                      text: _editing ? tr.save : tr.add,
-                      bg: AppColors.accent,
-                      height: 52,
-                      radius: 26,
-                      fontSize: 17,
-                      width: double.infinity,
-                      onPressed: _saving ? null : _save,
-                    ),
-                  ),
+                  // таблиця товарів: з розпізнаного чека, за кнопкою біля коментаря чи коли в ній уже щось є
+                  if (!_editing && (_hasReceipt || _reading || _showTable || _lines.any((l) => !l.empty)))
+                    _table()
+                  else if (_editing && _locked)
+                    _lockedTable(),
                 ],
+              ),
+            ),
+            // «Додати» прикріплена до низу: видно завжди, у тому числі над клавіатурою
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: PillButton(
+                text: _editing ? tr.save : tr.add,
+                bg: AppColors.accent,
+                height: 52,
+                radius: 26,
+                fontSize: 17,
+                width: double.infinity,
+                onPressed: _saving ? null : _save,
               ),
             ),
           ]),

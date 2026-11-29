@@ -1035,6 +1035,8 @@ class AppStringsEn extends AppStrings {
   String get assistantExportEmpty => 'Nothing to export';
   @override
   String get receiptCaptured => 'Receipt captured';
+  @override
+  String get finItemsToggle => 'Items (for stock)';
 
   // ---- QR-коди ----
   @override

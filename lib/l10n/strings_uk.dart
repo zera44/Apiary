@@ -1038,6 +1038,8 @@ class AppStringsUk extends AppStrings {
   String get assistantExportEmpty => 'Немає що вивантажити';
   @override
   String get receiptCaptured => 'Чек зафіксовано';
+  @override
+  String get finItemsToggle => 'Позиції товарів (для складу)';
 
   // ---- QR-коди ----
   @override

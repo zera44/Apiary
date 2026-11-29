@@ -501,6 +501,7 @@ abstract class AppStrings {
   String assistantExportFile(int sheets);
   String get assistantExportEmpty;
   String get receiptCaptured;
+  String get finItemsToggle;
 
   // ---- QR-коди ----
   String get qrRegenTitle;
