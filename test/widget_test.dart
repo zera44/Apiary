@@ -1142,12 +1142,15 @@ void main() {
     await tester.tap(find.text('Навчання'), warnIfMissed: false);
     await settle(tester);
     expect(find.textContaining('Обрано'), findsNothing);
+    await tester.ensureVisible(find.text('Склад'));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Склад'));
     await settle(tester);
     expect(find.textContaining('Обрано «Склад»'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('choose-next')));
     await settle(tester);
     expect(chosen, 'stock');
+    await tester.pumpAndSettle(const Duration(milliseconds: 100)); // анімація закриття меню
     expect(find.byType(AppDrawer), findsNothing); // меню закрилось
     expect(tester.takeException(), isNull);
   });
