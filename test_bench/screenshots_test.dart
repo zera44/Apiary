@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/fin_accounts.dart';
 import 'package:apiary/data/finance.dart';
-import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/screens/fin_accounts_screen.dart';
@@ -20,19 +19,16 @@ import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import '../test/widget_test.dart' show FakeAuth;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:apiary/screens/qr_scan_screen.dart' show qrCameraAvailable;
 
 /// Знімки екранів, де треба гортати, - з реальними шрифтами: перший (що видно на телефоні)
 /// й довгий (увесь екран). Запуск: `SHOTS_OUT=/tmp/shots flutter test test_bench/screenshots_test.dart`.
 void main() {
   late Repository repo;
   late String apiaryId;
-  late Apiary apiary;
   final rows = <Map<String, Object?>>[];
 
   setUpAll(() async {
@@ -52,7 +48,6 @@ void main() {
     // типові дані
     apiaryId = await repo.addApiary('Біля хати');
     await repo.addApiary('Лісова');
-    apiary = (await repo.getApiary(apiaryId))!;
     for (var i = 0; i < 6; i++) {
       await repo.addElement(apiaryId, i % 3, i ~/ 3, label: 'Вулик ${i + 1}');
     }
@@ -97,43 +92,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
-
-  /// Відкрити [screen] на екрані [size] і виміряти: найбільший вертикальний Scrollable.
-  Future<void> measure(WidgetTester tester, String group, String name, Widget screen, Size size,
-      {Future<void> Function(WidgetTester)? before}) async {
-    await tester.binding.setSurfaceSize(size);
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: screen));
-    await settle(tester);
-    if (before != null) {
-      await before(tester);
-      await settle(tester);
-    }
-    double extent = 0, viewport = 0;
-    var scrollables = 0;
-    for (final e in find.byType(Scrollable).evaluate()) {
-      final st = (e as StatefulElement).state as ScrollableState;
-      final dir = st.axisDirection;
-      if (dir != AxisDirection.down && dir != AxisDirection.up) continue;
-      scrollables++;
-      final pos = st.position;
-      if (pos.viewportDimension >= viewport) {
-        viewport = pos.viewportDimension;
-        extent = pos.maxScrollExtent;
-      }
-    }
-    final err = tester.takeException();
-    rows.add({
-      'group': group,
-      'screen': name,
-      'size': '${size.width.toInt()}x${size.height.toInt()}',
-      'scrollables': scrollables,
-      'viewport': viewport.round(),
-      'overflowDp': extent.round(),
-      'error': err == null ? null : '$err'.split('\n').first,
-    });
-  }
-
 
   // куди класти знімки (SHOTS_OUT) і де шукати шрифти: Roboto - у SDK Flutter (FLUTTER_ROOT),
   // значки Tabler - у кеші пакетів (PUB_CACHE, інакше ~/.pub-cache)
