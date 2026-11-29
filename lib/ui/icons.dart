@@ -45,6 +45,14 @@ const queenTagChoices = <(String, Color?)>[
   ('Синій', Color(0xFF3373D9)),
 ];
 
+/// Ключ базової характеристики «Мітка матки»: вона заповнюється каскадом -
+/// спершу «Є матка» / «Немає матки», колір мітки - лише коли матка є
+/// (за замовчуванням «Без кольору»).
+const kQueenMarkKey = 'queen_mark';
+
+/// Збережене значення «Мітки матки», коли матки немає (не колір).
+const kQueenAbsent = 'Немає матки';
+
 /// Віджет-іконка.
 class AppIcon extends StatelessWidget {
   final String name;

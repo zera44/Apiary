@@ -637,7 +637,8 @@ class _FillDialogState extends State<_FillDialog> {
         );
       case DataTypes.color:
         final colorLabel = _picked[p.id] ?? '';
-        return Wrap(spacing: 4, runSpacing: 4, children: [
+        final queen = p.baseKey == kQueenMarkKey;
+        final swatches = Wrap(spacing: 4, runSpacing: 4, children: [
           for (final (label, c) in queenTagChoices)
             HoneyRing(
               on: _ring(3) && label == _lesson!.colorValue && p.id == _lesson!.colorParamId,
@@ -651,10 +652,40 @@ class _FillDialogState extends State<_FillDialog> {
               onTap: _lesson != null && !(_ring(3) && label == _lesson!.colorValue)
                   ? null
                   : () {
-                      setState(() => _picked[p.id] = colorLabel == label ? '' : label);
+                      // мітка матки: повторний тап - назад «Без кольору» (матка лишається)
+                      setState(() => _picked[p.id] =
+                          colorLabel == label ? (queen ? queenTagChoices.first.$1 : '') : label);
                       _lessonCheck();
                     },
             )),
+        ]);
+        if (!queen) return swatches;
+        // каскад: спершу «Є матка» / «Немає матки»; кольори - лише коли матка є
+        // (в уроці кольори видно одразу - там просять обрати саме колір)
+        final present = queenTagChoices.any((e) => e.$1 == colorLabel);
+        final absent = colorLabel == kQueenAbsent;
+        Widget queenOpt(String text, bool on, String value) => Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: PillButton(
+                  key: ValueKey('queen-${value == kQueenAbsent ? 'absent' : 'present'}'),
+                  text: text,
+                  bg: on ? AppColors.accent : AppColors.darkBtn,
+                  fg: on ? Colors.white : AppColors.text,
+                  height: 34,
+                  radius: 10,
+                  fontSize: 14,
+                  // повторний тап знімає вибір
+                  onPressed: _lesson != null ? null : () => setState(() => _picked[p.id] = on ? '' : value),
+                ),
+              ),
+            );
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            queenOpt(tr.queenPresent, present, queenTagChoices.first.$1),
+            queenOpt(tr.queenAbsent, absent, kQueenAbsent),
+          ]),
+          if (present || _lesson != null) ...[const SizedBox(height: 6), swatches],
         ]);
       default:
         return TextField(

@@ -435,6 +435,10 @@ class CharacteristicsPanel extends StatelessWidget {
 
   /// Колір (мітка матки) — кружечком потрібного кольору, решта — текстом.
   Widget _valueView(Parameter p, String? value) {
+    if (p.baseKey == kQueenMarkKey && value == kQueenAbsent) {
+      return Text(tr.queenAbsent,
+          style: TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w600));
+    }
     if (p.dataType == DataTypes.color && value != null && value.isNotEmpty) {
       final c = queenTagChoices.where((e) => e.$1 == value).firstOrNull;
       if (c != null) {

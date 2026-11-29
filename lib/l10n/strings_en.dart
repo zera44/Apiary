@@ -777,6 +777,10 @@ class AppStringsEn extends AppStrings {
   @override
   String get gotIt => 'Got it';
   @override
+  String get queenPresent => 'Queen present';
+  @override
+  String get queenAbsent => 'No queen';
+  @override
   String get continueAction => 'Continue';
   @override
   String get nextAction => 'Next';

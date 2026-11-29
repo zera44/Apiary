@@ -280,7 +280,7 @@ void main() {
 
     test('record_inspection: «внеси синю матку» - Мітка матки = Синій', () async {
       final t = tools();
-      for (final (said, stored) in [('синю', 'Синій'), ('Жовта', 'Жовтий'), ('без кольору', 'Без кольору')]) {
+      for (final (said, stored) in [('синю', 'Синій'), ('Жовта', 'Жовтий'), ('без кольору', 'Без кольору'), ('немає матки', 'Немає матки')]) {
         final r = await ok(t, 'record_inspection', {
           'hive_id': '5',
           'values': {'мітка матки': said},
