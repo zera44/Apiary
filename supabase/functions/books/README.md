@@ -6,7 +6,9 @@
 
 ## Розгортання
 
-1. SQL Editor → виконати `supabase/migrations/20261022000100_kb_books.sql`.
+1. SQL Editor → виконати `supabase/migrations/20261022000100_kb_books.sql`, а для
+   обкладинок - ще `supabase/migrations/20261129000100_kb_book_cover.sql` (без неї
+   книги працюють, лише обкладинки не зберігаються).
 2. Edge Functions → Deploy a new function → Via Editor, назва **books**,
    файл `index.ts` з цієї папки. Details → вимкнути «Verify JWT» (доступ
    перевіряє сама функція).
@@ -30,6 +32,7 @@ POST JSON із заголовком `x-feedback-admin: <пароль адмін�
 | `delete` | `book_id` | видаляє книгу й уривки |
 | `search` | `query` | перевірка пошуку (як у помічника) |
 | `identify` | `digest`, `filename?` | Claude визначає назву, авторів і рік за витягом |
+| `set_cover` | `book_id`, `image` (JPEG у base64; порожнє - прибрати) | обкладинка для адмінки |
 | `ocr_page` | `image` (JPEG/PNG у base64), `media_type?`, `page?` | Claude розпізнає текст сторінки-скану чи фото, повертає `{text}` |
 
 Журнал - лише лічильники: ні назв, ні текстів книг, ні паролів.

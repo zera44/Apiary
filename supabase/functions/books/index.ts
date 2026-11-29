@@ -16,6 +16,8 @@
 //                                                        і рік за витягом з усієї книги
 //                                                        (титул, колонтитули, зміст,
 //                                                        вихідні дані, кінець)
+//   {action:'set_cover', book_id, image}               - обкладинка (JPEG у base64, до ~360 px;
+//                                                        порожнє - прибрати)
 //   {action:'ocr_page', image, media_type?, page?}     - Claude читає текст сторінки-скану
 //                                                        (JPEG/PNG у base64) -> {text}; так
 //                                                        адмінка додає скани PDF/DjVu й фото
@@ -32,6 +34,9 @@ export const MIN_TEXT = 20;
 const MAX_BODY = 3_000_000;
 /** Зображення сторінки (base64): адмінка стискає до ~1600 px, це з запасом. */
 export const MAX_IMAGE = 2_800_000;
+/** Обкладинка (base64 JPEG): адмінка стискає до ~360 px - це з великим запасом. */
+export const MAX_COVER = 390_000;
+const COVER_PREFIX = 'data:image/jpeg;base64,';
 /** Найдовший текст однієї сторінки. */
 export const MAX_PAGE_TEXT = 20_000;
 export const MAX_DIGEST = 40_000;
@@ -161,7 +166,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
   try {
     if (action === 'list') {
-      const r = await rest(deps, 'kb_books?select=id,title,author,year,source,url,pages,chunks,enabled,created_at&order=created_at.desc');
+      const cols = 'id,title,author,year,source,url,pages,chunks,enabled,created_at';
+      let r = await rest(deps, `kb_books?select=${cols},cover&order=created_at.desc`);
+      // міграцію обкладинок ще не застосовано - список без них (книги працюють як раніше)
+      if (r.status === 400) r = await rest(deps, `kb_books?select=${cols}&order=created_at.desc`);
       if (!r.ok) return fail(502, 'db');
       return json({ books: await r.json() });
     }
@@ -214,6 +222,23 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       if (!id || url === null) return fail(400, 'url');
       const r = await rest(deps, `kb_books?id=eq.${id}`, { method: 'PATCH', body: { url }, prefer: 'return=minimal' });
       return r.ok ? json({ ok: true }) : fail(502, 'db');
+    }
+
+    if (action === 'set_cover') {
+      if (!id) return fail(400, 'book');
+      const raw = typeof b.image === 'string' ? b.image.replace(/^data:image\/jpeg;base64,/i, '') : null;
+      if (raw === null || (raw && (raw.length < 100 || raw.length > MAX_COVER || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)))) {
+        return fail(400, 'image');
+      }
+      const r = await rest(deps, `kb_books?id=eq.${id}`, {
+        method: 'PATCH',
+        body: { cover: raw ? COVER_PREFIX + raw : null },
+        prefer: 'return=minimal',
+      });
+      // 400 від бази - немає колонки (міграцію обкладинок не застосовано)
+      if (!r.ok) return fail(r.status === 400 ? 409 : 502, r.status === 400 ? 'no_cover_column' : 'db');
+      deps.log(JSON.stringify({ fn: 'books', result: raw ? 'cover_set' : 'cover_removed' }));
+      return json({ ok: true });
     }
 
     if (action === 'set_enabled') {

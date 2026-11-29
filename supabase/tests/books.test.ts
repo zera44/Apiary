@@ -393,3 +393,51 @@ test('ocr_page: погане зображення - 400 без запиту до
     assert.equal((await handle(post({ action: 'ocr_page', image: IMG }), u.d)).status, want);
   }
 });
+
+// ---------------------------------------------------------------------------
+// обкладинки
+
+const COVER = '/9j/4AAQSkZJRg' + 'B'.repeat(300);
+
+test('set_cover: обкладинка зберігається як data URL; порожнє - прибирає; погане - 400 без бази', async () => {
+  const s = setup(() => new Response(null, { status: 204 }));
+  let r = await handle(post({ action: 'set_cover', book_id: BOOK, image: 'data:image/jpeg;base64,' + COVER }), s.d);
+  assert.equal(r.status, 200);
+  assert.equal(s.calls[0].method, 'PATCH');
+  assert.match(s.calls[0].url, new RegExp(`kb_books\\?id=eq\\.${BOOK}`));
+  assert.deepEqual(s.calls[0].body, { cover: 'data:image/jpeg;base64,' + COVER });
+  r = await handle(post({ action: 'set_cover', book_id: BOOK, image: '' }), s.d);
+  assert.equal(r.status, 200);
+  assert.deepEqual(s.calls[1].body, { cover: null });
+  const before = s.calls.length;
+  for (const body of [
+    { action: 'set_cover', image: COVER },
+    { action: 'set_cover', book_id: 'x', image: COVER },
+    { action: 'set_cover', book_id: BOOK },
+    { action: 'set_cover', book_id: BOOK, image: 'abc' },
+    { action: 'set_cover', book_id: BOOK, image: 'не base64 '.repeat(30) },
+    { action: 'set_cover', book_id: BOOK, image: 'A'.repeat(400_000) },
+  ]) {
+    assert.equal((await handle(post(body), s.d)).status, 400, JSON.stringify(body).slice(0, 60));
+  }
+  assert.equal(s.calls.length, before);
+});
+
+test('set_cover без міграції обкладинок - 409 no_cover_column', async () => {
+  const s = setup(() => new Response('{"message":"column cover does not exist"}', { status: 400 }));
+  const r = await handle(post({ action: 'set_cover', book_id: BOOK, image: COVER }), s.d);
+  assert.equal(r.status, 409);
+  assert.deepEqual(await r.json(), { error: 'no_cover_column' });
+});
+
+test('list: з обкладинками; без колонки cover (міграцію не застосовано) - список без них', async () => {
+  const withCover = setup(() => new Response('[{"id":"1","title":"Т","cover":null}]', { status: 200 }));
+  let r = await handle(post({ action: 'list' }), withCover.d);
+  assert.equal(r.status, 200);
+  assert.match(withCover.calls[0].url, /select=[^&]*,cover&/);
+  const old = setup((c) => /,cover&/.test(c.url) ? new Response('{}', { status: 400 }) : new Response('[{"id":"1","title":"Т"}]', { status: 200 }));
+  r = await handle(post({ action: 'list' }), old.d);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { books: [{ id: '1', title: 'Т' }] });
+  assert.equal(old.calls.length, 2);
+});

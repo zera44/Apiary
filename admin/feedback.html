@@ -56,6 +56,7 @@
   .book { display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
   .book:first-child { border-top:0; }
   .book .meta { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .book .cov { width:44px; height:60px; flex:0 0 44px; object-fit:cover; border-radius:6px; background:var(--line); border:1px solid var(--line); }
   .book .t a { color:inherit; text-decoration:underline; text-decoration-color:var(--line); }
   .book .sub { color:var(--muted); font-size:13px; }
   .book.off .t { opacity:.5; text-decoration:line-through; }
@@ -141,6 +142,9 @@
         </div>
         <div class="row one">
           <div><label class="f" for="b-url">Посилання на оригінал (необов'язково, наприклад Google Диск)</label><input id="b-url" type="url" inputmode="url" placeholder="https://drive.google.com/…"></div>
+        </div>
+        <div class="row one">
+          <div><label class="f" for="b-cover">Обкладинка - фото (необов'язково; без нього - перша сторінка файла)</label><input id="b-cover" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"></div>
         </div>
       </div>
       <div class="row" id="b-row2">
@@ -286,6 +290,9 @@ async function loadBooks() {
   if (!books.length) box.append(el('div', 'empty', 'Книг ще немає. Додайте першу вище.'));
   for (const b of books) {
     const row = el('div', 'book' + (b.enabled ? '' : ' off'));
+    // обкладинка: лише наш формат (data URL JPEG), інакше - порожня рамка
+    const cov = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.cover || '') ? el('img', 'cov') : el('div', 'cov');
+    if (cov.tagName === 'IMG') { cov.src = b.cover; cov.alt = 'Обкладинка'; }
     const meta = el('div', 'meta');
     const safe = /^https?:\/\//i.test(b.url || '');
     const tt = el('div', 't');
@@ -302,12 +309,30 @@ async function loadBooks() {
       if (v === null) return;
       try { await bapi({ action: 'set_url', book_id: b.id, url: v.trim() }); await loadBooks(); } catch (e) { alert(e.message === 'url' ? 'Це не схоже на посилання (потрібне http або https).' : e.message); }
     };
+    const coverBtn = el('button', '', b.cover ? 'Обкладинка' : '+ Обкладинка');
+    coverBtn.title = 'Фото обкладинки (замінити); порожній вибір - нічого не змінює';
+    coverBtn.onclick = () => {
+      if (b.cover && confirm('Прибрати обкладинку «' + b.title + '»? (Скасувати - вибрати нове фото)')) {
+        saveCover(b.id, '').then((err) => { if (err) alert(err); loadBooks(); });
+        return;
+      }
+      const pick = el('input'); pick.type = 'file'; pick.accept = 'image/*';
+      pick.onchange = async () => {
+        const f = pick.files[0]; if (!f) return;
+        try {
+          const err = await saveCover(b.id, await photoJpeg(f, COVER_MAX, COVER_Q));
+          if (err) alert(err);
+          await loadBooks();
+        } catch (e) { alert(e.message); }
+      };
+      pick.click();
+    };
     const del = el('button', 'danger', 'Видалити');
     del.onclick = async () => {
       if (!confirm('Видалити «' + b.title + '» разом з усіма уривками?')) return;
       try { await bapi({ action: 'delete', book_id: b.id }); await loadBooks(); } catch (e) { alert(e.message); }
     };
-    row.append(meta, el('label', 'sub', 'увімкнена'), on, link, del);
+    row.append(cov, meta, el('label', 'sub', 'увімкнена'), on, link, coverBtn, del);
     box.append(row);
   }
 }
@@ -344,18 +369,18 @@ const ocrCache = new Map();                 // ключ файла # сторі�
 const fileKey = (f) => (f.photos ? f.photos.map(fileKey).join('+') : f.name + '|' + f.size + '|' + f.lastModified);
 
 /** Зображення -> JPEG base64 (без префікса), довша сторона до 1600 px, на білому тлі. */
-function toJpeg(src, w, h) {
-  const k = Math.min(1, 1600 / Math.max(w, h));
+function toJpeg(src, w, h, max = 1600, quality = 0.8) {
+  const k = Math.min(1, max / Math.max(w, h));
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
   g.drawImage(src, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+  return c.toDataURL('image/jpeg', quality).split(',')[1];
 }
 
 /** Фото сторінки -> JPEG (браузер сам повертає фото за EXIF). */
-async function photoJpeg(file) {
+async function photoJpeg(file, max = 1600, quality = 0.8) {
   const u = URL.createObjectURL(file);
   try {
     const img = await new Promise((ok, bad) => {
@@ -364,7 +389,7 @@ async function photoJpeg(file) {
       i.onerror = () => bad(new Error('Фото «' + file.name + '» не відкрилося в браузері (HEIC? збережіть як JPEG)'));
       i.src = u;
     });
-    return toJpeg(img, img.naturalWidth, img.naturalHeight);
+    return toJpeg(img, img.naturalWidth, img.naturalHeight, max, quality);
   } finally { URL.revokeObjectURL(u); }
 }
 
@@ -412,21 +437,42 @@ async function openPdf(file) {
   return window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
 }
 /** Сторінка PDF -> JPEG для розпізнавання. */
-async function pdfPageJpeg(pdf, n) {
+async function pdfPageJpeg(pdf, n, max = 1600, quality = 0.8) {
   const pg = await pdf.getPage(n);
   const base = pg.getViewport({ scale: 1 });
-  const v = pg.getViewport({ scale: Math.min(3, 1600 / Math.max(base.width, base.height)) });
+  const v = pg.getViewport({ scale: Math.min(3, max / Math.max(base.width, base.height)) });
   const c = document.createElement('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
   await pg.render({ canvasContext: g, viewport: v }).promise;
-  return toJpeg(c, c.width, c.height);
+  return toJpeg(c, c.width, c.height, max, quality);
 }
 /** Сторінка DjVu -> JPEG для розпізнавання. */
-function djvuPageJpeg(page) {
+function djvuPageJpeg(page, max = 1600, quality = 0.8) {
   const d = page.getImageData();
   const c = document.createElement('canvas'); c.width = d.width; c.height = d.height;
   c.getContext('2d').putImageData(d, 0, 0);
-  return toJpeg(c, c.width, c.height);
+  return toJpeg(c, c.width, c.height, max, quality);
+}
+
+// ---- обкладинки: маленьке JPEG (до 360 px) у самій книзі (дія set_cover)
+const COVER_MAX = 360, COVER_Q = 0.75;
+/** Обкладинка для [file]: вибране фото [chosen], інакше перша сторінка (фото, PDF, DjVu); не вийшло - null. */
+async function coverOf(file, chosen) {
+  try {
+    if (chosen) return await photoJpeg(chosen, COVER_MAX, COVER_Q);
+    if (file.photos) return await photoJpeg(file.photos[0], COVER_MAX, COVER_Q);
+    if (/\.pdf$/i.test(file.name)) return await pdfPageJpeg(await openPdf(file), 1, COVER_MAX, COVER_Q);
+    if (isDjvu(file)) {
+      const DjVu = await loadDjVu();
+      return djvuPageJpeg(await new DjVu.Document(await file.arrayBuffer()).getPage(1), COVER_MAX, COVER_Q);
+    }
+  } catch (e) { /* без обкладинки */ }
+  return null;
+}
+/** Зберегти обкладинку книги; повертає текст помилки або ''. */
+async function saveCover(bookId, image) {
+  try { await bapi({ action: 'set_cover', book_id: bookId, image }); return ''; }
+  catch (e) { return e.message === 'Помилка 409' ? 'обкладинки ще не ввімкнено на сервері (міграція kb_book_cover)' : 'обкладинку не збережено: ' + e.message; }
 }
 
 /** Фото сторінок однієї книги: [{page, text}] (розпізнані; mode - як у ocrMissing). */
@@ -767,7 +813,7 @@ $('b-file').onchange = async () => {
 };
 
 /** Завантажує одну книгу: читає файл, ділить на уривки, шле на сервер. Повертає кількість уривків. */
-async function uploadBook(file, { title, author, year, source, url }, say, prog) {
+async function uploadBook(file, { title, author, year, source, url, cover }, say, prog) {
   say('Читаю файл…');
   let pages;
   const step = (i, n) => { say('Читаю сторінку ' + i + ' з ' + n + '…'); prog(i / n * 0.4); };
@@ -795,7 +841,11 @@ async function uploadBook(file, { title, author, year, source, url }, say, prog)
     await bapi({ action: 'delete', book_id: id }).catch(() => {}); // недозавантажену книгу не лишаємо
     throw e;
   }
-  return chunks.length;
+  // обкладинка - не обов'язкова: не вийшло, книга все одно в базі
+  say('Обкладинка…');
+  const img = await coverOf(file, cover || null);
+  const coverNote = img ? await saveCover(id, img) : '';
+  return { chunks: chunks.length, coverNote };
 }
 
 $('b-go').onclick = async () => {
@@ -809,9 +859,10 @@ $('b-go').onclick = async () => {
       const link = $('b-url').value.trim();
       if (link && !/^https?:\/\/\S+$/i.test(link)) { bsay('Посилання має починатися з https:// і не мати пробілів.'); return; }
       if (knownTitles.has(title.toLowerCase()) && !confirm('Книга «' + title + '» уже є в базі. Додати ще раз?')) { bsay('Скасовано.'); return; }
-      const n = await uploadBook(file, { title, author: $('b-author').value.trim(), year: yearOf($('b-year').value), source, url: $('b-url').value.trim() }, bsay, progress);
-      bsay('Готово: ' + n + ' уривків.'); progress(1);
-      for (const f of ['b-title', 'b-author', 'b-url', 'b-year', 'b-source', 'b-file']) $(f).value = '';
+      const r = await uploadBook(file, { title, author: $('b-author').value.trim(), year: yearOf($('b-year').value), source, url: $('b-url').value.trim(),
+                                          cover: $('b-cover').files[0] }, bsay, progress);
+      bsay('Готово: ' + r.chunks + ' уривків.' + (r.coverNote ? ' Увага: ' + r.coverNote + '.' : '')); progress(1);
+      for (const f of ['b-title', 'b-author', 'b-url', 'b-year', 'b-source', 'b-file', 'b-cover']) $(f).value = '';
       await loadBooks();
     } else {
       const todo = queue.filter((q) => q.state !== 'done');
@@ -822,9 +873,9 @@ $('b-go').onclick = async () => {
         bsay('Файл ' + (k + 1) + ' з ' + todo.length + ': ' + q.file.name);
         if (knownTitles.has(title.toLowerCase())) { q.state = 'skip'; q.note = 'уже є в базі - пропущено'; skip++; updateRow(q); continue; }
         try {
-          const n = await uploadBook(q.file, { title, author: q.author.trim(), year: yearOf(q.year), source },
+          const r = await uploadBook(q.file, { title, author: q.author.trim(), year: yearOf(q.year), source },
             (t) => { q.note = t; updateRow(q); }, (x) => progress((k + x) / todo.length));
-          q.state = 'done'; q.note = n + ' уривків'; knownTitles.add(title.toLowerCase()); ok++;
+          q.state = 'done'; q.note = r.chunks + ' уривків' + (r.coverNote ? '; ' + r.coverNote : ''); knownTitles.add(title.toLowerCase()); ok++;
         } catch (e) { q.state = 'err'; q.note = e.message; fail++; }
         updateRow(q);
       }
