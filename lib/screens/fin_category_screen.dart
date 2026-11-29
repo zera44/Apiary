@@ -75,11 +75,6 @@ class _FinCategoryScreenState extends State<FinCategoryScreen> {
     if (mounted) Navigator.pop(context, '');
   }
 
-  Widget _label(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Text(t, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-      );
-
   @override
   Widget build(BuildContext context) {
     final expense = _kind == kFinExpense;
@@ -142,13 +137,12 @@ class _FinCategoryScreenState extends State<FinCategoryScreen> {
                       Switch(value: _toStock, onChanged: (v) => setState(() => _toStock = v)),
                     ]),
                   ),
-                _label(tr.icon),
-                FinIconPicker(
-                    selected: _icon,
-                    color: finColor(_color),
-                    onPick: (k) => setState(() => _icon = k)),
-                _label(tr.color),
-                FinColorGrid(selected: _color, onPick: (k) => setState(() => _color = k)),
+                FinStylePicker(
+                    icon: _icon,
+                    color: _color,
+                    popularIcons: kFinPopularCategoryIcons,
+                    onIcon: (k) => setState(() => _icon = k),
+                    onColor: (k) => setState(() => _color = k)),
                 if (_editing)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),

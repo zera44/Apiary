@@ -6,6 +6,7 @@ import 'package:apiary/logic/fz2/fz2.dart';
 import 'package:apiary/logic/fz2/receipt_rows.dart';
 import 'package:apiary/logic/receipt_parser.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
+import 'package:apiary/screens/fin_category_screen.dart';
 import 'package:apiary/screens/finance_screen.dart'
     show FinEntryTile, FinHistoryScreen, FinanceScreen, openFinEntry;
 import 'package:apiary/screens/receipt_markup_screen.dart';
@@ -420,6 +421,33 @@ void main() {
       await tester.tap(find.text('open'));
       await settle(tester);
     }
+
+    testWidgets('нова категорія: значки й кольори компактні, без прокрутки; усі - за кнопкою',
+        (tester) async {
+      for (final size in const [Size(412, 915), Size(360, 780), Size(393, 851)]) {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpWidget(MaterialApp(
+            theme: buildAppTheme(), home: FinCategoryScreen(repo: repo)));
+        await settle(tester);
+        final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+        expect(list.position.maxScrollExtent, 0, reason: '$size');
+      }
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      // Обраний рідкісний колір - з «+» - стає видно серед популярних.
+      await tester.tap(find.byKey(const ValueKey('fin-colors-all')));
+      await settle(tester);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await settle(tester);
+      // Пошук значків.
+      await tester.tap(find.byKey(const ValueKey('fin-icons-all')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const ValueKey('fin-icons-search')), 'honey');
+      await tester.pump();
+      await tester.tap(find.byType(GestureDetector).last);
+      await settle(tester);
+      expect(find.byKey(const ValueKey('fin-icon-honey')), findsOneWidget);
+    });
 
     testWidgets('чек заповнює таблицю, сума з таблиці, запис іде на склад', (tester) async {
       await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _FakeOcr(_receipt)));

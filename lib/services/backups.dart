@@ -335,6 +335,7 @@ class BackupService {
       key == 'intro_replay' ||
       key == 'tutorial_mode' ||
       key == 'hints_off' ||
+      key == 'stock_view' ||
       key == 'last_apiary' ||
       key == StockPhotos.upgradedKey ||
       key == StockPhotos.upgradeMapKey ||

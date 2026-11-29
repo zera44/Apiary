@@ -89,7 +89,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
   }
 
   Widget _card(List<Widget> children, {EdgeInsets? margin}) => Container(
-        margin: margin ?? const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        margin: margin ?? const EdgeInsets.fromLTRB(16, 8, 16, 0),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
@@ -100,7 +100,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
       key: key,
       onTap: () => _pickTime(value, set),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -133,26 +133,39 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
       NotifyMode.w22: '2/2',
       NotifyMode.custom: tr.notifCustom,
     };
-    return Wrap(spacing: 8, runSpacing: 8, children: [
-      for (final e in names.entries)
-        GestureDetector(
-          key: ValueKey('notif-mode-${e.key.name}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _setMode(e.key),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: e.key == s.mode ? AppColors.create : Colors.transparent,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: e.key == s.mode ? AppColors.create : AppColors.darkBtn),
+    Widget chip(MapEntry<NotifyMode, String> e) => Expanded(
+          child: GestureDetector(
+            key: ValueKey('notif-mode-${e.key.name}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _setMode(e.key),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: e.key == s.mode ? AppColors.create : Colors.transparent,
+                borderRadius: BorderRadius.circular(22),
+                border:
+                    Border.all(color: e.key == s.mode ? AppColors.create : AppColors.darkBtn),
+              ),
+              child: Text(e.value,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: e.key == s.mode ? const Color(0xFF1D1611) : AppColors.text,
+                      fontWeight: e.key == s.mode ? FontWeight.w700 : FontWeight.w400)),
             ),
-            child: Text(e.value,
-                style: TextStyle(
-                    color: e.key == s.mode ? const Color(0xFF1D1611) : AppColors.text,
-                    fontWeight: e.key == s.mode ? FontWeight.w700 : FontWeight.w400)),
           ),
+        );
+    final list = names.entries.toList();
+    return Column(children: [
+      for (var i = 0; i < list.length; i += 2)
+        Padding(
+          padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+          child: Row(children: [
+            chip(list[i]),
+            const SizedBox(width: 8),
+            chip(list[i + 1]),
+          ]),
         ),
     ]);
   }
@@ -256,8 +269,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                     if (!s.enabled)
                       Text(tr.notifOffNote,
                           style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-                  ]),
-                  _card([
+                    const Divider(height: 8),
                     Text(tr.notifWhen, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     _timeRow(tr.notifRound, tr.notifRoundHint, s.morning,
                         (m) => _s = s.copyWith(morning: m),
@@ -270,7 +282,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                     Text(tr.notifDays, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     const SizedBox(height: 8),
                     _modeChips(s),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                         switch (s.mode) {
                           NotifyMode.daily => tr.notifHintDaily,
@@ -298,8 +310,9 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                         ),
                       ),
                   ]),
-                  // будь-який режим зафарбовує дні календаря
-                  _card([_calendar(s)]),
+                  // «Щодня» - усі дні, календар зайвий; в інших режимах він
+                  // показує, у які дні прийдуть сповіщення
+                  if (s.mode != NotifyMode.daily) _card([_calendar(s)]),
                 ]),
               ),
               Padding(

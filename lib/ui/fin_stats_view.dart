@@ -198,14 +198,14 @@ class _FinStatsViewState extends State<FinStatsView> {
           onShift: _shift,
           canGoBack: _earliest == null || _sel.range.$1.isAfter(_earliest!),
           onCustomTap: _custom),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
       FinSegment(
         key: const ValueKey('stat-kind'),
         labels: [tr.finResult, tr.expenses, tr.income],
         selected: _kind.index,
         onChanged: (i) => _setKind(FinStatKind.values[i]),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
       if (!_loaded)
         const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
       else if (!hasData && _transfers.isEmpty)
@@ -216,7 +216,7 @@ class _FinStatsViewState extends State<FinStatsView> {
         )
       else ...[
         _chartCard(w, values, stats),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         ..._block(inPeriod, sum),
         if (widget.byAccount && _transfers.isNotEmpty) _transfersRow(),
       ],
@@ -234,7 +234,7 @@ class _FinStatsViewState extends State<FinStatsView> {
           ]),
         );
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
       decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_picked != null)
@@ -250,11 +250,11 @@ class _FinStatsViewState extends State<FinStatsView> {
           stats: stats,
           color: _lineColor,
           signed: _kind == FinStatKind.result,
-          height: 230,
+          height: 150,
           selected: w.selected == null ? const {} : {w.selected!},
           onTap: (i) => _tapPoint(w, i),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(children: [

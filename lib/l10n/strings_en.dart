@@ -143,6 +143,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get textSizePreview => 'Hive 12 - inspect today';
   @override
+  String get moreSection => 'More';
+  @override
   String get orientationSection => 'Screen orientation';
   @override
   String get orientationHint => 'Auto - follows how the phone is turned.';
@@ -746,7 +748,7 @@ class AppStringsEn extends AppStrings {
         'Bought something new? [“+ Item”].',
         'Enter a {name and unit}. Set a {minimum balance} and I\'ll remind you to restock. You can record a purchase right away. Then [“Save”].',
         'The new item is in stock! Used medicine for treatment? [“Write off”].',
-        'Enter the amount and date - done. Next to it, [“Arrival”] - when you buy more.',
+        'Enter the amount and date - done. Next to it, [“Arrival”] - when you buy more. In “List” view (the switch above the items) the “−” and “+” buttons do the same.',
         'Once a season, check the balances: the [“Stocktaking”] tab.',
         '[“As a list”] - all items at once, no extra windows.',
         'Enter what you actually have and [“Save stocktaking”]. I\'ll fix the differences, and the record stays in history.',
@@ -1078,7 +1080,7 @@ class AppStringsEn extends AppStrings {
         'Settings are split into sections. Tap [“≡ General”] and you\'ll see them all: General, Assistant, Templates, Account, Data, About.',
         'The app [language] - Ukrainian or English.',
         '[Font size] - from normal to the largest, for weak eyesight.',
-        '[Notifications] - when to remind about rounds and which days are free.',
+        '[Notifications] - when to remind about rounds and which days are free. Below, “More”: screen orientation (with icons) and the start screen.',
         'The rest: “Assistant” - voice and model, “Templates” - apiary layouts, “Account” - sign-in, “Data” - sync and backups, “About” - privacy.',
       ];
   @override
@@ -1324,6 +1326,12 @@ class AppStringsEn extends AppStrings {
   String get stockInOut => 'Arrivals and write-offs';
   @override
   String get oneByOne => 'One by one';
+  @override
+  String get stockViewTiles => 'Tiles';
+  @override
+  String get stockViewList => 'List';
+  @override
+  String get stockNothingFound => 'Nothing found';
   @override
   String get asList => 'As a list';
   @override
@@ -1906,6 +1914,8 @@ class AppStringsEn extends AppStrings {
   String get catFromStockHint => 'The income table rows write off the balance (a sale)';
   @override
   String get icon => 'Icon';
+  @override
+  String finAllIcons(int n) => 'All icons ($n) · search';
   @override
   List<String> get finIconGroups => const ['Money & banks', 'Apiary', 'Farm', 'Transport', 'Home & utilities', 'Shopping & food', 'Beauty & health', 'Family & pets', 'Leisure & education', 'Other'];
   @override

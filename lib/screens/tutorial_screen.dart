@@ -304,11 +304,11 @@ class _TutorialScreenState extends State<TutorialScreen> {
               ),
             Expanded(
               child: GridView.count(
-                padding: const EdgeInsets.all(16),
-                crossAxisCount: 2,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: 0.9,
+                padding: const EdgeInsets.all(12),
+                crossAxisCount: 3,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 0.82,
                 children: [
                   _LessonTile(
                     title: tr.lessonBasics,
@@ -361,7 +361,7 @@ class _LessonTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(6),
           child: Column(children: [
             Expanded(
               child: Stack(alignment: Alignment.topRight, children: [
@@ -382,12 +382,12 @@ class _LessonTile extends StatelessWidget {
                   ),
               ]),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(title,
                 textAlign: TextAlign.center,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: AppColors.text, fontSize: 12, fontWeight: FontWeight.bold)),
           ]),
         ),
       ),

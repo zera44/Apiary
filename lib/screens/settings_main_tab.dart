@@ -52,8 +52,11 @@ class MainSettingsTab extends StatelessWidget {
           if (part == null || part == SettingsPart.look) ...[
             TourTarget('settings-language', child: _LanguageSection(repo: repo)),
             TourTarget('settings-textsize', child: _TextSizeSection(repo: repo)),
-            _OrientationSection(repo: repo),
-            _StartScreenSection(repo: repo),
+            SettingsSection(title: tr.moreSection, children: [
+              _OrientationSection(repo: repo),
+              const SizedBox(height: 6),
+              _StartScreenSection(repo: repo),
+            ]),
             TourTarget('settings-notifications', child: _NotificationsSection(repo: repo)),
           ],
           if (part == null || part == SettingsPart.assistant) ...[
@@ -65,6 +68,51 @@ class MainSettingsTab extends StatelessWidget {
 }
 
 /// «Сповіщення»: кнопка в екран з часом нагадувань і графіком днів.
+/// Рядок налаштування: значок/прапор, назва, поточне значення, стрілка.
+/// Тап відкриває вибір.
+class _SettingRow extends StatelessWidget {
+  final Widget leading;
+  final String title;
+  final String? value;
+  final Key? tapKey;
+  final Key? valueKey;
+  final VoidCallback onTap;
+  const _SettingRow({
+    required this.leading,
+    required this.title,
+    required this.onTap,
+    this.value,
+    this.tapKey,
+    this.valueKey,
+  });
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        key: tapKey,
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            SizedBox(width: 32, child: Center(child: leading)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: TextStyle(color: AppColors.text, fontSize: 15)),
+                if (value != null)
+                  Text(value!,
+                      key: valueKey,
+                      style: TextStyle(
+                          color: AppColors.create, fontSize: 13.5, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+            Icon(TablerIcons.chevron_right, color: AppColors.textMuted),
+          ]),
+        ),
+      );
+}
+
 class _NotificationsSection extends StatefulWidget {
   final Repository repo;
   const _NotificationsSection({required this.repo});
@@ -108,23 +156,15 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
 
   @override
   Widget build(BuildContext context) => SettingsSection(
-        title: tr.notifTitle,
+        title: '',
         children: [
-          if (_mode != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(_mode!,
-                  key: const ValueKey('notifications-mode'),
-                  style: TextStyle(
-                      color: AppColors.create, fontSize: 15, fontWeight: FontWeight.w600)),
-            ),
-          PillButton(
-            key: const ValueKey('notifications-open'),
-            text: tr.notifSummary,
-            bg: AppColors.neutralBtn,
-            fg: AppColors.text,
-            height: 44,
-            onPressed: () async {
+          _SettingRow(
+            tapKey: const ValueKey('notifications-open'),
+            valueKey: const ValueKey('notifications-mode'),
+            leading: Icon(TablerIcons.bell, color: AppColors.create),
+            title: tr.notifTitle,
+            value: _mode ?? tr.notifSummary,
+            onTap: () async {
               await Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => NotifySettingsScreen(repo: widget.repo)));
               if (mounted) await _load();
@@ -177,26 +217,18 @@ class _LanguageSection extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<String>(
         valueListenable: L10n.language,
         builder: (context, _, _) => SettingsSection(
-          title: tr.languageSection,
+          title: '',
           children: [
-            Row(children: [
-              Semantics(
+            _SettingRow(
+              tapKey: const ValueKey('language-change'),
+              leading: Semantics(
                 label: tr.languageName,
                 child: Text(tr.languageFlag,
-                    key: const ValueKey('language-flag'), style: const TextStyle(fontSize: 30)),
+                    key: const ValueKey('language-flag'), style: const TextStyle(fontSize: 26)),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: PillButton(
-                  key: const ValueKey('language-change'),
-                  text: tr.languageChange,
-                  bg: AppColors.neutralBtn,
-                  fg: AppColors.text,
-                  height: 44,
-                  onPressed: () => _choose(context),
-                ),
-              ),
-            ]),
+              title: tr.languageChange,
+              onTap: () => _choose(context),
+            ),
           ],
         ),
       );
@@ -261,30 +293,16 @@ class _StartScreenSectionState extends State<_StartScreenSection> {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<StartScreen>(
         valueListenable: AppStartScreen.value,
-        builder: (context, current, _) => SettingsSection(
-          title: tr.startScreenSection,
+        builder: (context, current, _) => Column(
           children: [
-            Text(tr.startScreenHint, style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
-            const SizedBox(height: 10),
-            Row(children: [
-              Icon(_StartScreenSection.icons[current.index], color: AppColors.create, size: 28),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(tr.startScreenLevels[current.index],
-                    key: const ValueKey('start-screen-current'),
-                    style: TextStyle(
-                        color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w600)),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            PillButton(
-              key: const ValueKey('start-screen-change'),
-              text: tr.startScreenChange,
-              bg: AppColors.neutralBtn,
-              fg: AppColors.text,
-              width: double.infinity,
-              height: 44,
-              onPressed: () => _choose(context),
+            _SettingRow(
+              tapKey: const ValueKey('start-screen-change'),
+              valueKey: const ValueKey('start-screen-current'),
+              leading: Icon(_StartScreenSection.icons[current.index],
+                  color: AppColors.create, size: 26),
+              title: tr.startScreenSection,
+              value: tr.startScreenLevels[current.index],
+              onTap: () => _choose(context),
             ),
           ],
         ),
@@ -926,11 +944,12 @@ class _OrientationSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<ScreenOrientation>(
         valueListenable: AppOrientation.value,
-        builder: (context, current, _) => SettingsSection(
-          title: tr.orientationSection,
+        builder: (context, current, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(tr.orientationHint, style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
-            const SizedBox(height: 10),
+            Text(tr.orientationSection,
+                style: TextStyle(color: AppColors.text, fontSize: 15)),
+            const SizedBox(height: 8),
             Row(children: [
               for (final o in ScreenOrientation.values) ...[
                 if (o.index > 0) const SizedBox(width: 8),
@@ -945,7 +964,7 @@ class _OrientationSection extends StatelessWidget {
                       onTap: () => AppOrientation.set(repo, o),
                       child: Container(
                         // не нижча за 72; найбільший шрифт - росте
-                        constraints: const BoxConstraints(minHeight: 72),
+                        constraints: const BoxConstraints(minHeight: 64),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                         decoration: BoxDecoration(
@@ -1129,9 +1148,12 @@ class SettingsSection extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
+            if (title.isNotEmpty) ...[
+              Text(title,
+                  style:
+                      TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+            ],
             ...children,
           ]),
         ),
