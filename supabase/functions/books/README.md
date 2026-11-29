@@ -10,9 +10,11 @@
 2. Edge Functions → Deploy a new function → Via Editor, назва **books**,
    файл `index.ts` з цієї папки. Details → вимкнути «Verify JWT» (доступ
    перевіряє сама функція).
-3. Секрети: нових немає - той самий `FEEDBACK_ADMIN_PASSWORD`, що й для відгуків
-   (не менше 8 символів). `SUPABASE_URL` і `SUPABASE_SERVICE_ROLE_KEY`
-   Supabase дає сам.
+3. Секрети: той самий `FEEDBACK_ADMIN_PASSWORD`, що й для відгуків (не менше 8
+   символів), і `ANTHROPIC_API_KEY` (як у помічника) - для визначення назви й
+   розпізнавання сканів. Необов'язково: `BOOKS_MODEL` (модель для обох, типово
+   haiku), `BOOKS_OCR_MODEL` (лише для розпізнавання - напр. sonnet для дуже
+   поганих сканів). `SUPABASE_URL` і `SUPABASE_SERVICE_ROLE_KEY` Supabase дає сам.
 
 ## Дії
 
@@ -27,5 +29,7 @@ POST JSON із заголовком `x-feedback-admin: <пароль адмін�
 | `set_enabled` | `book_id`, `enabled` | вмикає / вимикає |
 | `delete` | `book_id` | видаляє книгу й уривки |
 | `search` | `query` | перевірка пошуку (як у помічника) |
+| `identify` | `digest`, `filename?` | Claude визначає назву, авторів і рік за витягом |
+| `ocr_page` | `image` (JPEG/PNG у base64), `media_type?`, `page?` | Claude розпізнає текст сторінки-скану чи фото, повертає `{text}` |
 
 Журнал - лише лічильники: ні назв, ні текстів книг, ні паролів.

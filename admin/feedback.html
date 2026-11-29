@@ -148,7 +148,7 @@
         <div><label class="f" for="b-source">Звідки й на яких правах (для всіх файлів)</label><input id="b-source" placeholder="власний примірник, дозвіл автора…"></div>
       </div>
       <div class="row one">
-        <div><label class="f" for="b-file">Файли: PDF або DjVu (з текстом), TXT або MD. Можна вибрати кілька</label><input id="b-file" type="file" multiple accept=".pdf,.djvu,.djv,.txt,.md,application/pdf,image/vnd.djvu,image/x-djvu,text/plain,text/markdown"></div>
+        <div><label class="f" for="b-file">Файли: PDF чи DjVu (з текстом або скани), TXT, MD або фото сторінок (усі фото - одна книга). Можна вибрати кілька</label><input id="b-file" type="file" multiple accept=".pdf,.djvu,.djv,.txt,.md,application/pdf,image/vnd.djvu,image/x-djvu,text/plain,text/markdown,image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"></div>
       </div>
       <div id="b-queue" hidden></div>
       <button id="b-go">Завантажити в базу</button>
@@ -333,6 +333,110 @@ async function loadPdfJs() {
 
 const isDjvu = (f) => /\.djvu?$/i.test(f.name);
 
+// ---- розпізнавання сканів і фото сторінок: сервер (Claude) читає зображення сторінки
+// (дія ocr_page функції books). Сторінки без текстового шару (менше MINC знаків)
+// розпізнаються; результат запам'ятовується, тож визначення назви й завантаження
+// не платять за ту саму сторінку двічі.
+const isImage = (f) => !f.photos && (/^image\/(jpeg|png|webp|heic|heif|gif|bmp)$/i.test(f.type) || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name));
+const OCR_EDGE_FIRST = 6, OCR_EDGE_LAST = 2; // визначення назви: лише ці сторінки скану
+const OCR_PRICE = 0.005;                    // приблизно, $ за сторінку (для попередження)
+const ocrCache = new Map();                 // ключ файла # сторінка -> текст
+const fileKey = (f) => (f.photos ? f.photos.map(fileKey).join('+') : f.name + '|' + f.size + '|' + f.lastModified);
+
+/** Зображення -> JPEG base64 (без префікса), довша сторона до 1600 px, на білому тлі. */
+function toJpeg(src, w, h) {
+  const k = Math.min(1, 1600 / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+}
+
+/** Фото сторінки -> JPEG (браузер сам повертає фото за EXIF). */
+async function photoJpeg(file) {
+  const u = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => bad(new Error('Фото «' + file.name + '» не відкрилося в браузері (HEIC? збережіть як JPEG)'));
+      i.src = u;
+    });
+    return toJpeg(img, img.naturalWidth, img.naturalHeight);
+  } finally { URL.revokeObjectURL(u); }
+}
+
+/** Текст сторінки [page] файла [file]: з пам'яті або розпізнати [jpeg]() на сервері. */
+async function ocrPage(file, page, jpeg) {
+  const k = fileKey(file) + '#' + page;
+  if (ocrCache.has(k)) return ocrCache.get(k);
+  let r;
+  try { r = await bapi({ action: 'ocr_page', image: await jpeg(), media_type: 'image/jpeg', page }); }
+  catch (e) {
+    throw new Error(e.message === 'Помилка 503'
+      ? 'Розпізнавання сканів зараз недоступне (на сервері немає ключа ШІ або він перевантажений). Спробуйте пізніше.'
+      : 'Не вдалося розпізнати сторінку ' + page + ': ' + e.message);
+  }
+  const text = String((r && r.text) || '');
+  ocrCache.set(k, text);
+  return text;
+}
+
+/** Розпізнати сторінки [pages] ({page, text, len}) без тексту. mode: 'all' - усі (перед
+ *  цим питає згоди, якщо щось ще не розпізнано), 'edges' - лише початок і кінець (для назви). */
+async function ocrMissing(file, pages, mode, jpegOf, say) {
+  const total = pages.length;
+  const need = pages.filter((p, i) => p.len < MINC && (mode === 'all' || i < OCR_EDGE_FIRST || i >= total - OCR_EDGE_LAST));
+  if (!need.length) return;
+  const fresh = need.filter((p) => !ocrCache.has(fileKey(file) + '#' + p.page)).length;
+  if (mode === 'all' && fresh > 0 &&
+      !confirm('«' + (file.photos ? 'Фото сторінок' : file.name) + '»: ' + fresh + ' стор. без тексту - скан. Розпізнати їх через ШІ? Це приблизно $' +
+               Math.max(0.01, fresh * OCR_PRICE).toFixed(2) + ' з ліміту Anthropic.')) {
+    throw new Error('Скасовано: скан не розпізнавався.');
+  }
+  for (const [k, p] of need.entries()) {
+    say('Розпізнаю скан: сторінка ' + (k + 1) + ' з ' + need.length + '…');
+    p.ocr = await ocrPage(file, p.page, () => jpegOf(p.page));
+  }
+}
+
+/** Склеїти текст сторінки в абзац (як для текстового шару PDF). */
+const flat = (t) => t.replace(/-\s*\n\s*(?=\p{Ll})/gu, '').replace(/\s+/g, ' ').trim();
+/** Рядки сторінки для визначення назви (розмірів шрифту немає). */
+const linesOf = (t) => t.split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).map((x) => ({ text: x, size: 1 }));
+
+async function openPdf(file) {
+  await loadPdfJs();
+  return window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+}
+/** Сторінка PDF -> JPEG для розпізнавання. */
+async function pdfPageJpeg(pdf, n) {
+  const pg = await pdf.getPage(n);
+  const base = pg.getViewport({ scale: 1 });
+  const v = pg.getViewport({ scale: Math.min(3, 1600 / Math.max(base.width, base.height)) });
+  const c = document.createElement('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  await pg.render({ canvasContext: g, viewport: v }).promise;
+  return toJpeg(c, c.width, c.height);
+}
+/** Сторінка DjVu -> JPEG для розпізнавання. */
+function djvuPageJpeg(page) {
+  const d = page.getImageData();
+  const c = document.createElement('canvas'); c.width = d.width; c.height = d.height;
+  c.getContext('2d').putImageData(d, 0, 0);
+  return toJpeg(c, c.width, c.height);
+}
+
+/** Фото сторінок однієї книги: [{page, text}] (розпізнані; mode - як у ocrMissing). */
+async function readPhotos(book, onPage, mode = 'all', say = () => {}) {
+  const pages = book.photos.map((f, i) => ({ page: i + 1, text: '', len: 0 }));
+  await ocrMissing(book, pages, mode, (n) => photoJpeg(book.photos[n - 1]), say);
+  pages.forEach((p, i) => onPage(i + 1, pages.length));
+  return pages.map((p) => ({ page: p.page, text: p.ocr || '' }));
+}
+
 // djvu.js (читання DjVu у браузері) - з jsDelivr, версія зафіксована; бере лише
 // текстовий шар файла (розпізнавання скану тут немає)
 const DJVUJS = 'https://cdn.jsdelivr.net/npm/djvujs-dist@0.5.4/library/src/index.js/+esm';
@@ -343,8 +447,9 @@ async function loadDjVu() {
   return window.DjVuLib;
 }
 
-/** Сторінки DjVu: [{page, text}]; text - як у файлі (з переносами рядків), порожній, якщо тексту немає. */
-async function readDjVuPages(file, onPage) {
+/** Сторінки DjVu: [{page, text}]; text - як у файлі (з переносами рядків); сторінки без
+ *  текстового шару розпізнаються (mode - як у ocrMissing; 'none' - не розпізнавати). */
+async function readDjVuPages(file, onPage, mode = 'none', say = () => {}) {
   const DjVu = await loadDjVu();
   let doc;
   try { doc = new DjVu.Document(await file.arrayBuffer()); }
@@ -353,29 +458,28 @@ async function readDjVuPages(file, onPage) {
   for (let i = 1; i <= total; i++) {
     let text = '';
     try { text = String((await doc.getPage(i)).getText() || ''); } catch (e) { /* сторінка без тексту */ }
-    pages.push({ page: i, text });
+    pages.push({ page: i, text, len: text.trim().length });
     onPage(i, total);
     if (i % 5 === 0) await new Promise((r) => setTimeout(r)); // щоб сторінка не «зависала»
   }
-  return pages;
+  if (mode !== 'none') await ocrMissing(file, pages, mode, async (n) => djvuPageJpeg(await doc.getPage(n)), say);
+  return pages.map((p) => ({ page: p.page, text: p.ocr || p.text }));
 }
 
-/** Як readPdf: текст сторінки склеєно в абзац. */
-async function readDjVu(file, onPage) {
-  return (await readDjVuPages(file, onPage)).map((p) => ({ page: p.page, text: p.text.replace(/-\s*\n\s*(?=\p{Ll})/gu, '').replace(/\s+/g, ' ').trim() }));
+/** Як readPdf: текст сторінки склеєно в абзац; скан розпізнається. */
+async function readDjVu(file, onPage, say) {
+  return (await readDjVuPages(file, onPage, 'all', say)).map((p) => ({ page: p.page, text: flat(p.text) }));
 }
 
-/** Рядки всіх сторінок DjVu для визначення назви й автора (розмірів шрифту немає). */
-async function readDjVuHead(file, onPage) {
-  const pages = (await readDjVuPages(file, onPage)).map((p) =>
-    p.text.split('\n').map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean).map((t) => ({ text: t, size: 1 })));
+/** Рядки всіх сторінок DjVu для визначення назви й автора (у скані - лише початок і кінець). */
+async function readDjVuHead(file, onPage, say) {
+  const pages = (await readDjVuPages(file, onPage, 'edges', say)).map((p) => linesOf(p.text));
   return { pages, meta: {} };
 }
 
-/** Сторінки PDF: [{page, text}]; text - рядки склеєно в абзац. */
-async function readPdf(file, onPage) {
-  await loadPdfJs();
-  const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+/** Сторінки PDF: [{page, text}]; text - рядки склеєно в абзац; скан розпізнається. */
+async function readPdf(file, onPage, say = () => {}) {
+  const pdf = await openPdf(file);
   const pages = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const tc = await (await pdf.getPage(i)).getTextContent();
@@ -386,10 +490,12 @@ async function readPdf(file, onPage) {
       line += it.str; lastY = y;
     }
     lines.push(line);
-    pages.push({ page: i, text: lines.join(' ').replace(/-\s+(?=\p{Ll})/gu, '').replace(/\s+/g, ' ').trim() });
+    const text = lines.join(' ').replace(/-\s+(?=\p{Ll})/gu, '').replace(/\s+/g, ' ').trim();
+    pages.push({ page: i, text, len: text.length });
     onPage(i, pdf.numPages);
   }
-  return pages;
+  await ocrMissing(file, pages, 'all', (n) => pdfPageJpeg(pdf, n), say);
+  return pages.map((p) => ({ page: p.page, text: p.ocr != null ? flat(p.ocr) : p.text }));
 }
 
 const MAXC = 1200, MINC = 40;
@@ -486,10 +592,9 @@ function guessBook({ pages, meta }) {
   return out;
 }
 
-/** Рядки з розмірами шрифту перших сторінок PDF + метадані. */
-async function readPdfHead(file, maxPages = 5, onPage = () => {}) {
-  await loadPdfJs();
-  const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+/** Рядки з розмірами шрифту перших сторінок PDF + метадані (у скані - розпізнані початок і кінець). */
+async function readPdfHead(file, maxPages = 5, onPage = () => {}, say = () => {}) {
+  const pdf = await openPdf(file);
   let meta = {};
   try { const i = (await pdf.getMetadata()).info || {}; meta = { title: i.Title || '', author: i.Author || '' }; } catch {}
   const pages = [];
@@ -506,6 +611,9 @@ async function readPdfHead(file, maxPages = 5, onPage = () => {}) {
     pages.push(lines.map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), size: l.size })).filter((l) => l.text));
     onPage(n, Math.min(maxPages, pdf.numPages));
   }
+  const info = pages.map((ls, i) => ({ page: i + 1, len: ls.reduce((s, l) => s + l.text.length, 0) }));
+  await ocrMissing(file, info, 'edges', (n) => pdfPageJpeg(pdf, n), say);
+  for (const p of info) if (p.ocr != null) pages[p.page - 1] = linesOf(p.ocr);
   return { pages, meta };
 }
 
@@ -517,7 +625,10 @@ async function readTextHead(file, full = false) {
 }
 
 /** Увесь файл: рядки всіх сторінок PDF чи DjVu (або всі рядки TXT/MD) + метадані. */
-const readBookFull = (file, onPage) => (/\.pdf$/i.test(file.name) ? readPdfHead(file, Infinity, onPage) : isDjvu(file) ? readDjVuHead(file, onPage) : readTextHead(file, true));
+const readBookFull = (file, onPage, say) => (file.photos
+  ? readPhotos(file, onPage, 'edges', say).then((ps) => ({ pages: ps.map((p) => linesOf(p.text)), meta: {} }))
+  : /\.pdf$/i.test(file.name) ? readPdfHead(file, Infinity, onPage, say)
+  : isDjvu(file) ? readDjVuHead(file, onPage, say) : readTextHead(file, true));
 
 // -- стислий витяг з усієї книги для ШІ: початок, колонтитули, зміст, вихідні дані, кінець
 const IMPRINT_RE = /©|\(c\)|copyright|isbn|удк|ббк|видавництв|видав|автор|укладач|упорядник|редактор|переклад|рецензент|author|published|publisher|translated/iu;
@@ -564,7 +675,7 @@ function buildDigest({ pages, meta }) {
 
 /** Назва, автор, рік з усієї книги: ШІ за витягом; ШІ недоступний - евристика за початком. */
 async function identifyBook(file, say) {
-  const book = await readBookFull(file, (i, n) => say('Читаю файл повністю: сторінка ' + i + ' з ' + n + '…'));
+  const book = await readBookFull(file, (i, n) => say('Читаю файл повністю: сторінка ' + i + ' з ' + n + '…'), say);
   say('Файл прочитано. ШІ визначає назву, автора й рік…');
   try {
     const r = await bapi({ action: 'identify', digest: buildDigest(book), filename: file.name });
@@ -576,6 +687,17 @@ async function identifyBook(file, say) {
 
 const autoFields = { 'b-title': 'title', 'b-author': 'author', 'b-year': 'year' };
 for (const id of Object.keys(autoFields)) $(id).addEventListener('input', () => { delete $(id).dataset.auto; });
+
+/** Вибрані файли; фото сторінок - одна книга (у порядку назв файлів: 1, 2, … 10). */
+function pickedFiles() {
+  const all = [...$('b-file').files];
+  const photos = all.filter(isImage).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const rest = all.filter((f) => !isImage(f));
+  if (!photos.length) return rest;
+  const base = photos[0].name.replace(/\.[^.]+$/, '');
+  return [...rest, { photos, name: base + (photos.length > 1 ? ' (фото, ' + photos.length + ' стор.)' : ' (фото)') + '.photos',
+                     size: photos.reduce((s, f) => s + f.size, 0) }];
+}
 
 const fileNameTitle = (f) => f.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim();
 const yearOf = (v) => { const y = parseInt(v, 10); return Number.isFinite(y) ? y : null; };
@@ -609,7 +731,7 @@ function renderQueue() {
 }
 
 $('b-file').onchange = async () => {
-  const files = [...$('b-file').files], run = ++detectRun;
+  const files = pickedFiles(), run = ++detectRun;
   queue = files.length > 1 ? files.map((file) => ({ file, title: '', author: '', year: '', state: 'wait', note: 'читаю початок…' })) : [];
   renderQueue();
   if (!files.length) return;
@@ -648,14 +770,12 @@ $('b-file').onchange = async () => {
 async function uploadBook(file, { title, author, year, source, url }, say, prog) {
   say('Читаю файл…');
   let pages;
-  if (/\.pdf$/i.test(file.name)) {
-    pages = await readPdf(file, (i, n) => { say('Читаю сторінку ' + i + ' з ' + n + '…'); prog(i / n * 0.4); });
+  const step = (i, n) => { say('Читаю сторінку ' + i + ' з ' + n + '…'); prog(i / n * 0.4); };
+  if (file.photos || /\.pdf$/i.test(file.name) || isDjvu(file)) {
+    pages = file.photos ? (await readPhotos(file, step, 'all', say)).map((p) => ({ page: p.page, text: flat(p.text) }))
+      : /\.pdf$/i.test(file.name) ? await readPdf(file, step, say) : await readDjVu(file, step, say);
     const chars = pages.reduce((s, p) => s + p.text.length, 0);
-    if (chars < pages.length * 40) throw new Error('У PDF майже немає тексту - схоже, це скан. Потрібен PDF з текстовим шаром (або спершу розпізнайте його).');
-  } else if (isDjvu(file)) {
-    pages = await readDjVu(file, (i, n) => { say('Читаю сторінку ' + i + ' з ' + n + '…'); prog(i / n * 0.4); });
-    const chars = pages.reduce((s, p) => s + p.text.length, 0);
-    if (chars < pages.length * 40) throw new Error('У DjVu майже немає тексту - схоже, це скан без текстового шару. Спершу розпізнайте його (OCR) і збережіть DjVu чи PDF із текстом.');
+    if (chars < pages.length * MINC) throw new Error('Майже немає тексту навіть після розпізнавання: перевірте, чи це сторінки книги й чи фото чіткі.');
   } else {
     pages = [{ page: null, text: (await readText(file)).replace(/\r\n?/g, '\n') }];
   }
@@ -679,7 +799,7 @@ async function uploadBook(file, { title, author, year, source, url }, say, prog)
 }
 
 $('b-go').onclick = async () => {
-  const files = [...$('b-file').files];
+  const files = pickedFiles();
   if (!files.length) { bsay('Потрібен файл.'); return; }
   const source = $('b-source').value.trim();
   $('b-go').disabled = true; uploading = true; progress(0); queue.forEach(updateRow);

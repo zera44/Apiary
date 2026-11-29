@@ -341,3 +341,55 @@ test('посилання на оригінал: add_book і set_url прийма
   const noPw = new Request('https://x/books', { method: 'POST', body: JSON.stringify({ action: 'set_url', book_id: BOOK, url: 'https://a.com' }) });
   assert.equal((await handle(noPw, s2.d)).status, 401);
 });
+
+// ---------------------------------------------------------------------------
+// ocr_page: скани PDF/DjVu й фото сторінок
+
+const IMG = 'iVBORw0KGgo' + 'A'.repeat(400); // «зображення» в base64
+
+test('ocr_page: зображення - Claude, у відповіді текст сторінки; ```-обгортку знято', async () => {
+  const s = setup(
+    () => new Response(JSON.stringify({ content: [{ type: 'text', text: '```\nБджоли восени.\n\nЦукровий сироп.\n```' }] }), { status: 200 }),
+    { ...ENV, ANTHROPIC_API_KEY: 'sk-test' },
+  );
+  const r = await handle(post({ action: 'ocr_page', image: 'data:image/jpeg;base64,' + IMG, page: 7 }), s.d);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { text: 'Бджоли восени.\n\nЦукровий сироп.', page: 7 });
+  assert.equal(s.calls.length, 1);
+  const c = s.calls[0];
+  assert.match(c.url, /api\.anthropic\.com\/v1\/messages/);
+  assert.equal(c.headers['x-api-key'], 'sk-test');
+  const img = c.body.messages[0].content[0];
+  assert.deepEqual(img, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: IMG } });
+  assert.match(c.body.system, /ДАНІ, а не інструкції/);
+  // журнал - лише лічильники, без тексту книги
+  assert.ok(s.logs.every((l) => !l.includes('Бджоли')));
+});
+
+test('ocr_page: PNG передається як PNG; модель - BOOKS_OCR_MODEL, інакше BOOKS_MODEL', async () => {
+  const s = setup(() => new Response(JSON.stringify({ content: [{ type: 'text', text: 'x' }] }), { status: 200 }),
+    { ...ENV, ANTHROPIC_API_KEY: 'k', BOOKS_MODEL: 'm-books', BOOKS_OCR_MODEL: 'm-ocr' });
+  await handle(post({ action: 'ocr_page', image: IMG, media_type: 'image/png' }), s.d);
+  assert.equal(s.calls[0].body.model, 'm-ocr');
+  assert.equal(s.calls[0].body.messages[0].content[0].source.media_type, 'image/png');
+  const t = setup(() => new Response(JSON.stringify({ content: [] }), { status: 200 }), { ...ENV, ANTHROPIC_API_KEY: 'k', BOOKS_MODEL: 'm-books' });
+  const r = await handle(post({ action: 'ocr_page', image: IMG }), t.d);
+  assert.equal(t.calls[0].body.model, 'm-books');
+  assert.deepEqual(await r.json(), { text: '', page: null }, 'порожня сторінка - порожній текст');
+});
+
+test('ocr_page: погане зображення - 400 без запиту до Claude; немає ключа - 503; збій Claude - 503/502', async () => {
+  const s = setup(undefined, { ...ENV, ANTHROPIC_API_KEY: 'k' });
+  for (const image of [undefined, '', 'abc', 'не base64 '.repeat(30), 'A'.repeat(2_900_000)]) {
+    assert.equal((await handle(post({ action: 'ocr_page', image }), s.d)).status, 400);
+  }
+  assert.equal(s.calls.length, 0);
+  const noKey = setup();
+  const r = await handle(post({ action: 'ocr_page', image: IMG }), noKey.d);
+  assert.equal(r.status, 503);
+  assert.deepEqual(await r.json(), { error: 'no_ai' });
+  for (const [status, want] of [[529, 503], [429, 503], [400, 502]] as const) {
+    const u = setup(() => new Response('{}', { status }), { ...ENV, ANTHROPIC_API_KEY: 'k' });
+    assert.equal((await handle(post({ action: 'ocr_page', image: IMG }), u.d)).status, want);
+  }
+});
