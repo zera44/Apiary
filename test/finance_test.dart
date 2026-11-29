@@ -6,6 +6,7 @@ import 'package:apiary/logic/fz2/fz2.dart';
 import 'package:apiary/logic/fz2/receipt_rows.dart';
 import 'package:apiary/logic/receipt_parser.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
+import 'package:apiary/screens/fin_category_screen.dart';
 import 'package:apiary/screens/finance_screen.dart'
     show FinEntryTile, FinHistoryScreen, FinanceScreen, openFinEntry;
 import 'package:apiary/screens/receipt_markup_screen.dart';
@@ -421,6 +422,33 @@ void main() {
       await settle(tester);
     }
 
+    testWidgets('нова категорія: значки й кольори компактні, без прокрутки; усі - за кнопкою',
+        (tester) async {
+      for (final size in const [Size(412, 915), Size(360, 780), Size(393, 851)]) {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpWidget(MaterialApp(
+            theme: buildAppTheme(), home: FinCategoryScreen(repo: repo)));
+        await settle(tester);
+        final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+        expect(list.position.maxScrollExtent, 0, reason: '$size');
+      }
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      // Обраний рідкісний колір - з «+» - стає видно серед популярних.
+      await tester.tap(find.byKey(const ValueKey('fin-colors-all')));
+      await settle(tester);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await settle(tester);
+      // Пошук значків.
+      await tester.tap(find.byKey(const ValueKey('fin-icons-all')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const ValueKey('fin-icons-search')), 'honey');
+      await tester.pump();
+      await tester.tap(find.byType(GestureDetector).last);
+      await settle(tester);
+      expect(find.byKey(const ValueKey('fin-icon-honey')), findsOneWidget);
+    });
+
     testWidgets('чек заповнює таблицю, сума з таблиці, запис іде на склад', (tester) async {
       await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _FakeOcr(_receipt)));
       expect(find.textContaining('сума збігається'), findsOneWidget);
@@ -724,7 +752,7 @@ void main() {
       expect((await tester.runAsync(() => repo.listStockItems()))!, isEmpty);
     });
 
-    testWidgets('вручну: клавіатура одразу в сумі, категорія - як минулого разу', (tester) async {
+    testWidgets('вручну: клавіатура сама не відкривається (лише за тапом по сумі), категорія - як минулого разу', (tester) async {
       bool sumFocused() {
         final f = tester.widget<EditableText>(
             find.descendant(of: find.byKey(const ValueKey('fin-sum')), matching: find.byType(EditableText)));
@@ -732,7 +760,7 @@ void main() {
       }
 
       await open(tester, FinAddScreen(repo: repo));
-      expect(sumFocused(), isTrue);
+      expect(sumFocused(), isFalse, reason: 'екран має бути видно цілим, без клавіатури');
       await tester.tap(find.text('Дорога'));
       await tester.pump();
       await tester.enterText(find.byKey(const ValueKey('fin-sum')), '250');
@@ -749,7 +777,7 @@ void main() {
       // наступна витрата: лише сума і «Додати»
       await tester.tap(find.text('open'));
       await settle(tester);
-      expect(sumFocused(), isTrue);
+      expect(sumFocused(), isFalse);
       await tester.enterText(find.byKey(const ValueKey('fin-sum')), '90');
       // поле суми в фокусі: дати списку докрутити до курсора, інакше він повертає
       // список угору вже після нашої прокрутки до «Додати» (під таблицею тепер коментар)
@@ -774,15 +802,74 @@ void main() {
       expect(f.focusNode.hasFocus, isFalse);
     });
 
-    testWidgets('вручну: велика кнопка «Сфотографувати чек»; після чека її немає', (tester) async {
+    testWidgets('камера й галерея - вгорі праворуч, великої кнопки чека немає', (tester) async {
       await open(tester, FinAddScreen(repo: repo));
-      expect(find.byKey(const Key('fin-scan-receipt')), findsOneWidget);
-      expect(find.text('або обрати з галереї'), findsOneWidget);
+      final cam = tester.getCenter(find.byKey(const Key('fin-scan-receipt')));
+      final gal = tester.getCenter(find.byKey(const Key('fin-scan-gallery')));
+      final size = tester.getSize(find.byType(Scaffold).last);
+      expect(cam.dy, lessThan(80), reason: 'у шапці');
+      expect(gal.dx, greaterThan(size.width - 80), reason: 'галерея - скраю праворуч');
+      expect(cam.dx, lessThan(gal.dx));
+      expect(find.text('Сфотографувати чек'), findsNothing);
+      expect(find.text('або обрати з галереї'), findsNothing);
       expect(find.text('Позавчора'), findsOneWidget);
+      // після розпізнаного чека кнопки лишаються: можна перезняти
       await tester.pumpWidget(const SizedBox());
       await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _FakeOcr(_receipt)));
-      expect(find.byKey(const Key('fin-scan-receipt')), findsNothing);
+      expect(find.byKey(const Key('fin-scan-receipt')), findsOneWidget);
       expect(find.textContaining('сума збігається'), findsOneWidget);
+    });
+
+    // Головна вимога до екрана: усе потрібне - під одною, без прокрутки.
+    for (final e in {
+      'телефон 412×915': const Size(412, 915),
+      'телефон 360×780': const Size(360, 780),
+      'телефон 393×851': const Size(393, 851),
+    }.entries) {
+      for (final kind in [kFinExpense, kFinIncome]) {
+        testWidgets('${e.key}, ${kind == kFinExpense ? 'витрата' : 'дохід'}: усе без прокрутки, «Додати» видно', (tester) async {
+          await tester.binding.setSurfaceSize(e.value);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: FinAddScreen(repo: repo, kind: kind)));
+          await settle(tester);
+          final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+          expect(list.position.maxScrollExtent, 0, reason: 'екран має вміщатися без прокрутки');
+          // усе по порядку: сума, рахунок?, категорії, дата, коментар, «Додати»
+          double y(Finder f) => tester.getTopLeft(f).dy;
+          expect(y(find.byKey(const ValueKey('fin-sum'))), lessThan(y(find.text('Сьогодні'))));
+          expect(y(find.text('Сьогодні')), lessThan(y(find.byKey(const ValueKey('fin-note')))),
+              reason: 'коментар - під датою');
+          expect(find.text('Додати'), findsOneWidget);
+          expect(tester.getBottomLeft(find.text('Додати')).dy, lessThanOrEqualTo(e.value.height));
+          expect(find.byKey(const Key('fin-scan-receipt')), findsOneWidget);
+          expect(find.byKey(const Key('fin-scan-gallery')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('таблиця товарів схована, доки не торкнутись кнопки біля коментаря', (tester) async {
+      await open(tester, FinAddScreen(repo: repo));
+      expect(find.text('+ Рядок'), findsNothing);
+      await tester.tap(find.byKey(const Key('fin-table-toggle')));
+      await tester.pump();
+      expect(find.text('+ Рядок'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('fin-table-toggle')));
+      await tester.pump();
+      expect(find.text('+ Рядок'), findsNothing);
+    });
+
+    testWidgets('категорій на екрані вісім у два ряди по чотири: сім і «Більше»', (tester) async {
+      await open(tester, FinAddScreen(repo: repo));
+      final cats = (await tester.runAsync(() => repo.listFinCategories(kind: kFinExpense)))!;
+      if (cats.length > 7) {
+        expect(find.text('Більше'), findsOneWidget);
+        final first = tester.getTopLeft(find.text(cats.first.name)).dy;
+        final fifth = tester.getTopLeft(find.text(cats[4].name)).dy;
+        expect(fifth, greaterThan(first), reason: 'п\'ята категорія - у другому ряду');
+        final fourth = tester.getTopLeft(find.text(cats[3].name)).dy;
+        expect(fourth, first, reason: 'у ряду чотири категорії');
+      }
     });
 
     testWidgets('категорія обрана - у чеку вона стає компактним рядком', (tester) async {

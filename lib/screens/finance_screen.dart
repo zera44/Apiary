@@ -21,6 +21,7 @@ import 'fin_add_screen.dart';
 import 'fin_category_screen.dart';
 import 'qr_scan_screen.dart' show shootReceipt;
 import '../l10n/l10n.dart';
+import '../tutorial/auto_lessons.dart';
 
 /// Рядок журналу: значок категорії, що й на скільки, дата, сума.
 class FinEntryTile extends StatelessWidget {
@@ -430,6 +431,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     super.initState();
     repo.stockChanges.addListener(_reload);
     _reload();
+    autoLessonOnOpen(context, repo, 'finances');
   }
 
   @override
@@ -733,7 +735,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
               title: tr.finances,
               onBack: () => Navigator.pop(context),
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
-              trailing: Tooltip(
+              trailing: TourTarget('fin-receipt', child: Tooltip(
                 message: tr.scanReceipt,
                 child: Material(
                   color: AppColors.roundBtn,
@@ -748,7 +750,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                     ),
                   ),
                 ),
-              ),
+              )),
             )),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

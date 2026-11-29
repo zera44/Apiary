@@ -281,6 +281,229 @@ class FinColorGrid extends StatelessWidget {
   }
 }
 
+/// Популярні значки для категорій і для рахунків (решта - в «Усі значки»).
+const kFinPopularCategoryIcons = [
+  'cart', 'food', 'home', 'car', 'health', 'hive', 'honey', 'sugar', 'gift', 'school', 'phone', 'other'
+];
+const kFinPopularAccountIcons = [
+  'wallet', 'card', 'bank', 'savings', 'safe', 'coins', 'dollar', 'euro', 'invest', 'briefcase', 'phone_pay', 'other'
+];
+
+/// Кольори, що показуються одразу (решта - під «+»).
+const kFinPopularColors = [
+  'honey', 'coral', 'orange', 'green', 'teal', 'sky', 'blue', 'purple', 'pink'
+];
+
+/// Компактний вибір значка й кольору: 12 популярних значків, кнопка «Усі
+/// значки» (з пошуком) і 9 популярних кольорів та «+». Обране завжди видно.
+class FinStylePicker extends StatelessWidget {
+  final String icon;
+  final String color;
+  final List<String> popularIcons;
+  final ValueChanged<String> onIcon;
+  final ValueChanged<String> onColor;
+  const FinStylePicker({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.popularIcons,
+    required this.onIcon,
+    required this.onColor,
+  });
+
+  int get _total => kFinIconGroups.fold(0, (n, g) => n + g.length);
+
+  Future<void> _allIcons(BuildContext context) async {
+    final k = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.card,
+      builder: (_) => _FinIconSheet(selected: icon, color: finColor(color)),
+    );
+    if (k != null) onIcon(k);
+  }
+
+  Future<void> _allColors(BuildContext context) async {
+    final k = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.card,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: FinColorGrid(selected: color, onPick: (k) => Navigator.pop(ctx, k)),
+        ),
+      ),
+    );
+    if (k != null) onColor(k);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Обране, якого немає серед популярних, стає на місце останнього.
+    final icons = [...popularIcons];
+    if (!icons.contains(icon)) icons[icons.length - 1] = icon;
+    final colors = [...kFinPopularColors];
+    if (!colors.contains(color)) colors[colors.length - 1] = color;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 8),
+          child: Text(tr.icon, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+        ),
+        LayoutBuilder(builder: (context, c) {
+          final d = ((c.maxWidth - 5 * 8) / 6).clamp(36.0, 48.0);
+          return Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final k in icons)
+              GestureDetector(
+                key: ValueKey('fin-icon-$k'),
+                onTap: () => onIcon(k),
+                child: Container(
+                  width: d,
+                  height: d,
+                  decoration: BoxDecoration(
+                    color: k == icon ? finColor(color) : AppColors.typeBtn,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: finIconWidget(k,
+                        size: 22, color: k == icon ? AppColors.bg : AppColors.textMuted),
+                  ),
+                ),
+              ),
+          ]);
+        }),
+        GestureDetector(
+          key: const ValueKey('fin-icons-all'),
+          onTap: () => _allIcons(context),
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(children: [
+              Icon(TablerIcons.search, size: 18, color: AppColors.addObject),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(tr.finAllIcons(_total),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.addObject, fontSize: 14)),
+              ),
+            ]),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          child: Text(tr.color, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+        ),
+        LayoutBuilder(builder: (context, c) {
+          final d = ((c.maxWidth - 9 * 6) / 10).clamp(28.0, 40.0);
+          return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            for (final k in colors)
+              GestureDetector(
+                key: ValueKey('fin-color-$k'),
+                onTap: () => onColor(k),
+                child: Container(
+                  width: d,
+                  height: d,
+                  decoration: BoxDecoration(
+                    color: kFinColors[k],
+                    shape: BoxShape.circle,
+                    border: k == color ? Border.all(color: AppColors.text, width: 3) : null,
+                  ),
+                ),
+              ),
+            GestureDetector(
+              key: const ValueKey('fin-colors-all'),
+              onTap: () => _allColors(context),
+              child: Container(
+                width: d,
+                height: d,
+                decoration: BoxDecoration(color: AppColors.typeBtn, shape: BoxShape.circle),
+                child: Icon(TablerIcons.plus, size: 18, color: AppColors.textMuted),
+              ),
+            ),
+          ]);
+        }),
+      ]),
+    );
+  }
+}
+
+class _FinIconSheet extends StatefulWidget {
+  final String selected;
+  final Color color;
+  const _FinIconSheet({required this.selected, required this.color});
+
+  @override
+  State<_FinIconSheet> createState() => _FinIconSheetState();
+}
+
+class _FinIconSheetState extends State<_FinIconSheet> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final names = tr.finIconGroups;
+    final q = _q.trim().toLowerCase();
+    final groups = <Widget>[];
+    for (var g = 0; g < kFinIconGroups.length; g++) {
+      final title = g < names.length ? names[g] : '';
+      final byGroup = q.isNotEmpty && title.toLowerCase().contains(q);
+      final keys = [
+        for (final k in kFinIconGroups[g].keys)
+          if (q.isEmpty || byGroup || k.contains(q)) k
+      ];
+      if (keys.isEmpty) continue;
+      groups.add(Padding(
+        padding: const EdgeInsets.only(top: 10, bottom: 8),
+        child: Text(title, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+      ));
+      groups.add(Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final k in keys)
+          GestureDetector(
+            onTap: () => Navigator.pop(context, k),
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: k == widget.selected ? widget.color : AppColors.typeBtn,
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: finIconWidget(k,
+                    size: 24,
+                    color: k == widget.selected ? AppColors.bg : AppColors.textMuted),
+              ),
+            ),
+          ),
+      ]));
+    }
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.75,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              child: TextField(
+                key: const ValueKey('fin-icons-search'),
+                onChanged: (v) => setState(() => _q = v),
+                style: TextStyle(color: AppColors.text, fontSize: 16),
+                decoration: InputDecoration(
+                    hintText: tr.searchHint, prefixIcon: const Icon(TablerIcons.search)),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: groups),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 Color finColor(String key) => kFinColors[key] ?? kFinColors['honey']!;
 
 /// Назва для запису без категорії - прихід, внесений прямо на складі.
@@ -377,47 +600,3 @@ class FinSegment extends StatelessWidget {
 Color finAmountColor(FinEntry e) =>
     e.cancelled ? AppColors.textMuted : (e.isExpense ? AppColors.text : AppColors.grass);
 
-/// Вибір значка за групами: заголовок групи і сітка значків під ним.
-class FinIconPicker extends StatelessWidget {
-  final String selected;
-  final Color color;
-  final ValueChanged<String> onPick;
-  const FinIconPicker(
-      {super.key, required this.selected, required this.color, required this.onPick});
-
-  @override
-  Widget build(BuildContext context) {
-    final names = tr.finIconGroups;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (var g = 0; g < kFinIconGroups.length; g++) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 10, bottom: 8),
-            child: Text(g < names.length ? names[g] : '',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-          ),
-          Wrap(spacing: 10, runSpacing: 10, children: [
-            for (final e in kFinIconGroups[g].entries)
-              GestureDetector(
-                onTap: () => onPick(e.key),
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: e.key == selected ? color : AppColors.typeBtn,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: finIconWidget(e.key,
-                        size: 24,
-                        color: e.key == selected ? AppColors.bg : AppColors.textMuted),
-                  ),
-                ),
-              ),
-          ]),
-        ],
-      ]),
-    );
-  }
-}

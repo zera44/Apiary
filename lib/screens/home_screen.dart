@@ -36,6 +36,8 @@ import 'fin_add_screen.dart';
 import 'finance_screen.dart';
 import 'stock_screen.dart';
 import '../ui/pill_choice.dart';
+import '../ui/text_scale.dart';
+import '../tutorial/auto_lessons.dart';
 import 'tutorial_screen.dart';
 import 'whats_new_screen.dart';
 
@@ -48,15 +50,26 @@ import 'whats_new_screen.dart';
 Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = false}) async {
   // перший «Почати» на щойно встановленому застосунку: пасічник пропонує вибір
   // (червона - навчання, синя - без нього); показується один раз
-  if (await repo.getMeta('intro_done') == null && (await repo.listApiaries()).isEmpty) {
+  if (await introPending(repo)) {
     if (!nav.mounted) return;
+    // знайомство йде з найбільшим шрифтом (див. AppTextScale.intro)
+    AppTextScale.startIntro();
     // червона: урок одразу стає на місце сторінки вибору (без проміжних екранів)
     final learn = await showPillChoice(nav,
         onLearn: (_) => TutorialScreen(realRepo: repo, autoStart: true));
-    if (learn == null || !nav.mounted) return; // передумали - лишились на головному
+    if (learn == null || !nav.mounted) {
+      AppTextScale.endIntro();
+      return; // передумали - лишились на головному
+    }
+    // режим «навчання по розділах»: червона - ввімкнено, синя - вимкнено
+    await setTutorialMode(repo, learn);
     // червона: позначка ставиться лише в кінці навчання (TutorialScreen) —
     // вийшли посеред уроку, і наступне «Почати» знову пропонує вибір
-    if (!learn) await repo.setMeta('intro_done', '1');
+    if (!learn) {
+      AppTextScale.endIntro();
+      await repo.setMeta('intro_done', '1');
+      await repo.setMeta(kIntroReplayKey, null);
+    }
     if (learn) return; // урок уже відкрито замість сторінки вибору
   }
   final a = await repo.startApiary();
@@ -78,6 +91,10 @@ class HomeScreen extends StatefulWidget {
 
   /// Показувати під меню останню карту (неклікабельну); тести вимикають.
   static bool mapBackdrop = true;
+
+  /// Перший вхід: навчання починається одразу, без «Почати»; тести вимикають.
+  static bool autoIntro = true;
+
 
   /// Щойно увійшли (пошта): у вулику-поштоматі - лист «Вхід виконано»,
   /// доки його не прочитають (дотик).
@@ -121,6 +138,17 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _joinPending());
     // початковий екран з налаштувань - поверх головної («назад» - на неї)
     WidgetsBinding.instance.addPostFrameCallback((_) => _openStartScreen());
+    // перший вхід: знайомство починається одразу
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoIntro());
+  }
+
+  /// Щойно встановлений застосунок (немає ні пройденого вступу, ні пасік):
+  /// одразу пасічник із вибором і навчання - не чекаючи «Почати».
+  Future<void> _autoIntro() async {
+    if (!HomeScreen.autoIntro || IntroState.offered) return;
+    IntroState.offered = true;
+    if (!await introPending(repo) || !mounted) return;
+    await openStart(Navigator.of(context), repo);
   }
 
   /// Налаштування → «Початковий екран»: один раз за запуск відкрити обраний

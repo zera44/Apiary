@@ -13,6 +13,8 @@ import '../ui/theme.dart';
 import 'helpers_screen.dart';
 import 'map_screen.dart';
 import 'qr_generate_screen.dart';
+import '../tutorial/auto_lessons.dart';
+import '../tutorial/guided.dart';
 
 /// Список пасік застосунку: тап відкриває карту, "+" — створює нову.
 class ApiaryListScreen extends StatefulWidget {
@@ -45,6 +47,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
     super.initState();
     widget.repo.mapChanges.addListener(_reload);
     _reload();
+    if (!widget.tutorial) autoLessonOnOpen(context, widget.repo, 'apiaries');
   }
 
   @override
@@ -145,14 +148,14 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
       body: SafeArea(
         child: Stack(children: [
           ScreenColumn(children: [
-            Builder(builder: (bc) => TopBar(
+            Builder(builder: (bc) => TourTarget('apiaries-menu', child: TopBar(
               title: tr.myApiaries,
               onBack: widget.tutorial ? () => Navigator.of(context).pop() : null,
               onTitleTap: widget.tutorial ? null : () => Scaffold.of(bc).openDrawer(),
               // помічники: запросити, хто вже має доступ (в уроці - ні)
               trailing: widget.tutorial
                   ? null
-                  : Tooltip(
+                  : TourTarget('apiaries-helper', child: Tooltip(
                       message: tr.addHelper,
                       child: Material(
                         color: AppColors.roundBtn,
@@ -165,8 +168,8 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                               child: Icon(TablerIcons.user_plus, size: 20, color: AppColors.text)),
                         ),
                       ),
-                    ),
-            )),
+                    )),
+            ))),
             Expanded(
               child: list == null
                   ? const Center(child: CircularProgressIndicator())
@@ -198,15 +201,16 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                             childAspectRatio: 0.85,
                           ),
                           itemCount: list.length,
-                          itemBuilder: (_, i) => _tile(list[i]),
+                          itemBuilder: (_, i) =>
+                              i == 0 ? TourTarget('apiaries-card-0', child: _tile(list[i])) : _tile(list[i]),
                         ),
             ),
             Padding(
               padding: const EdgeInsets.all(12),
-              child: AddButton(
+              child: TourTarget('apiaries-new', child: AddButton(
                 text: tr.createMapButton,
                 onPressed: _create,
-              ),
+              )),
             ),
           ]),
           const Positioned.fill(child: ScreenFrame()),

@@ -10,6 +10,8 @@ import '../ui/theme.dart';
 import '../tutorial/lesson.dart';
 import 'settings_main_tab.dart';
 import 'templates_screen.dart';
+import '../tutorial/auto_lessons.dart';
+import '../tutorial/guided.dart';
 
 /// Шестерня «Налаштування» (головний екран; на карті - пункт меню ☰).
 class GearButton extends StatelessWidget {
@@ -68,6 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     final l = _lesson;
+    if (l == null) autoLessonOnOpen(context, widget.repo, 'settings');
     if (l != null) {
       _tab = l.step >= 4 ? 1 : 0;
       l.addListener(_onLesson);
@@ -130,7 +133,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Stack(children: [
             ScreenColumn(children: [
               l == null
-                  ? NavTopBar(title: _part.label)
+                  ? TourTarget('settings-menu', child: NavTopBar(title: _part.label))
                   : TopBar(title: tr.settingsTitle, onBack: _back),
               if (l != null)
                 Padding(

@@ -20,6 +20,7 @@ import 'guide_bubble.dart';
 import 'fin_drawer.dart';
 import 'icons.dart';
 import 'settings_part.dart';
+import 'text_scale.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
 
@@ -250,9 +251,16 @@ class _AppDrawerState extends State<AppDrawer> {
                 ),
                 border: Border.all(color: AppColors.create, width: 1.5),
               ),
-              child: Text.rich(
-                TextSpan(children: text),
-                style: TextStyle(color: AppColors.text, fontSize: 13.5, height: 1.3),
+              // найбільший шрифт (знайомство): довга репліка гортається у хмарці,
+              // а не виштовхує «Продовжити» за екран
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.32),
+                child: SingleChildScrollView(
+                  child: Text.rich(
+                    TextSpan(children: text),
+                    style: TextStyle(color: AppColors.text, fontSize: 13.5, height: 1.3),
+                  ),
+                ),
               ),
             ),
           ),
@@ -263,6 +271,7 @@ class _AppDrawerState extends State<AppDrawer> {
           padding: EdgeInsets.zero,
           onContinue: () {
             if (last) {
+              AppTextScale.endIntro(); // знайомство скінчилось
               Navigator.of(context).pop(); // закрити меню
             } else {
               setState(() => _step++);

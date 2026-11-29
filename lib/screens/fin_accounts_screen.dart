@@ -595,13 +595,12 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                                 onChanged: (v) => setState(() => _adjustInStats = v)),
                           ]),
                         ),
-                      _label(tr.icon),
-                      FinIconPicker(
-                          selected: _icon,
-                          color: finColor(_color),
-                          onPick: (k) => setState(() => _icon = k)),
-                      _label(tr.color),
-                      FinColorGrid(selected: _color, onPick: (k) => setState(() => _color = k)),
+                      FinStylePicker(
+                          icon: _icon,
+                          color: _color,
+                          popularIcons: kFinPopularAccountIcons,
+                          onIcon: (k) => setState(() => _icon = k),
+                          onColor: (k) => setState(() => _color = k)),
                       if (_editing)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),

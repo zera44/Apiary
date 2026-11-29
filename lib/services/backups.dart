@@ -332,7 +332,10 @@ class BackupService {
   /// їх не чіпає (уроки, підказки, «Що нового», остання пасіка, службові).
   static bool isDeviceLocalMeta(String key) =>
       key == 'intro_done' ||
+      key == 'intro_replay' ||
+      key == 'tutorial_mode' ||
       key == 'hints_off' ||
+      key == 'stock_view' ||
       key == 'last_apiary' ||
       key == StockPhotos.upgradedKey ||
       key == StockPhotos.upgradeMapKey ||

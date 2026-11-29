@@ -10,6 +10,7 @@ import '../ui/nav_drawer.dart';
 import '../ui/theme.dart';
 import 'feedback_screen.dart';
 import '../l10n/l10n.dart';
+import '../tutorial/auto_lessons.dart';
 
 /// Куди ведуть кнопки «Відгук»: розмова з розробником (є сервер у збірці) або
 /// старий екран з листом через форму.
@@ -45,6 +46,7 @@ class _FeedbackChatScreenState extends State<FeedbackChatScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.repo != null) autoLessonOnOpen(context, widget.repo!, 'feedback');
     chat.changes.addListener(_load);
     unawaited(_open());
     _timer = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(chat.poll()));

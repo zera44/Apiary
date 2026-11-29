@@ -16,6 +16,17 @@ abstract final class AppTextScale {
   /// Обраний рівень (одразу перебудовує застосунок).
   static final ValueNotifier<double> value = ValueNotifier(levels.first);
 
+  /// Знайомство (перший вхід): поки триває, шрифт найбільший - щоб усе було
+  /// легко прочитати. Лише в пам'яті й не змінює обраний рівень: після знайомства
+  /// (або після перезапуску) діє збережений.
+  static final ValueNotifier<bool> intro = ValueNotifier(false);
+
+  static void startIntro() => intro.value = true;
+  static void endIntro() => intro.value = false;
+
+  /// Рівень, що діє зараз.
+  static double get effective => intro.value ? levels.last : value.value;
+
   /// Під час запуску: збережений рівень (немає або невідомий - звичайний).
   static Future<void> load(Repository repo) async {
     value.value = _valid(double.tryParse(await repo.getMeta(key) ?? ''));
@@ -29,11 +40,12 @@ abstract final class AppTextScale {
   static double _valid(double? v) => levels.contains(v) ? v! : levels.first;
 
   /// Обгортка над усім застосунком (MaterialApp.builder).
-  static Widget apply(Widget child) => ValueListenableBuilder<double>(
-    valueListenable: value,
+  static Widget apply(Widget child) => ListenableBuilder(
+    listenable: Listenable.merge([value, intro]),
     // MediaQuery - завжди (і для звичайного рівня): інакше зміна рівня
     // перебудувала б застосунок з нуля й закрила відкриті екрани
-    builder: (context, k, _) {
+    builder: (context, _) {
+      final k = effective;
       final mq = MediaQuery.of(context);
       return MediaQuery(
         data: k == 1.0 ? mq : mq.copyWith(textScaler: _Times(mq.textScaler, k)),

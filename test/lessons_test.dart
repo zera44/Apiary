@@ -32,6 +32,7 @@ void main() {
     Hints.enabled = false;
     WhatsNewScreen.enabled = false;
     HomeScreen.mapBackdrop = false;
+    HomeScreen.autoIntro = false;
   });
 
   setUp(() async {
@@ -187,6 +188,9 @@ void main() {
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
+    // повернулись до плиток «Навчання» (на початок списку - плиток уже багато)
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await settle(tester, 2);
     expect(find.text('Базові поняття'), findsOneWidget);
     // справжній склад не змінився
     expect((await tester.runAsync(() => repo.listStockItems()))!, isEmpty);
@@ -222,8 +226,14 @@ void main() {
     expect(step(tester), 3, reason: said(tester));
     await tester.tap(find.byTooltip('Нова операція'));
     await settle(tester, 8);
-    expect(find.textContaining('обери {категорію}'.replaceAll(RegExp('[{}]'), '')), findsOneWidget,
-        reason: said(tester));
+    // на екрані нової операції: камера й галерея вгорі праворуч
+    expect(step(tester), 4, reason: said(tester));
+    expect(find.textContaining('камера й галерея'), findsOneWidget, reason: said(tester));
+    expect(TourTarget.rectOf('fin-add-scan'), isNotNull, reason: 'ціль кроку - на екрані');
+    await next(tester);
+    // далі - заповнити форму: усе на одному екрані
+    expect(step(tester), 5, reason: said(tester));
+    expect(find.textContaining('обери категорію'), findsOneWidget, reason: said(tester));
     // повернулись без запису - урок іде далі, щойно знову видно кільце
     await tester.tap(backArrow());
     await settle(tester, 8);
@@ -232,7 +242,8 @@ void main() {
       await tester.tap(leave);
       await settle(tester, 8);
     }
-    expect(step(tester), 5, reason: said(tester));
+    expect(step(tester), 6, reason: said(tester));
+    expect(find.textContaining('камера] вгорі праворуч'.replaceAll(']', '')), findsOneWidget, reason: said(tester));
     await next(tester);
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);

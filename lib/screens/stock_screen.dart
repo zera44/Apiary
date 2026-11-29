@@ -20,6 +20,7 @@ import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'history_hub_screen.dart' show StockHistoryScreen;
 import '../ui/thousands_input.dart';
+import '../tutorial/auto_lessons.dart';
 
 /// Склад: три вкладки.
 /// «Прихід» — плитки номенклатури (з фото), під кожною «Прихід», внизу
@@ -50,6 +51,10 @@ class _StockScreenState extends State<StockScreen> {
   @override
   void initState() {
     super.initState();
+    autoLessonOnOpen(context, widget.repo, 'stock');
+    repo.getMeta('stock_view').then((v) {
+      if (mounted && v == 'list') setState(() => _stockList = true);
+    });
     _reload();
     // склад змінили не тут (фото перетиснули фоном, операція з фінансів)
     repo.stockChanges.addListener(_reload);
@@ -173,11 +178,16 @@ class _StockScreenState extends State<StockScreen> {
 
   /// Переоблік списком (усі позиції на одному екрані) чи по одній.
   bool _invList = false;
+  // вигляд складу: плитки чи список (пам'ять цього телефона) і пошук за назвою
+  bool _stockList = false;
+  String _query = '';
+  final TextEditingController _search = TextEditingController();
   final Map<String, TextEditingController> _actual = {};
 
   @override
   void dispose() {
     repo.stockChanges.removeListener(_reload);
+    _search.dispose();
     for (final c in _actual.values) {
       c.dispose();
     }
@@ -267,6 +277,116 @@ class _StockScreenState extends State<StockScreen> {
         },
       );
 
+  /// Рядок списку складу: фото, назва, залишок і кнопки «−» та «+».
+  Widget _stockRow(StockItem it, int i) {
+    final qty = it.quantity == null ? '-' : '${formatAmount(it.quantity!)} ${it.unit}';
+    Widget round(Key k, IconData icon, Color bg, VoidCallback? onTap) => TourTarget(
+          (k as ValueKey<String>).value,
+          child: Material(
+            color: onTap == null ? AppColors.darkBtn : bg,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(icon, color: Colors.white, size: 24)),
+            ),
+          ),
+        );
+    return TourTarget(
+      'stock-tile-$i',
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 60),
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: it.low ? AppColors.danger : AppColors.darkBtn, width: 2),
+        ),
+        child: Row(children: [
+          InkWell(
+            onTap: () => _edit(it),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(width: 44, height: 44, child: StockPhoto(photo: it.photo, thumb: true)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: InkWell(
+              onTap: () => _edit(it),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(it.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
+                Text(it.low ? '$qty · ${tr.timeToBuyShort}' : qty,
+                    style: TextStyle(
+                        color: it.low ? AppColors.danger : AppColors.textMuted, fontSize: 13)),
+              ]),
+            ),
+          ),
+          IconButton(
+            tooltip: tr.history,
+            onPressed: () => _history(it),
+            icon: Icon(TablerIcons.history, color: AppColors.textMuted, size: 22),
+          ),
+          round(ValueKey('stock-out-$i'), TablerIcons.minus, AppColors.danger,
+              (it.quantity ?? 0) > 0 ? () => _move(it, StockOp.writeOff) : null),
+          const SizedBox(width: 8),
+          round(ValueKey('stock-in-$i'), TablerIcons.plus, AppColors.addObject,
+              () => _move(it, StockOp.receive)),
+        ]),
+      ),
+    );
+  }
+
+  /// Пошук за назвою й перемикач «плитки / список» над позиціями.
+  Widget _searchBar(bool withSearch) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+        child: Row(children: [
+          if (withSearch)
+          Expanded(
+            child: TextField(
+              key: const ValueKey('stock-search'),
+              controller: _search,
+              onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+              style: TextStyle(color: AppColors.text, fontSize: 15),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: tr.searchHint,
+                prefixIcon: const Icon(TablerIcons.search, size: 20),
+              ),
+            ),
+          ),
+          if (withSearch) const SizedBox(width: 8) else const Spacer(),
+          for (final list in [false, true])
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: TourTarget(
+                list ? 'stock-view-list' : 'stock-view-tiles',
+                child: IconButton(
+                  key: ValueKey(list ? 'stock-view-list' : 'stock-view-tiles'),
+                  tooltip: list ? tr.stockViewList : tr.stockViewTiles,
+                  style: IconButton.styleFrom(
+                    backgroundColor: _stockList == list ? AppColors.accent : AppColors.darkBtn,
+                    minimumSize: const Size(44, 44),
+                  ),
+                  icon: Icon(list ? TablerIcons.list : TablerIcons.layout_grid,
+                      color: _stockList == list ? Colors.white : AppColors.text),
+                  onPressed: () {
+                    setState(() => _stockList = list);
+                    repo.setMeta('stock_view', list ? 'list' : 'tiles');
+                  },
+                ),
+              ),
+            ),
+        ]),
+      );
+
   Widget _modeChip(String text, bool list) => TourTarget(
         list ? 'stock-mode-list' : 'stock-mode-one',
         child: ChoiceButton(
@@ -291,7 +411,9 @@ class _StockScreenState extends State<StockScreen> {
   @override
   Widget build(BuildContext context) {
     final all = items;
-    final list = all;
+    final list = (all == null || _query.isEmpty)
+        ? all
+        : [for (final it in all) if (it.name.toLowerCase().contains(_query)) it];
     return Scaffold(
       drawer: NavDrawer(repo: widget.repo, current: NavSection.stock),
       body: SafeArea(
@@ -307,6 +429,7 @@ class _StockScreenState extends State<StockScreen> {
                 _tab(tr.stocktake, StockOp.inventory),
               ]),
             ),
+            if (_op == StockOp.receive && (all?.isNotEmpty ?? false)) _searchBar(all!.length > 5),
             // переоблік: по одній позиції чи всім списком
             if (_op == StockOp.inventory)
               Padding(
@@ -327,12 +450,19 @@ class _StockScreenState extends State<StockScreen> {
                       ? Center(
                           child: Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Text(tr.stockNoItems,
+                            child: Text(all!.isEmpty ? tr.stockNoItems : tr.stockNothingFound,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppColors.textMuted)),
                           ))
                       : (_op == StockOp.inventory && _invList)
                           ? _inventoryList(list)
+                          : (_op == StockOp.receive && _stockList)
+                          ? ListView.separated(
+                              padding: const EdgeInsets.all(12),
+                              itemCount: list.length,
+                              separatorBuilder: (_, _) => const SizedBox(height: 8),
+                              itemBuilder: (_, i) => _stockRow(list[i], i),
+                            )
                           : GridView.builder(
                           padding: const EdgeInsets.all(12),
                           // телефон боком: плитки нижчі за ширину, щоб «Прихід» і

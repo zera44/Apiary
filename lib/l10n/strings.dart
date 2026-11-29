@@ -76,6 +76,7 @@ abstract class AppStrings {
   String get textSizeHint;
   List<String> get textSizeLevels;
   String get textSizePreview;
+  String get moreSection;
   String get orientationSection;
   String get orientationHint;
   List<String> get orientationLevels;
@@ -501,6 +502,20 @@ abstract class AppStrings {
   String assistantExportFile(int sheets);
   String get assistantExportEmpty;
   String get receiptCaptured;
+  String get finItemsToggle;
+  String get tutorialModeTitle;
+  String get tutorialModeHint;
+  String get tutorialResetSection;
+  String get tutorialResetText;
+  String get tutorialResetButton;
+  String get tutorialResetAsk;
+  String get tutorialResetAskText;
+  String get tutorialResetConfirm;
+  String get tutorialResetDone;
+  List<String> get guideApiaries;
+  List<String> get guideAssistant;
+  List<String> get guideSettings;
+  List<String> get guideFeedback;
 
   // ---- QR-коди ----
   String get qrRegenTitle;
@@ -618,6 +633,9 @@ abstract class AppStrings {
   String get stockInOut;
   String get oneByOne;
   String get asList;
+  String get stockViewTiles;
+  String get stockViewList;
+  String get stockNothingFound;
   String get stockNoItems;
   String get stockTakeSave;
   String get stockItemAdd;
@@ -899,6 +917,7 @@ abstract class AppStrings {
   String get catGoesToStockHint;
   String get catFromStockHint;
   String get icon;
+  String finAllIcons(int n);
   List<String> get finIconGroups;
   String get categoryDelete;
   String get create;

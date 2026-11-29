@@ -1,0 +1,141 @@
+import 'package:flutter/material.dart';
+
+import '../data/repository.dart';
+import '../screens/tutorial_screen.dart' show SandboxOpener, openSandboxRepository;
+import 'guided.dart';
+import 'guided_lessons.dart';
+
+/// Режим навчання по розділах: `on` - при першому відкритті розділу його урок
+/// стартує сам. Ставиться з вибором на першому запуску («червона» - `on`,
+/// «синя» - `off`) і вмикається перемикачем у «Навчанні». У тих, хто вже
+/// пройшов перший запуск раніше, не заданий - тобто вимкнений.
+const kTutorialModeKey = 'tutorial_mode';
+
+/// Навчання скинуто кнопкою в акаунті: знайомство треба пройти знову, хоч дані
+/// (пасіки, склад, фінанси) на місці. Знімається, коли знайомство скінчилось.
+const kIntroReplayKey = 'intro_replay';
+
+/// Стан знайомства лише в пам'яті цього запуску.
+abstract final class IntroState {
+  /// Знайомство вже пропонувалось у цьому запуску (не повторювати при поверненні).
+  static bool offered = false;
+}
+
+/// Чи треба зараз запропонувати знайомство: ще не пройдене й або це щойно
+/// встановлений застосунок (немає пасік), або навчання скинули.
+Future<bool> introPending(Repository repo) async {
+  if (await repo.getMeta('intro_done') != null) return false;
+  return (await repo.listApiaries()).isEmpty || await repo.getMeta(kIntroReplayKey) == '1';
+}
+
+/// Скинути навчання: знайомство, уроки (пройдені, запущені, перервані),
+/// підказки й режим «по розділах» - усе як на першому запуску. Дані
+/// (пасіки, склад, фінанси, нотатки) не чіпаються. Після цього застосунок
+/// треба перезапустити: знайомство почнеться, як уперше.
+Future<void> resetTutorial(Repository repo) async {
+  await repo.db.delete('app_meta',
+      where: "key LIKE 'lesson\\_%' ESCAPE '\\' OR key LIKE 'hint:%'");
+  for (final k in ['intro_done', kTutorialModeKey, 'hints_off']) {
+    await repo.setMeta(k, null);
+  }
+  await repo.setMeta(kIntroReplayKey, '1');
+  IntroState.offered = false;
+}
+
+String lessonDoneKey(String lessonId) => 'lesson_${lessonId}_done';
+
+/// Урок уже запускався сам (проходив чи ні) - удруге сам не стартує.
+String lessonSeenKey(String lessonId) => 'lesson_${lessonId}_seen';
+
+/// Розділи меню, у яких є свій урок: розділ -> id уроку з [kGuidedLessons].
+/// «Навчання» уроку не має (це сам список уроків), «Історія» сховано.
+const kSectionLessons = <String, String>{
+  'apiaries': 'apiaries',
+  'stock': 'stock',
+  'finances': 'finance',
+  'qr': 'qr',
+  'assistant': 'assistant',
+  'settings': 'settings',
+  'feedback': 'feedback',
+};
+
+/// Чим відкривати пісочницю, коли урок стартує сам (з екрана розділу); у тестах
+/// підміняється (там базу відкривають зі своєю фабрикою).
+SandboxOpener defaultSandboxOpener = openSandboxRepository;
+
+Future<bool> tutorialModeOn(Repository real) async => await real.getMeta(kTutorialModeKey) == 'on';
+
+Future<void> setTutorialMode(Repository real, bool on) =>
+    real.setMeta(kTutorialModeKey, on ? 'on' : 'off');
+
+GuidedLesson? guidedLessonById(String id) {
+  for (final l in kGuidedLessons) {
+    if (l.id == id) return l;
+  }
+  return null;
+}
+
+/// Урок-екскурсія: пісочниця з прикладом даних, справжні екрани, пасічник веде
+/// поверх них ([GuideHost]). Нічого з уроку в справжню базу не потрапляє.
+/// Повертається, коли урок закрито (дійшли до кінця чи вийшли).
+Future<void> runGuidedLesson(
+  NavigatorState nav,
+  GuidedLesson def, {
+  Repository? real,
+  SandboxOpener? openSandbox,
+}) async {
+  Repository? sandbox;
+  try {
+    sandbox = await (openSandbox ?? defaultSandboxOpener)();
+    final first = await def.start(sandbox);
+    if (!nav.mounted) return;
+    final steps = def.steps();
+    var closed = false;
+    void close() {
+      if (closed) return;
+      closed = true;
+      nav.pop();
+    }
+
+    await nav.push(MaterialPageRoute<void>(
+      builder: (_) => GuideHost(
+        steps: steps,
+        first: first,
+        onExit: close,
+        onDone: () {
+          real?.setMeta(lessonDoneKey(def.id), '1');
+          close();
+        },
+      ),
+    ));
+  } finally {
+    await sandbox?.db.close();
+  }
+}
+
+/// Режим навчання ввімкнено, урок цього розділу ще не запускався сам -
+/// запускає його й повертає true, коли він закрився. Інакше - false.
+Future<bool> maybeAutoLesson(
+  NavigatorState nav,
+  Repository real,
+  String section, {
+  SandboxOpener? openSandbox,
+}) async {
+  final id = kSectionLessons[section];
+  final def = id == null ? null : guidedLessonById(id);
+  if (def == null || !await tutorialModeOn(real)) return false;
+  if (await real.getMeta(lessonSeenKey(def.id)) != null) return false;
+  await real.setMeta(lessonSeenKey(def.id), '1'); // раз на розділ, як би не закрили
+  if (!nav.mounted) return false;
+  await runGuidedLesson(nav, def, real: real, openSandbox: openSandbox);
+  return true;
+}
+
+/// Екран розділу щойно відкрито: у режимі навчання - його урок (раз).
+/// Викликається з `initState` екрана розділу; без режиму нічого не робить.
+void autoLessonOnOpen(BuildContext context, Repository repo, String section) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
+    maybeAutoLesson(Navigator.of(context), repo, section).ignore();
+  });
+}
