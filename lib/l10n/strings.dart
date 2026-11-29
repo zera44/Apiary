@@ -379,6 +379,10 @@ abstract class AppStrings {
   String get gotIt;
   String get continueAction;
   String get nextAction;
+  String get mapAskContinue;
+  String get mapChooseSection;
+  String get tourChoosePrompt;
+  String tourChosen(String section);
   String get introAppTagline;
   String get introAppText;
   String get introAppSlogan;

@@ -51,8 +51,16 @@ class AppDrawer extends StatefulWidget {
 
   /// Урок: «завершити навчання» — посилання над реплікою пасічника.
   final VoidCallback? onFinishTutorial;
+
+  /// Кінець знайомства, «Далі»: пасічник просить обрати розділ - пункти
+  /// натискні, обраний у медовій рамці; «Далі» закриває меню й передає розділ
+  /// ([kSectionLessons]-ключ) у [onChoose]. «Навчання» уроку не має - не обирається.
+  final bool choose;
+  final void Function(String section)? onChoose;
   const AppDrawer(
       {super.key,
+      this.choose = false,
+      this.onChoose,
       this.hint,
       this.onFinishTutorial,
       required this.repo,
@@ -168,6 +176,15 @@ const kTourPics = [
 class _AppDrawerState extends State<AppDrawer> {
   int _step = 0;
 
+  /// Режим вибору розділу: номер обраного пункту.
+  int? _picked;
+
+  /// Пункти меню (порядок як у [kDrawerTour]) -> розділ уроку; «Навчання» - без уроку.
+  static const _sections = ['settings', 'apiaries', 'stock', 'finances', 'qr', 'assistant', null, 'feedback'];
+
+  List<String> get _sectionNames =>
+      [tr.settingsTitle, tr.myApiaries, tr.stock, tr.finances, tr.qrCode, tr.aiAssistant, tr.tutorial, tr.feedbackTitle];
+
   final _scroll = ScrollController();
 
   @override
@@ -192,7 +209,7 @@ class _AppDrawerState extends State<AppDrawer> {
 
   void _toggle(String row) => setState(() => _openRow = _openRow == row ? null : row);
 
-  Widget? _chev(String row) => widget.tour
+  Widget? _chev(String row) => widget.tour || widget.choose
       ? null
       : Icon(_openRow == row ? TablerIcons.chevron_up : TablerIcons.chevron_down,
           color: AppColors.text);
@@ -218,12 +235,73 @@ class _AppDrawerState extends State<AppDrawer> {
   VoidCallback? get onBindQrRow => widget.onBindQrRow;
 
   /// Урок: пункт [i] підсвічено, натискання вимкнено.
-  Widget _t(int i, Widget child) => widget.tour
+  Widget _t(int i, Widget child) => widget.choose
+      ? (_sections[i] == null
+          // без уроку - не обирається
+          ? IgnorePointer(child: Opacity(opacity: 0.45, child: child))
+          : HoneyRing(
+              key: ValueKey('choose-$i'),
+              on: _picked == i,
+              radius: 12,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _picked = i),
+                child: IgnorePointer(child: child),
+              )))
+      : widget.tour
       ? IgnorePointer(child: HoneyRing(on: _step == i, radius: 12, child: child))
       // одна репліка («пройди навчання») - підсвічено «Навчання», натискати можна
       : widget.hint != null
           ? HoneyRing(on: i == 6, radius: 12, child: child)
           : child;
+
+  /// Вибір розділу: підказка, «Далі» (лише коли розділ обрано) і «Завершити».
+  Widget _chooseFooter() {
+    final picked = _picked;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(
+          color: AppColors.popupBg,
+          border: Border(top: BorderSide(color: AppColors.hive.withValues(alpha: 0.5)))),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.create, width: 1.5),
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.32),
+            child: SingleChildScrollView(
+              child: Text(picked == null ? tr.tourChoosePrompt : tr.tourChosen(_sectionNames[picked]),
+                  style: TextStyle(color: AppColors.text, fontSize: 13.5, height: 1.3)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        // «Далі» бліда, поки розділ не обрано; «Завершити» - як завжди
+        Opacity(
+          opacity: picked == null ? 0.5 : 1,
+          child: LessonPillButton(
+            key: const ValueKey('choose-next'),
+            label: tr.nextAction,
+            icon: TablerIcons.chevron_right,
+            onPressed: () {
+              final key = picked == null ? null : _sections[picked];
+              if (key == null) return; // розділ ще не обрано
+              Navigator.of(context).pop(); // закрити меню
+              widget.onChoose?.call(key);
+            },
+          ),
+        ),
+        if (widget.onFinishTutorial != null) ...[
+          const SizedBox(height: 8),
+          Center(child: LessonFinishLink(onPressed: widget.onFinishTutorial!)),
+        ],
+      ]),
+    );
+  }
 
   Widget _tourFooter() {
     final hint = widget.hint;
@@ -381,7 +459,10 @@ class _AppDrawerState extends State<AppDrawer> {
             onOther: () => setState(() => _openRow = null),
           ),
           ])),
-          if (widget.tour || widget.hint != null) _tourFooter(),
+          if (widget.choose)
+            _chooseFooter()
+          else if (widget.tour || widget.hint != null)
+            _tourFooter(),
         ]),
       ),
     );

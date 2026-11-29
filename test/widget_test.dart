@@ -31,6 +31,7 @@ import 'package:apiary/screens/templates_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/ui/app_drawer.dart';
 import 'package:apiary/ui/fill_values_dialog.dart';
+import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/ui/characteristics_panel.dart';
@@ -1020,8 +1021,13 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
-    // одразу далі - огляд меню навігації, без вибору пігулок
+    // базові поняття пройдено - питання «Продовжимо навчання?», без вибору пігулок
     expect(find.textContaining('Синя пігулка'), findsNothing);
+    expect(find.textContaining('Продовжимо навчання'), findsOneWidget);
+    // «Завершити» - наостанок короткий огляд усіх функцій у меню
+    await tester.tap(find.byType(LessonFinishLink));
+    await settle(tester);
+    expect(find.textContaining('Наостанок коротко'), findsOneWidget);
     expect(find.textContaining('Відкрий меню навігації'), findsOneWidget);
     await tester.tap(find.byTooltip('Меню'));
     await settle(tester);
@@ -1111,6 +1117,38 @@ void main() {
     expect(find.text('Генерувати'), findsOneWidget);
     expect(find.text('Навчання'), findsNothing);
     expect(find.text('Інші функції'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('кінець знайомства: розділ для уроку обирають у меню, обраний - у рамці', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
+    String? chosen;
+    await tester.pumpWidget(wrap(Scaffold(
+      drawer: AppDrawer(repo: repo, currentApiary: a, choose: true, onChoose: (s) => chosen = s),
+      body: Builder(
+          builder: (ctx) =>
+              TextButton(onPressed: () => Scaffold.of(ctx).openDrawer(), child: const Text('меню'))),
+    )));
+    await tester.tap(find.text('меню'));
+    await settle(tester);
+    expect(find.textContaining('підсвітиться рамкою'), findsOneWidget);
+    // без вибору «Далі» нічого не робить
+    await tester.tap(find.byKey(const ValueKey('choose-next')));
+    await settle(tester);
+    expect(chosen, isNull);
+    // «Навчання» уроку не має - не обирається
+    await tester.tap(find.text('Навчання'), warnIfMissed: false);
+    await settle(tester);
+    expect(find.textContaining('Обрано'), findsNothing);
+    await tester.tap(find.text('Склад'));
+    await settle(tester);
+    expect(find.textContaining('Обрано «Склад»'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('choose-next')));
+    await settle(tester);
+    expect(chosen, 'stock');
+    expect(find.byType(AppDrawer), findsNothing); // меню закрилось
     expect(tester.takeException(), isNull);
   });
 
