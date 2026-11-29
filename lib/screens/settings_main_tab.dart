@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../assistant/assistant_host.dart';
@@ -31,6 +32,8 @@ import 'notify_settings_screen.dart';
 import 'home_screen.dart';
 import 'splash_screen.dart';
 import 'telegram_login_screen.dart';
+import '../tutorial/guided.dart';
+import '../tutorial/auto_lessons.dart';
 
 /// Налаштування → «Головне»: мова, розмір шрифту, орієнтація екрана, помічник «Пасічник» (і далі -
 /// інше про сам застосунок). Синхронізація, копії й акаунт - на вкладці
@@ -47,11 +50,11 @@ class MainSettingsTab extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           if (part == null || part == SettingsPart.look) ...[
-            _LanguageSection(repo: repo),
-            _TextSizeSection(repo: repo),
+            TourTarget('settings-language', child: _LanguageSection(repo: repo)),
+            TourTarget('settings-textsize', child: _TextSizeSection(repo: repo)),
             _OrientationSection(repo: repo),
             _StartScreenSection(repo: repo),
-            _NotificationsSection(repo: repo),
+            TourTarget('settings-notifications', child: _NotificationsSection(repo: repo)),
           ],
           if (part == null || part == SettingsPart.assistant) ...[
             _AssistantSection(repo: repo),
@@ -629,6 +632,21 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
 
   bool _shows(SettingsPart p) => widget.part == null || widget.part == p;
 
+  /// «Скинути навчання»: дані лишаються, застосунок закривається - після нового
+  /// запуску знайомство й уроки йдуть як уперше.
+  Future<void> _resetTutorial() async {
+    final ok = await showConfirm(context,
+        title: tr.tutorialResetAsk,
+        text: tr.tutorialResetAskText,
+        confirmText: tr.tutorialResetConfirm,
+        danger: false);
+    if (!ok || !mounted) return;
+    await resetTutorial(widget.repo);
+    if (!mounted) return;
+    await showInfo(context, tr.tutorialResetDone);
+    await SystemNavigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -669,6 +687,24 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
             SettingsSection(
                 title: tr.secTitle,
                 children: [SecurityControls(afterSignOutEverywhere: _afterSignOutEverywhere)]),
+          // навчання з початку: дані лишаються
+          SettingsSection(
+            title: tr.tutorialResetSection,
+            children: [
+              Text(tr.tutorialResetText,
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
+              const SizedBox(height: 10),
+              PillButton(
+                key: const ValueKey('tutorial-reset'),
+                text: tr.tutorialResetButton,
+                bg: AppColors.neutralBtn,
+                fg: AppColors.text,
+                height: 40,
+                width: double.infinity,
+                onPressed: _resetTutorial,
+              ),
+            ],
+          ),
           ],
           if (_shows(SettingsPart.data)) ...[
           SettingsSection(

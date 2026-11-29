@@ -767,6 +767,7 @@ class AppStringsEn extends AppStrings {
         'The ring shows where the money went. Below it are categories: tap any to see its operations.',
         'New expense or income - the yellow [“+”].',
         'Enter the {amount}, pick a {category} and [“Record”]. Got a receipt? Switch to “From receipt” - take a photo and the items are recognised.',
+        'A photo of a receipt - the [camera] in the top right corner: point it at the receipt and I\'ll recognise the total and items.',
         'Accounts, transfers, monthly statistics and categories are in the [“≡ Finances”] menu.',
         'Tip: long-press the “Finances” tile on the home screen to open a new expense with the keyboard already in the amount field.',
       ];
@@ -1035,6 +1036,54 @@ class AppStringsEn extends AppStrings {
   String get assistantExportEmpty => 'Nothing to export';
   @override
   String get receiptCaptured => 'Receipt captured';
+  @override
+  String get tutorialModeTitle => 'Lessons for each section';
+  @override
+  String get tutorialModeHint => 'The first time you open a section, its lesson starts by itself';
+  @override
+  String get tutorialResetSection => 'Tutorial';
+  @override
+  String get tutorialResetText => 'Want to go through the tutorial from the start? The introduction and lessons begin again, while your data - apiaries, stock, finances - stays.';
+  @override
+  String get tutorialResetButton => 'Reset tutorial';
+  @override
+  String get tutorialResetAsk => 'Reset the tutorial?';
+  @override
+  String get tutorialResetAskText => 'The introduction and lessons will start over. Your data won\'t change. The app will close - open it again.';
+  @override
+  String get tutorialResetConfirm => 'Reset';
+  @override
+  String get tutorialResetDone => 'Tutorial reset. The app will close. Open it again and everything starts as for the first time.';
+  @override
+  List<String> get guideApiaries => const [
+        'All your apiaries are here. Tap a map to open an apiary: hives, groups and inspections.',
+        'A new apiary is [“+ Map”]. Draw it: hives, groups, obstacles.',
+        'Not working alone? [“Add a helper”] at the top gives access to someone you trust.',
+        'This is the [“≡ My apiaries”] menu: stock, finances, QR code, the AI assistant and settings are all here.',
+        'Now you know where to start. Each section will introduce itself.',
+      ];
+  @override
+  List<String> get guideAssistant => const [
+        'Write to me like to a person: “open stock”, “record an inspection of hive 5”, “which hives are due”. This is only a preview - real chatting happens in the section itself.',
+        'Don\'t feel like typing? Hold the [microphone] and speak.',
+        'Here you choose [who helps] and how deeply they think.',
+        '[“Conversations”] are all your chats with me, and next to it is a new one from a clean sheet.',
+        'Ask: “which parameters do I track” - I\'ll show a table and then let you export the history to Excel. I record inspections, stock and finances only after your approval: a “Yes / No” card appears.',
+      ];
+  @override
+  List<String> get guideSettings => const [
+        'Settings are split into sections. Tap [“≡ General”] and you\'ll see them all: General, Assistant, Templates, Account, Data, About.',
+        'The app [language] - Ukrainian or English.',
+        '[Font size] - from normal to the largest, for weak eyesight.',
+        '[Notifications] - when to remind about rounds and which days are free.',
+        'The rest: “Assistant” - voice and model, “Templates” - apiary layouts, “Account” - sign-in, “Data” - sync and backups, “About” - privacy.',
+      ];
+  @override
+  List<String> get guideFeedback => const [
+        'Write to the developer here: what doesn\'t work, what is missing, what you liked.',
+        'Tap [“Send”] - the reply will come right here. A badge on the mailbox hive and a notification tell you about a new one.',
+        'Any thought helps: that\'s how the app gets better for beekeepers.',
+      ];
 
   // ---- QR-коди ----
   @override

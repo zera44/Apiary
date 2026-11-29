@@ -3,13 +3,16 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../data/database.dart';
+import '../data/models.dart' show Apiary;
 import '../data/repository.dart';
 import '../tutorial/lesson.dart';
+import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart';
 import '../tutorial/guided_lessons.dart';
 import '../tutorial/lessons.dart';
 import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
+import '../ui/text_scale.dart';
 import '../ui/theme.dart';
 import 'apiary_list_screen.dart';
 import 'map_screen.dart';
@@ -52,9 +55,18 @@ class TutorialScreen extends StatefulWidget {
 class _TutorialScreenState extends State<TutorialScreen> {
   bool _opening = false;
 
+  /// Режим «навчання по розділах» (null - ще читається).
+  bool? _mode;
+
   @override
   void initState() {
     super.initState();
+    final real = widget.realRepo;
+    if (real != null) {
+      tutorialModeOn(real).then((v) {
+        if (mounted) setState(() => _mode = v);
+      });
+    }
     if (widget.autoStart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _basics();
@@ -90,22 +102,36 @@ class _TutorialScreenState extends State<TutorialScreen> {
               return;
             }
             finishing = true;
+            // після повного огляду меню знайомство скінчилось; «синя» ще покаже меню
+            if (magic) AppTextScale.endIntro();
             // початкове навчання пройдено — більше не пропонувати з нуля
             await real.setMeta('intro_done', '1');
-            final String id;
-            try {
-              id = await real.importApiaryFrom(repo, apiaryId);
-            } catch (_) {
-              finishing = false;
-              rethrow;
+            // навчання скинули: дані вже є, пасіку з уроку вдруге не переносимо
+            final replay = await real.getMeta(kIntroReplayKey) == '1';
+            await real.setMeta(kIntroReplayKey, null);
+            final Apiary? a;
+            final existing = replay
+                ? (await real.startApiary() ?? (await real.listApiaries()).firstOrNull)
+                : null;
+            if (existing != null) {
+              a = existing;
+            } else {
+              final String id;
+              try {
+                id = await real.importApiaryFrom(repo, apiaryId);
+              } catch (_) {
+                finishing = false;
+                rethrow;
+              }
+              a = await real.getApiary(id);
             }
-            final a = await real.getApiary(id);
-            if (a == null || !nav.mounted) return;
+            final apiary = a;
+            if (apiary == null || !nav.mounted) return;
             nav.popUntil((r) => r.isFirst);
             // «синя пігулка» (magic=false): пасічник ще покаже меню; після повного
             // огляду меню (magic=true) - одразу справжня карта зі своїм вуликом
             nav.push(MaterialPageRoute(
-                builder: (_) => MapScreen(repo: real, apiary: a, menuTour: !magic)));
+                builder: (_) => MapScreen(repo: real, apiary: apiary, menuTour: !magic)));
           },
         );
       await nav.push(widget.autoStart
@@ -115,6 +141,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
               pageBuilder: (ctx, _, __) => lessonPage(ctx))
           : MaterialPageRoute<void>(builder: lessonPage));
       // вийшли з уроку, що почався з пігулки, — назад на головний, а не до плиток
+      if (!finishing) AppTextScale.endIntro(); // урок кинули - знайомство скінчилось
       if (widget.autoStart && mounted) nav.pop();
     } finally {
       await sandbox?.db.close();
@@ -221,33 +248,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
   Future<void> _startGuided(GuidedLesson def) async {
     if (_opening) return;
     setState(() => _opening = true);
-    Repository? sandbox;
     try {
-      sandbox = await widget.openSandbox();
-      final first = await def.start(sandbox);
-      if (!mounted) return;
-      final nav = Navigator.of(context);
-      final steps = def.steps();
-      var closed = false;
-      void close() {
-        if (closed) return;
-        closed = true;
-        nav.pop();
-      }
-
-      await nav.push(MaterialPageRoute<void>(
-        builder: (_) => GuideHost(
-          steps: steps,
-          first: first,
-          onExit: close,
-          onDone: () {
-            widget.realRepo?.setMeta('lesson_${def.id}_done', '1');
-            close();
-          },
-        ),
-      ));
+      await runGuidedLesson(Navigator.of(context), def,
+          real: widget.realRepo, openSandbox: widget.openSandbox);
     } finally {
-      await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
     }
   }
@@ -278,6 +282,26 @@ class _TutorialScreenState extends State<TutorialScreen> {
             widget.realRepo == null
                 ? TopBar(title: tr.tutorial, onBack: () => Navigator.of(context).pop())
                 : NavTopBar(title: tr.tutorial),
+            if (widget.realRepo != null && _mode != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: SwitchListTile(
+                  key: const ValueKey('tutorial-mode'),
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: AppColors.accent,
+                  title: Text(tr.tutorialModeTitle,
+                      style: TextStyle(
+                          color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
+                  subtitle: Text(tr.tutorialModeHint,
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                  value: _mode!,
+                  onChanged: (v) async {
+                    setState(() => _mode = v);
+                    await setTutorialMode(widget.realRepo!, v);
+                  },
+                ),
+              ),
             Expanded(
               child: GridView.count(
                 padding: const EdgeInsets.all(16),

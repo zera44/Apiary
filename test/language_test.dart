@@ -28,6 +28,7 @@ void main() {
     Hints.enabled = false;
     WhatsNewScreen.enabled = false;
     HomeScreen.mapBackdrop = false;
+    HomeScreen.autoIntro = false; // знайомство на порожній базі - свій тест
     ApiaryApp.listenLinks = false;
   });
 

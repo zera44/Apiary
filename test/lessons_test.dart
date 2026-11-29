@@ -32,6 +32,7 @@ void main() {
     Hints.enabled = false;
     WhatsNewScreen.enabled = false;
     HomeScreen.mapBackdrop = false;
+    HomeScreen.autoIntro = false;
   });
 
   setUp(() async {
@@ -187,6 +188,9 @@ void main() {
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
+    // повернулись до плиток «Навчання» (на початок списку - плиток уже багато)
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await settle(tester, 2);
     expect(find.text('Базові поняття'), findsOneWidget);
     // справжній склад не змінився
     expect((await tester.runAsync(() => repo.listStockItems()))!, isEmpty);

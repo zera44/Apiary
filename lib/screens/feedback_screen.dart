@@ -7,6 +7,8 @@ import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/theme.dart';
 import '../l10n/l10n.dart';
+import '../tutorial/auto_lessons.dart';
+import '../tutorial/guided.dart';
 
 /// Зворотний зв'язок (пункт бічного меню): поле для тексту, який
 /// надсилається листом розробникам (див. [FeedbackService]).
@@ -27,6 +29,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   final _ctrl = TextEditingController();
   String? _error;
   bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.repo != null) autoLessonOnOpen(context, widget.repo!, 'feedback');
+  }
 
   @override
   void dispose() {
@@ -128,7 +136,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
+                child: TourTarget('feedback-input', child: TextField(
                   controller: _ctrl,
                   autofocus: true,
                   expands: true,
@@ -143,7 +151,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   onChanged: (_) {
                     if (_error != null) setState(() => _error = null);
                   },
-                ),
+                )),
               ),
             ),
             if (_error != null)
@@ -153,14 +161,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               ),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: PillButton(
+              child: TourTarget('feedback-send', child: PillButton(
                 text: _sending ? tr.sending : tr.send,
                 bg: AppColors.accent,
                 height: 50,
                 radius: 16,
                 width: double.infinity,
                 onPressed: _sending ? null : _send,
-              ),
+              )),
             ),
           ]),
           const Positioned.fill(child: ScreenFrame()),

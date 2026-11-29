@@ -501,6 +501,19 @@ abstract class AppStrings {
   String assistantExportFile(int sheets);
   String get assistantExportEmpty;
   String get receiptCaptured;
+  String get tutorialModeTitle;
+  String get tutorialModeHint;
+  String get tutorialResetSection;
+  String get tutorialResetText;
+  String get tutorialResetButton;
+  String get tutorialResetAsk;
+  String get tutorialResetAskText;
+  String get tutorialResetConfirm;
+  String get tutorialResetDone;
+  List<String> get guideApiaries;
+  List<String> get guideAssistant;
+  List<String> get guideSettings;
+  List<String> get guideFeedback;
 
   // ---- QR-коди ----
   String get qrRegenTitle;

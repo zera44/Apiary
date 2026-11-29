@@ -28,6 +28,7 @@ import '../ui/fill_values_dialog.dart';
 import '../ui/grid_view.dart';
 import '../ui/mode_toggle.dart';
 import '../ui/pill_choice.dart';
+import '../ui/text_scale.dart';
 import '../ui/theme.dart';
 import '../tutorial/lesson.dart';
 import 'history_screen.dart';
@@ -440,7 +441,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       case _Lesson.magic:
         return (
           [
-            ...pillChoiceSpans(tr.mapLessonDone),
+            ...pillChoiceSpans(tr.mapLessonDone,
+                onBlue: () => widget.onLessonDone?.call(false, widget.apiary.id),
+                onRed: () => setState(() => _lesson = _Lesson.menu)),
           ],
           null
         );
@@ -589,6 +592,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   void dispose() {
     repo.notesChanges.removeListener(_loadNotesCount);
     widget.lesson?.removeListener(_onLessonStep);
+    // огляд меню закрито (знайомство скінчилось) - шрифт знову користувацький
+    if (widget.menuTour) AppTextScale.endIntro();
     _shake.dispose();
     _warnTimer?.cancel();
     _blockedFlash?.cancel();

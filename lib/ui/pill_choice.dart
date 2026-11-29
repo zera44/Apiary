@@ -65,22 +65,37 @@ const kPillBlue = Color(0xFF3B6FD6);
 /// Репліка вибору «синя / червона пігулка» (завершити навчання / продовжити).
 /// [blue]/[red] — що означає кожна пігулка (у дужках, медовим).
 List<InlineSpan> pillChoiceSpans(String lead,
-{String? blue, String? red}) =>
+{String? blue, String? red, VoidCallback? onBlue, VoidCallback? onRed}) =>
     [
       TextSpan(text: lead),
-TextSpan(
-          text: tr.pillBlueLabel,
-          style: TextStyle(color: Color(0xFF6F9BFF), fontWeight: FontWeight.w800)),
+      _pillWord(tr.pillBlueLabel, const Color(0xFF6F9BFF), onBlue, 'pill-word-blue'),
       TextSpan(text: tr.pillBlueText),
       GuideBubble.task(blue ?? tr.pillBlueDefault),
       const TextSpan(text: '), '),
-TextSpan(
-          text: tr.pillRedLabel,
-          style: TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w800)),
+      _pillWord(tr.pillRedLabel, const Color(0xFFFF6B6B), onRed, 'pill-word-red'),
       TextSpan(text: tr.pillRedText),
       GuideBubble.task(red ?? tr.pillRedDefault),
       const TextSpan(text: ').'),
     ];
+
+/// Назва пігулки в репліці: кольорова, а з [onTap] - ще й натискна (так само,
+/// як кнопка-пігулка під нею).
+InlineSpan _pillWord(String label, Color color, VoidCallback? onTap, String keyName) {
+  final style = TextStyle(color: color, fontWeight: FontWeight.w800);
+  if (onTap == null) return TextSpan(text: label, style: style);
+  return WidgetSpan(
+    alignment: PlaceholderAlignment.baseline,
+    baseline: TextBaseline.alphabetic,
+    child: GestureDetector(
+      key: ValueKey(keyName),
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Text(label,
+          style: style.copyWith(
+              decoration: TextDecoration.underline, decorationColor: color)),
+    ),
+  );
+}
 
 /// Пасічник «як Нео» при першому «Почати» - на тлі порожнього екрана «Мої
 /// пасіки»: true - червона (навчання), false - синя (без навчання), null -
@@ -89,7 +104,17 @@ TextSpan(
 /// сторінки миттєво (без мигання головного екрана між ними).
 Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
   return nav.push<bool>(MaterialPageRoute<bool>(
-    builder: (ctx) => PopScope(
+    builder: (ctx) {
+      void chooseBlue() => Navigator.of(ctx).pop(false);
+      void chooseRed() => onLearn == null
+          ? Navigator.of(ctx).pop(true)
+          : Navigator.of(ctx).pushReplacement(
+              PageRouteBuilder<void>(
+                  transitionDuration: Duration.zero,
+                  reverseTransitionDuration: Duration.zero,
+                  pageBuilder: (c, _, __) => onLearn(c)),
+              result: true);
+      return PopScope(
       canPop: false,
       child: Scaffold(
         body: SafeArea(
@@ -100,31 +125,20 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
             ...lessonScene(
               pose: LessonPose.pills,
               text: pillChoiceSpans(tr.pillLead,
-                  blue: tr.pillNoTutorial, red: tr.pillTakeTutorial),
+                  blue: tr.pillNoTutorial,
+                  red: tr.pillTakeTutorial,
+                  onBlue: chooseBlue,
+                  onRed: chooseRed),
               below: Row(children: [
-                Expanded(
-                    child: PillChoice(
-                        text: tr.pillBlue,
-                        color: kPillBlue,
-                        onPressed: () => Navigator.of(ctx).pop(false))),
+                Expanded(child: PillChoice(text: tr.pillBlue, color: kPillBlue, onPressed: chooseBlue)),
                 const SizedBox(width: 8),
-                Expanded(
-                    child: PillChoice(
-                        text: tr.pillRed,
-                        color: kPillRed,
-                        onPressed: () => onLearn == null
-                            ? Navigator.of(ctx).pop(true)
-                            : Navigator.of(ctx).pushReplacement(
-                                PageRouteBuilder<void>(
-                                    transitionDuration: Duration.zero,
-                                    reverseTransitionDuration: Duration.zero,
-                                    pageBuilder: (c, _, __) => onLearn(c)),
-                                result: true))),
+                Expanded(child: PillChoice(text: tr.pillRed, color: kPillRed, onPressed: chooseRed)),
               ]),
             ),
           ]),
         ),
       ),
-    ),
+    );
+    },
   ));
 }

@@ -1,11 +1,19 @@
 import 'package:flutter/widgets.dart';
 
+import '../assistant/assistant_chat_screen.dart';
+import '../assistant/assistant_model.dart';
+import '../assistant/assistant_queue.dart';
+import '../assistant/assistant_store.dart';
 import '../data/finance.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
+import '../screens/apiary_list_screen.dart';
+import '../screens/feedback_screen.dart';
 import '../screens/finance_screen.dart';
 import '../screens/qr_generate_screen.dart';
+import '../screens/settings_screen.dart';
 import '../screens/stock_screen.dart';
+import '../services/feedback.dart';
 import 'guided.dart';
 import 'lesson.dart';
 
@@ -71,8 +79,67 @@ List<GuideStep> _financeSteps() {
     GuideStep.look(_t(t, 2), target: 'fin-donut', pic: LessonPic.surprised),
     GuideStep.tap('fin-add', _t(t, 3), pic: LessonPic.scheming),
     GuideStep.free(_t(t, 4), waitFor: 'fin-donut', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 5), target: 'fin-menu', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 6)),
+    GuideStep.look(_t(t, 5), target: 'fin-receipt', pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 6), target: 'fin-menu', pic: LessonPic.thinking),
+    GuideStep.done(_t(t, 7)),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Мої пасіки
+// ---------------------------------------------------------------------------
+
+List<GuideStep> _apiariesSteps() {
+  final t = tr.guideApiaries;
+  return [
+    GuideStep.look(_t(t, 0), target: 'apiaries-card-0', pic: LessonPic.smile),
+    GuideStep.look(_t(t, 1), target: 'apiaries-new', pic: LessonPic.blueprint),
+    GuideStep.look(_t(t, 2), target: 'apiaries-helper', pic: LessonPic.thinking),
+    GuideStep.look(_t(t, 3), target: 'apiaries-menu', pic: LessonPic.professor),
+    GuideStep.done(_t(t, 4), pic: LessonPic.smile),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// ШІ-помічник
+// ---------------------------------------------------------------------------
+
+List<GuideStep> _assistantSteps() {
+  final t = tr.guideAssistant;
+  return [
+    GuideStep.look(_t(t, 0), target: 'assistant-input', pic: LessonPic.robot),
+    GuideStep.look(_t(t, 1), target: 'assistant-mic', pic: LessonPic.robot),
+    GuideStep.look(_t(t, 2), target: 'assistant-chooser', pic: LessonPic.robot),
+    GuideStep.look(_t(t, 3), target: 'assistant-convs', pic: LessonPic.robot),
+    GuideStep.done(_t(t, 4), pic: LessonPic.robot),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Налаштування
+// ---------------------------------------------------------------------------
+
+List<GuideStep> _settingsSteps() {
+  final t = tr.guideSettings;
+  return [
+    GuideStep.look(_t(t, 0), target: 'settings-menu', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 1), target: 'settings-language', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 2), target: 'settings-textsize', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 3), target: 'settings-notifications', pic: LessonPic.templates),
+    GuideStep.done(_t(t, 4), pic: LessonPic.templates),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Зворотний зв'язок
+// ---------------------------------------------------------------------------
+
+List<GuideStep> _feedbackSteps() {
+  final t = tr.guideFeedback;
+  return [
+    GuideStep.look(_t(t, 0), target: 'feedback-input', pic: LessonPic.mailbox),
+    GuideStep.look(_t(t, 1), target: 'feedback-send', pic: LessonPic.mailbox),
+    GuideStep.done(_t(t, 2), pic: LessonPic.mailbox),
   ];
 }
 
@@ -94,6 +161,16 @@ Future<void> _seedFinance(Repository repo) async {
 
 /// Уроки-екскурсії в плитках «Навчання» (після уроків з [kLessons]).
 List<GuidedLesson> get kGuidedLessons => [
+      GuidedLesson(
+        id: 'apiaries',
+        title: () => tr.myApiaries,
+        image: 'assets/guide/beekeeper.webp',
+        steps: _apiariesSteps,
+        start: (repo) async {
+          await seedGuideApiary(repo);
+          return ApiaryListScreen(repo: repo);
+        },
+      ),
       GuidedLesson(
         id: 'qr',
         title: () => tr.qrCode,
@@ -123,6 +200,33 @@ List<GuidedLesson> get kGuidedLessons => [
           await _seedFinance(repo);
           return FinanceScreen(repo: repo);
         },
+      ),
+      GuidedLesson(
+        id: 'assistant',
+        title: () => tr.aiAssistant,
+        image: 'assets/guide/robot.webp',
+        steps: _assistantSteps,
+        // демо-модель на пісочниці: нічого не йде на сервер й не списується з ліміту
+        start: (repo) async => AssistantChatScreen(
+          repo: repo,
+          queue: AssistantQueue(repo, AssistantStore(repo.db), DemoAssistantModel()),
+        ),
+      ),
+      GuidedLesson(
+        id: 'settings',
+        title: () => tr.settingsTitle,
+        image: 'assets/guide/beekeeper_templates.webp',
+        steps: _settingsSteps,
+        start: (repo) async => SettingsScreen(repo: repo),
+      ),
+      GuidedLesson(
+        id: 'feedback',
+        title: () => tr.feedbackTitle,
+        image: 'assets/guide/beekeeper_mailbox_bee.webp',
+        steps: _feedbackSteps,
+        // у уроці нічого не надсилається
+        start: (repo) async =>
+            FeedbackScreen(repo: repo, send: (_) async => FeedbackResult.sent),
       ),
     ];
 

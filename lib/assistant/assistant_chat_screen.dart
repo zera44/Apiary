@@ -23,6 +23,8 @@ import 'assistant_queue.dart';
 import 'assistant_store.dart';
 import 'assistant_tools.dart';
 import 'assistant_voice.dart';
+import '../tutorial/auto_lessons.dart';
+import '../tutorial/guided.dart';
 
 /// Чат із помічником «Пасічник»: відповіді - хмарками пасічника,
 /// повідомлення людини - праворуч зі станом черги, картки «Записати так?».
@@ -144,6 +146,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
   @override
   void initState() {
     super.initState();
+    if (!widget.docked) autoLessonOnOpen(context, widget.repo, 'assistant');
     final q = widget.queue;
     // свій великий мікрофон - без загальної смужки «Голосовий ввід»
     VoiceInputHost.ownMicrophone(_input);
@@ -739,12 +742,12 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
             ),
           ),
         ),
-        IconButton(
+        TourTarget('assistant-convs', child: IconButton(
           key: const ValueKey('assistant-conversations'),
           tooltip: tr.assistantConversations,
           onPressed: _conversations,
           icon: Icon(TablerIcons.messages, color: AppColors.create, size: 26),
-        ),
+        )),
         IconButton(
           key: const ValueKey('assistant-new-chat'),
           tooltip: tr.assistantNewChat,
@@ -1191,7 +1194,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: TextField(
+              child: TourTarget('assistant-input', child: TextField(
                 key: const ValueKey('assistant-input'),
                 controller: _input,
                 focusNode: _inputFocus,
@@ -1223,14 +1226,14 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
                     borderSide: BorderSide.none,
                   ),
                 ),
-              ),
+              )),
             ),
             const SizedBox(width: 6),
             // слухаю або поле порожнє - великий мікрофон; є текст - «Надіслати»
             ValueListenableBuilder<TextEditingValue>(
               valueListenable: _input,
               builder: (_, v, _) => _listening || _starting || (v.text.trim().isEmpty && !_busy)
-                  ? _micButton()
+                  ? TourTarget('assistant-mic', child: _micButton())
                   : IconButton.filled(
                       key: const ValueKey('assistant-send'),
                       tooltip: tr.assistantSend,
@@ -1242,7 +1245,9 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
           ],
         ),
         const SizedBox(height: 6),
-        Align(alignment: Alignment.centerLeft, child: _chooserChip()),
+        Align(
+            alignment: Alignment.centerLeft,
+            child: TourTarget('assistant-chooser', child: _chooserChip())),
       ],
     ),
   );

@@ -63,6 +63,7 @@ void main() {
     Hints.enabled = false;
     WhatsNewScreen.enabled = false;
     HomeScreen.mapBackdrop = false; // під меню — карта (свій тест)
+    HomeScreen.autoIntro = false; // перший вхід - свій тест
     ApiaryApp.listenLinks = false; // плагіна посилань у тесті немає
   });
 
