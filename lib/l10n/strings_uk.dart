@@ -781,6 +781,17 @@ class AppStringsUk extends AppStrings {
   @override
   String get continueAction => 'Продовжити';
   @override
+  String get nextAction => 'Далі';
+  @override
+  String get introAppTagline => 'Додаток для пасічників';
+  @override
+  String get introAppText =>
+      'Розставляйте вулики на карті пасіки, відмічайте обходи й маток, ведіть склад і фінанси.';
+  @override
+  String get introAppSlogan => 'Мінімум дотиків - максимум користі.';
+  @override
+  String get introAppHope => 'Сподіваємося, вам сподобається!';
+  @override
   String get navMenu => 'Меню навігації';
   @override
   String get navOtherFunctions => 'Інші функції';

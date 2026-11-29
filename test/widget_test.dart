@@ -1029,7 +1029,7 @@ void main() {
     expect(find.descendant(of: find.byType(AppDrawer), matching: find.text('Завершити')),
         findsOneWidget);
     for (var i = 0; i < 7; i++) {
-      await tester.tap(find.descendant(of: find.byType(AppDrawer), matching: find.text('Продовжити')));
+      await tester.tap(find.descendant(of: find.byType(AppDrawer), matching: find.text('Далі')));
       await settle(tester);
     }
     await tester.tap(find.text('Зрозуміло'));
@@ -1038,7 +1038,7 @@ void main() {
     }
     // після меню - порада про шаблони й параметри (меню закрите), далі «Продовжити»
     expect(find.textContaining('у «Конструкторі»'), findsOneWidget);
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
@@ -1124,7 +1124,7 @@ void main() {
     for (final t in ['усі твої пасіки в одному місці', 'рамки, корми, ліки', 'витрати й доходи пасіки',
         'час на вітер', 'Ведмедик і Пасічник',
         'спеціалізоване навчання', 'поділитись ідеєю']) {
-      await tester.tap(find.text('Продовжити'));
+      await tester.tap(find.text('Далі'));
       await settle(tester);
       expect(find.textContaining(t), findsOneWidget);
     }
@@ -1143,6 +1143,11 @@ void main() {
     await pumpApp(tester, ApiaryApp(repo: fresh, auth: FakeAuth()));
     await settle(tester);
     await toApiaries(tester);
+    // спершу - що це за застосунок, і лише потім вибір пігулок
+    expect(find.text('Додаток для пасічників'), findsOneWidget);
+    expect(find.textContaining('Колего, пропоную'), findsNothing);
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
     expect(find.textContaining('Колего, пропоную тобі вибір'), findsOneWidget);
     expect(find.text('Червона'), findsOneWidget);
     await tester.tap(find.text('Синя'));

@@ -13,6 +13,7 @@ import 'package:apiary/tutorial/auto_lessons.dart';
 import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/tutorial/guided_lessons.dart';
 import 'package:apiary/ui/app_drawer.dart';
+import 'package:apiary/ui/app_intro.dart';
 import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/nav_drawer.dart';
@@ -267,6 +268,12 @@ void main() {
       await resetTutorial(repo);
       await tester.pumpWidget(wrap(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
       await settle(tester, 8);
+      // спершу короткий вступ про застосунок, лише потім вибір пігулок
+      expect(find.byKey(const ValueKey('intro-app-name')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pill-word-blue')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('intro-app-next')));
+      await settle(tester, 8);
+      expect(find.byKey(const ValueKey('intro-app-name')), findsNothing);
       expect(find.byKey(const ValueKey('pill-word-blue')), findsOneWidget);
       expect(find.byKey(const ValueKey('pill-word-red')), findsOneWidget);
     });
@@ -308,6 +315,20 @@ void main() {
 
   // ---------------------------------------------------------------------
   group('максимальний шрифт у знайомстві й уроках', () {
+    testWidgets('вступ про застосунок вміщується на найбільшому шрифті, «Далі» видно', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      AppTextScale.startIntro();
+      addTearDown(AppTextScale.endIntro);
+      var next = 0;
+      await tester.pumpWidget(wrap(AppIntroScreen(onNext: () => next++), scaled: true));
+      await settle(tester, 4);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Додаток для пасічників'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('intro-app-next')));
+      expect(next, 1);
+    });
+
     test('знайомство - найбільший шрифт, а обраний рівень не зачеплено', () {
       AppTextScale.value.value = 1.15;
       expect(AppTextScale.effective, 1.15);

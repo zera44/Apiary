@@ -779,6 +779,17 @@ class AppStringsEn extends AppStrings {
   @override
   String get continueAction => 'Continue';
   @override
+  String get nextAction => 'Next';
+  @override
+  String get introAppTagline => 'An app for beekeepers';
+  @override
+  String get introAppText =>
+      'Place hives on the apiary map, log inspections and queens, keep track of stock and finances.';
+  @override
+  String get introAppSlogan => 'Fewest taps - most value.';
+  @override
+  String get introAppHope => 'We hope you like it!';
+  @override
   String get navMenu => 'Navigation menu';
   @override
   String get navOtherFunctions => 'Other functions';

@@ -38,6 +38,7 @@ import 'stock_screen.dart';
 import '../ui/pill_choice.dart';
 import '../ui/text_scale.dart';
 import '../tutorial/auto_lessons.dart';
+import '../ui/app_intro.dart';
 import 'tutorial_screen.dart';
 import 'whats_new_screen.dart';
 
@@ -54,6 +55,9 @@ Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = fals
     if (!nav.mounted) return;
     // знайомство йде з найбільшим шрифтом (див. AppTextScale.intro)
     AppTextScale.startIntro();
+    // спершу - що це за застосунок (один екран, «Далі»), потім вибір
+    await showAppIntro(nav);
+    if (!nav.mounted) return;
     // червона: урок одразу стає на місце сторінки вибору (без проміжних екранів)
     final learn = await showPillChoice(nav,
         onLearn: (_) => TutorialScreen(realRepo: repo, autoStart: true));

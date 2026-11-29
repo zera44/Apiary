@@ -167,6 +167,26 @@ const kTourPics = [
 
 class _AppDrawerState extends State<AppDrawer> {
   int _step = 0;
+
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Піднімає пункт огляду [i] у видиму частину списку. Пункти поза екраном ще не
+  /// створені (список будується ліниво), тож їхня власна підсвітка їх не доскролює:
+  /// спершу їдемо за приблизним зсувом, далі пункт уже створено й стоїть на місці.
+  void _scrollToItem(int i) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final target = (i * 60.0 - 8).clamp(0.0, _scroll.position.maxScrollExtent);
+      _scroll.animateTo(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    });
+  }
+
   /// Розкритий розділ меню: 'fin', 'qr' або 'set' (його підрозділи під назвою).
   String? _openRow;
 
@@ -265,9 +285,9 @@ class _AppDrawerState extends State<AppDrawer> {
             ),
           ),
         ]),
-        // «Продовжити» - як в уроках; під нею - менша жовта «Завершити»
+        // «Далі» - як в уроках; під нею - менша жовта «Завершити»
         LessonContinue(
-          label: last ? tr.gotIt : tr.continueAction,
+          label: last ? tr.gotIt : tr.nextAction,
           padding: EdgeInsets.zero,
           onContinue: () {
             if (last) {
@@ -275,6 +295,7 @@ class _AppDrawerState extends State<AppDrawer> {
               Navigator.of(context).pop(); // закрити меню
             } else {
               setState(() => _step++);
+              _scrollToItem(_step);
             }
           },
           onFinish: widget.tour ? widget.onFinishTutorial : null,
@@ -298,7 +319,7 @@ class _AppDrawerState extends State<AppDrawer> {
         // пункти прокручуються (на невисокому екрані всі вміщуються)
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
-              child: ListView(padding: EdgeInsets.zero, children: [
+              child: ListView(controller: _scroll, padding: EdgeInsets.zero, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
             child: Text(tr.navMenu,
