@@ -31,6 +31,7 @@ import 'package:apiary/screens/templates_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/ui/app_drawer.dart';
 import 'package:apiary/ui/fill_values_dialog.dart';
+import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/ui/characteristics_panel.dart';
@@ -1020,8 +1021,13 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
-    // одразу далі - огляд меню навігації, без вибору пігулок
+    // базові поняття пройдено - питання «Продовжимо навчання?», без вибору пігулок
     expect(find.textContaining('Синя пігулка'), findsNothing);
+    expect(find.textContaining('Продовжимо навчання'), findsOneWidget);
+    // «Завершити» - наостанок короткий огляд усіх функцій у меню
+    await tester.tap(find.byType(LessonFinishLink));
+    await settle(tester);
+    expect(find.textContaining('Наостанок коротко'), findsOneWidget);
     expect(find.textContaining('Відкрий меню навігації'), findsOneWidget);
     await tester.tap(find.byTooltip('Меню'));
     await settle(tester);
@@ -1029,7 +1035,7 @@ void main() {
     expect(find.descendant(of: find.byType(AppDrawer), matching: find.text('Завершити')),
         findsOneWidget);
     for (var i = 0; i < 7; i++) {
-      await tester.tap(find.descendant(of: find.byType(AppDrawer), matching: find.text('Продовжити')));
+      await tester.tap(find.descendant(of: find.byType(AppDrawer), matching: find.text('Далі')));
       await settle(tester);
     }
     await tester.tap(find.text('Зрозуміло'));
@@ -1038,7 +1044,7 @@ void main() {
     }
     // після меню - порада про шаблони й параметри (меню закрите), далі «Продовжити»
     expect(find.textContaining('у «Конструкторі»'), findsOneWidget);
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
@@ -1114,6 +1120,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('кінець знайомства: розділ для уроку обирають у меню, обраний - у рамці', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
+    String? chosen;
+    await tester.pumpWidget(wrap(Scaffold(
+      drawer: AppDrawer(repo: repo, currentApiary: a, choose: true, onChoose: (s) => chosen = s),
+      body: Builder(
+          builder: (ctx) =>
+              TextButton(onPressed: () => Scaffold.of(ctx).openDrawer(), child: const Text('меню'))),
+    )));
+    await tester.tap(find.text('меню'));
+    await settle(tester);
+    expect(find.textContaining('підсвітиться рамкою'), findsOneWidget);
+    // без вибору «Далі» нічого не робить
+    await tester.tap(find.byKey(const ValueKey('choose-next')));
+    await settle(tester);
+    expect(chosen, isNull);
+    // «Навчання» уроку не має - не обирається
+    await tester.tap(find.text('Навчання'), warnIfMissed: false);
+    await settle(tester);
+    expect(find.textContaining('Обрано'), findsNothing);
+    await tester.ensureVisible(find.text('Склад'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Склад'));
+    await settle(tester);
+    expect(find.textContaining('Обрано «Склад»'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('choose-next')));
+    await settle(tester);
+    expect(chosen, 'stock');
+    await tester.pumpAndSettle(const Duration(milliseconds: 100)); // анімація закриття меню
+    expect(find.byType(AppDrawer), findsNothing); // меню закрилось
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('навчання: пасічник проходить по пунктах меню навігації', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1124,7 +1165,7 @@ void main() {
     for (final t in ['усі твої пасіки в одному місці', 'рамки, корми, ліки', 'витрати й доходи пасіки',
         'час на вітер', 'Ведмедик і Пасічник',
         'спеціалізоване навчання', 'поділитись ідеєю']) {
-      await tester.tap(find.text('Продовжити'));
+      await tester.tap(find.text('Далі'));
       await settle(tester);
       expect(find.textContaining(t), findsOneWidget);
     }
@@ -1143,6 +1184,11 @@ void main() {
     await pumpApp(tester, ApiaryApp(repo: fresh, auth: FakeAuth()));
     await settle(tester);
     await toApiaries(tester);
+    // спершу - що це за застосунок, і лише потім вибір пігулок
+    expect(find.text('Додаток для пасічників'), findsOneWidget);
+    expect(find.textContaining('Колего, пропоную'), findsNothing);
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
     expect(find.textContaining('Колего, пропоную тобі вибір'), findsOneWidget);
     expect(find.text('Червона'), findsOneWidget);
     await tester.tap(find.text('Синя'));
@@ -1448,6 +1494,60 @@ void main() {
     await tester.tap(find.text('Зберегти'));
     await settle(tester);
     expect(result?.values, {'b': 'Так', 'c': 'Сильна'});
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('«Мітка матки» каскадом: спершу «Є матка» / «Немає матки», колір - лише коли матка є',
+      (tester) async {
+    const mark = Parameter(
+        id: 'q', name: 'Мітка матки', dataType: DataTypes.color, isBase: true, baseType: 'hive', baseKey: 'queen_mark');
+    Future<FillResult?> fill(Future<void> Function() choose) async {
+      FillResult? result;
+      await tester.pumpWidget(wrap(Builder(
+        builder: (ctx) => Center(
+          child: ElevatedButton(
+            onPressed: () async =>
+                result = await showFillValuesDialog(ctx, params: const [mark], latest: const {}),
+            child: const Text('відкрити'),
+          ),
+        ),
+      )));
+      await tester.tap(find.text('відкрити'));
+      await settle(tester);
+      // кольорів спершу не видно - лише «Є матка» / «Немає матки»
+      expect(find.byTooltip('Білий'), findsNothing);
+      expect(find.text('Є матка'), findsOneWidget);
+      expect(find.text('Немає матки'), findsOneWidget);
+      await choose();
+      await tester.tap(find.text('Зберегти'));
+      await settle(tester);
+      return result;
+    }
+
+    // є матка -> кольори; за замовчуванням «Без кольору», обрали білий
+    var r = await fill(() async {
+      await tester.tap(find.byKey(const ValueKey('queen-present')));
+      await settle(tester);
+      expect(find.byTooltip('Білий'), findsOneWidget);
+      await tester.tap(find.byTooltip('Білий'));
+      await settle(tester);
+    });
+    expect(r?.values, {'q': 'Білий'});
+
+    // є матка без мітки
+    r = await fill(() async {
+      await tester.tap(find.byKey(const ValueKey('queen-present')));
+      await settle(tester);
+    });
+    expect(r?.values, {'q': 'Без кольору'});
+
+    // немає матки -> кольорів немає
+    r = await fill(() async {
+      await tester.tap(find.byKey(const ValueKey('queen-absent')));
+      await settle(tester);
+      expect(find.byTooltip('Білий'), findsNothing);
+    });
+    expect(r?.values, {'q': 'Немає матки'});
     expect(tester.takeException(), isNull);
   });
 

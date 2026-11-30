@@ -15,6 +15,7 @@ import '../logic/merge_layout.dart';
 import '../logic/visit_reminders.dart';
 import '../services/reminders.dart';
 import '../ui/apiary_settings.dart';
+import '../tutorial/auto_lessons.dart';
 import '../ui/app_drawer.dart';
 import '../ui/characteristics_panel.dart';
 import '../ui/common.dart';
@@ -139,7 +140,7 @@ class MapScreen extends StatefulWidget {
 const kLessonPanelBottom = 290.0;
 
 /// Кроки уроку «Базові поняття» на карті.
-enum _Lesson { place, congrats, openHive, inspect, magic, menu, drawer, gear }
+enum _Lesson { place, congrats, openHive, inspect, magic, ask, choose, chooseDrawer, menu, drawer, gear }
 
 class _Undo {
   final List<MapElement>? restore;
@@ -233,9 +234,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         if (!_inspectRead) return panelOpen && inKey(_panelBoxKey);
         return inKey(_fillKey) || (panelOpen && inKey(_panelBoxKey));
       case _Lesson.menu:
+      case _Lesson.choose:
         return inKey(_menuKey); // лише кнопка меню навігації
       case _Lesson.congrats:
       case _Lesson.magic:
+      case _Lesson.ask:
+      case _Lesson.chooseDrawer:
       case _Lesson.gear:
       case _Lesson.drawer:
         return false; // відповідь — у хмарці пасічника
@@ -325,6 +329,32 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Навчання необов'язкове: «завершити навчання» під хмаркою — на головний.
   void _finishLesson() => Navigator.of(context).popUntil((r) => r.isFirst);
 
+  /// Урок: кроки, на яких відкривається меню навігації.
+  bool get _lessonMenuOpenable => const {
+        _Lesson.menu,
+        _Lesson.drawer,
+        _Lesson.choose,
+        _Lesson.chooseDrawer,
+      }.contains(_lesson);
+
+  /// Урок: пасічник просить обрати розділ (меню - у режимі вибору).
+  bool get _lessonChoosing => _lesson == _Lesson.choose || _lesson == _Lesson.chooseDrawer;
+
+  /// Розділ обрано - меню закривається, але назад до «Відкрий меню» не повертаємось.
+  bool _chosenStarted = false;
+
+  /// Кінець знайомства з вибором розділу: пасіка з уроку стає справжньою
+  /// (як після огляду меню), а поверх справжньої карти одразу - урок обраного розділу.
+  Future<void> _startChosenLesson(String section) async {
+    _chosenStarted = true;
+    final nav = Navigator.of(context);
+    await widget.onLessonDone?.call(true, widget.apiary.id);
+    final id = kSectionLessons[section];
+    final def = id == null ? null : guidedLessonById(id);
+    if (def == null || !nav.mounted) return;
+    await runGuidedLesson(nav, def);
+  }
+
   /// Підказка пасічника для поточного кроку уроку.
   List<Widget> _lessonOverlay() {
     if (!widget.tutorial) return const [];
@@ -342,6 +372,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       return lessonScene(pose: pose, bottomInset: selectMode ? 0 : up, onFinish: finish);
     }
     final (text, onTap) = msg;
+    if (_lesson == _Lesson.ask && !selectMode) {
+      // базові поняття пройдено: «Далі» - обрати розділ для уроку,
+      // «Завершити» - наостанок короткий огляд усіх функцій (меню)
+      return lessonScene(
+        pose: pose,
+        bottomInset: up,
+        text: text,
+        onContinue: () => setState(() => _lesson = _Lesson.choose),
+        onFinish: () => setState(() => _lesson = _Lesson.menu),
+      );
+    }
     if (_lesson == _Lesson.magic && !selectMode) {
       // фінал уроку: дві відповіді під хмаркою
       final done = widget.onLessonDone;
@@ -419,6 +460,18 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           ],
           null
         );
+      case _Lesson.ask:
+        return ([TextSpan(text: tr.mapLessonDone), TextSpan(text: tr.mapAskContinue)], null);
+      case _Lesson.choose:
+        return (
+          [
+            TextSpan(text: tr.mapChooseSection),
+            GuideBubble.highlight(tr.mapOpenNavMenu),
+          ],
+          null
+        );
+      case _Lesson.chooseDrawer:
+        return null;
       case _Lesson.menu:
         return (
           [
@@ -1682,10 +1735,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         ),
       ));
     }
-    // урок: огляд зроблено — одразу далі, до меню навігації
+    // урок: огляд зроблено — питання «Продовжимо навчання?»
     if (result != null && lesson != null && mounted) {
       setState(() {
-        _lesson = _Lesson.menu;
+        _lesson = _Lesson.ask;
         panelOpen = false;
       });
     }
@@ -2458,10 +2511,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         if (!didPop && _bindPick) _bindExit();
       },
       child: Scaffold(
-      drawer: widget.lesson != null || (widget.tutorial && _lesson != _Lesson.menu && _lesson != _Lesson.drawer)
+      drawer: widget.lesson != null || (widget.tutorial && !_lessonMenuOpenable)
           ? null
           : AppDrawer(
-              tour: widget.tutorial,
+              tour: widget.tutorial && !_lessonChoosing,
+              choose: widget.tutorial && _lessonChoosing,
+              onChoose: _startChosenLesson,
               // навчання необов'язкове: завершити можна й посеред огляду меню
               onFinishTutorial: widget.tutorial
                   ? () => Navigator.of(context).popUntil((r) => r.isFirst)
@@ -2485,6 +2540,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         // урок: огляд меню завершено - наприкінці пасічник вітає
         if (!open && widget.tutorial && _lesson == _Lesson.drawer) {
           setState(() => _lesson = _Lesson.gear);
+        }
+        // меню закрили, розділу не обравши - знову «Відкрий меню навігації»
+        if (!open && widget.tutorial && _lesson == _Lesson.chooseDrawer && !_chosenStarted) {
+          setState(() => _lesson = _Lesson.choose);
         }
       },
       body: SafeArea(
@@ -2652,7 +2711,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                               tooltip: tr.back,
                               onPressed: widget.lesson!.exit,
                             )
-                          : widget.tutorial && _lesson == _Lesson.menu
+                          : widget.tutorial && (_lesson == _Lesson.menu || _lesson == _Lesson.choose)
                           ? HoneyRing(
                               key: _menuKey,
                               on: true,
@@ -2663,7 +2722,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                                 size: 48,
                                 tooltip: tr.menu,
                                 onPressed: () {
-                                  setState(() => _lesson = _Lesson.drawer);
+                                  setState(() => _lesson =
+                                      _lesson == _Lesson.choose ? _Lesson.chooseDrawer : _Lesson.drawer);
                                   Scaffold.of(ctx).openDrawer();
                                 },
                               ),

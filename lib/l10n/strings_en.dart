@@ -777,7 +777,30 @@ class AppStringsEn extends AppStrings {
   @override
   String get gotIt => 'Got it';
   @override
+  String get queenPresent => 'Queen present';
+  @override
+  String get queenAbsent => 'No queen';
+  @override
   String get continueAction => 'Continue';
+  @override
+  String get nextAction => 'Next';
+  @override
+  String get mapAskContinue => 'Shall we keep learning? I will show any section you pick in detail.';
+  @override
+  String get mapChooseSection => 'Pick the section I should show you in detail. ';
+  @override
+  String get tourChoosePrompt => 'Tap a section - it gets a frame - then tap "Next".';
+  @override
+  String tourChosen(String section) => 'Picked "$section". Tap "Next" to start the lesson.';
+  @override
+  String get introAppTagline => 'An app for beekeepers';
+  @override
+  String get introAppText =>
+      'Place hives on the apiary map, log inspections and queens, keep track of stock and finances.';
+  @override
+  String get introAppSlogan => 'Fewest taps - most value.';
+  @override
+  String get introAppHope => 'We hope you like it!';
   @override
   String get navMenu => 'Navigation menu';
   @override
@@ -1171,7 +1194,7 @@ class AppStringsEn extends AppStrings {
   @override
   String quoted(String s) => '"$s"';
   @override
-  String get mapTellShort => 'Let me briefly tell you what we have. ';
+  String get mapTellShort => 'Finally, a quick look at all the features. ';
   @override
   String get mapOpenNavMenu => 'Open the navigation menu';
   @override

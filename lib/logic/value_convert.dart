@@ -5,7 +5,7 @@ library;
 
 import '../data/models.dart';
 import '../ui/date_picker.dart' show parseDdMmYyyy;
-import '../ui/icons.dart' show queenTagChoices;
+import '../ui/icons.dart' show queenTagChoices, kQueenAbsent;
 
 /// Значення [value] у форматі типу [toType] або null, якщо воно цьому типу
 /// не підходить. Порожнє значення ("значення прибрали") підходить будь-якому.
@@ -32,6 +32,7 @@ String? convertValue(String? value, String toType) {
       for (final (label, _) in queenTagChoices) {
         if (label.toLowerCase() == v.toLowerCase()) return label;
       }
+      if (v.toLowerCase() == kQueenAbsent.toLowerCase()) return kQueenAbsent;
       return null;
     case DataTypes.bool_:
       const yes = {'так', 'т', 'yes', 'y', 'true', '1', '+'};

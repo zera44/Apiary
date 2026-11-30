@@ -779,7 +779,30 @@ class AppStringsUk extends AppStrings {
   @override
   String get gotIt => 'Зрозуміло';
   @override
+  String get queenPresent => 'Є матка';
+  @override
+  String get queenAbsent => 'Немає матки';
+  @override
   String get continueAction => 'Продовжити';
+  @override
+  String get nextAction => 'Далі';
+  @override
+  String get mapAskContinue => 'Продовжимо навчання? Розкажу докладно про розділ, який обереш.';
+  @override
+  String get mapChooseSection => 'Обери розділ, про який розповісти докладніше. ';
+  @override
+  String get tourChoosePrompt => 'Торкнись розділу - він підсвітиться рамкою, - і тисни «Далі».';
+  @override
+  String tourChosen(String section) => 'Обрано «$section». Тисни «Далі» - почнемо урок.';
+  @override
+  String get introAppTagline => 'Додаток для пасічників';
+  @override
+  String get introAppText =>
+      'Розставляйте вулики на карті пасіки, відмічайте обходи й маток, ведіть склад і фінанси.';
+  @override
+  String get introAppSlogan => 'Мінімум дотиків - максимум користі.';
+  @override
+  String get introAppHope => 'Сподіваємося, вам сподобається!';
   @override
   String get navMenu => 'Меню навігації';
   @override
@@ -1174,7 +1197,7 @@ class AppStringsUk extends AppStrings {
   @override
   String quoted(String s) => '«$s»';
   @override
-  String get mapTellShort => 'Розкажу коротко, що ми маємо. ';
+  String get mapTellShort => 'Наостанок коротко розповім про всі функції. ';
   @override
   String get mapOpenNavMenu => 'Відкрий меню навігації';
   @override

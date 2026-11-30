@@ -139,7 +139,7 @@ void main() {
   }
 
   Future<void> next(WidgetTester tester) async {
-    await tester.tap(find.descendant(of: find.byType(GuideHost), matching: find.text('Продовжити')).last);
+    await tester.tap(find.descendant(of: find.byType(GuideHost), matching: find.text('Далі')).last);
     await settle(tester, 8);
   }
 
@@ -291,7 +291,7 @@ void main() {
 
     // 4. форма - пояснення з «Продовжити»
     expect(find.textContaining('Тут ти можеш назвати'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     await settle(tester);
     // 5. заповнити: «Скасувати» не працює
     expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
@@ -343,7 +343,7 @@ void main() {
     // 11. «Застосувати до» - з «Продовжити»
     expect(find.textContaining('За потреби можна застосувати'), findsOneWidget, reason: said(tester));
     expect(find.byType(ApplyScopeSwitch), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     await settle(tester);
 
     // 12. вимкнути зайве - свій параметр
@@ -427,18 +427,18 @@ void main() {
     await startLesson(tester, 'Шаблони');
 
     expect(find.textContaining('це знову ти'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     await settle(tester);
     // налаштування - у меню ☰ (в уроці меню немає): пасічник відкриває їх сам
     expect(find.textContaining('в меню ☰'), findsOneWidget, reason: said(tester));
     expect(find.byTooltip('Налаштування'), findsNothing);
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     await settle(tester, 8);
 
     expect(find.byType(SettingsScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Характеристики'), findsNothing);
     expect(find.textContaining('загальні налаштування застосунку'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     await settle(tester);
     expect(find.textContaining('Те, що треба'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Створити шаблон'));
@@ -545,7 +545,7 @@ void main() {
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Створити параметр'));
     await settle(tester);
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     await settle(tester);
     // «Зберегти» форми видно (не під пасічником)
     final save = find.widgetWithText(PillButton, 'Зберегти').last;
@@ -593,11 +593,11 @@ void main() {
     await settle(tester, 8);
 
     await startLesson(tester, 'Шаблони');
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     await settle(tester);
-    await tester.tap(find.text('Продовжити')); // пасічник відкриває «Налаштування»
+    await tester.tap(find.text('Далі')); // пасічник відкриває «Налаштування»
     await settle(tester, 8);
-    await tester.tap(find.text('Продовжити'));
+    await tester.tap(find.text('Далі'));
     await settle(tester);
     await tester.tap(find.text('Створити шаблон'));
     await settle(tester, 8);

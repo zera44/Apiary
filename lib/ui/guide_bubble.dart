@@ -439,7 +439,7 @@ class LessonContinue extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: padding,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          LessonPillButton(label: label ?? tr.continueAction, icon: TablerIcons.chevron_right, onPressed: onContinue),
+          LessonPillButton(label: label ?? tr.nextAction, icon: TablerIcons.chevron_right, onPressed: onContinue),
           if (onFinish != null) ...[
             const SizedBox(height: 8),
             Center(child: LessonFinishLink(onPressed: onFinish!)),

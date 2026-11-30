@@ -377,7 +377,18 @@ abstract class AppStrings {
   List<String> get guideQr;
   List<String> get guideFinance;
   String get gotIt;
+  String get queenPresent;
+  String get queenAbsent;
   String get continueAction;
+  String get nextAction;
+  String get mapAskContinue;
+  String get mapChooseSection;
+  String get tourChoosePrompt;
+  String tourChosen(String section);
+  String get introAppTagline;
+  String get introAppText;
+  String get introAppSlogan;
+  String get introAppHope;
   String get navMenu;
   String get navOtherFunctions;
   String get scan;
