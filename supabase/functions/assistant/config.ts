@@ -35,6 +35,17 @@ export const MAX_MESSAGES = 2000;
  *  дорожчає з кожним питанням. */
 export const KEEP_MESSAGES = 60;
 
+/** Журнал запитів (таблиця assistant_requests): найбільша довжина тексту. */
+export const MAX_LOG_TEXT = 2000;
+
+/** Акаунти, чиї запити до помічника записуються в журнал: секрет
+ *  ASSISTANT_LOG_USERS - id користувачів Supabase через кому. Порожньо -
+ *  не записується нічого. Сам id в журнал не потрапляє. */
+export function logUsersFrom(env: Env): Set<string> {
+  const raw = env('ASSISTANT_LOG_USERS') ?? '';
+  return new Set(raw.split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean));
+}
+
 export const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 export const ANTHROPIC_VERSION = '2023-06-01';
 

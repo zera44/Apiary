@@ -581,6 +581,59 @@ test('перемикання рахуються для адміна: escalate (�
   assert.deepEqual(seen3, []);
 });
 
+test('журнал запитів: лише текст, лише для ASSISTANT_LOG_USERS, без id людини', async () => {
+  const logged: unknown[][] = [];
+  const mk = (env: Record<string, string>) => {
+    const t = deps(textReply('Готово.'), { ...SECRETS, ...env });
+    t.d.requestLog = async (...args) => {
+      logged.push(args.slice(0, 1));
+    };
+    return t;
+  };
+  // нікого не вказано - не пишеться нічого
+  await handle(post(hello), mk({}).d);
+  assert.deepEqual(logged, []);
+  // чужий акаунт у списку - не пишеться
+  await handle(post(hello), mk({ ASSISTANT_LOG_USERS: '22222222-2222-4222-8222-222222222222' }).d);
+  assert.deepEqual(logged, []);
+  // свій (великі літери й кілька id) - пишеться лише текст запиту
+  await handle(post(hello), mk({ ASSISTANT_LOG_USERS: `22222222-2222-4222-8222-222222222222, ${USER.toUpperCase()}` }).d);
+  assert.deepEqual(logged, [['Скільки в мене пасік?']]);
+  assert.ok(!JSON.stringify(logged).includes(USER), 'id людини в журнал не йде');
+});
+
+test('журнал запитів: службові рядки прибрано, довгий текст обрізано, крок інструмента не дублює запис', async () => {
+  const texts: string[] = [];
+  const t = deps(textReply('Готово.'), { ...SECRETS, ASSISTANT_LOG_USERS: USER });
+  t.d.requestLog = async (text) => {
+    texts.push(text);
+  };
+  await handle(post({ messages: [{ role: 'user', content: '[Карта: Пасіка 2]\nвідкрий склад' }] }), t.d);
+  assert.deepEqual(texts, ['відкрий склад']);
+  texts.length = 0;
+  await handle(post({ messages: [{ role: 'user', content: 'а'.repeat(5000) }] }), t.d);
+  assert.equal(texts[0].length, 2000);
+  texts.length = 0;
+  // той самий запит, друга ланка циклу (результат інструмента) - не пишеться вдруге
+  const loop = [
+    { role: 'user', content: 'відкрий склад' },
+    { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_1', name: 'open_screen', input: { screen: 'stock' } }] },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'Відкрито' }] },
+  ];
+  await handle(post({ messages: loop }), t.d);
+  assert.deepEqual(texts, []);
+});
+
+test('журнал запитів: збій запису не заважає відповіді', async () => {
+  const t = deps(textReply('Готово.'), { ...SECRETS, ASSISTANT_LOG_USERS: USER });
+  t.d.requestLog = async () => {
+    throw new Error('база недоступна');
+  };
+  const r = await handle(post(hello), t.d);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).content[0].text, 'Готово.');
+});
+
 test('відповіді рахуються по моделях: відповіла та, що відповіла після перемикання', async () => {
   const seen: string[] = [];
   const s = deps(sequence(textReply('Не вдалося зрозуміти запит.'), textReply('Готово.')));

@@ -30,6 +30,9 @@ import {
   MAX_BODY_BYTES,
   MAX_MESSAGES,
   KEEP_MESSAGES,
+  lastHumanText,
+  logUsersFrom,
+  MAX_LOG_TEXT,
   MAX_STEPS,
   MAX_TOKENS,
   effortFor,
@@ -42,7 +45,7 @@ import {
   usesFallback,
 } from './config.ts';
 import { searchBooks } from './kb.ts';
-import { type AccessCheck, checkAccess, checkUsage, type ModelCount, rpcModel, rpcSwitch, type SwitchCount, type UsageCheck } from './access.ts';
+import { type AccessCheck, checkAccess, checkUsage, insertRequestLog, type ModelCount, type RequestLog, rpcModel, rpcSwitch, type SwitchCount, type UsageCheck } from './access.ts';
 import { systemPromptFor } from './prompt.ts';
 import { TOOLS, type ToolDef } from './tools.ts';
 
@@ -64,6 +67,8 @@ export type Deps = {
   switched?: SwitchCount;
   /** лічильник відповідей по моделях (необов'язково) */
   modelUsed?: ModelCount;
+  /** журнал запитів: лише текст, без людини (необов'язково, див. ASSISTANT_LOG_USERS) */
+  requestLog?: RequestLog;
   system?: string;
   tools?: ToolDef[];
 };
@@ -346,6 +351,16 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     out.stop_reason = 'end_turn';
   }
   await deps.modelUsed?.(access.subject, aliasOf(model), deps.env, deps.fetch);
+  // журнал запитів: нове питання людини (не крок циклу інструментів) і лише
+  // акаунт із ASSISTANT_LOG_USERS; пишеться час і текст, id людини - ні
+  if (steps === 0 && logUsersFrom(deps.env).has(access.subject.toLowerCase())) {
+    const asked = lastHumanText(messages);
+    try {
+      if (asked) await deps.requestLog?.(asked.slice(0, MAX_LOG_TEXT), deps.env, deps.fetch);
+    } catch {
+      // журнал не критичний: відповідь людині важливіша
+    }
+  }
   const u = out.usage ?? {};
   deps.log(
     JSON.stringify({
@@ -384,6 +399,7 @@ if (typeof Deno !== 'undefined') {
       usage: checkUsage,
       switched: rpcSwitch,
       modelUsed: rpcModel,
+      requestLog: insertRequestLog,
     }),
   );
 }

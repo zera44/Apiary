@@ -45,6 +45,7 @@ https://supabase.com/dashboard → проєкт → **Edge Functions → Secrets
 | `ANTHROPIC_API_KEY` | ключ із кроку 1 |
 | `ASSISTANT_DAILY_LIMIT` | не обов'язково: запитів на людину за добу (типово `200`; 1…10000) |
 | `ASSISTANT_CLIENT_CHOICE` | не обов'язково: `off` — застосунок не вибирає модель |
+| `ASSISTANT_LOG_USERS` | не обов'язково: id акаунтів (Supabase → Authentication → Users → *User UID*, через кому), чиї запити до помічника записуються в таблицю `assistant_requests`. Типово порожньо: не записується нічого |
 | `ASSISTANT_MODEL` | не обов'язково: `haiku` (типово) або `sonnet` |
 | `ASSISTANT_EFFORT` | не обов'язково: `low`, `medium` (типово), `high`, `xhigh`, `max` |
 
@@ -197,3 +198,18 @@ select * from assistant_switch_stats('month');  -- за місяцями
 ```sql
 select * from assistant_model_stats('week');  -- період, ID, haiku, sonnet, opus, разом
 ```
+
+## Журнал запитів (що люди просять у помічника)
+
+Щоб зрозуміти, які запити можна обробляти без ШІ, функція може записувати
+**лише час і текст** запитання: без id людини, пошти, пристрою й відповіді.
+
+1. SQL Editor → вставити `supabase/migrations/20261203000100_assistant_requests.sql` → Run.
+2. Секрет `ASSISTANT_LOG_USERS` = ваш *User UID* (кілька id - через кому), розгорнути функцію знову.
+3. Дивитись: Table Editor → `assistant_requests` (колонки `at`, `text`). Застосунок і користувачі доступу
+   до таблиці не мають.
+
+Пишеться лише нове запитання людини (не кроки циклу інструментів) і не більше 2000 символів. Порожній секрет
+вимикає запис. **Записувати чужі запити можна лише з відома людей**: додайте їх у політику
+конфіденційності (`privacy/index.html`) і скажіть тестувальникам, що саме зберігається.
+Таблиця не чиститься сама: старе видаляйте вручну (`delete from public.assistant_requests where at < now() - interval '90 days'`).
