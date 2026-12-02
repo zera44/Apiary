@@ -232,7 +232,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get privacySection => 'Конфіденційність';
   @override
-  String get privacySoon => 'Текст політики конфіденційності скоро з\'явиться тут.';
+  String get privacyOpenFailed => 'Не вдалося відкрити браузер. Політика конфіденційності - за цією адресою:';
 
   // ---- Загальне ----
   @override

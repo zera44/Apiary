@@ -222,7 +222,20 @@ jobs:
             echo "EXPECTED_CERT=legacy" >> "$GITHUB_ENV"
           fi
           unset KEYSTORE_B64 KEYSTORE_PASSWORD
-          flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols --dart-define=APIARY_FEEDBACK_URL="$FEEDBACK_URL" --dart-define=APIARY_GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" --dart-define=APIARY_ASSISTANT_URL="${ASSISTANT_URL:-}" 2>&1 | tee build.log
+          DEFINES=(
+            --dart-define=APIARY_FEEDBACK_URL="$FEEDBACK_URL"
+            --dart-define=APIARY_GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
+            --dart-define=SUPABASE_URL="$SUPABASE_URL"
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+            --dart-define=APIARY_ASSISTANT_URL="${ASSISTANT_URL:-}"
+          )
+          flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols "${DEFINES[@]}" 2>&1 | tee build.log
+          # Пакет для Google Play (AAB): лише з main, тим самим ключем і тими ж
+          # налаштуваннями, що й APK, щоб Play роздавав той самий застосунок.
+          # Окремий символьний каталог: символи APK й AAB різні.
+          if [ "$IS_RELEASE" = "true" ]; then
+            flutter build appbundle --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols-aab "${DEFINES[@]}" 2>&1 | tee -a build.log
+          fi
       - name: Показати помилку збірки
         if: failure()
         shell: bash
@@ -249,6 +262,21 @@ jobs:
             fi
           done
           echo "::notice title=ПІДПИС::APK підписано ключем «$EXPECTED_CERT»"
+      # AAB для Google Play: підписаний тим самим ключем, що й APK (Play перепідписує
+      # його своїм ключем застосунку, але завантажувати треба ключем із довідки)
+      - name: Перевірити підпис AAB
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -eo pipefail
+          aab=build/app/outputs/bundle/release/app-release.aab
+          expected=$(awk -v k="$EXPECTED_CERT" '$1==k {print $2}' tool/signing-cert.sha256)
+          got=$(keytool -printcert -jarfile "$aab" 2>/dev/null | awk '/SHA256:/ {print $2}' | tr -d ':' | tr 'A-F' 'a-f' | sort -u)
+          echo "$aab: $got"
+          if [ -z "$got" ] || [ "$(echo "$got" | wc -l)" != 1 ] || [ "$got" != "$expected" ]; then
+            echo "::error title=ПІДПИС AAB::$aab підписано не тим ключем ($got, очікувався $EXPECTED_CERT)"; exit 1
+          fi
+          echo "::notice title=ПІДПИС AAB::AAB підписано ключем «$EXPECTED_CERT»"
       # Запобіжник «Програму не встановлено»: новий APK має ставитись ПОВЕРХ
       # опублікованого (той самий ключ підпису і не менший versionCode) —
       # інакше в людей оновлення не встановиться, а видалення стирає дані.
@@ -331,9 +359,10 @@ jobs:
           # реліз latest - лише зміни цього пуша в main (повний список версії - у v<версія>)
           python3 tool/whats_new.py --md --since "${{ github.event.before }}" > notes_latest.md && cat notes_latest.md
           cp build/app/outputs/flutter-apk/app-release.apk apiary.apk
-          sha256sum apiary.apk > SHA256SUMS.txt
+          cp build/app/outputs/bundle/release/app-release.aab apiary.aab
+          sha256sum apiary.apk apiary.aab > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          ls -la apiary.apk
+          ls -la apiary.apk apiary.aab
       - name: Оновити реліз latest
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.fresh.outputs.ok == 'true'
         env:
@@ -341,13 +370,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest apiary.apk SHA256SUMS.txt \
+          gh release create latest apiary.apk apiary.aab SHA256SUMS.txt \
             --target "${{ github.sha }}" \
             --title "Моя пасіка — остання збірка" \
             --notes "$(cat notes_latest.md)
 
           Автоматична збірка з коміту ${GITHUB_SHA::7}.
           - apiary.apk — для будь-якого Android-телефона (Android 7 і новіші)
+          - apiary.aab — пакет для Google Play (на телефон не ставиться)
           - SHA256SUMS.txt — контрольні суми файлів"
       # окремий постійний реліз для кожної версії з pubspec (v0.3.5 тощо):
       # створюється один раз, коли версія вперше потрапила в main
@@ -361,8 +391,24 @@ jobs:
           if gh release view "v$V" >/dev/null 2>&1; then
             echo "v$V уже є — пропускаю"
           else
-            gh release create "v$V" apiary.apk SHA256SUMS.txt \
+            gh release create "v$V" apiary.apk apiary.aab SHA256SUMS.txt \
               --target "${{ github.sha }}" \
               --title "Vulyk $V" \
               --notes-file notes.md
           fi
+      # Вимога Google Play: нативні бібліотеки 64-бітних архітектур мають бути
+      # вирівняні на 16 КБ. Крок стоїть ОСТАННІМ: якщо він червоний, APK уже
+      # роздано, але в Play такий пакет завантажувати не можна, поки не
+      # виправлено (див. docs/PLAY_STORE.md, розділ про 16 КБ).
+      - name: "Нативні бібліотеки: вирівнювання 16 КБ (Google Play)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [ ! -f build/app/outputs/flutter-apk/app-release.apk ]; then
+            echo "::notice title=16 КБ::APK не зібрано - перевіряти нічого"; exit 0
+          fi
+          files=(build/app/outputs/flutter-apk/app-release.apk)
+          if [ -f build/app/outputs/bundle/release/app-release.aab ]; then
+            files+=(build/app/outputs/bundle/release/app-release.aab)
+          fi
+          python3 tool/check_native_align.py "${files[@]}"

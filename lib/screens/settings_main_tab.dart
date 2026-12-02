@@ -15,6 +15,7 @@ import '../services/auth.dart';
 import '../services/backups.dart';
 import '../services/server.dart';
 import '../services/receipt_photo_share.dart';
+import '../services/privacy_policy.dart';
 import '../services/reminders.dart';
 import '../services/server_backups.dart';
 import '../ui/common.dart';
@@ -713,7 +714,12 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
                 icon: TablerIcons.shield_lock,
                 text: tr.privacyPolicy,
                 color: AppColors.text,
-                onTap: () => showInfo(context, tr.privacySoon, title: tr.privacyPolicy, okText: tr.close),
+                onTap: () async {
+                  if (await PrivacyPolicy.open() || !context.mounted) return;
+                  // браузера немає чи він не відкрився - покажемо адресу текстом
+                  await showInfo(context, '${tr.privacyOpenFailed}\n\n${PrivacyPolicy.url}',
+                      title: tr.privacyPolicy, okText: tr.close);
+                },
               ),
               if (Server.auth?.user != null)
                 _AccountLink(

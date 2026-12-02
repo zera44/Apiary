@@ -116,7 +116,7 @@ abstract class AppStrings {
   String accountDeleteFailed(String details);
   String get privacyPolicy;
   String get privacySection;
-  String get privacySoon;
+  String get privacyOpenFailed;
 
   // ---- Загальне ----
   String get close;

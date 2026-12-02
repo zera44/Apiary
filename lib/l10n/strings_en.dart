@@ -231,7 +231,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get privacySection => 'Privacy';
   @override
-  String get privacySoon => 'The privacy policy text will appear here soon.';
+  String get privacyOpenFailed => 'Could not open the browser. The privacy policy is at this address:';
 
   // ---- Загальне ----
   @override

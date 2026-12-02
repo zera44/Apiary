@@ -9,7 +9,9 @@ import 'package:apiary/services/account_deletion.dart';
 import 'package:apiary/services/backups.dart';
 import 'package:apiary/services/server.dart';
 import 'package:apiary/ui/common.dart';
+import 'package:apiary/services/privacy_policy.dart';
 import 'package:apiary/ui/theme.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -88,9 +90,22 @@ void main() {
     expect(find.text(tr.accountDelete), findsNothing);
     expect(find.text(tr.accountSignOut), findsNothing);
     expect(find.text(tr.accountGuest), findsOneWidget);
+    // політика відкривається в браузері - адреса з сервісу, мовою застосунку
+    final opened = <Uri>[];
+    PrivacyPolicy.launch = (u) async {
+      opened.add(u);
+      return true;
+    };
+    addTearDown(() => PrivacyPolicy.launch = (u) => launchUrl(u, mode: LaunchMode.externalApplication));
     await tester.tap(find.text(tr.privacyPolicy));
     await settle();
-    expect(find.text(tr.privacySoon), findsOneWidget);
+    expect(opened.single.toString(), 'https://zera44.github.io/Apiary/privacy/');
+    expect(find.text(tr.close), findsNothing); // вікно-заглушки більше немає
+    // браузер не відкрився - адреса текстом, щоб її можна було переписати
+    PrivacyPolicy.launch = (u) async => false;
+    await tester.tap(find.text(tr.privacyPolicy));
+    await settle();
+    expect(find.textContaining('zera44.github.io/Apiary/privacy'), findsOneWidget);
     await tester.tap(find.text(tr.close));
     await settle();
 

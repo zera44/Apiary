@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vulyk «Моя пасіка»: політика конфіденційності</title>
+<meta name="description" content="Які дані збирає застосунок Vulyk «Моя пасіка», навіщо, кому передає і як їх видалити.">
+<style>
+  :root { color-scheme: dark; --bg:#1d1611; --card:#251c16; --text:#f9efe0; --muted:#bfad94; --honey:#ed9d2f; --line:rgba(191,173,148,.25); }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-left)) 64px; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: .2em 0 .3em; }
+  h2 { font-size: 1.15rem; color: var(--honey); margin: 2em 0 .4em; }
+  p, li { margin: .5em 0; }
+  a { color: var(--honey); }
+  .muted { color: var(--muted); font-size: .92rem; }
+  .lang { display:flex; gap:8px; margin-bottom: 8px; }
+  .lang a { padding: 6px 14px; border-radius: 999px; background: var(--card); text-decoration: none; color: var(--text); }
+  .lang a[aria-current="true"] { background: #b86919; }
+  table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  .note { background: var(--card); border-left: 4px solid var(--honey); padding: 10px 14px; border-radius: 8px; }
+  [lang="en"].doc { display: none; }
+  body.en [lang="uk"].doc { display: none; }
+  body.en [lang="en"].doc { display: block; }
+</style>
+</head>
+<body>
+<main>
+<div class="lang" role="navigation" aria-label="Мова / Language">
+  <a href="#" id="l-uk" aria-current="true">Українська</a>
+  <a href="#en" id="l-en">English</a>
+</div>
+
+<!-- ===================== УКРАЇНСЬКА ===================== -->
+<article class="doc" lang="uk">
+<h1>Політика конфіденційності застосунку Vulyk «Моя пасіка»</h1>
+<p class="muted">Остання зміна: 2 грудня 2026. Застосунок для Android (пакет <code>org.apiary.apiary</code>).</p>
+
+<p>Vulyk допомагає пасічнику вести карту пасіки, огляди вуликів, склад і фінанси. Застосунок працює <b>спершу на вашому телефоні</b>: усе записується в локальну базу й працює без інтернету. На наш сервер дані потрапляють лише тоді, коли ви увійшли в акаунт і користуєтесь синхронізацією, помічником чи відгуками. Нижче описано, які саме дані, навіщо й кому.</p>
+
+<h2>1. Які дані ми обробляємо</h2>
+<div class="tbl"><table>
+<tr><th>Дані</th><th>Навіщо</th><th>Де зберігаються</th></tr>
+<tr><td>Пасіки, вулики, їхні координати на карті, огляди, нотатки, QR-коди, склад (разом із фото позицій), фінанси (витрати, доходи, рахунки)</td><td>Основна робота застосунку</td><td>На телефоні. На сервері (Supabase, ЄС) лише після входу в акаунт і з увімкненою синхронізацією</td></tr>
+<tr><td>Вхід через Google: ідентифікатор акаунта й адреса пошти</td><td>Вхід, запрошення помічників за поштою</td><td>Сервер (Supabase)</td></tr>
+<tr><td>Вхід через Telegram: ідентифікатор Telegram, номер телефону й ім'я з Telegram, назва пристрою та IP-адреса під час входу</td><td>Вхід без Google, захист від чужого входу</td><td>Сервер (Supabase). Акаунт прив'язується до ідентифікатора Telegram, а не до номера</td></tr>
+<tr><td>PIN (за вашим бажанням)</td><td>Додатковий захист входу</td><td>Лише у вигляді необоротного хешу з сіллю, сам PIN не зберігається</td></tr>
+<tr><td>Нічні резервні копії бази</td><td>Відновлення даних, якщо загубили телефон</td><td>Сервер: 2 останні копії на користувача</td></tr>
+<tr><td>Повідомлення помічникові «Пасічник» і потрібні для відповіді дані вашої пасіки (наприклад, список вуликів чи залишки на складі)</td><td>Щоб помічник відповідав і записував огляди, витрати тощо</td><td>Передаються через наш сервер до Anthropic (API Claude) для обробки. Історія розмови зберігається на вашому телефоні</td></tr>
+<tr><td>Голос</td><td>Голосовий ввід</td><td>Розпізнається <b>на телефоні</b> (модель Vosk). Якщо моделі ще немає, може використатися служба розпізнавання мови вашого Android (Google). Запису голосу ми не зберігаємо</td></tr>
+<tr><td>Фото чека</td><td>Розпізнавання позицій</td><td>Розпізнається <b>на телефоні</b>. На сервер фото йде <b>лише якщо ви окремо дали згоду</b> «Надсилати фото чеків розробнику»: щоб покращувати розпізнавання. На чеку може бути частина номера картки. Фото не прив'язане до вашого імені чи пошти, лише до випадкового коду пристрою. Згоду можна вимкнути в Налаштуваннях</td></tr>
+<tr><td>Відгуки розробнику: текст повідомлень, випадковий код пристрою, платформа</td><td>Відповісти вам у застосунку</td><td>Сервер (Supabase)</td></tr>
+<tr><td>Запрошені помічники: їхня пошта Google та ваш вибір, що їм бачити</td><td>Спільна робота на пасіці</td><td>Сервер (Supabase)</td></tr>
+</table></div>
+<p>Ми використовуємо дані лише для цілей, указаних у таблиці, і не використовуємо їх для інших цілей без вашої згоди.</p>
+
+<h2>2. На якій підставі ми обробляємо дані</h2>
+<ul>
+<li><b>Ваша згода</b>: вхід в акаунт, синхронізація, помічник, надсилання фото чеків для навчання, дозволи Android. Згоду можна відкликати: вимкнути в Налаштуваннях чи видалити акаунт.</li>
+<li><b>Надання функцій застосунку</b>, якими ви користуєтесь (зберегти пасіку на сервері, показати її помічникам, яких ви запросили).</li>
+<li><b>Законний інтерес</b>: безпека входу (PIN, сповіщення «Це не я»), ліміти запитів проти зловживань.</li>
+<li><b>Вимога закону</b>: відповідь на законний запит державного органу чи суду, в обсязі, необхідному для цього запиту.</li>
+</ul>
+
+<h2>3. Дозволи Android</h2>
+<ul>
+<li><b>Камера</b>: сканування QR-кодів на вуликах і фото чеків. Знімки не зберігаються й не передаються (окрім чека за вашою згодою, див. вище).</li>
+<li><b>Мікрофон</b>: голосовий ввід, лише коли ви тримаєте кнопку мікрофона.</li>
+<li><b>Сповіщення, точні будильники, автозапуск</b>: нагадування про обхід вуликів і докупити склад. Розклад зберігається на телефоні. Дозвіл просимо в момент, коли ви вмикаєте відповідну функцію.</li>
+<li><b>Інтернет</b>: синхронізація, вхід, помічник, відгуки, курси валют.</li>
+</ul>
+
+<h2>4. Кому ми передаємо дані</h2>
+<ul>
+<li><b>Supabase</b> (<a href="https://supabase.com/privacy">політика</a>; сервер у Франкфурті, ЄС): база даних, файли, вхід. Доступ до рядків обмежено правилами на рівні бази: кожен бачить лише своє і те, що йому відкрито.</li>
+<li><b>Anthropic</b> (<a href="https://www.anthropic.com/legal/privacy">політика</a>; США): обробка повідомлень помічника (див. вище). Ми надсилаємо лише повідомлення й дані, потрібні для відповіді.</li>
+<li><b>Google</b> (<a href="https://policies.google.com/privacy">політика</a>; вхід через Google, Google Play) і <b>Telegram</b> (<a href="https://telegram.org/privacy">політика</a>; вхід через Telegram).</li>
+<li><b>Національний банк України</b> (bank.gov.ua): запит офіційних курсів валют для рахунків. Особистих даних у запиті немає, лише технічні дані підключення, як-от IP.</li>
+<li><b>alphacephei.com</b>: одноразове завантаження мовної моделі для голосового вводу.</li>
+<li><b>Помічники, яких ви запросили</b>, бачать ті пасіки (і, якщо дозволите, склад і фінанси), до яких ви їм дали доступ.</li>
+<li><b>Державні органи й суди</b>: лише за законною вимогою й у потрібному для неї обсязі.</li>
+</ul>
+<p>Ці сторонні сервіси отримують лише те, що потрібно для їхньої роботи, і мають захищати дані за власними політиками (посилання вище). Ми <b>не продаємо</b> дані, <b>не показуємо рекламу</b> і не використовуємо сторонні засоби аналітики чи стеження.</p>
+
+<h2>5. Передача даних за кордон</h2>
+<p>Дані на сервері лежать у ЄС (Франкфурт). Повідомлення помічникові обробляє Anthropic у США, вхід обслуговують Google і Telegram. Ми передаємо за кордон лише ті дані, які потрібні для відповідної функції.</p>
+
+<h2>6. Cookies і розсилки</h2>
+<ul>
+<li>Застосунок не використовує cookies. Ця сторінка їх також не ставить.</li>
+<li>Ми не робимо рекламних і маркетингових розсилок. Push-сповіщення це лише нагадування, які ви самі налаштували (<i>Налаштування → Загальне → Сповіщення</i>), і відповіді розробника на ваші відгуки; їх можна вимкнути в налаштуваннях телефона.</li>
+</ul>
+
+<h2>7. Скільки зберігаємо й як видалити</h2>
+<ul>
+<li>Дані на телефоні лишаються, доки ви не видалите застосунок чи акаунт. Видалення застосунку стирає локальну базу (якщо не було синхронізації чи копії, відновити її не можна).</li>
+<li>Дані на сервері зберігаються, поки існує акаунт. Позначки «видалено» стираються з сервера через 180 днів. З нічних копій зберігаються лише дві останні.</li>
+<li><b>Видалити акаунт і всі дані</b> можна в самому застосунку: <i>Меню ☰ → Налаштування → Про застосунок → «Видалити акаунт і всі дані»</i>. Видаляються акаунт, усі пасіки, вулики, огляди, нотатки, склад, фінанси, фото, нічні копії й запрошення на сервері й на телефоні. Ваші помічники втрачають доступ. Записи, які ви робили як помічник у чужих пасіках, лишаються в їхніх власників.</li>
+<li>Якщо застосунок недоступний, напишіть на <a href="mailto:myapiaryrezvin@gmail.com">myapiaryrezvin@gmail.com</a> із пошти акаунта: видалимо дані протягом 30 днів.</li>
+<li>Фото чеків, надіслані для навчання, не прив'язані до акаунта. Вимкнути надсилання можна в Налаштуваннях, а запит на видалення вже надісланих ми можемо виконати лише якщо ви назвете код пристрою з листа.</li>
+</ul>
+
+<h2>8. Безпека</h2>
+<ul>
+<li><b>Шифрування під час передачі</b>: зв'язок із сервером лише за HTTPS.</li>
+<li><b>Контроль доступу</b>: правила на рівні бази (Row Level Security), кожен бачить лише своє й те, що йому відкрито. Нічні копії можна лише додавати, а не перезаписати чи видалити з телефона.</li>
+<li><b>Захист входу</b>: PIN і секрети входу зберігаються у вигляді хешів із сіллю, є блокування після невдалих спроб і кнопка «Це не я», що виводить усі пристрої.</li>
+<li><b>Ключі</b> доступу до сервісів (зокрема Anthropic) лежать лише на сервері, у застосунку їх немає.</li>
+<li><b>Відновлення</b>: нічні копії бази перевіряються (розмір, контрольна сума, цілісність) перед тим, як замінити старі.</li>
+</ul>
+<p>Жодна система не дає абсолютного захисту, тому тримайте PIN у таємниці й не передавайте доступ стороннім.</p>
+
+<h2>9. Діти</h2>
+<p>Застосунок не призначений для дітей віком до 16 років, і ми свідомо не збираємо їхніх даних.</p>
+
+<h2>10. Ваші права</h2>
+<p>Ви можете дізнатися, які ваші дані ми обробляємо, отримати до них доступ, виправити чи видалити їх, обмежити обробку, заперечити проти неї й відкликати згоду. Більшість цього робиться в самому застосунку (видалення акаунта, вимкнення синхронізації, згоди). З іншим пишіть на пошту нижче: відповімо протягом 30 днів. Щоб захистити ваші дані, ми можемо попросити підтвердити, що запит надійшов із пошти вашого акаунта. Якщо вважаєте, що ми порушили ваші права, можете звернутися до Уповноваженого Верховної Ради України з прав людини або до суду; мешканці ЄС також до наглядового органу своєї країни.</p>
+
+<h2>11. Зміни політики</h2>
+<p>Ми оновлюємо політику, коли змінюється те, які дані збираємо, кому передаємо чи де зберігаємо, і коли змінюється законодавство. На цій сторінці завжди найновіша версія з датою вгорі. Про суттєві зміни повідомимо в застосунку («Що нового») до того, як вони почнуть діяти.</p>
+
+<h2>12. Хто відповідає за дані й контакти</h2>
+<p>Розробник і володілець персональних даних: <b>[ПІБ або назва ФОП: заповнити перед публікацією]</b>. Питання про конфіденційність і запити на видалення даних: <a href="mailto:myapiaryrezvin@gmail.com">myapiaryrezvin@gmail.com</a>.</p>
+</article>
+
+<!-- ===================== ENGLISH ===================== -->
+<article class="doc" lang="en">
+<h1>Privacy Policy of Vulyk “My Apiary”</h1>
+<p class="muted">Last updated: December 2, 2026. Android app (package <code>org.apiary.apiary</code>).</p>
+
+<p>Vulyk helps beekeepers keep an apiary map, hive inspections, stock and finances. The app works <b>on your phone first</b>: everything is stored in a local database and works offline. Data reaches our server only when you sign in and use synchronization, the assistant or feedback. Below is exactly what data, why, and to whom.</p>
+
+<h2>1. Data we process</h2>
+<div class="tbl"><table>
+<tr><th>Data</th><th>Purpose</th><th>Where it is stored</th></tr>
+<tr><td>Apiaries, hives and their map positions, inspections, notes, QR codes, stock (including item photos), finances (expenses, income, accounts)</td><td>Core app features</td><td>On your phone. On the server (Supabase, EU) only after you sign in with synchronization on</td></tr>
+<tr><td>Google sign-in: account ID and email address</td><td>Sign-in, inviting helpers by email</td><td>Server (Supabase)</td></tr>
+<tr><td>Telegram sign-in: Telegram ID, phone number and first name from Telegram, device name and IP address at sign-in</td><td>Sign-in without Google, protection against unauthorized sign-in</td><td>Server (Supabase). The account is tied to the Telegram ID, not the phone number</td></tr>
+<tr><td>PIN (optional)</td><td>Extra sign-in protection</td><td>Only as an irreversible salted hash; the PIN itself is not stored</td></tr>
+<tr><td>Nightly database backups</td><td>Restoring data if you lose your phone</td><td>Server: the 2 latest copies per user</td></tr>
+<tr><td>Messages to the “Beekeeper” assistant and the apiary data needed to answer (for example, a list of hives or stock balances)</td><td>So the assistant can answer and record inspections, expenses, etc.</td><td>Sent through our server to Anthropic (Claude API) for processing. Conversation history is stored on your phone</td></tr>
+<tr><td>Voice</td><td>Voice input</td><td>Recognized <b>on the phone</b> (Vosk model). If the model is not yet downloaded, your Android speech recognition service (Google) may be used. We do not store voice recordings</td></tr>
+<tr><td>Receipt photo</td><td>Recognizing line items</td><td>Recognized <b>on the phone</b>. The photo goes to the server <b>only if you separately consent</b> to “Send receipt photos to the developer” to improve recognition. A receipt may show part of a card number. The photo is not linked to your name or email, only to a random device code. You can turn this off in Settings</td></tr>
+<tr><td>Feedback to the developer: message text, random device code, platform</td><td>To reply to you in the app</td><td>Server (Supabase)</td></tr>
+<tr><td>Invited helpers: their Google email and what you let them see</td><td>Working together on an apiary</td><td>Server (Supabase)</td></tr>
+</table></div>
+<p>We use data only for the purposes listed in the table and do not use it for other purposes without your consent.</p>
+
+<h2>2. Legal basis</h2>
+<ul>
+<li><b>Your consent</b>: signing in, synchronization, the assistant, sending receipt photos for training, Android permissions. You can withdraw consent by turning the feature off in Settings or deleting the account.</li>
+<li><b>Providing the app features</b> you use (saving your apiary on the server, showing it to helpers you invited).</li>
+<li><b>Legitimate interest</b>: sign-in security (PIN, the “It wasn’t me” alert), request limits against abuse.</li>
+<li><b>Legal obligation</b>: answering a lawful request from a public authority or court, to the extent that request requires.</li>
+</ul>
+
+<h2>3. Android permissions</h2>
+<ul>
+<li><b>Camera</b>: scanning QR codes on hives and taking receipt photos. Shots are not stored or sent (except a receipt with your consent, see above).</li>
+<li><b>Microphone</b>: voice input, only while you hold the microphone button.</li>
+<li><b>Notifications, exact alarms, boot start</b>: reminders to inspect hives and to restock. The schedule is stored on your phone. We ask for the permission when you turn the related feature on.</li>
+<li><b>Internet</b>: synchronization, sign-in, the assistant, feedback, exchange rates.</li>
+</ul>
+
+<h2>4. Who receives data</h2>
+<ul>
+<li><b>Supabase</b> (<a href="https://supabase.com/privacy">policy</a>; server in Frankfurt, EU): database, files, sign-in. Row access is restricted by database rules: everyone sees only their own data and what was shared with them.</li>
+<li><b>Anthropic</b> (<a href="https://www.anthropic.com/legal/privacy">policy</a>; USA): processing assistant messages (see above). We send only the message and the data needed to answer.</li>
+<li><b>Google</b> (<a href="https://policies.google.com/privacy">policy</a>; Google sign-in, Google Play) and <b>Telegram</b> (<a href="https://telegram.org/privacy">policy</a>; Telegram sign-in).</li>
+<li><b>National Bank of Ukraine</b> (bank.gov.ua): fetching official exchange rates for accounts. The request has no personal data, only technical connection data such as IP.</li>
+<li><b>alphacephei.com</b>: one-time download of the voice-input language model.</li>
+<li><b>Helpers you invite</b> see the apiaries (and, if you allow, stock and finances) you gave them access to.</li>
+<li><b>Public authorities and courts</b>: only on a lawful request and to the extent it requires.</li>
+</ul>
+<p>These third-party services receive only what they need to work and must protect data under their own policies (links above). We <b>do not sell</b> data, <b>show no ads</b> and use no third-party analytics or tracking tools.</p>
+
+<h2>5. Transfers abroad</h2>
+<p>Server data is stored in the EU (Frankfurt). Assistant messages are processed by Anthropic in the USA; Google and Telegram operate sign-in. We send abroad only the data a given feature needs.</p>
+
+<h2>6. Cookies and mailings</h2>
+<ul>
+<li>The app does not use cookies. This page does not set any either.</li>
+<li>We send no advertising or marketing mailings. Push notifications are only reminders you set up yourself (<i>Settings → General → Notifications</i>) and the developer’s replies to your feedback; you can turn them off in your phone settings.</li>
+</ul>
+
+<h2>7. Retention and deletion</h2>
+<ul>
+<li>Data on your phone stays until you delete the app or the account. Uninstalling the app erases the local database (without synchronization or a backup it cannot be restored).</li>
+<li>Data on the server is kept while the account exists. “Deleted” markers are purged from the server after 180 days. Only the two latest nightly backups are kept.</li>
+<li>You can <b>delete your account and all data</b> inside the app: <i>Menu ☰ → Settings → About → “Delete account and all data”</i>. This removes the account, all apiaries, hives, inspections, notes, stock, finances, photos, nightly backups and invitations on the server and on the phone. Your helpers lose access. Records you made as a helper in other people’s apiaries stay with their owners.</li>
+<li>If the app is unavailable, write to <a href="mailto:myapiaryrezvin@gmail.com">myapiaryrezvin@gmail.com</a> from the account email: we will delete the data within 30 days.</li>
+<li>Receipt photos sent for training are not linked to the account. You can turn sending off in Settings; we can honor a deletion request for photos already sent only if you give us the device code from the email.</li>
+</ul>
+
+<h2>8. Security</h2>
+<ul>
+<li><b>Encryption in transit</b>: communication with the server uses HTTPS only.</li>
+<li><b>Access control</b>: database rules (Row Level Security): everyone sees only their own data and what was shared with them. Nightly backups can only be added, not overwritten or deleted from the phone.</li>
+<li><b>Sign-in protection</b>: PINs and sign-in secrets are stored as salted hashes; there is lockout after failed attempts and an “It wasn’t me” button that signs out all devices.</li>
+<li><b>Keys</b> to services (including Anthropic’s) live only on the server, not in the app.</li>
+<li><b>Recovery</b>: nightly database backups are verified (size, checksum, integrity) before they replace older ones.</li>
+</ul>
+<p>No system is perfectly secure, so keep your PIN private and do not share access with strangers.</p>
+
+<h2>9. Children</h2>
+<p>The app is not intended for children under 16, and we knowingly do not collect their data.</p>
+
+<h2>10. Your rights</h2>
+<p>You may find out what data of yours we process, access it, correct or delete it, restrict its processing, object to it and withdraw consent. Most of this can be done in the app (deleting the account, turning off synchronization, consents). For anything else, write to the address below: we will reply within 30 days. To protect your data we may ask you to confirm the request comes from your account email. If you believe we have violated your rights, you may complain to the Ukrainian Parliament Commissioner for Human Rights or to a court; EU residents may also contact their national supervisory authority.</p>
+
+<h2>11. Changes to this policy</h2>
+<p>We update the policy when the data we collect, the recipients or the place of storage change, and when the law changes. This page always shows the latest version with its date at the top. We will announce significant changes in the app (“What’s new”) before they take effect.</p>
+
+<h2>12. Controller and contact</h2>
+<p>Developer and personal data controller: <b>[full name or sole proprietor name: fill in before publishing]</b>. Privacy questions and data deletion requests: <a href="mailto:myapiaryrezvin@gmail.com">myapiaryrezvin@gmail.com</a>.</p>
+</article>
+</main>
+<script>
+  // мова: #en - англійська, інакше українська (без скрипта видно обидві)
+  function pick() {
+    var en = location.hash === '#en';
+    document.body.classList.toggle('en', en);
+    document.documentElement.lang = en ? 'en' : 'uk';
+    document.getElementById('l-uk').setAttribute('aria-current', String(!en));
+    document.getElementById('l-en').setAttribute('aria-current', String(en));
+  }
+  window.addEventListener('hashchange', pick);
+  pick();
+</script>
+</body>
+</html>
