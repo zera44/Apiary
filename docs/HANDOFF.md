@@ -33,15 +33,20 @@ PR не створювати, поки не попросять. У гілку п
   `docs/PLAY_STORE.md`.
 - Журнал запитів: міграція `supabase/migrations/20261203000100_assistant_requests.sql`
   (колонки лише `at`, `text`), секрет `ASSISTANT_LOG_USERS`, код у `supabase/functions/assistant/`,
-  тести. **У Supabase ще нічого не застосовано.**
+  тести. Застосовано у `vulyk-test` 2.12 (див. «Відкрито», п. 1).
 
 ## Відкрито (по порядку)
-1. **Supabase `vulyk-test`** (потрібен конектор Supabase у новій сесії): виконати міграцію
-   `20261203000100_assistant_requests.sql`, додати секрет `ASSISTANT_LOG_USERS` = User UID
-   власника, розгорнути функцію `assistant` заново (файли `index.ts`, `access.ts`, `config.ts`,
-   `prompt.ts`, `tools.ts`, `kb.ts`). Спершу переконатись, що конектор уміє розгортати функції. До
-   `vulyk-prod` лише з окремого «так» користувача. Також прочитати журнал функції `assistant` за
-   час помилки «502 upstream» і встановити причину.
+1. **Supabase.** Зроблено 2.12.2026 через конектор у `vulyk-test`: міграція `assistant_requests`
+   застосована, функція `assistant` розгорнута (версія 61, файли збігаються з гілкою). Лишилось:
+   - **Виправити `ANTHROPIC_API_KEY` у `vulyk-test`**: причина помилки «502 upstream» знайдена в
+     журналі функції: Anthropic відповідає `401 authentication_error: invalid x-api-key`. Новий ключ
+     вставляє користувач (platform.claude.com → Supabase → Secrets).
+   - Додати секрет `ASSISTANT_LOG_USERS` = User UID власника (запит на секрет через конектор був
+     відхилений, користувач додає вручну). У журналі запит від `0eccb66f-426f-4007-be32-0d1534968dbd`:
+     підтвердити, що це власник.
+   - **`vulyk-prod`**: конектор бачить лише `vulyk-test`. Збірка з `main` ходить у `vulyk-prod`, тож
+     там теж потрібні дійсний ключ, міграція й розгортання функції (шість файлів). До `vulyk-prod`
+     не торкатись без окремого «так» користувача.
 2. PR гілки в `main`; рішення щодо `ASSISTANT_IN_RELEASE` (зараз `'true'`); ПІБ у політиці;
    точні будильники (`SCHEDULE_EXACT_ALARM`): лишати чи прибирати.
 3. Користувач сам: акаунт Play Console, Play App Signing із **наявним ключем** (PEPK), екран
