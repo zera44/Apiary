@@ -122,7 +122,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     fontSize: 16,
                     onPressed: _busy ? null : _signIn,
                   ),
-                  if (AppConfig.current.syncConfigured) ...[
+                  if (kTelegramLoginEnabled && AppConfig.current.syncConfigured) ...[
                     const SizedBox(height: 12),
                     PillButton(
                       text: tr.signInTelegram,

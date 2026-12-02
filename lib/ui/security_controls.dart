@@ -215,7 +215,8 @@ class _SecurityControlsState extends State<SecurityControls> {
       const SizedBox(height: 8),
       if (s.phone != null)
         _text(tr.secTelegramLinked(s.phone!))
-      else ...[
+      // прив'язати новий Telegram - лише коли вхід через нього ввімкнено
+      else if (kTelegramLoginEnabled) ...[
         _text(tr.secTelegramNone),
         _btn(tr.secLinkTelegram, _link, key: const Key('sec-link')),
       ],

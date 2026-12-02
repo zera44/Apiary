@@ -369,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Text(tr.signInForSync,
               style: TextStyle(color: AppColors.create, fontWeight: FontWeight.w600)),
         ),
-        if (AppConfig.current.syncConfigured)
+        if (kTelegramLoginEnabled && AppConfig.current.syncConfigured)
           TextButton(
             onPressed: () => _signInTelegram(context),
             child: Text(tr.signInTelegram,

@@ -61,7 +61,9 @@ void main() {
     final fn = _Fn();
     await _show(t, fn);
     expect(find.text(tr.secPinOff), findsOneWidget);
-    expect(find.text(tr.secTelegramNone), findsOneWidget);
+    // вхід через Telegram сховано - прив'язати його не пропонуємо
+    expect(find.text(tr.secTelegramNone), findsNothing);
+    expect(find.byKey(const Key('sec-link')), findsNothing);
     expect(fn.auth.first, 'Bearer tok');
 
     await t.ensureVisible(find.byKey(const Key('sec-enable')));

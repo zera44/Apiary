@@ -47,7 +47,7 @@
 <tr><th>Дані</th><th>Навіщо</th><th>Де зберігаються</th></tr>
 <tr><td>Пасіки, вулики, їхні координати на карті, огляди, нотатки, QR-коди, склад (разом із фото позицій), фінанси (витрати, доходи, рахунки)</td><td>Основна робота застосунку</td><td>На телефоні. На сервері (Supabase, ЄС) лише після входу в акаунт і з увімкненою синхронізацією</td></tr>
 <tr><td>Вхід через Google: ідентифікатор акаунта й адреса пошти</td><td>Вхід, запрошення помічників за поштою</td><td>Сервер (Supabase)</td></tr>
-<tr><td>Вхід через Telegram: ідентифікатор Telegram, номер телефону й ім'я з Telegram, назва пристрою та IP-адреса під час входу</td><td>Вхід без Google, захист від чужого входу</td><td>Сервер (Supabase). Акаунт прив'язується до ідентифікатора Telegram, а не до номера</td></tr>
+<tr><td>Вхід через Telegram (зараз для нових входів вимкнено; стосується акаунтів, де Telegram уже прив'язано): ідентифікатор Telegram, номер телефону й ім'я з Telegram, назва пристрою та IP-адреса під час входу</td><td>Вхід без Google, захист від чужого входу</td><td>Сервер (Supabase). Акаунт прив'язується до ідентифікатора Telegram, а не до номера</td></tr>
 <tr><td>PIN (за вашим бажанням)</td><td>Додатковий захист входу</td><td>Лише у вигляді необоротного хешу з сіллю, сам PIN не зберігається</td></tr>
 <tr><td>Нічні резервні копії бази</td><td>Відновлення даних, якщо загубили телефон</td><td>Сервер: 2 останні копії на користувача</td></tr>
 <tr><td>Повідомлення помічникові «Пасічник» і потрібні для відповіді дані вашої пасіки (наприклад, список вуликів чи залишки на складі)</td><td>Щоб помічник відповідав і записував огляди, витрати тощо</td><td>Передаються через наш сервер до Anthropic (API Claude) для обробки. Історія розмови зберігається на вашому телефоні</td></tr>
@@ -139,7 +139,7 @@
 <tr><th>Data</th><th>Purpose</th><th>Where it is stored</th></tr>
 <tr><td>Apiaries, hives and their map positions, inspections, notes, QR codes, stock (including item photos), finances (expenses, income, accounts)</td><td>Core app features</td><td>On your phone. On the server (Supabase, EU) only after you sign in with synchronization on</td></tr>
 <tr><td>Google sign-in: account ID and email address</td><td>Sign-in, inviting helpers by email</td><td>Server (Supabase)</td></tr>
-<tr><td>Telegram sign-in: Telegram ID, phone number and first name from Telegram, device name and IP address at sign-in</td><td>Sign-in without Google, protection against unauthorized sign-in</td><td>Server (Supabase). The account is tied to the Telegram ID, not the phone number</td></tr>
+<tr><td>Telegram sign-in (currently disabled for new sign-ins; applies to accounts that already linked Telegram): Telegram ID, phone number and first name from Telegram, device name and IP address at sign-in</td><td>Sign-in without Google, protection against unauthorized sign-in</td><td>Server (Supabase). The account is tied to the Telegram ID, not the phone number</td></tr>
 <tr><td>PIN (optional)</td><td>Extra sign-in protection</td><td>Only as an irreversible salted hash; the PIN itself is not stored</td></tr>
 <tr><td>Nightly database backups</td><td>Restoring data if you lose your phone</td><td>Server: the 2 latest copies per user</td></tr>
 <tr><td>Messages to the “Beekeeper” assistant and the apiary data needed to answer (for example, a list of hives or stock balances)</td><td>So the assistant can answer and record inspections, expenses, etc.</td><td>Sent through our server to Anthropic (Claude API) for processing. Conversation history is stored on your phone</td></tr>

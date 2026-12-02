@@ -12,6 +12,13 @@ import '../services/telegram_login.dart';
 import '../ui/common.dart';
 import '../ui/theme.dart';
 
+/// Вхід через Telegram сховано (2.12.2026): у Google Play кожен має акаунт
+/// Google, а Telegram-вхід зберігає номер телефону. Код і сервер лишаються:
+/// щоб повернути кнопки, збірці - `--dart-define=APIARY_TELEGRAM_LOGIN=true`
+/// (або тут `defaultValue: true`). Хто вже прив'язав Telegram, бачить його
+/// в «Захисті входу» й без цього.
+const kTelegramLoginEnabled = bool.fromEnvironment('APIARY_TELEGRAM_LOGIN');
+
 /// Чим закінчився вхід через Telegram: [signedIn] - увійшли (з новою сесією);
 /// [linked] - Telegram прив'язано до акаунта, у якому вже були.
 class TelegramLoginResult {
