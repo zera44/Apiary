@@ -194,7 +194,7 @@ class _ModulesIntroScreenState extends State<ModulesIntroScreen> {
     final last = _step == _mods.length - 1;
     final VoidCallback primary;
     final String label;
-    final VoidCallback? secondary;
+    final VoidCallback secondary;
     String? secondaryLabel;
     if (_picking) {
       label = _chosen.isEmpty ? tr.basicsPickNone : tr.basicsPickAdd('${_chosen.length}');
@@ -253,15 +253,15 @@ class _ModulesIntroScreenState extends State<ModulesIntroScreen> {
             label: label,
             icon: TablerIcons.chevron_right,
             onPressed: primary),
-        if (secondaryLabel == null && secondary != null) ...[
+        if (secondaryLabel == null) ...[
           const SizedBox(height: 8),
           Center(child: LessonFinishLink(onPressed: secondary)),
-        ] else if (secondary != null) ...[
+        ] else ...[
           const SizedBox(height: 8),
           TextButton(
               key: const ValueKey('intro-modules-secondary'),
               onPressed: secondary,
-              child: Text(secondaryLabel!, style: TextStyle(color: AppColors.create, fontSize: 16))),
+              child: Text(secondaryLabel, style: TextStyle(color: AppColors.create, fontSize: 16))),
         ],
       ]),
     );
