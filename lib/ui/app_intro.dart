@@ -17,6 +17,8 @@ Future<void> showAppIntro(NavigatorState nav) {
   ));
 }
 
+TextStyle get _honey => TextStyle(color: AppColors.create, fontWeight: FontWeight.w800);
+
 class AppIntroScreen extends StatelessWidget {
   final VoidCallback onNext;
   const AppIntroScreen({super.key, required this.onNext});
@@ -44,9 +46,16 @@ class AppIntroScreen extends StatelessWidget {
                     const SizedBox(height: 20),
                     Text(tr.introAppText, style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.4)),
                     const SizedBox(height: 12),
-                    Text(tr.introAppSlogan, style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.4)),
+                    Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: tr.introAppModulesLead, style: _honey),
+                          TextSpan(text: tr.introAppModulesList),
+                        ]),
+                        key: const ValueKey('intro-app-modules'),
+                        style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.4)),
                     const SizedBox(height: 12),
-                    Text(tr.introAppHope, style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.4)),
+                    Text(tr.introAppSlogan,
+                        style: TextStyle(color: AppColors.create, fontSize: 17, height: 1.4, fontWeight: FontWeight.w800)),
                   ]),
                 ),
               ),

@@ -5,6 +5,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../assistant/assistant_chat_screen.dart';
 import '../data/repository.dart';
+import '../logic/modules.dart';
 import '../l10n/l10n.dart';
 import '../screens/apiary_list_screen.dart';
 import '../screens/feedback_chat_screen.dart';
@@ -319,9 +320,13 @@ class _NavDrawerState extends State<NavDrawer> {
                     items: [
                       (key: 'set', label: tr.settingsTitle, widget: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings)),
                       (key: 'apiaries', label: tr.myApiaries, widget: item(NavSection.apiaries, tr.myApiaries, icon: 'apiaries')),
+                      if (Modules.has(AppModule.stock))
                       (key: 'stock', label: tr.stock, widget: item(NavSection.stock, tr.stock, icon: 'box')),
+                      if (Modules.has(AppModule.fin))
                       (key: 'fin', label: tr.finances, widget: item(NavSection.finances, tr.finances, data: TablerIcons.wallet)),
+                      if (Modules.has(AppModule.qr))
                       (key: 'qr', label: tr.qrCode, widget: item(NavSection.qr, tr.qrCode, icon: 'qr')),
+                      if (Modules.has(AppModule.ai))
                       (key: 'ai', label: tr.aiAssistant, widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
                       (key: 'tutorial', label: tr.tutorial, widget: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school)),
                       (key: 'feedback', label: tr.feedbackTitle, widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
@@ -335,7 +340,7 @@ class _NavDrawerState extends State<NavDrawer> {
                           sub(FinSection.ops, TablerIcons.receipt, tr.finOps),
                         ],
                       NavSection.qr => [for (final a in qrActions(context, repo)) actionSub(a)],
-                      NavSection.settings => [for (final p in SettingsPart.values) setSub(p)],
+                      NavSection.settings => [for (final p in SettingsPart.visible) setSub(p)],
                       _ => const <Widget>[],
                     },
                     onOther: () => setState(() => _open = null),
