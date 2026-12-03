@@ -1388,15 +1388,6 @@ abstract class AppStrings {
   String get bindNextHive;
   String get bindAimHint;
   String get bindList;
-}
-
-/// Множина в українській: 1, 21, 31… - [one]; 2-4, 22-24… - [few]; решта - [many].
-String pluralUk(int n, {required String one, required String few, required String many}) {
-  final a = n.abs();
-  final d = a % 10, h = a % 100;
-  if (d == 1 && h != 11) return one;
-  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return few;
-  return many;
   String get settingsSecModules;
   String get modulesCoreNote;
   String get moduleDescStock;
@@ -1444,4 +1435,13 @@ String pluralUk(int n, {required String one, required String few, required Strin
   String get tutorialModulesNote;
   String assistantModuleOffer(String a);
   String get basicsModulesLastA;
+}
+
+/// Множина в українській: 1, 21, 31… - [one]; 2-4, 22-24… - [few]; решта - [many].
+String pluralUk(int n, {required String one, required String few, required String many}) {
+  final a = n.abs();
+  final d = a % 10, h = a % 100;
+  if (d == 1 && h != 11) return one;
+  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return few;
+  return many;
 }
