@@ -15,6 +15,7 @@ import '../services/auth.dart';
 import '../services/invite_link.dart';
 import '../services/reminders.dart';
 import '../services/server.dart';
+import '../logic/modules.dart';
 import '../ui/first_login_dialog.dart';
 import '../services/sharing.dart';
 import '../ui/app_drawer.dart';
@@ -175,13 +176,13 @@ class _HomeScreenState extends State<HomeScreen> {
       case StartScreen.home:
         break;
       case StartScreen.scanner:
-        await AppDrawer.openHiveByQr(nav, repo);
+        if (Modules.has(AppModule.qr)) await AppDrawer.openHiveByQr(nav, repo);
       case StartScreen.apiary:
         await openStart(nav, repo);
       case StartScreen.stock:
-        push(StockScreen(repo: repo));
+        if (Modules.has(AppModule.stock)) push(StockScreen(repo: repo));
       case StartScreen.finances:
-        push(FinanceScreen(repo: repo));
+        if (Modules.has(AppModule.fin)) push(FinanceScreen(repo: repo));
     }
   }
 
@@ -362,8 +363,11 @@ class _HomeScreenState extends State<HomeScreen> {
       fontSize: 18,
       onPressed: () => openStart(nav, repo, instant: _backdrop != null),
     );
-    final tiles = IntrinsicHeight(
+    final tiles = ValueListenableBuilder<Set<AppModule>>(
+      valueListenable: Modules.notifier,
+      builder: (context, mods, _) => IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (mods.contains(AppModule.fin))
       _Tile(
           icon: Icon(TablerIcons.wallet, size: 30, color: AppColors.text),
           label: tr.finances,
@@ -376,6 +380,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: SnackText(msg)));
             nav.push(MaterialPageRoute(builder: (_) => FinanceScreen(repo: repo)));
           }),
+      if (mods.contains(AppModule.stock))
       _Tile(
           icon: AppIcon('box', size: 28, color: AppColors.text),
           label: tr.stock,
@@ -388,7 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: AppIcon('feedback', size: 28, color: AppColors.text),
           label: tr.feedbackShort,
           onTap: () => openFeedback(nav)),
-    ]));
+    ])));
     // хто увійшов, «Вийти» і стан синхронізації - у Налаштуваннях → «Головне»
     final guest = <Widget>[
       if (auth.user == null && auth.configured) ...[
@@ -783,12 +788,13 @@ class _AdvisorState extends State<_Advisor> {
   List<({String text, VoidCallback? action})> get _messages => [
         if (_feedback > 0)
           (text: tr.feedbackReplied, action: _openFeedbackChat),
-        if (_assistant > 0) (text: tr.assistantMail(_assistant), action: _openAssistant),
+        if (_assistant > 0 && Modules.has(AppModule.ai))
+          (text: tr.assistantMail(_assistant), action: _openAssistant),
         if (HomeScreen.signedInMail case final email?)
           (text: tr.accountSignedInMail(email), action: _readSignedIn),
         if (_invites > 0) (text: tr.invitesMail(_invites), action: () => showInvitations(context)),
         if (_due.isNotEmpty) (text: tr.dueTodayCount(_due.length), action: _showDueList),
-        if (_low.isNotEmpty)
+        if (_low.isNotEmpty && Modules.has(AppModule.stock))
           (
             text: tr.timeToBuy(_low.join(', ')),
             action: () => Navigator.of(context)
@@ -820,7 +826,7 @@ class _AdvisorState extends State<_Advisor> {
         child: GestureDetector(
           key: const ValueKey('home-assistant'),
           behavior: HitTestBehavior.opaque,
-          onTap: AssistantQueue.current == null ? null : _openAssistant,
+          onTap: AssistantQueue.current == null || !Modules.has(AppModule.ai) ? null : _openAssistant,
           child: Image.asset('assets/guide/beekeeper.webp',
               height: widget.compact ? 76 : 100,
               width: widget.compact ? 54 : 72,

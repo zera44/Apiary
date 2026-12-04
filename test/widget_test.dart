@@ -1021,28 +1021,28 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
-    // базові поняття пройдено - питання «Продовжимо навчання?», без вибору пігулок
+    // базові поняття пройдено - спершу «основа Vulyk», без вибору пігулок
     expect(find.textContaining('Синя пігулка'), findsNothing);
-    expect(find.textContaining('Продовжимо навчання'), findsOneWidget);
-    // «Завершити» - наостанок короткий огляд усіх функцій у меню
-    await tester.tap(find.byType(LessonFinishLink));
+    expect(find.textContaining('основа Vulyk'), findsOneWidget);
+    // далі огляд модулів
+    await tester.tap(find.text('Далі'));
     await settle(tester);
-    expect(find.textContaining('Наостанок коротко'), findsOneWidget);
-    expect(find.textContaining('Відкрий меню навігації'), findsOneWidget);
-    await tester.tap(find.byTooltip('Меню'));
-    await settle(tester);
-    // у меню - «Продовжити» і під нею менша «Завершити»
-    expect(find.descendant(of: find.byType(AppDrawer), matching: find.text('Завершити')),
-        findsOneWidget);
-    for (var i = 0; i < 7; i++) {
-      await tester.tap(find.descendant(of: find.byType(AppDrawer), matching: find.text('Далі')));
+    expect(find.byKey(const ValueKey('intro-module-stock')), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const ValueKey('intro-modules-next')));
       await settle(tester);
     }
-    await tester.tap(find.text('Зрозуміло'));
+    await tester.tap(find.byKey(const ValueKey('intro-modules-secondary'))); // «Пізніше»
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
-    // після меню - порада про шаблони й параметри (меню закрите), далі «Продовжити»
+    expect(find.textContaining('Продовжимо навчання'), findsOneWidget);
+    // «Завершити» - без огляду меню, одразу порада про шаблони
+    await tester.tap(find.byType(LessonFinishLink));
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    // порада про шаблони й параметри, далі «Продовжити»
     expect(find.textContaining('у «Конструкторі»'), findsOneWidget);
     await tester.tap(find.text('Далі'));
     for (var i = 0; i < 3; i++) {

@@ -332,6 +332,8 @@ class BackupService {
   /// їх не чіпає (уроки, підказки, «Що нового», остання пасіка, службові).
   static bool isDeviceLocalMeta(String key) =>
       key == 'intro_done' ||
+      key == 'modules' ||
+      key.startsWith('module_') ||
       key == 'intro_replay' ||
       key == 'tutorial_mode' ||
       key == 'hints_off' ||

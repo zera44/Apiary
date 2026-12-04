@@ -1,3 +1,4 @@
+import '../logic/modules.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -110,9 +111,11 @@ class _AssistantHostState extends State<AssistantHost> {
             AssistantContext.chatOnTop,
             AssistantHost.dockOpen,
             AssistantHost.showBubble,
+            Modules.notifier,
           ]),
           builder: (context, _) {
-            final q = AssistantQueue.current;
+            // без модуля «Помічник ШІ» ні плашки, ні панелі
+            final q = Modules.has(AppModule.ai) ? AssistantQueue.current : null;
             final docked = wide && AssistantHost.dockOpen.value && q != null;
             final mq = MediaQuery.of(context);
             final panel = docked ? AssistantHost.dockWidth : 0.0;

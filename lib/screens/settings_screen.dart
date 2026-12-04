@@ -3,6 +3,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
+import '../ui/modules_tab.dart';
 import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/settings_part.dart';
@@ -153,6 +154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     : switch (_part) {
                         SettingsPart.look || SettingsPart.assistant =>
                           MainSettingsTab(key: ValueKey(_part), repo: widget.repo, part: _part),
+                        SettingsPart.modules => ModulesTab(key: ValueKey(_part), repo: widget.repo),
                         SettingsPart.templates => TemplatesScreen(
                             key: _templates, repo: widget.repo, embedded: true),
                         _ => AccountSettingsTab(key: ValueKey(_part), repo: widget.repo, part: _part),

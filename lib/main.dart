@@ -17,6 +17,7 @@ import 'screens/feedback_chat_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/notify_settings_screen.dart';
 import 'screens/splash_screen.dart';
+import 'logic/modules.dart';
 import 'services/auth.dart';
 import 'services/background.dart';
 import 'services/backups.dart';
@@ -57,6 +58,7 @@ Future<void> _start() async {
     await AppTextScale.load(repo); // розмір шрифту з налаштувань
     await L10n.load(repo); // мова інтерфейсу з налаштувань
     await AppOrientation.load(repo); // орієнтація екрана з налаштувань
+    await Modules.load(repo); // які модулі встановлено
   } catch (e) {
     runApp(StartupErrorApp(error: e, onRetry: _start));
     return;

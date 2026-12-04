@@ -57,6 +57,9 @@ beekeeper_scheming, QR-код - beekeeper_blueprint, ШІ-помічник -
 bear_on_toggle, Навчання - beekeeper_professor, Налаштування - beekeeper_templates, Зворотний
 зв'язок - beekeeper_mailbox_bee.
 
+Огляд меню показує лише пункти встановлених модулів (склад, фінанси, QR-код, ШІ-помічник);
+огляд модулів у «Базових поняттях» (lib/ui/modules_intro.dart) - картки по одному модулю.
+
 Уроки-екскурсії (lib/tutorial/guided_lessons.dart) беруть малюнки з `LessonPic`
 (lib/tutorial/lesson.dart): laptop, newspaper, professor, templates, stung, honeyFrame,
 mailbox, bear, robot - у тому ж масштабі, що й пасічник на перемикачі.
