@@ -284,8 +284,8 @@ class _FinStatsViewState extends State<FinStatsView> {
   ({List<Widget> head, List<Widget> tail}) _block(
       List<FinEntry> inPeriod, FinSummary sum, FinVerdict? verdict) {
     if (_kind == FinStatKind.result) {
-      // «Категорії»: картка розкривається в рядки «Дохід» і «Витрати»;
-      // «Рахунки»: рядки рахунків завжди під графіком
+      // і «Категорії», і «Рахунки»: картка розкривається в «Дохід» і «Витрати»,
+      // а під графіком - рядки категорій чи рахунків періоду
       return (
         head: [
           FinSummaryCard(
@@ -293,9 +293,9 @@ class _FinStatsViewState extends State<FinStatsView> {
               expense: sum.expense,
               showTotals: false,
               verdict: verdict,
-              expanded: widget.byAccount ? null : _summaryOpen,
-              onTap: widget.byAccount ? null : () => setState(() => _summaryOpen = !_summaryOpen)),
-          if (!widget.byAccount && _summaryOpen) ...[
+              expanded: _summaryOpen,
+              onTap: () => setState(() => _summaryOpen = !_summaryOpen)),
+          if (_summaryOpen) ...[
             const SizedBox(height: 8),
             _kindRow(FinStatKind.income, sum.income),
             _kindRow(FinStatKind.expense, sum.expense),
