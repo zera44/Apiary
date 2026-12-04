@@ -9,6 +9,7 @@ import '../logic/fin_analytics.dart';
 import '../logic/fin_period.dart';
 import '../logic/fin_series.dart';
 import '../screens/fin_category_trend_screen.dart';
+import '../screens/finance_screen.dart' show FinHistoryScreen;
 import 'fin_control_chart.dart';
 import 'fin_period_card.dart';
 import 'fin_slices.dart';
@@ -434,15 +435,37 @@ class _FinStatsViewState extends State<FinStatsView> {
   bool _dimRest(Map<String?, double> by, List<FinSlice> slices) =>
       _picked != null && !finRestMembers(by, slices).any((m) => m.key == _picked!.id);
 
-  /// Перший дотик до категорії - лінія лише про неї, другий - її динаміка за рік.
+  /// Перший дотик до рядка (категорії чи рахунку) - стовпчики лише про нього,
+  /// другий - його операції за вибраний період (з кнопкою динаміки за рік).
   void _tapCategory(FinSlice s) {
     if (_picked != null && _picked!.id == s.key) {
+      final byAcc = widget.byAccount;
+      if (byAcc && s.key == null) return;
+      final (from, to) = _sel.range;
+      final kind = _kind == FinStatKind.expense ? kFinExpense : kFinIncome;
       Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => FinCategoryTrendScreen(
-              repo: widget.repo,
-              categoryId: s.key,
-              kind: _kind == FinStatKind.expense ? kFinExpense : kFinIncome,
-              year: _sel.lastDay.year)));
+          builder: (_) => FinHistoryScreen(
+                repo: widget.repo,
+                from: from,
+                to: to,
+                title: _pickedName(),
+                filter: switch (_kind) {
+                  FinStatKind.expense => 1,
+                  FinStatKind.income => 2,
+                  _ => 0,
+                },
+                accountId: byAcc ? s.key : null,
+                categoryId: byAcc ? null : s.key,
+                onlyStock: !byAcc && s.key == null,
+                onTrend: byAcc || s.key == null
+                    ? null
+                    : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => FinCategoryTrendScreen(
+                            repo: widget.repo,
+                            categoryId: s.key,
+                            kind: kind,
+                            year: _sel.lastDay.year))),
+              )));
       return;
     }
     _pick(s.key);

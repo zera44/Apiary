@@ -781,6 +781,7 @@ abstract class AppStrings {
   String get finVerdictLessExp;
   String get finTypicalHelp;
   String get finBackToResult;
+  String get finTrendYear;
   String get finPickRangeEnd;
   String finOpsCountLine(int n);
   String finDayHeader(int day, int month);

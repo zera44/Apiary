@@ -4,6 +4,7 @@ import 'package:apiary/data/finance.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/logic/fin_analytics.dart';
 import 'package:apiary/screens/fin_category_trend_screen.dart';
+import 'package:apiary/screens/finance_screen.dart' show FinHistoryScreen;
 import 'package:apiary/screens/fin_stats_screen.dart';
 import 'package:apiary/ui/fin_style.dart' show uah;
 import 'package:apiary/ui/theme.dart';
@@ -139,8 +140,13 @@ void main() {
       await settle(tester);
       expect(find.byKey(const ValueKey('stat-picked')), findsOneWidget);
       expect(find.byType(FinCategoryTrendScreen), findsNothing);
-      // другий - її динаміка за рік
+      // другий - її операції за період; звідти кнопкою - динаміка за рік
       await tester.tap(find.byKey(ValueKey('cats-row-$a')));
+      await settle(tester);
+      expect(find.byType(FinHistoryScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('ops-scope-summary')), findsOneWidget);
+      expect(find.byType(FinCategoryTrendScreen), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('ops-trend')));
       await settle(tester);
       expect(find.byType(FinCategoryTrendScreen), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const ValueKey('trend-total'))).data, '−${uah(300)}');

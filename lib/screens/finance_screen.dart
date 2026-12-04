@@ -826,8 +826,14 @@ class FinHistoryScreen extends StatefulWidget {
   final int filter;
   final String? categoryId;
 
+  /// Лише операції цього рахунку (зі статистики по рахунках).
+  final String? accountId;
+
   /// Лише прихід, внесений на складі.
   final bool onlyStock;
+
+  /// Є - у шапці кнопка «Динаміка за рік» (зі статистики по категорії).
+  final VoidCallback? onTrend;
   const FinHistoryScreen(
       {super.key,
       required this.repo,
@@ -836,7 +842,9 @@ class FinHistoryScreen extends StatefulWidget {
       required this.title,
       this.filter = 0,
       this.categoryId,
-      this.onlyStock = false});
+      this.accountId,
+      this.onlyStock = false,
+      this.onTrend});
 
   /// Усі операції поточного місяця (пункт меню «Операції»).
   factory FinHistoryScreen.thisMonth({Key? key, required Repository repo}) {
@@ -870,7 +878,10 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
       FinPeriodSel(period: FinPeriod.month, anchor: DateTime(widget.from.year, widget.from.month, 1));
 
   Repository get repo => widget.repo;
-  bool get _scoped => widget.categoryId != null || widget.onlyStock;
+  bool get _scoped => widget.categoryId != null || widget.accountId != null || widget.onlyStock;
+
+  /// Чип у шапці: рахунок (для категорії) чи категорія (для рахунку); null - усі.
+  String? _chip;
   (DateTime, DateTime) get _range => _scoped ? (widget.from, widget.to) : _sel.range;
 
   @override
@@ -994,9 +1005,10 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
 
   /// Підсумок періоду, заголовки днів із сумою дня, коригування рахунків за день
   /// згорнуті в один рядок (їх бувають десятки по кілька копійок).
-  List<Widget> _grouped(List<FinEntry> shown) {
+  List<Widget> _grouped(List<FinEntry> shown, {bool summary = true}) {
     final sum = FinSummary.of(shown);
     final out = <Widget>[
+      if (summary)
       Container(
         key: const ValueKey('ops-summary'),
         margin: const EdgeInsets.only(bottom: 4),
@@ -1063,6 +1075,75 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
     return out;
   }
 
+  /// Шапка екрана категорії чи рахунку: назва й динаміка, сума з кількістю операцій
+  /// і чипи (рахунки для категорії, категорії для рахунку).
+  List<Widget> _scopedHeader(List<FinEntry> inScope, List<FinEntry> shown) {
+    final sum = FinSummary.of(shown);
+    final net = _filter == 1 ? -sum.expense : (_filter == 2 ? sum.income : sum.income - sum.expense);
+    final count = shown.where((e) => !e.cancelled).length;
+    final byAccount = widget.accountId != null;
+    final keys = <String>[];
+    for (final e in inScope) {
+      final k = byAccount ? e.categoryId : e.accountId;
+      if (k != null && !keys.contains(k)) keys.add(k);
+    }
+    String name(String k) =>
+        (byAccount ? _cats[k]?.name : _accounts[k]?.name) ?? k;
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Row(children: [
+          Expanded(
+            child: Text(widget.title,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
+          if (widget.onTrend != null)
+            IconButton(
+              key: const ValueKey('ops-trend'),
+              tooltip: tr.finTrendYear,
+              onPressed: widget.onTrend,
+              icon: Icon(TablerIcons.chart_line, color: AppColors.create, size: 24),
+            ),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Container(
+          key: const ValueKey('ops-scope-summary'),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr.finOpsCountLine(count),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            Text(_signed(net),
+                style: TextStyle(
+                    color: net < 0 ? finColor('terra') : AppColors.text,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700)),
+          ]),
+        ),
+      ),
+      if (keys.length > 1)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              ChoiceButton(text: tr.all, selected: _chip == null, onTap: () => setState(() => _chip = null)),
+              for (final k in keys)
+                ChoiceButton(
+                    key: ValueKey('ops-chip-$k'),
+                    text: name(k),
+                    selected: _chip == k,
+                    onTap: () => setState(() => _chip = k)),
+            ]),
+          ),
+        ),
+    ];
+  }
+
   Widget _adjustRow(String key, List<FinEntry> adj) {
     final open = _adjOpen.contains(key);
     final hidden = adj.every((e) => e.noStats);
@@ -1094,13 +1175,21 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = [
+    final inScope = [
       for (final e in _entries)
         if (widget.onlyStock
             ? e.fromStock
             : widget.categoryId != null
                 ? (!e.fromStock && e.categoryId == widget.categoryId)
-                : (_filter == 0 || (_filter == 1 && e.isExpense) || (_filter == 2 && !e.isExpense)))
+                : widget.accountId != null
+                    ? e.accountId == widget.accountId
+                    : true)
+          if (_filter == 0 || (_filter == 1 && e.isExpense) || (_filter == 2 && !e.isExpense)) e
+    ];
+    final shown = [
+      for (final e in inScope)
+        if (_chip == null ||
+            (widget.accountId != null ? e.categoryId == _chip : e.accountId == _chip))
           e
     ];
     return Scaffold(
@@ -1116,13 +1205,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
               trailing: _scoped ? null : _exportButton(),
             ),
             if (_scoped)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(widget.title,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: AppColors.textMuted, fontSize: 15, fontWeight: FontWeight.w700)),
-              )
+              ..._scopedHeader(inScope, shown)
             else
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -1150,7 +1233,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
                           child: Text(tr.finNoOperations, style: TextStyle(color: AppColors.textMuted)))
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          children: _scoped ? [for (final e in shown) _tile(e)] : _grouped(shown)),
+                          children: _grouped(shown, summary: !_scoped)),
             ),
           ]),
           const Positioned.fill(child: ScreenFrame()),

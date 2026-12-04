@@ -5,10 +5,10 @@ import '../logic/fin_analytics.dart';
 import 'fin_style.dart';
 import 'theme.dart';
 
-/// Карта контролю: одна точка - один місяць, точки з'єднані лінією процесу.
+/// Карта контролю: один стовпчик - один місяць (тиждень, рік).
 /// Суцільна лінія - середнє, пунктир крапками - медіана, заливка між двома
-/// пунктирними лініями - межі нормальності. Точка поза межами - червона.
-/// Торкнутися точки (чи її місяця) - вибрати; обрані точки мають плашку із сумою.
+/// пунктирними лініями - звичайний діапазон. Стовпчик поза діапазоном має обводку.
+/// Торкнутися стовпчика (чи його місяця) - вибрати; обраний має плашку із сумою.
 class FinControlChart extends StatelessWidget {
   final List<double> values;
   final List<String> labels;
@@ -19,7 +19,7 @@ class FinControlChart extends StatelessWidget {
   final double height;
 
   /// Ряд зі знаком (результат): шкала сягає нижче нуля, нульова лінія червона,
-  /// частина лінії й точки нижче нуля теж червоні.
+  /// стовпчики нижче нуля теж червоні.
   final bool signed;
   const FinControlChart({
     super.key,
@@ -186,44 +186,6 @@ class _ChartPainter extends CustomPainter {
           ..color = textColor
           ..strokeWidth = 1.5, 2, 3);
 
-    // лінія процесу
-    final line = Paint()
-      ..color = color
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
-    if (!signed) {
-      final path = Path();
-      for (var i = 0; i < values.length; i++) {
-        final o = Offset(_x(i, w), y(values[i]));
-        i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
-      }
-      canvas.drawPath(path, line);
-    } else {
-      // нижче нуля лінія червона: відрізок, що перетинає нуль, ділимо в точці перетину
-      void seg(Offset a, Offset b, Color c) => canvas.drawLine(
-          a,
-          b,
-          Paint()
-            ..color = c
-            ..strokeWidth = 2.5
-            ..strokeCap = StrokeCap.round);
-      for (var i = 0; i + 1 < values.length; i++) {
-        final v1 = values[i], v2 = values[i + 1];
-        final p1 = Offset(_x(i, w), y(v1)), p2 = Offset(_x(i + 1, w), y(v2));
-        if (v1 >= 0 && v2 >= 0) {
-          seg(p1, p2, color);
-        } else if (v1 <= 0 && v2 <= 0) {
-          seg(p1, p2, alert);
-        } else {
-          final xc = p1.dx + (p2.dx - p1.dx) * (v1 / (v1 - v2));
-          final pc = Offset(xc, y(0));
-          seg(p1, pc, v1 > 0 ? color : alert);
-          seg(pc, p2, v2 > 0 ? color : alert);
-        }
-      }
-    }
-
     // підписи місяців
     final step = labels.length > 12 ? (labels.length / 6).ceil() : 1;
     for (var i = 0; i < labels.length; i++) {
@@ -239,21 +201,36 @@ class _ChartPainter extends CustomPainter {
               fontWeight: on ? FontWeight.w700 : FontWeight.w400));
     }
 
-    // точки
+    // стовпчики: один на місяць (тиждень, рік); нижче нуля - червоні, поза межами
+    // нормальності - зі світлою обводкою, невибрані тьмяніють
+    final slot = (w - _left - _right) / labels.length;
+    final bw = (slot * 0.62).clamp(4.0, 30.0);
     for (var i = 0; i < values.length; i++) {
-      final o = Offset(_x(i, w), y(values[i]));
-      final out = stats.outside.contains(i);
+      final v = values[i];
       final on = selected.contains(i);
-      final c = out || (signed && values[i] < 0) ? alert : color;
-      if (on) canvas.drawCircle(o, 11, Paint()..color = c.withValues(alpha: 0.3));
-      canvas.drawCircle(o, on ? 7 : 5, Paint()..color = bg);
-      canvas.drawCircle(o, on ? 5.5 : 3.8, Paint()..color = c);
+      final dim = selected.isNotEmpty && !on;
+      final c = (signed && v < 0 ? alert : color).withValues(alpha: dim ? 0.5 : 1);
+      final y0 = y(0), y1 = y(v);
+      final rect = Rect.fromLTRB(
+          _x(i, w) - bw / 2, y0 < y1 ? y0 : y1, _x(i, w) + bw / 2, (y0 < y1 ? y1 : y0).clamp(0.0, h));
+      final r = RRect.fromRectAndRadius(
+          Rect.fromLTRB(rect.left, rect.top, rect.right, rect.bottom < rect.top + 2 ? rect.top + 2 : rect.bottom),
+          const Radius.circular(3));
+      canvas.drawRRect(r, Paint()..color = c);
+      if (on || stats.outside.contains(i)) {
+        canvas.drawRRect(
+            r,
+            Paint()
+              ..color = textColor
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = on ? 1.8 : 1.2);
+      }
     }
 
     // плашки із сумою над обраними точками
     for (final i in selected) {
       if (i >= values.length) continue;
-      final o = Offset(_x(i, w), y(values[i]));
+      final o = Offset(_x(i, w), y(values[i] > 0 ? values[i] : 0));
       final tp = TextPainter(
           text: TextSpan(
               text: uah(values[i]),
