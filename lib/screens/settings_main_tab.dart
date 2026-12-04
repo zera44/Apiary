@@ -42,7 +42,7 @@ import '../tutorial/auto_lessons.dart';
 class MainSettingsTab extends StatelessWidget {
   final Repository repo;
 
-  /// Лише один розділ («Вигляд» чи «Помічник»); без нього - усе разом.
+  /// Лише розділ «Загальне»; без нього - те саме (помічник тепер у «Модулях»).
   final SettingsPart? part;
   const MainSettingsTab({super.key, required this.repo, this.part});
 
@@ -60,10 +60,21 @@ class MainSettingsTab extends StatelessWidget {
             ]),
             TourTarget('settings-notifications', child: _NotificationsSection(repo: repo)),
           ],
-          if (part == null || part == SettingsPart.assistant) ...[
-            _AssistantSection(repo: repo),
-            if (ReceiptPhotoShare(repo).available) _ReceiptShareSection(repo: repo),
-          ],
+        ],
+      );
+}
+
+/// Налаштування помічника: показується в «Модулях» під карткою модуля «Помічник ШІ».
+class AssistantSettingsBlock extends StatelessWidget {
+  final Repository repo;
+  const AssistantSettingsBlock({super.key, required this.repo});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _AssistantSection(repo: repo),
+          if (ReceiptPhotoShare(repo).available) _ReceiptShareSection(repo: repo),
         ],
       );
 }
@@ -411,14 +422,16 @@ class _ReceiptShareSectionState extends State<_ReceiptShareSection> {
       );
 }
 
-/// Налаштування → «Акаунт»: хто увійшов і «Вийти», синхронізація, резервні
-/// копії, політика конфіденційності й «Видалити акаунт».
+/// Сторінки розділу «Акаунт і дані».
+enum AccountPage { account, sync }
+
+/// Підсторінки «Акаунт і дані»: «Акаунт» (хто увійшов, «Вийти», безпека, «Видалити
+/// акаунт») і «Копії й синхронізація» (синхронізація, резервні копії). Без [page] -
+/// усе разом, плюс політика конфіденційності.
 class AccountSettingsTab extends StatefulWidget {
   final Repository repo;
-
-  /// Лише один розділ («Акаунт», «Дані» чи «Про застосунок»); без нього - усе разом.
-  final SettingsPart? part;
-  const AccountSettingsTab({super.key, required this.repo, this.part});
+  final AccountPage? page;
+  const AccountSettingsTab({super.key, required this.repo, this.page});
 
   @override
   State<AccountSettingsTab> createState() => _AccountSettingsTabState();
@@ -656,28 +669,13 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
     } catch (_) {}
   }
 
-  bool _shows(SettingsPart p) => widget.part == null || widget.part == p;
-
-  /// «Скинути навчання»: дані лишаються, застосунок закривається - після нового
-  /// запуску знайомство й уроки йдуть як уперше.
-  Future<void> _resetTutorial() async {
-    final ok = await showConfirm(context,
-        title: tr.tutorialResetAsk,
-        text: tr.tutorialResetAskText,
-        confirmText: tr.tutorialResetConfirm,
-        danger: false);
-    if (!ok || !mounted) return;
-    await resetTutorial(widget.repo);
-    if (!mounted) return;
-    await showInfo(context, tr.tutorialResetDone);
-    await SystemNavigator.pop();
-  }
+  bool _shows(AccountPage p) => widget.page == null || widget.page == p;
 
   @override
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          if (_shows(SettingsPart.account)) ...[
+          if (_shows(AccountPage.account)) ...[
           SettingsSection(
             title: tr.accountSection,
             children: [
@@ -713,26 +711,8 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
             SettingsSection(
                 title: tr.secTitle,
                 children: [SecurityControls(afterSignOutEverywhere: _afterSignOutEverywhere)]),
-          // навчання з початку: дані лишаються
-          SettingsSection(
-            title: tr.tutorialResetSection,
-            children: [
-              Text(tr.tutorialResetText,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
-              const SizedBox(height: 10),
-              PillButton(
-                key: const ValueKey('tutorial-reset'),
-                text: tr.tutorialResetButton,
-                bg: AppColors.neutralBtn,
-                fg: AppColors.text,
-                height: 40,
-                width: double.infinity,
-                onPressed: _resetTutorial,
-              ),
-            ],
-          ),
           ],
-          if (_shows(SettingsPart.data)) ...[
+          if (_shows(AccountPage.sync)) ...[
           SettingsSection(
             title: tr.syncSection,
             children: [
@@ -767,25 +747,19 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
             ],
           ),
           ],
-          if (_shows(SettingsPart.about))
-          SettingsSection(
-            title: tr.privacySection,
-            children: [
-              _AccountLink(
-                icon: TablerIcons.shield_lock,
-                text: tr.privacyPolicy,
-                color: AppColors.text,
-                onTap: () => showInfo(context, tr.privacySoon, title: tr.privacyPolicy, okText: tr.close),
-              ),
-              if (Server.auth?.user != null)
+          if (_shows(AccountPage.account) && Server.auth?.user != null)
+            SettingsSection(
+              title: tr.accountDelete,
+              children: [
                 _AccountLink(
                   icon: TablerIcons.trash,
                   text: tr.accountDelete,
                   color: AppColors.danger,
                   onTap: _busy ? null : _deleteAccount,
                 ),
-            ],
-          ),
+              ],
+            ),
+          if (widget.page == null) const _PrivacyLink(),
         ],
       );
 
@@ -1166,4 +1140,94 @@ class SettingsSection extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// Політика конфіденційності: посилання внизу «Акаунту і даних».
+class _PrivacyLink extends StatelessWidget {
+  const _PrivacyLink();
+
+  @override
+  Widget build(BuildContext context) => _AccountLink(
+        icon: TablerIcons.shield_lock,
+        text: tr.privacyPolicy,
+        color: AppColors.textMuted,
+        onTap: () => showInfo(context, tr.privacySoon, title: tr.privacyPolicy, okText: tr.close),
+      );
+}
+
+/// Налаштування → «Акаунт і дані»: дві картки («Акаунт», «Копії й синхронізація»)
+/// й посилання на політику; деталі - на підсторінках.
+class AccountHubTab extends StatelessWidget {
+  final Repository repo;
+  const AccountHubTab({super.key, required this.repo});
+
+  void _open(BuildContext context, AccountPage page, String title) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        body: SafeArea(
+          child: ScreenColumn(children: [
+            TopBar(title: title, onBack: () => Navigator.of(context).pop()),
+            Expanded(child: AccountSettingsTab(repo: repo, page: page)),
+          ]),
+        ),
+      ),
+    ));
+  }
+
+  Widget _card(BuildContext context, {Key? key, required IconData icon, required String title,
+      required Widget sub, required VoidCallback onTap}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: AppColors.popupBg,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Icon(icon, color: AppColors.create, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title,
+                      style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  sub,
+                ]),
+              ),
+              Icon(TablerIcons.chevron_right, color: AppColors.textMuted, size: 20),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = Server.auth?.user;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        _card(context,
+            key: const ValueKey('account-hub-account'),
+            icon: TablerIcons.user,
+            title: tr.settingsTabAccount,
+            sub: Text(user != null ? user.email : tr.accountHubAccountHint,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
+            onTap: () => _open(context, AccountPage.account, tr.settingsTabAccount)),
+        _card(context,
+            key: const ValueKey('account-hub-sync'),
+            icon: TablerIcons.cloud_check,
+            title: tr.accountHubSync,
+            sub: const SyncStatusLine(textAlign: TextAlign.start, fontSize: 13.5),
+            onTap: () => _open(context, AccountPage.sync, tr.accountHubSync)),
+        const SizedBox(height: 6),
+        const _PrivacyLink(),
+      ],
+    );
+  }
 }

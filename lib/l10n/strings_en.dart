@@ -28,6 +28,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get settingsSecAssistant => 'Assistant';
   @override
+  String get settingsSecAccount => 'Account and data';
+  @override
+  String get accountHubSync => 'Backups and sync';
+  @override
+  String get accountHubAccountHint => 'Sign-in, security, delete account';
+  @override
   String get settingsSecData => 'Data';
   @override
   String get settingsSecAbout => 'About';
@@ -737,7 +743,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get tourTutorial => ' - something unclear? Take a dedicated lesson.';
   @override
-  String get tourSettings => ' - language and text size, inspection reminders, modules, start screen, templates, account and backups.';
+  String get tourSettings => ' - language and text size, inspection reminders, modules, start screen, templates, account and data.';
   @override
   String get tourFeedback => ' - want to share an idea or give feedback? This is the place.';
   @override
@@ -1102,11 +1108,11 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Settings are split into sections. Tap [“≡ General”] and you\'ll see them all: General, Modules, Assistant, Templates, Account, Data, About.',
+        'Settings are split into sections. Tap [“≡ General”] and you\'ll see them all: General, Modules, Templates, Account and data.',
         'The app [language] - Ukrainian or English.',
         '[Font size] - from normal to the largest, for weak eyesight.',
         '[Notifications] - when to remind about rounds and which days are free. Below, “More”: screen orientation (with icons) and the start screen.',
-        'The rest: “Modules” - add or remove stock, finances, QR code and the AI assistant, “Assistant” - voice and model (with the AI assistant module), “Templates” - apiary layouts, “Account” - sign-in, “Data” - sync and backups, “About” - privacy.',
+        'The rest: “Modules” - add or remove stock, finances, QR code and the AI assistant (assistant settings sit under its card), “Templates” - apiary layouts, “Account and data” - sign-in, sync and backups. “Reset tutorial” is in the “Tutorial” section.',
       ];
   @override
   List<String> get guideFeedback => const [

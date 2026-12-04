@@ -317,7 +317,9 @@ void main() {
       }
     }
 
-    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: SettingsScreen(repo: repo, part: SettingsPart.data)));
+    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: SettingsScreen(repo: repo, part: SettingsPart.account)));
+    await settle();
+    await tester.tap(find.byKey(const ValueKey('account-hub-sync'))); // підсторінка «Копії й синхронізація»
     await settle();
     expect(find.text(tr.backupsSection), findsNWidgets(2)); // заголовок і кнопка
     expect(find.text(tr.backupsNone), findsOneWidget);

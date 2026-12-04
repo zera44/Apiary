@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/database.dart';
@@ -249,6 +250,23 @@ class _TutorialScreenState extends State<TutorialScreen> {
 
   /// Урок-екскурсія: пісочниця з прикладом даних, справжні екрани, пасічник
   /// веде поверх них ([GuideHost]). Нічого з уроку в справжню базу не потрапляє.
+  /// «Скинути навчання»: дані лишаються, застосунок закривається - після нового
+  /// запуску знайомство й уроки йдуть як уперше.
+  Future<void> _resetTutorial() async {
+    final repo = widget.realRepo;
+    if (repo == null) return;
+    final ok = await showConfirm(context,
+        title: tr.tutorialResetAsk,
+        text: tr.tutorialResetAskText,
+        confirmText: tr.tutorialResetConfirm,
+        danger: false);
+    if (!ok || !mounted) return;
+    await resetTutorial(repo);
+    if (!mounted) return;
+    await showInfo(context, tr.tutorialResetDone);
+    await SystemNavigator.pop();
+  }
+
   Future<void> _startGuided(GuidedLesson def) async {
     if (_opening) return;
     setState(() => _opening = true);
@@ -367,6 +385,20 @@ class _TutorialScreenState extends State<TutorialScreen> {
                       child: Text(tr.tutorialModulesNote,
                           style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.35)),
                     ),
+                    // навчання з початку: дані лишаються
+                    if (widget.realRepo != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 18, 0, 0),
+                        child: PillButton(
+                          key: const ValueKey('tutorial-reset'),
+                          text: tr.tutorialResetButton,
+                          bg: AppColors.neutralBtn,
+                          fg: AppColors.text,
+                          height: 40,
+                          width: double.infinity,
+                          onPressed: _resetTutorial,
+                        ),
+                      ),
                   ]);
                 },
               ),

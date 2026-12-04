@@ -26,6 +26,9 @@ abstract class AppStrings {
   String get settingsTabAccount;
   String get settingsSecLook;
   String get settingsSecAssistant;
+  String get settingsSecAccount;
+  String get accountHubSync;
+  String get accountHubAccountHint;
   String get settingsSecData;
   String get settingsSecAbout;
 
