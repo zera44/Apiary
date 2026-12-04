@@ -35,13 +35,17 @@ class FinEntryTile extends StatelessWidget {
 
   /// Дата в підрядку; у журналі, згрупованому по днях, її видно в заголовку дня.
   final bool showDate;
+
+  /// Журнал «за рахунками»: заголовок і значок - рахунок, у підрядку - категорія.
+  final bool byAccount;
   const FinEntryTile(
       {super.key,
       required this.entry,
       required this.cats,
       required this.onTap,
       this.accounts = const {},
-      this.showDate = true});
+      this.showDate = true,
+      this.byAccount = false});
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +55,7 @@ class FinEntryTile extends StatelessWidget {
     final sign = entry.isExpense ? '−' : '+';
     final acc = entry.fromStock ? null : accounts[entry.accountId];
     final sub = TextStyle(color: AppColors.textMuted, fontSize: 12.5);
+    final asAcc = byAccount && acc != null;
     final sep = TextSpan(text: ' · ', style: sub);
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -60,14 +65,16 @@ class FinEntryTile extends StatelessWidget {
         child: Row(children: [
           Opacity(
             opacity: muted ? 0.4 : 1,
-            child: entry.fromStock
+            child: asAcc
+                ? FinBadge(icon: acc.icon, color: acc.color)
+                : entry.fromStock
                 ? const FinBadge(icon: 'home', color: 'olive')
                 : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut'),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name,
+              Text(asAcc ? acc.name : name,
                   style: TextStyle(
                       color: muted ? AppColors.textMuted : AppColors.text,
                       fontSize: 15,
@@ -76,7 +83,10 @@ class FinEntryTile extends StatelessWidget {
               Text.rich(
                   TextSpan(style: sub, children: [
                     if (showDate) TextSpan(text: finDay(entry.date)),
-                    if (acc != null) ...[
+                    if (asAcc) ...[
+                      if (showDate) sep,
+                      TextSpan(text: name, style: sub.copyWith(color: AppColors.text)),
+                    ] else if (acc != null) ...[
                       if (showDate) sep,
                       WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
@@ -886,6 +896,9 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
 
   /// Картка результату в журналі розкрита (Дохід / Витрати).
   bool _summaryOpen = false;
+
+  /// Журнал: рядок підписано категорією (за замовчуванням) чи рахунком.
+  bool _byAccount = false;
   (DateTime, DateTime) get _range => _scoped ? (widget.from, widget.to) : _sel.range;
 
   @override
@@ -995,6 +1008,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
         cats: _cats,
         accounts: _accounts,
         showDate: showDate,
+        byAccount: _byAccount && !_scoped,
         onTap: () async {
           if (await openFinEntry(context, repo, e, _cats, accounts: _accounts)) _reload();
         },
@@ -1079,7 +1093,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
     return out;
   }
 
-  /// Шапка журналу, як у статистиці: період і картка
+  /// Шапка журналу, як у статистиці: «Категорії / Рахунки», період, картка
   /// результату; з неї розкриваються «Дохід» і «Витрати» - тап фільтрує список.
   List<Widget> _opsHeader() {
     final sum = FinSummary.of(_entries);
@@ -1126,6 +1140,15 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
     }
 
     return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: FinSegment(
+          key: const ValueKey('ops-tabs'),
+          labels: [tr.finCategories, tr.finAccounts],
+          selected: _byAccount ? 1 : 0,
+          onChanged: (i) => setState(() => _byAccount = i == 1),
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: FinPeriodCard(
@@ -1292,12 +1315,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
                           child: Text(tr.finNoOperations, style: TextStyle(color: AppColors.textMuted)))
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          children: _scoped
-                              ? _grouped(shown, summary: false)
-                              : [
-                                  for (final e in ([...shown]..sort((a, b) => b.date.compareTo(a.date))))
-                                    _tile(e)
-                                ]),
+                          children: _grouped(shown, summary: false)),
             ),
           ]),
           const Positioned.fill(child: ScreenFrame()),
