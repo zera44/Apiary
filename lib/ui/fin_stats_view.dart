@@ -292,9 +292,10 @@ class _FinStatsViewState extends State<FinStatsView> {
       const SizedBox(height: 4),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text(uah(stats.low), key: const ValueKey('stat-limits'), style: muted),
-        Text('${tr.finMean} ${uah(stats.mean)}', key: const ValueKey('stat-mean'), style: muted),
         Text(uah(stats.high), style: muted),
       ]),
+      const SizedBox(height: 2),
+      Center(child: Text('${tr.finMean} ${uah(stats.mean)}', key: const ValueKey('stat-mean'), style: muted)),
     ]);
   }
 
