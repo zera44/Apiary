@@ -967,8 +967,7 @@ void main() {
       expect(find.text('Місяць'), findsOneWidget);
       expect(find.text('День'), findsNothing);
       expect(find.textContaining('100'), findsWidgets);
-      // як у статистиці: перемикач, картка результату, групи
-      expect(find.byKey(const ValueKey('ops-tabs')), findsOneWidget);
+      // як у статистиці: картка результату з розкриттям
       expect(find.byKey(const ValueKey('stat-summary')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('stat-summary')));
       await settle(tester);
