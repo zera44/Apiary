@@ -249,7 +249,7 @@ void main() {
           singleInstance: false));
       await repo.init();
     });
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: MainSettingsTab(repo: repo))));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ListView(children: [AssistantSettingsBlock(repo: repo)]))));
     await settle(tester);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('assistant-speak')), 200);
     await tester.ensureVisible(find.byKey(const ValueKey('assistant-speak')));

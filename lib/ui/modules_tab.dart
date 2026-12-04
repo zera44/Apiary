@@ -39,7 +39,10 @@ Future<void> runModuleLesson(NavigatorState nav, Repository repo, AppModule m) a
 /// завантажується один раз і далі працює без інтернету.
 class ModulesTab extends StatefulWidget {
   final Repository repo;
-  const ModulesTab({super.key, required this.repo});
+
+  /// Налаштування помічника під карткою модуля «Помічник ШІ» (коли він доданий).
+  final Widget Function()? aiExtra;
+  const ModulesTab({super.key, required this.repo, this.aiExtra});
 
   @override
   State<ModulesTab> createState() => _ModulesTabState();
@@ -227,6 +230,10 @@ class _ModulesTabState extends State<ModulesTab> {
                 onPressed: () => _remove(m)),
           ]),
         if (on && m == AppModule.ai) _voiceBox(),
+        if (on && m == AppModule.ai && widget.aiExtra != null) ...[
+          const SizedBox(height: 12),
+          widget.aiExtra!(),
+        ],
       ]),
     );
   }

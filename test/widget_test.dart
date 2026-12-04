@@ -13,6 +13,7 @@ import 'package:apiary/logic/cell_value.dart';
 import 'package:apiary/logic/hive_objects.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/main.dart';
+import 'package:apiary/screens/settings_main_tab.dart';
 import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/feedback_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
@@ -2360,21 +2361,30 @@ void main() {
     expect(SettingsPart.look.label, 'Загальне');
     await tester.scrollUntilVisible(find.byKey(const ValueKey('notifications-open')), 200);
     expect(find.byKey(const ValueKey('notifications-open')), findsOneWidget); // сповіщення - у «Загальному»
-    // «Дані»: розділ синхронізації; без сервера - вона вимкнена
+    // «Акаунт і дані»: дві картки; без сервера синхронізація вимкнена
     await tester.tap(find.text(SettingsPart.look.label));
     await settle(tester);
     await tester.tap(find.descendant(
-        of: find.byType(NavDrawer), matching: find.text(SettingsPart.data.label)));
+        of: find.byType(NavDrawer), matching: find.text(SettingsPart.account.label)));
     await settle(tester);
-    expect(find.text('Синхронізація'), findsOneWidget);
-    expect(find.text(tr.syncDisabled), findsOneWidget);
-    expect(find.textContaining('з\'являться тут згодом'), findsNothing);
+    expect(find.byKey(const ValueKey('account-hub-account')), findsOneWidget);
+    expect(find.byKey(const ValueKey('account-hub-sync')), findsOneWidget);
+    expect(find.text(tr.privacyPolicy), findsOneWidget);
+    expect(find.text('Синхронізація'), findsNothing); // деталі - на підсторінці
     // «Налаштування» - передостанні: вищі розділи лишаються, нижчий сховано в «Інших функціях»
     // «Зворотний зв'язок» лишився лише в підписі «Інших функцій»
     expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Зворотний зв\'язок')), findsOneWidget);
     expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Інші функції')), findsOneWidget);
     await tester.pump(const Duration(seconds: 1)); // меню закрилося
-    await tester.tap(find.descendant(of: find.byType(NavTopBar), matching: find.text(SettingsPart.data.label)));
+    await tester.tap(find.byKey(const ValueKey('account-hub-sync')));
+    await settle(tester);
+    expect(find.text('Синхронізація'), findsOneWidget);
+    expect(find.descendant(of: find.byType(AccountSettingsTab), matching: find.text(tr.syncDisabled)),
+        findsOneWidget);
+    expect(find.textContaining('з\'являться тут згодом'), findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop(); // назад з підсторінки
+    await settle(tester);
+    await tester.tap(find.descendant(of: find.byType(NavTopBar), matching: find.text(SettingsPart.account.label)));
     await settle(tester);
     await tester.tap(find.descendant(of: find.byType(NavDrawer), matching: find.text('Шаблони')));
     await settle(tester);

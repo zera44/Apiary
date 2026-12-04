@@ -152,12 +152,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         : TemplatesScreen(
                             key: _templates, repo: widget.repo, embedded: true, lesson: l))
                     : switch (_part) {
-                        SettingsPart.look || SettingsPart.assistant =>
+                        SettingsPart.look =>
                           MainSettingsTab(key: ValueKey(_part), repo: widget.repo, part: _part),
-                        SettingsPart.modules => ModulesTab(key: ValueKey(_part), repo: widget.repo),
+                        SettingsPart.modules => ModulesTab(
+                            key: ValueKey(_part),
+                            repo: widget.repo,
+                            aiExtra: () => AssistantSettingsBlock(repo: widget.repo)),
                         SettingsPart.templates => TemplatesScreen(
                             key: _templates, repo: widget.repo, embedded: true),
-                        _ => AccountSettingsTab(key: ValueKey(_part), repo: widget.repo, part: _part),
+                        SettingsPart.account => AccountHubTab(key: ValueKey(_part), repo: widget.repo),
                       },
               ),
               // місце під пасічника з хмаркою
