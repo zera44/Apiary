@@ -48,6 +48,9 @@ class _FinStatsViewState extends State<FinStatsView> {
 
   /// Обраний рядок (категорія чи рахунок); id може бути null - «внесено на складі».
   ({String? id})? _picked;
+
+  /// Розкриті рядки результату: ключ - id рахунку чи категорії ('stock' - зі складу).
+  final Set<String> _openRows = {};
   bool _restOpen = false;
 
   /// Картка «Прибуток» розкрита: під нею рядки «Дохід» і «Витрати».
@@ -568,7 +571,7 @@ class _FinStatsViewState extends State<FinStatsView> {
         ),
       );
 
-  Widget _accountRowShell(FinAccount a, Widget content) {
+  Widget _accountRowShell(FinAccount a, Widget content, {VoidCallback? onTap}) {
     final dim = _picked != null && _picked!.id != a.id;
     return Opacity(
       opacity: dim ? 0.45 : 1,
@@ -581,7 +584,7 @@ class _FinStatsViewState extends State<FinStatsView> {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: () => _pick(a.id),
+            onTap: onTap ?? () => _pick(a.id),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(children: [
@@ -617,6 +620,90 @@ class _FinStatsViewState extends State<FinStatsView> {
   }
 
   /// Рахунки в режимі «Результат»: підсумок кожного, а під ним «+дохід · −витрати».
+  void _toggleRow(String key, String? pickId) => setState(() {
+        if (_openRows.remove(key)) {
+          if (_picked != null && _picked!.id == pickId) _picked = null;
+        } else {
+          _openRows.add(key);
+          _picked = (id: pickId);
+        }
+      });
+
+  /// Під розкритим рядком: розріз за іншою віссю - для рахунку це категорії, для
+  /// категорії - рахунки; з сумою, а внизу «Усі операції».
+  Widget _breakdown(List<FinEntry> list, {required bool byAccountAxis, required VoidCallback onOps}) {
+    final groups = <String?, List<FinEntry>>{};
+    for (final e in list) {
+      (groups[byAccountAxis ? e.accountId : (e.fromStock ? null : e.categoryId)] ??= []).add(e);
+    }
+    final keys = groups.keys.toList()
+      ..sort((a, b) => FinSummary.of(groups[b]!).balance.abs().compareTo(FinSummary.of(groups[a]!).balance.abs()));
+    Widget row(String? k) {
+      final net = FinSummary.of(groups[k]!).balance;
+      late final Widget badge;
+      late final String name;
+      if (byAccountAxis) {
+        final a = _accounts.where((x) => x.id == k).firstOrNull;
+        badge = FinBadge(icon: a?.icon ?? 'other', color: a?.color ?? 'nut', size: 32);
+        name = a?.name ?? '—';
+      } else {
+        final c = k == null ? null : _cats[k];
+        badge = k == null
+            ? const FinBadge(icon: 'home', color: 'olive', size: 32)
+            : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 32);
+        name = k == null ? kFinStockCategoryName : (c?.name ?? tr.noCategory);
+      }
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          badge,
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text(name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.text, fontSize: 14.5))),
+          const SizedBox(width: 8),
+          Text('${net > 0 ? '+' : ''}${uah(net)}',
+              style: TextStyle(color: net >= 0 ? finColor('sky') : finColor('terra'), fontSize: 14.5)),
+        ]),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10, left: 12),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      decoration: BoxDecoration(color: AppColors.card.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(14)),
+      child: Column(children: [
+        for (final k in keys) row(k),
+        InkWell(
+          onTap: onOps,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(children: [
+              Icon(TablerIcons.list_details, size: 18, color: AppColors.create),
+              const SizedBox(width: 8),
+              Text(tr.finAllOperations, style: TextStyle(color: AppColors.create, fontSize: 14)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  void _openOps({String? categoryId, String? accountId, required bool stock, required String title}) {
+    final (from, to) = _sel.range;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => FinHistoryScreen(
+            repo: widget.repo,
+            from: from,
+            to: to,
+            title: title,
+            categoryId: categoryId,
+            accountId: accountId,
+            onlyStock: stock)));
+  }
+
   /// «Категорії» + «Результат»: рядок на кожну категорію періоду - дохід, витрати
   /// й що лишилось; перший тап лишає стовпчики про неї, другий відкриває операції.
   List<Widget> _categoryResultRows(List<FinEntry> inPeriod) {
@@ -635,7 +722,8 @@ class _FinStatsViewState extends State<FinStatsView> {
           final c = k == null ? null : _cats[k];
           final name = k == null ? kFinStockCategoryName : (c?.name ?? tr.noCategory);
           final dim = _picked != null && _picked!.id != k;
-          return Opacity(
+          final open = _openRows.contains(k ?? 'stock');
+          final row = Opacity(
             opacity: dim ? 0.45 : 1,
             child: Container(
               key: ValueKey('cat-${k ?? 'stock'}'),
@@ -646,7 +734,7 @@ class _FinStatsViewState extends State<FinStatsView> {
                 color: Colors.transparent,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => _tapCategory(FinSlice(k, net.abs())),
+                  onTap: () => _toggleRow(k ?? 'stock', k),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     child: Row(children: [
@@ -672,12 +760,21 @@ class _FinStatsViewState extends State<FinStatsView> {
                               color: net >= 0 ? finColor('sky') : finColor('terra'),
                               fontSize: 15,
                               fontWeight: FontWeight.w600)),
+                      Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                          color: AppColors.create, size: 22),
                     ]),
                   ),
                 ),
               ),
             ),
           );
+          if (!open) return row;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            row,
+            _breakdown(by[k]!,
+                byAccountAxis: true,
+                onOps: () => _openOps(categoryId: k, stock: k == null, title: name)),
+          ]);
         }(),
     ];
   }
@@ -695,7 +792,8 @@ class _FinStatsViewState extends State<FinStatsView> {
             final s = FinSummary.of(byAcc[a.id]!);
             final net = s.balance;
             final c = net >= 0 ? finColor('sky') : finColor('terra');
-            return _accountRowShell(
+            final open = _openRows.contains(a.id);
+            final row = _accountRowShell(
                 a,
                 Row(children: [
                   Expanded(
@@ -711,7 +809,18 @@ class _FinStatsViewState extends State<FinStatsView> {
                   const SizedBox(width: 10),
                   Text('${net > 0 ? '+' : ''}${uah(net)}',
                       style: TextStyle(color: c, fontSize: 15, fontWeight: FontWeight.w600)),
-                ]));
+                  const SizedBox(width: 4),
+                  Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                      color: AppColors.create, size: 22),
+                ]),
+                onTap: () => _toggleRow(a.id, a.id));
+            if (!open) return row;
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              row,
+              _breakdown(byAcc[a.id]!,
+                  byAccountAxis: false,
+                  onOps: () => _openOps(accountId: a.id, stock: false, title: a.name)),
+            ]);
           }(),
     ];
   }

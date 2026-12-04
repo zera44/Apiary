@@ -896,8 +896,8 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
   /// Чип у шапці: рахунок (для категорії) чи категорія (для рахунку); null - усі.
   String? _chip;
 
-  /// Картка результату в журналі розкрита (Дохід / Витрати).
-  bool _summaryOpen = false;
+  /// Картка результату в журналі розкрита (Дохід / Витрати), як у статистиці.
+  bool _summaryOpen = true;
 
   /// Усі записи: з них рахується вердикт місяця («У межах звичайного»).
   List<FinEntry> _all = [];
