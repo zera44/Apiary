@@ -1551,6 +1551,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get finTransferNew => 'New transfer';
   @override
+  String get finTransferEdit => 'Transfer';
+  @override
   String get finTransfer => 'Transfer';
   @override
   String get finFromAccount => 'From account';

@@ -56,6 +56,12 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
     _reload();
   }
 
+  Future<void> _edit(FinTransfer t) async {
+    await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => FinTransferScreen(repo: widget.repo, edit: t)));
+    await _reload();
+  }
+
   Future<void> _add() async {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => FinTransferScreen(repo: widget.repo)));
@@ -97,7 +103,13 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
                                 style: TextStyle(color: AppColors.textMuted, fontSize: 15)))
                         : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
                             for (final t in _items)
-                              Container(
+                              Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  key: ValueKey('fin-transfer-${t.id}'),
+                                  borderRadius: BorderRadius.circular(16),
+                                  onTap: () => _edit(t),
+                                  child: Container(
                                 margin: const EdgeInsets.only(bottom: 10),
                                 padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
                                 decoration: BoxDecoration(
@@ -133,6 +145,8 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
                                       icon: Icon(TablerIcons.trash, color: AppColors.textMuted)),
                                 ]),
                               ),
+                                ),
+                              ),
                           ]),
               ),
             ]),
@@ -162,10 +176,13 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
       );
 }
 
-/// Новий переказ: з рахунку, на рахунок, сума, дата, коментар.
+/// Новий переказ (або виправлення наявного): з рахунку, на рахунок, сума, дата, коментар.
 class FinTransferScreen extends StatefulWidget {
   final Repository repo;
-  const FinTransferScreen({super.key, required this.repo});
+
+  /// Переказ, що виправляється; null - новий.
+  final FinTransfer? edit;
+  const FinTransferScreen({super.key, required this.repo, this.edit});
 
   @override
   State<FinTransferScreen> createState() => _FinTransferScreenState();
@@ -204,6 +221,18 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
       _rates = rates;
       if (list.isNotEmpty) _from = list.first.id;
       if (list.length > 1) _to = list[1].id;
+      final e = widget.edit;
+      if (e != null) {
+        _from = e.fromId;
+        _to = e.toId;
+        _sum.text = formatMoney(e.amount);
+        if (e.toAmount != null) {
+          _toSum.text = formatMoney(e.toAmount!);
+          _toManual = true;
+        }
+        _date = e.date;
+        _comment.text = e.comment ?? '';
+      }
     });
     // свіжі курси НБУ, якщо є інтернет
     await widget.repo.refreshFinRates();
@@ -273,15 +302,31 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
     setState(() => _saving = true);
     try {
       final now = DateTime.now();
-      final when = _sameDay(_date, now) ? now : DateTime(_date.year, _date.month, _date.day, 12);
+      final old = widget.edit;
+      // день не змінили - лишаємо справжній час запису
+      final when = old != null && _sameDay(_date, old.date)
+          ? old.date
+          : _sameDay(_date, now)
+              ? now
+              : DateTime(_date.year, _date.month, _date.day, 12);
       final note = _comment.text.trim();
-      await widget.repo.addFinTransfer(
-          fromId: from,
-          toId: to,
-          amount: amount,
-          toAmount: toAmount,
-          date: when,
-          comment: note.isEmpty ? null : note);
+      if (old == null) {
+        await widget.repo.addFinTransfer(
+            fromId: from,
+            toId: to,
+            amount: amount,
+            toAmount: toAmount,
+            date: when,
+            comment: note.isEmpty ? null : note);
+      } else {
+        await widget.repo.updateFinTransfer(old.id,
+            fromId: from,
+            toId: to,
+            amount: amount,
+            toAmount: toAmount,
+            date: when,
+            comment: note.isEmpty ? null : note);
+      }
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -296,7 +341,9 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [
-              TopBar(title: tr.finTransferNew, onBack: () => Navigator.pop(context)),
+              TopBar(
+                  title: widget.edit == null ? tr.finTransferNew : tr.finTransferEdit,
+                  onBack: () => Navigator.pop(context)),
               Expanded(
                 child: ListView(
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -410,7 +457,7 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 child: PillButton(
-                  text: tr.add,
+                  text: widget.edit == null ? tr.add : tr.save,
                   bg: AppColors.accent,
                   height: 52,
                   radius: 26,

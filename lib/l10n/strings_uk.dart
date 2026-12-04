@@ -1554,6 +1554,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get finTransferNew => 'Новий переказ';
   @override
+  String get finTransferEdit => 'Переказ';
+  @override
   String get finTransfer => 'Переказ';
   @override
   String get finFromAccount => 'З рахунку';

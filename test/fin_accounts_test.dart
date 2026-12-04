@@ -46,6 +46,31 @@ void main() {
     expect(() => repo.addFinTransfer(fromId: a, toId: a, amount: 1, date: now), throwsArgumentError);
   });
 
+  test('виправлення переказу: залишки рахунків перераховуються', () async {
+    final a = await repo.addFinAccount('Готівка', startBalance: 500);
+    final b = await repo.addFinAccount('Картка');
+    final c = await repo.addFinAccount('Скарбничка');
+    final now = DateTime.now();
+    final id = await repo.addFinTransfer(fromId: a, toId: b, amount: 200, date: now);
+    await repo.updateFinTransfer(id, fromId: a, toId: b, amount: 350, date: now, comment: 'ще');
+    var bal = await repo.finAccountBalances();
+    expect(bal[a], 150);
+    expect(bal[b], 350);
+    // інший рахунок призначення: гроші переходять на нього
+    await repo.updateFinTransfer(id, fromId: a, toId: c, amount: 350, date: now);
+    bal = await repo.finAccountBalances();
+    expect(bal[b], 0);
+    expect(bal[c], 350);
+    final list = await repo.listFinTransfers(
+        from: DateTime(now.year, now.month), to: DateTime(now.year, now.month + 1));
+    expect(list.length, 1);
+    expect(list.first.amount, 350);
+    expect(
+        () => repo.updateFinTransfer(id, fromId: a, toId: a, amount: 1, date: now), throwsArgumentError);
+    expect(
+        () => repo.updateFinTransfer(id, fromId: a, toId: b, amount: 0, date: now), throwsArgumentError);
+  });
+
   test('виправлення суми: мінус - витрата, плюс - дохід, різниця видна в журналі', () async {
     final a = await repo.addFinAccount('Готівка', startBalance: 100);
     expect(await repo.setFinAccountBalance(a, 60), -40);
