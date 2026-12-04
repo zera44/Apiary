@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../l10n/l10n.dart';
 import 'fin_style.dart';
@@ -13,8 +14,22 @@ class FinSummaryCard extends StatelessWidget {
 
   /// Показати внизу дохід і витрати (у статистиці вони йдуть окремими рядками).
   final bool showTotals;
+
+  /// Картка натискається: стрілка ⌄/⌃ показує, розкрито чи ні ([expanded] != null).
+  final VoidCallback? onTap;
+  final bool? expanded;
+
+  /// Вердикт місяця словами замість голого відсотка: «Вище за звичайне ▲» тощо.
+  /// Тоді відсоток від доходу йде дрібно під сумою.
+  final FinVerdict? verdict;
   const FinSummaryCard(
-      {super.key, required this.income, required this.expense, this.showTotals = true});
+      {super.key,
+      required this.income,
+      required this.expense,
+      this.showTotals = true,
+      this.onTap,
+      this.expanded,
+      this.verdict});
 
   @override
   Widget build(BuildContext context) {
@@ -38,10 +53,16 @@ class FinSummaryCard extends StatelessWidget {
                 style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w500)),
           ],
         );
-    return Container(
+    final v = verdict;
+    return Material(
       key: const ValueKey('stat-summary'),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -56,9 +77,22 @@ class FinSummaryCard extends StatelessWidget {
                     key: const ValueKey('stat-balance'),
                     style: TextStyle(color: c, fontSize: 30, fontWeight: FontWeight.w700, height: 1.15)),
               ),
+              if (v != null && share != null)
+                Text(tr.finShareOfIncome(share),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
             ]),
           ),
-          if (share != null)
+          if (v != null)
+            Container(
+              key: const ValueKey('stat-verdict'),
+              margin: const EdgeInsets.only(left: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                  color: v.color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
+              child: Text(v.text,
+                  style: TextStyle(color: v.color, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            )
+          else if (share != null)
             Container(
               margin: const EdgeInsets.only(left: 8),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -66,6 +100,12 @@ class FinSummaryCard extends StatelessWidget {
                   color: c.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
               child: Text(tr.finShareOfIncome(share),
                   style: TextStyle(color: c, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ),
+          if (expanded != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Icon(expanded! ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                  color: AppColors.create, size: 22),
             ),
         ]),
         if (inc > 0 || exp > 0) ...[
@@ -81,8 +121,17 @@ class FinSummaryCard extends StatelessWidget {
         ]),
         ],
       ]),
+        ),
+      ),
     );
   }
+}
+
+/// Вердикт місяця для картки: текст і колір плашки.
+class FinVerdict {
+  final String text;
+  final Color color;
+  const FinVerdict(this.text, this.color);
 }
 
 /// Смужка «витрати / залишок»: при прибутку витрати + залишок = дохід, при

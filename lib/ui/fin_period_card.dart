@@ -113,8 +113,8 @@ class FinPeriodCard extends StatelessWidget {
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
-/// Нижня панель «Свій період»: швидкі діапазони, дві дати й підсумок
-/// (скільки операцій і на яку суму потрапить у список). null - закрили.
+/// Нижня панель «Свій період»: один календар на діапазон (дотик - початок, ще дотик -
+/// кінець) і підсумок (скільки операцій і на яку суму потрапить у список). null - закрили.
 Future<(DateTime, DateTime)?> showFinCustomPeriod(
   BuildContext context, {
   required DateTime from,
@@ -139,6 +139,12 @@ class _CustomPeriodSheet extends StatefulWidget {
 class _CustomPeriodSheetState extends State<_CustomPeriodSheet> {
   late DateTime _from = widget.from;
   late DateTime _to = widget.to;
+
+  /// Місяць, що показано в календарі (спершу - де закінчується діапазон).
+  late DateTime _view = DateTime(widget.to.year, widget.to.month);
+
+  /// Початок уже обрано, чекаємо другий дотик - кінець.
+  bool _picking = false;
   List<FinEntry> _entries = const [];
   int _seq = 0;
 
@@ -158,54 +164,108 @@ class _CustomPeriodSheetState extends State<_CustomPeriodSheet> {
     setState(() => _entries = list);
   }
 
-  void _set(DateTime a, DateTime b) {
+  /// Дотик до дня: перший ставить початок, другий - кінець (дати можна навпаки).
+  void _tapDay(DateTime d) {
+    if (!_picking) {
+      setState(() {
+        _from = _day(d);
+        _to = _day(d);
+        _picking = true;
+      });
+      return;
+    }
     setState(() {
-      _from = _day(a);
-      _to = _day(b);
+      _to = _day(d);
+      _picking = false;
     });
     _refresh();
   }
 
-  Future<void> _pick(bool first) async {
-    final d = parseDdMmYyyy(await showAppDatePicker(context, formatDdMmYyyy(first ? _from : _to)));
-    if (d == null || !mounted) return;
-    first ? _set(d, _to) : _set(_from, d);
-  }
+  Widget _calendar() {
+    final first = DateTime(_view.year, _view.month);
+    final lead = (first.weekday + 6) % 7;
+    final days = DateUtils.getDaysInMonth(_view.year, _view.month);
+    final rows = ((lead + days) / 7).ceil();
+    final (lo, hi) = _ordered;
+    final today = FinPeriodSel.today();
+    Widget cell(DateTime d) {
+      final inRange = !_picking && !d.isBefore(lo) && !d.isAfter(hi);
+      final edge = _picking ? d == _from : (d == lo || d == hi);
+      final isToday = d == today;
+      return GestureDetector(
+        key: ValueKey('range-day-${d.year}-${d.month}-${d.day}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _tapDay(d),
+        child: Container(
+          height: 40,
+          margin: const EdgeInsets.symmetric(vertical: 1),
+          decoration: BoxDecoration(
+            color: inRange ? AppColors.create.withValues(alpha: 0.22) : null,
+            borderRadius: BorderRadius.horizontal(
+              left: Radius.circular(inRange && (d == lo || d.weekday == 1) ? 20 : 0),
+              right: Radius.circular(inRange && (d == hi || d.weekday == 7) ? 20 : 0),
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: edge ? AppColors.accent : null,
+              shape: BoxShape.circle,
+              border: isToday && !edge ? Border.all(color: AppColors.create) : null,
+            ),
+            child: Text('${d.day}',
+                style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 15,
+                    fontWeight: edge ? FontWeight.w700 : FontWeight.w400)),
+          ),
+        ),
+      );
+    }
 
-  bool _is(DateTime a, DateTime b) => _from == _day(a) && _to == _day(b);
+    return Column(children: [
+      Row(children: [
+        IconButton(
+            onPressed: () => setState(() => _view = DateTime(_view.year, _view.month - 1)),
+            tooltip: tr.earlier,
+            icon: Icon(TablerIcons.chevron_left, color: AppColors.text)),
+        Expanded(
+            child: Text('${tr.monthNames[_view.month]} ${_view.year}',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700))),
+        IconButton(
+            onPressed: () => setState(() => _view = DateTime(_view.year, _view.month + 1)),
+            tooltip: tr.later,
+            icon: Icon(TablerIcons.chevron_right, color: AppColors.text)),
+      ]),
+      Row(children: [
+        for (final w in tr.weekdaysShort)
+          Expanded(
+              child: Center(
+                  child: Text(w, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)))),
+      ]),
+      for (var r = 0; r < rows; r++)
+        Row(children: [
+          for (var c = 0; c < 7; c++)
+            Expanded(
+              child: () {
+                final n = r * 7 + c - lead + 1;
+                if (n < 1 || n > days) return const SizedBox(height: 42);
+                return cell(DateTime(_view.year, _view.month, n));
+              }(),
+            ),
+        ]),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final t = FinPeriodSel.today();
-    final presets = <(String, DateTime, DateTime)>[
-      (tr.finPresetThisMonth, DateTime(t.year, t.month), t),
-      (tr.finPresetLastMonth, DateTime(t.year, t.month - 1), DateTime(t.year, t.month, 0)),
-      (tr.finPresetQuarter, DateTime(t.year, t.month - 2), t),
-      (tr.finPresetYtd, DateTime(t.year), t),
-    ];
     final s = FinSummary.of(_entries);
     final count = _entries.where((e) => !e.cancelled).length;
-    Widget dateChip(String label, DateTime d, bool first) => Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _pick(first),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 54),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.create, width: 1.5),
-              ),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(formatDdMmYyyy(d),
-                    style: TextStyle(
-                        color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
-                Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-              ]),
-            ),
-          ),
-        );
+    final (lo, hi) = _ordered;
     Widget line(String k, String v) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Row(children: [
@@ -230,39 +290,54 @@ class _CustomPeriodSheetState extends State<_CustomPeriodSheet> {
             const SizedBox(height: 12),
             Text(tr.finCustomTitle,
                 style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final p in presets)
-                ChoiceButton(text: p.$1, selected: _is(p.$2, p.$3), onTap: () => _set(p.$2, p.$3)),
-            ]),
-            const SizedBox(height: 14),
-            Row(children: [
-              dateChip(tr.finFromDate, _ordered.$1, true),
-              const SizedBox(width: 8),
-              dateChip(tr.finToDate, _ordered.$2, false),
-            ]),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.all(12),
+              key: const ValueKey('range-summary'),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration:
-                  BoxDecoration(color: AppColors.input, borderRadius: BorderRadius.circular(10)),
-              child: Column(children: [
-                line(tr.finOpsCount, '$count'),
-                line(tr.expenses, '−${uah(s.expense)}'),
-                line(tr.incomes, '+${uah(s.income)}'),
+                  BoxDecoration(color: AppColors.input, borderRadius: BorderRadius.circular(14)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                    _picking
+                        ? '${formatDdMmYyyy(_from)} – …'
+                        : '${formatDdMmYyyy(lo)} – ${formatDdMmYyyy(hi)}',
+                    style: TextStyle(
+                        color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(_picking ? tr.finPickRangeEnd : tr.finOpsCountLine(count),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
               ]),
             ),
-            const SizedBox(height: 14),
-            PillButton(
-              text: tr.finShow,
-              bg: AppColors.accent,
-              height: 48,
-              width: double.infinity,
-              onPressed: () => Navigator.pop(context, _ordered),
-            ),
+            const SizedBox(height: 8),
+            _calendar(),
+            if (!_picking) ...[
+              const SizedBox(height: 8),
+              line(tr.expenses, '−${uah(s.expense)}'),
+              line(tr.incomes, '+${uah(s.income)}'),
+            ],
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: PillButton(
+                  text: tr.cancel,
+                  bg: AppColors.darkBtn,
+                  height: 48,
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PillButton(
+                  text: tr.finShow,
+                  bg: AppColors.accent,
+                  height: 48,
+                  onPressed: _picking ? null : () => Navigator.pop(context, _ordered),
+                ),
+              ),
+            ]),
           ]),
         ),
       ),
     );
-  }
-}
+  }}

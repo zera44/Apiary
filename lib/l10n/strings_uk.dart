@@ -25,6 +25,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get settingsSecAssistant => 'Помічник';
   @override
+  String get settingsSecAccount => 'Акаунт і дані';
+  @override
+  String get accountHubSync => 'Копії й синхронізація';
+  @override
+  String get accountHubAccountHint => 'Вхід, безпека, видалення акаунта';
+  @override
   String get settingsSecData => 'Дані';
   @override
   String get settingsSecAbout => 'Про застосунок';
@@ -739,7 +745,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get tourTutorial => ' - щось не зрозумів? Пройди спеціалізоване навчання.';
   @override
-  String get tourSettings => ' - мова й шрифт, сповіщення про обхід, модулі, початковий екран, шаблони, акаунт і резервні копії.';
+  String get tourSettings => ' - мова й шрифт, сповіщення про обхід, модулі, початковий екран, шаблони, акаунт і дані.';
   @override
   String get tourFeedback => ' - хочеш поділитись ідеєю чи дати зворотний зв\'язок? Тобі сюди.';
   @override
@@ -773,7 +779,7 @@ class AppStringsUk extends AppStrings {
         'Є чек? Вгорі праворуч [камера й галерея]: сфотографуй чек чи вибери знімок - суму та позиції розпізнаю сам.',
         'Торкнись {суми} і введи її, обери {категорію}, а за потреби дату й коментар - усе на одному екрані. Тоді [«Додати»].',
         'А тут, на екрані фінансів, [камера] вгорі праворуч одразу відкриває зйомку чека для нової витрати.',
-        'Рахунки, перекази, статистика по місяцях і категорії - у меню [«≡ Фінанси»].',
+        'Рахунки, перекази, статистика по місяцях і категорії - у меню [«≡ Фінанси»]. У статистиці торкнись картки «Прибуток» - розкриються дохід і витрати.',
         'Порада: утримай плитку «Фінанси» на головному - одразу відкриється нова витрата.',
       ];
   @override
@@ -1105,11 +1111,11 @@ class AppStringsUk extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Налаштування розкладені по розділах. Торкнись [«≡ Загальне»] - побачиш усі: Загальне, Модулі, Помічник, Шаблони, Акаунт, Дані, Про застосунок.',
+        'Налаштування розкладені по розділах. Торкнись [«≡ Загальне»] - побачиш усі: Загальне, Модулі, Шаблони, Акаунт і дані.',
         '[Мова] застосунку - українська чи англійська.',
         '[Розмір шрифту] - від звичайного до найбільшого, для слабкого зору.',
         '[Сповіщення] - коли нагадувати про обхід і які дні вільні. Нижче - «Додатково»: орієнтація екрана (з піктограмами) і початковий екран.',
-        'Решта: «Модулі» - додати чи прибрати склад, фінанси, QR-код і ШІ-помічника, «Помічник» - голос і модель (є з модулем ШІ-помічник), «Шаблони» - розкладки пасік, «Акаунт» - вхід, «Дані» - синхронізація й резервні копії, «Про застосунок» - конфіденційність.',
+        'Решта: «Модулі» - додати чи прибрати склад, фінанси, QR-код і ШІ-помічника (налаштування помічника - під його карткою), «Шаблони» - розкладки пасік, «Акаунт і дані» - вхід, синхронізація й резервні копії. «Скинути навчання» - у розділі «Навчання».',
       ];
   @override
   List<String> get guideFeedback => const [
@@ -1604,7 +1610,37 @@ class AppStringsUk extends AppStrings {
   @override
   String get finMedian => 'Медіана';
   @override
-  String get finNormalLimits => 'Межі нормальності';
+  String get finNormalLimits => 'Звичайний діапазон';
+  @override
+  String get finVerdictHigh => 'Вище за звичайне ▲';
+  @override
+  String get finVerdictLow => 'Нижче за звичайне ▼';
+  @override
+  String get finVerdictNormal => 'У межах звичайного';
+  @override
+  String get finVerdictMoreExp => 'Більше за звичайне ▲';
+  @override
+  String get finVerdictLessExp => 'Менше за звичайне ▼';
+  @override
+  String get finTypicalHelp =>
+      'Це діапазон, у якому зазвичай буває ваш результат за місяць. Він рахується за останні 12 місяців (середнє ±2σ). Вихід за межі означає незвично хороший або поганий місяць.';
+  @override
+  String get finBackToResult => 'Назад до результату';
+  @override
+  String get finPickRangeEnd => 'Торкніться другого дня - кінця періоду';
+  @override
+  String finOpsCountLine(int n) => 'Операцій: $n';
+  @override
+  String finDayHeader(int day, int month) => '$day ${const [
+        '', 'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня',
+        'вересня', 'жовтня', 'листопада', 'грудня'
+      ][month]}';
+  @override
+  String finAdjustGroup(int count) => 'Коригування рахунків ($count)';
+  @override
+  String get finAdjustNotInStats => 'Не входять у статистику';
+  @override
+  String get finAdjustInStatsNote => 'Входять у статистику';
   @override
   String get finOutOfLimits => 'Поза межами нормальності';
   @override

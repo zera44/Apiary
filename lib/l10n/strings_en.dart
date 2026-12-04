@@ -28,6 +28,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get settingsSecAssistant => 'Assistant';
   @override
+  String get settingsSecAccount => 'Account and data';
+  @override
+  String get accountHubSync => 'Backups and sync';
+  @override
+  String get accountHubAccountHint => 'Sign-in, security, delete account';
+  @override
   String get settingsSecData => 'Data';
   @override
   String get settingsSecAbout => 'About';
@@ -737,7 +743,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get tourTutorial => ' - something unclear? Take a dedicated lesson.';
   @override
-  String get tourSettings => ' - language and text size, inspection reminders, modules, start screen, templates, account and backups.';
+  String get tourSettings => ' - language and text size, inspection reminders, modules, start screen, templates, account and data.';
   @override
   String get tourFeedback => ' - want to share an idea or give feedback? This is the place.';
   @override
@@ -771,7 +777,7 @@ class AppStringsEn extends AppStrings {
         'Got a receipt? Top right: [camera and gallery] - take a photo or pick a picture and I\'ll recognise the total and items.',
         'Tap the {amount} and type it, pick a {category}, and if needed a date and a comment - all on one screen. Then [“Add”].',
         'And here on the finance screen the [camera] in the top right opens the receipt camera for a new expense right away.',
-        'Accounts, transfers, monthly statistics and categories are in the [“≡ Finances”] menu.',
+        'Accounts, transfers, monthly statistics and categories are in the [“≡ Finances”] menu. In statistics, tap the “Profit” card to open income and expenses.',
         'Tip: long-press the “Finances” tile on the home screen to open a new expense.',
       ];
   @override
@@ -1102,11 +1108,11 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Settings are split into sections. Tap [“≡ General”] and you\'ll see them all: General, Modules, Assistant, Templates, Account, Data, About.',
+        'Settings are split into sections. Tap [“≡ General”] and you\'ll see them all: General, Modules, Templates, Account and data.',
         'The app [language] - Ukrainian or English.',
         '[Font size] - from normal to the largest, for weak eyesight.',
         '[Notifications] - when to remind about rounds and which days are free. Below, “More”: screen orientation (with icons) and the start screen.',
-        'The rest: “Modules” - add or remove stock, finances, QR code and the AI assistant, “Assistant” - voice and model (with the AI assistant module), “Templates” - apiary layouts, “Account” - sign-in, “Data” - sync and backups, “About” - privacy.',
+        'The rest: “Modules” - add or remove stock, finances, QR code and the AI assistant (assistant settings sit under its card), “Templates” - apiary layouts, “Account and data” - sign-in, sync and backups. “Reset tutorial” is in the “Tutorial” section.',
       ];
   @override
   List<String> get guideFeedback => const [
@@ -1601,7 +1607,37 @@ class AppStringsEn extends AppStrings {
   @override
   String get finMedian => 'Median';
   @override
-  String get finNormalLimits => 'Normal range';
+  String get finNormalLimits => 'Typical range';
+  @override
+  String get finVerdictHigh => 'Above usual ▲';
+  @override
+  String get finVerdictLow => 'Below usual ▼';
+  @override
+  String get finVerdictNormal => 'Within usual range';
+  @override
+  String get finVerdictMoreExp => 'More than usual ▲';
+  @override
+  String get finVerdictLessExp => 'Less than usual ▼';
+  @override
+  String get finTypicalHelp =>
+      'This is the range where your monthly result usually falls, based on the last 12 months (average ±2σ). Going outside it means an unusually good or bad month.';
+  @override
+  String get finBackToResult => 'Back to result';
+  @override
+  String get finPickRangeEnd => 'Tap a second day to set the end of the period';
+  @override
+  String finOpsCountLine(int n) => 'Operations: $n';
+  @override
+  String finDayHeader(int day, int month) => '${const [
+        '', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+        'September', 'October', 'November', 'December'
+      ][month]} $day';
+  @override
+  String finAdjustGroup(int count) => 'Account adjustments ($count)';
+  @override
+  String get finAdjustNotInStats => 'Not in statistics';
+  @override
+  String get finAdjustInStatsNote => 'Counted in statistics';
   @override
   String get finOutOfLimits => 'Outside the normal range';
   @override

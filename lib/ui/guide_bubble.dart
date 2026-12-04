@@ -260,17 +260,34 @@ List<Widget> lessonScene({
       ),
     ),
     if (bubble != null)
-      Positioned(
-        left: pills ? 164.0 : kLessonBubbleLeft,
-        right: 0,
-        bottom: base,
-        child: Material(
-          type: MaterialType.transparency,
-          child: onTap != null
-              ? GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: bubble)
-              : below != null
-                  ? bubble // кнопки під хмаркою мають натискатися
-                  : IgnorePointer(child: bubble),
+      // хмарка росте вгору від кнопок; довгий текст на великому шрифті не має
+      // виходити за верх екрана (під рядок стану) - тоді вона стискається
+      Builder(
+        builder: (context) => Positioned(
+          left: pills ? 164.0 : kLessonBubbleLeft,
+          right: 0,
+          top: MediaQuery.paddingOf(context).top + 8,
+          bottom: base,
+          child: LayoutBuilder(
+            builder: (context, box) => Align(
+              alignment: Alignment.bottomLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomLeft,
+                child: SizedBox(
+                  width: box.maxWidth,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: onTap != null
+                        ? GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: bubble)
+                        : below != null
+                            ? bubble // кнопки під хмаркою мають натискатися
+                            : IgnorePointer(child: bubble),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     // під кнопками хмарки (напр., «Синя» / «Червона») - менша «Завершити»;

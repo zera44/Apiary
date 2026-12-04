@@ -31,12 +31,16 @@ class FinEntryTile extends StatelessWidget {
   /// Рахунки (для значка й назви рахунку в підрядку); без них рядок як раніше.
   final Map<String, FinAccount> accounts;
   final VoidCallback onTap;
+
+  /// Дата в підрядку; у журналі, згрупованому по днях, її видно в заголовку дня.
+  final bool showDate;
   const FinEntryTile(
       {super.key,
       required this.entry,
       required this.cats,
       required this.onTap,
-      this.accounts = const {}});
+      this.accounts = const {},
+      this.showDate = true});
 
   @override
   Widget build(BuildContext context) {
@@ -70,9 +74,9 @@ class FinEntryTile extends StatelessWidget {
               const SizedBox(height: 2),
               Text.rich(
                   TextSpan(style: sub, children: [
-                    TextSpan(text: finDay(entry.date)),
+                    if (showDate) TextSpan(text: finDay(entry.date)),
                     if (acc != null) ...[
-                      sep,
+                      if (showDate) sep,
                       WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
                           child: FinBadge(icon: acc.icon, color: acc.color, size: 16)),
@@ -857,6 +861,9 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
   late int _filter = widget.filter;
   bool _loaded = false;
 
+  /// Дні, у яких розкрито згорнуті «Коригування рахунків».
+  final Set<String> _adjOpen = {};
+
   /// Вибраний період (лише для списку всіх операцій; зі скритих екранів
   /// категорії період заданий ззовні).
   late final FinPeriodSel _sel =
@@ -968,6 +975,123 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
         ),
       );
 
+  Widget _tile(FinEntry e, {bool showDate = true}) => FinEntryTile(
+        entry: e,
+        cats: _cats,
+        accounts: _accounts,
+        showDate: showDate,
+        onTap: () async {
+          if (await openFinEntry(context, repo, e, _cats, accounts: _accounts)) _reload();
+        },
+      );
+
+  bool _isAdjust(FinEntry e) =>
+      !e.fromStock &&
+      e.categoryId != null &&
+      _cats[e.categoryId]?.name == kFinAdjustName;
+
+  String _signed(double v) => '${v < 0 ? '−' : (v > 0 ? '+' : '')}${uah(v.abs())}';
+
+  /// Підсумок періоду, заголовки днів із сумою дня, коригування рахунків за день
+  /// згорнуті в один рядок (їх бувають десятки по кілька копійок).
+  List<Widget> _grouped(List<FinEntry> shown) {
+    final sum = FinSummary.of(shown);
+    final out = <Widget>[
+      Container(
+        key: const ValueKey('ops-summary'),
+        margin: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text.rich(TextSpan(children: [
+            TextSpan(text: '${tr.income} ', style: TextStyle(color: AppColors.textMuted)),
+            TextSpan(
+                text: '+${uah(sum.income)}',
+                style: TextStyle(color: finColor('olive'), fontWeight: FontWeight.w600)),
+          ]), style: const TextStyle(fontSize: 14)),
+          Text.rich(TextSpan(children: [
+            TextSpan(text: '${tr.expenses} ', style: TextStyle(color: AppColors.textMuted)),
+            TextSpan(
+                text: '−${uah(sum.expense)}',
+                style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600)),
+          ]), style: const TextStyle(fontSize: 14)),
+        ]),
+      ),
+    ];
+    var i = 0;
+    while (i < shown.length) {
+      final d = shown[i].date;
+      final day = <FinEntry>[];
+      while (i < shown.length &&
+          shown[i].date.year == d.year &&
+          shown[i].date.month == d.month &&
+          shown[i].date.day == d.day) {
+        day.add(shown[i++]);
+      }
+      var net = 0.0;
+      for (final e in day) {
+        if (e.cancelled || e.noStats) continue;
+        net += e.isExpense ? -e.amount : e.amount;
+      }
+      final key = '${d.year}-${d.month}-${d.day}';
+      out.add(Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text(tr.finDayHeader(d.day, d.month),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+          Text(_signed(net), style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+        ]),
+      ));
+      final adj = [for (final e in day) if (_isAdjust(e)) e];
+      final group = adj.length >= 2;
+      var groupDone = false;
+      for (final e in day) {
+        if (!group || !_isAdjust(e)) {
+          out.add(_tile(e, showDate: false));
+          continue;
+        }
+        if (groupDone) continue;
+        groupDone = true;
+        out.add(_adjustRow(key, adj));
+        if (_adjOpen.contains(key)) {
+          for (final a in adj) {
+            out.add(_tile(a, showDate: false));
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  Widget _adjustRow(String key, List<FinEntry> adj) {
+    final open = _adjOpen.contains(key);
+    final hidden = adj.every((e) => e.noStats);
+    final counted = adj.every((e) => !e.noStats);
+    return InkWell(
+      key: ValueKey('ops-adjust-$key'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => setState(() => open ? _adjOpen.remove(key) : _adjOpen.add(key)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(children: [
+          const FinBadge(icon: 'scale', color: 'nut'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr.finAdjustGroup(adj.length),
+                  style: TextStyle(color: AppColors.text, fontSize: 15)),
+              if (hidden || counted)
+                Text(hidden ? tr.finAdjustNotInStats : tr.finAdjustInStatsNote,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+            ]),
+          ),
+          Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+              color: AppColors.create, size: 22),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final shown = [
@@ -1004,6 +1128,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: FinPeriodCard(
                     sel: _sel,
+                    periods: const [FinPeriod.week, FinPeriod.month, FinPeriod.year, FinPeriod.custom],
                     onSelect: _select,
                     onShift: _shift,
                     onCustomTap: _customPeriod),
@@ -1023,17 +1148,9 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
                   : shown.isEmpty
                       ? Center(
                           child: Text(tr.finNoOperations, style: TextStyle(color: AppColors.textMuted)))
-                      : ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-                          for (final e in shown)
-                            FinEntryTile(
-                              entry: e,
-                              cats: _cats,
-                              accounts: _accounts,
-                              onTap: () async {
-                                if (await openFinEntry(context, repo, e, _cats, accounts: _accounts)) _reload();
-                              },
-                            ),
-                        ]),
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          children: _scoped ? [for (final e in shown) _tile(e)] : _grouped(shown)),
             ),
           ]),
           const Positioned.fill(child: ScreenFrame()),

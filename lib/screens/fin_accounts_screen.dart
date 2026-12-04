@@ -191,6 +191,22 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                 title: tr.finAccounts,
                 onBack: () => Navigator.pop(context),
                 onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
+                // імпорт з Excel - рідкісна дія: іконка у верхньому правому куті
+                trailing: Tooltip(
+                  message: tr.finImport,
+                  child: Material(
+                    color: AppColors.roundBtn,
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: const ValueKey('fin-import'),
+                      onTap: _import,
+                      child: SizedBox.square(
+                          dimension: 44,
+                          child: Icon(TablerIcons.file_upload, color: AppColors.create, size: 24)),
+                    ),
+                  ),
+                ),
               ),
               Expanded(
                 child: !_loaded
@@ -247,8 +263,6 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                           _action(TablerIcons.history, tr.finTransfers, () => _transfers()),
                           const SizedBox(width: 12),
                           _action(TablerIcons.arrows_left_right, tr.finTransferNew, () => _transfers(create: true)),
-                          const SizedBox(width: 12),
-                          _action(TablerIcons.file_upload, tr.finImport, _import),
                         ]),
                         const SizedBox(height: 14),
                         // довге натискання - перетягнути рахунок на нове місце

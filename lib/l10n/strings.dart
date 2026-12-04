@@ -26,6 +26,9 @@ abstract class AppStrings {
   String get settingsTabAccount;
   String get settingsSecLook;
   String get settingsSecAssistant;
+  String get settingsSecAccount;
+  String get accountHubSync;
+  String get accountHubAccountHint;
   String get settingsSecData;
   String get settingsSecAbout;
 
@@ -771,6 +774,19 @@ abstract class AppStrings {
   String get finMean;
   String get finMedian;
   String get finNormalLimits;
+  String get finVerdictHigh;
+  String get finVerdictLow;
+  String get finVerdictNormal;
+  String get finVerdictMoreExp;
+  String get finVerdictLessExp;
+  String get finTypicalHelp;
+  String get finBackToResult;
+  String get finPickRangeEnd;
+  String finOpsCountLine(int n);
+  String finDayHeader(int day, int month);
+  String finAdjustGroup(int count);
+  String get finAdjustNotInStats;
+  String get finAdjustInStatsNote;
   String get finOutOfLimits;
   String get finMonthDot;
   String get finTapTwoPoints;

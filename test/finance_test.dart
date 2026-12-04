@@ -2,6 +2,7 @@ import 'package:apiary/data/database.dart';
 import 'package:apiary/data/fin_accounts.dart';
 import 'package:apiary/data/finance.dart';
 import 'package:apiary/data/repository.dart';
+import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/logic/fz2/fz2.dart';
 import 'package:apiary/logic/fz2/receipt_rows.dart';
 import 'package:apiary/logic/receipt_parser.dart';
@@ -930,6 +931,26 @@ void main() {
       }
     }
 
+    testWidgets('коригування рахунків за день згорнуті в один рядок', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final a = await tester.runAsync(() => repo.addFinAccount('Банк'));
+      await tester.runAsync(() async {
+        await repo.setFinAccountBalance(a!, 10, inStats: false);
+        await repo.setFinAccountBalance(a, 12, inStats: false);
+      });
+      await tester.pumpWidget(
+          MaterialApp(theme: buildAppTheme(), home: FinHistoryScreen.thisMonth(repo: repo)));
+      await settle(tester);
+      expect(find.text(tr.finAdjustGroup(2)), findsOneWidget);
+      expect(find.text(tr.finAdjustNotInStats), findsOneWidget);
+      expect(find.text('Коригування рахунку'), findsNothing);
+      await tester.tap(find.textContaining('Коригування рахунків'));
+      await settle(tester);
+      expect(find.text('Коригування рахунку'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('вкладки періоду, гортання, «Період» відкриває вибір, експорт - панель', (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -944,13 +965,17 @@ void main() {
       await settle(tester);
       final now = DateTime.now();
       expect(find.text('Місяць'), findsOneWidget);
-      expect(find.textContaining('100'), findsOneWidget);
+      expect(find.text('День'), findsNothing);
+      expect(find.textContaining('100'), findsWidgets);
+      // заголовок дня й підсумок періоду
+      expect(find.text(tr.finDayHeader(now.day, now.month)), findsOneWidget);
+      expect(find.byKey(const ValueKey('ops-summary')), findsOneWidget);
 
       // рік: підпис і та сама операція; назад - операцій немає
       await tester.tap(find.text('Рік'));
       await settle(tester);
       expect(find.text('${now.year}'), findsOneWidget);
-      expect(find.textContaining('100'), findsOneWidget);
+      expect(find.textContaining('100'), findsWidgets);
       await tester.tap(find.byTooltip('Раніше'));
       await settle(tester);
       expect(find.text('${now.year - 1}'), findsOneWidget);
@@ -972,11 +997,19 @@ void main() {
       await tester.tap(find.text('Період'));
       await settle(tester);
       expect(find.text('Свій період'), findsOneWidget);
-      expect(find.text('Цей місяць'), findsOneWidget);
+      expect(find.byKey(const ValueKey('range-summary')), findsOneWidget);
+      // два дотики: початок і кінець
+      final d1 = DateTime(now.year, now.month, 1);
+      await tester.tap(find.byKey(ValueKey('range-day-${d1.year}-${d1.month}-${d1.day}')));
+      await tester.pump();
+      expect(find.text(tr.finPickRangeEnd), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('range-day-${now.year}-${now.month}-${now.day}')));
+      await settle(tester);
+      expect(find.text(tr.finPickRangeEnd), findsNothing);
       expect(find.text('Показати'), findsOneWidget);
       await tester.tap(find.text('Показати'));
       await settle(tester);
-      expect(find.textContaining('100'), findsOneWidget);
+      expect(find.textContaining('100'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   });

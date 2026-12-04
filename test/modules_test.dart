@@ -5,6 +5,10 @@ import 'package:apiary/assistant/assistant_tools.dart';
 import 'package:apiary/logic/modules.dart';
 import 'package:apiary/services/backups.dart';
 import 'package:apiary/tutorial/auto_lessons.dart';
+import 'package:apiary/ui/modules_tab.dart';
+import 'package:apiary/ui/settings_part.dart';
+import 'package:apiary/ui/theme.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -80,5 +84,28 @@ void main() {
     expect(AssistantTools.moduleOfTool('finance_summary', {}), AppModule.fin);
     expect(AssistantTools.moduleOfTool('add_finance_entry', {}), AppModule.fin);
     expect(AssistantTools.moduleOfTool('open_screen', {'screen': 'scanner'}), AppModule.qr);
+  });
+
+  test('налаштування: чотири підрозділи, помічник - у «Модулях»', () {
+    expect(SettingsPart.values.map((p) => p.name),
+        ['look', 'modules', 'templates', 'account']);
+    expect(SettingsPart.visible.length, 4);
+    expect(SettingsPart.account.label, 'Акаунт і дані');
+  });
+
+  testWidgets('налаштування помічника з\'являються під карткою модуля ШІ', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.runAsync(() => Modules.setAll(repo, {}));
+    await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+            body: ModulesTab(
+                repo: repo, aiExtra: () => const SizedBox(key: ValueKey('ai-extra'), height: 10)))));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('ai-extra')), findsNothing);
+    await tester.runAsync(() => Modules.add(repo, AppModule.ai));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('ai-extra')), findsOneWidget);
   });
 }
