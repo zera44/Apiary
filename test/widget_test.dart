@@ -13,6 +13,7 @@ import 'package:apiary/logic/cell_value.dart';
 import 'package:apiary/logic/hive_objects.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/main.dart';
+import 'package:apiary/screens/settings_main_tab.dart';
 import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/feedback_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
@@ -2378,7 +2379,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('account-hub-sync')));
     await settle(tester);
     expect(find.text('Синхронізація'), findsOneWidget);
-    expect(find.text(tr.syncDisabled), findsOneWidget);
+    expect(find.descendant(of: find.byType(AccountSettingsTab), matching: find.text(tr.syncDisabled)),
+        findsOneWidget);
     expect(find.textContaining('з\'являться тут згодом'), findsNothing);
     await tester.pageBack();
     await settle(tester);

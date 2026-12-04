@@ -748,7 +748,7 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
           ],
           if (_shows(AccountPage.account) && Server.auth?.user != null)
             SettingsSection(
-              title: tr.accountDelete,
+              title: tr.privacySection,
               children: [
                 _AccountLink(
                   icon: TablerIcons.trash,
