@@ -778,6 +778,8 @@ abstract class AppStrings {
   String get finVerdictLessExp;
   String get finTypicalHelp;
   String get finBackToResult;
+  String get finPickRangeEnd;
+  String finOpsCountLine(int n);
   String finDayHeader(int day, int month);
   String finAdjustGroup(int count);
   String get finAdjustNotInStats;

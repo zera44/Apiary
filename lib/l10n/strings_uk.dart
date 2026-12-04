@@ -1621,6 +1621,10 @@ class AppStringsUk extends AppStrings {
   @override
   String get finBackToResult => 'Назад до результату';
   @override
+  String get finPickRangeEnd => 'Торкніться другого дня - кінця періоду';
+  @override
+  String finOpsCountLine(int n) => 'Операцій: $n';
+  @override
   String finDayHeader(int day, int month) => '$day ${const [
         '', 'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня',
         'вересня', 'жовтня', 'листопада', 'грудня'

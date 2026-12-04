@@ -997,11 +997,19 @@ void main() {
       await tester.tap(find.text('Період'));
       await settle(tester);
       expect(find.text('Свій період'), findsOneWidget);
-      expect(find.text('Цей місяць'), findsOneWidget);
+      expect(find.byKey(const ValueKey('range-summary')), findsOneWidget);
+      // два дотики: початок і кінець
+      final d1 = DateTime(now.year, now.month, 1);
+      await tester.tap(find.byKey(ValueKey('range-day-${d1.year}-${d1.month}-${d1.day}')));
+      await tester.pump();
+      expect(find.text(tr.finPickRangeEnd), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('range-day-${now.year}-${now.month}-${now.day}')));
+      await settle(tester);
+      expect(find.text(tr.finPickRangeEnd), findsNothing);
       expect(find.text('Показати'), findsOneWidget);
       await tester.tap(find.text('Показати'));
       await settle(tester);
-      expect(find.textContaining('100'), findsOneWidget);
+      expect(find.textContaining('100'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   });

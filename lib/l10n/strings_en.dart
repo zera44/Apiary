@@ -1618,6 +1618,10 @@ class AppStringsEn extends AppStrings {
   @override
   String get finBackToResult => 'Back to result';
   @override
+  String get finPickRangeEnd => 'Tap a second day to set the end of the period';
+  @override
+  String finOpsCountLine(int n) => 'Operations: $n';
+  @override
   String finDayHeader(int day, int month) => '${const [
         '', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
         'September', 'October', 'November', 'December'
