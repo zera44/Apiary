@@ -34,7 +34,6 @@ import 'home_screen.dart';
 import 'splash_screen.dart';
 import 'telegram_login_screen.dart';
 import '../tutorial/guided.dart';
-import '../tutorial/auto_lessons.dart';
 
 /// Налаштування → «Головне»: мова, розмір шрифту, орієнтація екрана, помічник «Пасічник» (і далі -
 /// інше про сам застосунок). Синхронізація, копії й акаунт - на вкладці
