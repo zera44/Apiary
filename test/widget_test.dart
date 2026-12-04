@@ -2382,7 +2382,7 @@ void main() {
     expect(find.descendant(of: find.byType(AccountSettingsTab), matching: find.text(tr.syncDisabled)),
         findsOneWidget);
     expect(find.textContaining('з\'являться тут згодом'), findsNothing);
-    await tester.pageBack();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop(); // назад з підсторінки
     await settle(tester);
     await tester.tap(find.descendant(of: find.byType(NavTopBar), matching: find.text(SettingsPart.account.label)));
     await settle(tester);
