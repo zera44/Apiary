@@ -130,38 +130,21 @@ class _ChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final plotH = h - _top - _bottom;
-    final maxData = [
-      ...values,
-      stats.high,
-    ].fold(0.0, (a, b) => a > b ? a : b);
-    final minData = signed
-        ? [...values, stats.low].fold(0.0, (a, b) => a < b ? a : b)
-        : 0.0;
-    double maxY, minY = 0;
-    List<double> ticks;
-    if (minData < 0) {
-      // шкала в обидва боки від нуля: крок - половина круглого розміру
-      final u = FinControlChart.niceMax(
-              [maxData * 1.05, -minData * 1.05].reduce((a, b) => a > b ? a : b)) /
-          2;
-      maxY = maxData > 0 ? (maxData * 1.05 / u).ceil() * u : 0.0;
-      minY = -((-minData * 1.05 / u).ceil() * u);
-      ticks = [for (var v = minY; v <= maxY + u / 2; v += u) v];
-    } else {
-      maxY = FinControlChart.niceMax(maxData * 1.05);
-      ticks = [for (var t = 0; t <= 4; t++) maxY * t / 4];
-    }
+    // масштаб - по самих стовпчиках, а не по межах нормальності: так і дрібний
+    // рахунок, і великий займають усю висоту; смуга норми за межі обрізається
+    final dMax = values.fold(0.0, (a, b) => a > b ? a : b);
+    final dMin = signed ? values.fold(0.0, (a, b) => a < b ? a : b) : 0.0;
+    var maxY = dMax > 0 ? dMax * 1.12 : 0.0;
+    var minY = dMin < 0 ? dMin * 1.12 : 0.0;
+    if (maxY - minY < 1e-9) maxY = 1;
     final span = maxY - minY;
     double y(double v) => _top + plotH * (1 - ((v - minY) / span).clamp(0.0, 1.0));
 
-    // шкала й осі; у ряді зі знаком нульова лінія - суцільна червона
     final zero = Paint()
       ..color = alert
       ..strokeWidth = 1.8;
-    for (final v in ticks) {
-      final isZero = signed && v.abs() < 1e-9;
-      // шкалу цифрами не підписуємо: точну суму видно над вибраним стовпчиком
-      if (isZero) canvas.drawLine(Offset(_left, y(v)), Offset(w - _right, y(v)), zero);
+    if (signed && minY < 0) {
+      canvas.drawLine(Offset(_left, y(0)), Offset(w - _right, y(0)), zero);
     }
 
     // смуга звичайного діапазону й тонка пунктирна лінія середнього
