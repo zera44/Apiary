@@ -301,7 +301,7 @@ class _FinStatsViewState extends State<FinStatsView> {
             _kindRow(FinStatKind.expense, sum.expense),
           ],
         ],
-        tail: [if (widget.byAccount) ..._accountResultRows(inPeriod)],
+        tail: widget.byAccount ? _accountResultRows(inPeriod) : _categoryResultRows(inPeriod),
       );
     }
     final expense = _kind == FinStatKind.expense;
@@ -442,7 +442,7 @@ class _FinStatsViewState extends State<FinStatsView> {
                 accountId: byAcc ? s.key : null,
                 categoryId: byAcc ? null : s.key,
                 onlyStock: !byAcc && s.key == null,
-                onTrend: byAcc || s.key == null
+                onTrend: byAcc || s.key == null || _kind == FinStatKind.result
                     ? null
                     : () => Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => FinCategoryTrendScreen(
@@ -571,6 +571,71 @@ class _FinStatsViewState extends State<FinStatsView> {
   }
 
   /// Рахунки в режимі «Результат»: підсумок кожного, а під ним «+дохід · −витрати».
+  /// «Категорії» + «Результат»: рядок на кожну категорію періоду - дохід, витрати
+  /// й що лишилось; перший тап лишає стовпчики про неї, другий відкриває операції.
+  List<Widget> _categoryResultRows(List<FinEntry> inPeriod) {
+    final by = <String?, List<FinEntry>>{};
+    for (final e in inPeriod) {
+      if (e.cancelled || e.noStats) continue;
+      (by[e.fromStock ? null : e.categoryId] ??= []).add(e);
+    }
+    final keys = by.keys.toList()
+      ..sort((a, b) => FinSummary.of(by[b]!).balance.abs().compareTo(FinSummary.of(by[a]!).balance.abs()));
+    return [
+      for (final k in keys)
+        () {
+          final sm = FinSummary.of(by[k]!);
+          final net = sm.balance;
+          final c = k == null ? null : _cats[k];
+          final name = k == null ? kFinStockCategoryName : (c?.name ?? tr.noCategory);
+          final dim = _picked != null && _picked!.id != k;
+          return Opacity(
+            opacity: dim ? 0.45 : 1,
+            child: Container(
+              key: ValueKey('cat-${k ?? 'stock'}'),
+              constraints: const BoxConstraints(minHeight: 56),
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _tapCategory(FinSlice(k, net.abs())),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    child: Row(children: [
+                      k == null
+                          ? const FinBadge(icon: 'home', color: 'olive', size: 40)
+                          : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 40),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          Text(
+                              '${sm.income > 0 ? '+${uah(sm.income)}' : ''}${sm.income > 0 && sm.expense > 0 ? ' · ' : ''}${sm.expense > 0 ? '−${uah(sm.expense)}' : ''}',
+                              style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                        ]),
+                      ),
+                      const SizedBox(width: 10),
+                      Text('${net > 0 ? '+' : ''}${uah(net)}',
+                          style: TextStyle(
+                              color: net >= 0 ? finColor('sky') : finColor('terra'),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }(),
+    ];
+  }
+
   List<Widget> _accountResultRows(List<FinEntry> inPeriod) {
     final byAcc = <String, List<FinEntry>>{};
     for (final e in inPeriod) {

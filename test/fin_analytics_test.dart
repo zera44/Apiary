@@ -125,6 +125,11 @@ void main() {
       await settle(tester);
       // відкривається на «Категорії» й «Результат»: збиток, рядки «Дохід» і «Витрати»
       expect(find.text('Збиток'), findsOneWidget);
+      // під графіком - рядки категорій періоду (не порожній екран)
+      expect(
+          find.byWidgetPredicate(
+              (w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('cat-')),
+          findsWidgets);
       // картка одразу розкрита в рядки «Дохід» і «Витрати»; тап її згортає
       expect(find.byKey(const ValueKey('stat-kind-expense')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('stat-summary')));
