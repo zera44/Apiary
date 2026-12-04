@@ -1100,7 +1100,7 @@ void main() {
     for (final t in ['Мої пасіки', 'Склад', 'Фінанси', 'QR-код', 'ШІ-помічник', 'Навчання']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.text('Зворотний зв\'язок'), findsNothing);
+    expect(find.text('Зворотний зв\'язок'), findsOneWidget); // лише в підписі «Інших функцій»
     expect(find.text('Інші функції'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -1162,10 +1162,10 @@ void main() {
     final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(wrap(AppDrawer(repo: repo, currentApiary: a, tour: true)));
     await settle(tester);
-    expect(find.textContaining('початковий екран, шаблони'), findsOneWidget); // «Налаштування» - перші
-    for (final t in ['усі твої пасіки в одному місці', 'рамки, корми, ліки', 'витрати й доходи пасіки',
+    expect(find.textContaining('усі твої пасіки в одному місці'), findsOneWidget); // перший пункт
+    for (final t in ['рамки, корми, ліки', 'витрати й доходи пасіки',
         'час на вітер', 'Ведмедик і Пасічник',
-        'спеціалізоване навчання', 'поділитись ідеєю']) {
+        'спеціалізоване навчання', 'початковий екран, шаблони', 'поділитись ідеєю']) {
       await tester.tap(find.text('Далі'));
       await settle(tester);
       expect(find.textContaining(t), findsOneWidget);
@@ -2370,7 +2370,8 @@ void main() {
     expect(find.text(tr.syncDisabled), findsOneWidget);
     expect(find.textContaining('з\'являться тут згодом'), findsNothing);
     // «Налаштування» - передостанні: вищі розділи лишаються, нижчий сховано в «Інших функціях»
-    expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Зворотний зв\'язок')), findsNothing);
+    // «Зворотний зв'язок» лишився лише в підписі «Інших функцій»
+    expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Зворотний зв\'язок')), findsOneWidget);
     expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Інші функції')), findsOneWidget);
     await tester.pump(const Duration(seconds: 1)); // меню закрилося
     await tester.tap(find.descendant(of: find.byType(NavTopBar), matching: find.text(SettingsPart.data.label)));
