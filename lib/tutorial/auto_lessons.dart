@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/repository.dart';
+import '../logic/modules.dart';
 import '../screens/tutorial_screen.dart' show SandboxOpener, openSandboxRepository;
 import 'guided.dart';
 import 'guided_lessons.dart';
@@ -58,6 +59,42 @@ const kSectionLessons = <String, String>{
   'settings': 'settings',
   'feedback': 'feedback',
 };
+
+/// Урок кожного модуля (ядро - уроки без модуля).
+const kModuleLesson = <AppModule, String>{
+  AppModule.stock: 'stock',
+  AppModule.fin: 'finance',
+  AppModule.ai: 'assistant',
+  AppModule.qr: 'qr',
+};
+
+/// Розділ меню ([kSectionLessons]-ключ) -> модуль, якому він належить.
+const kSectionModule = <String, AppModule>{
+  'stock': AppModule.stock,
+  'finances': AppModule.fin,
+  'assistant': AppModule.ai,
+  'qr': AppModule.qr,
+};
+
+/// Розділ є в застосунку: це ядро або його модуль встановлено.
+bool sectionAvailable(String section) {
+  final m = kSectionModule[section];
+  return m == null || Modules.has(m);
+}
+
+/// Модуль уроку за його id; null - урок ядра.
+AppModule? lessonModule(String lessonId) {
+  for (final e in kModuleLesson.entries) {
+    if (e.value == lessonId) return e.key;
+  }
+  return null;
+}
+
+/// Урок показується: це урок ядра або його модуль встановлено.
+bool lessonAvailable(String lessonId) {
+  final m = lessonModule(lessonId);
+  return m == null || Modules.has(m);
+}
 
 /// Чим відкривати пісочницю, коли урок стартує сам (з екрана розділу); у тестах
 /// підміняється (там базу відкривають зі своєю фабрикою).
@@ -121,6 +158,7 @@ Future<bool> maybeAutoLesson(
   String section, {
   SandboxOpener? openSandbox,
 }) async {
+  if (!sectionAvailable(section)) return false;
   final id = kSectionLessons[section];
   final def = id == null ? null : guidedLessonById(id);
   if (def == null || !await tutorialModeOn(real)) return false;

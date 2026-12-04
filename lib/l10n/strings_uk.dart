@@ -739,7 +739,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get tourTutorial => ' - щось не зрозумів? Пройди спеціалізоване навчання.';
   @override
-  String get tourSettings => ' - мова й шрифт, сповіщення про обхід, початковий екран, шаблони, акаунт і резервні копії.';
+  String get tourSettings => ' - мова й шрифт, сповіщення про обхід, модулі, початковий екран, шаблони, акаунт і резервні копії.';
   @override
   String get tourFeedback => ' - хочеш поділитись ідеєю чи дати зворотний зв\'язок? Тобі сюди.';
   @override
@@ -798,11 +798,13 @@ class AppStringsUk extends AppStrings {
   String get introAppTagline => 'Додаток для пасічників';
   @override
   String get introAppText =>
-      'Розставляйте вулики на карті пасіки, відмічайте обходи й маток, ведіть склад і фінанси.';
+      'Розставляйте вулики на карті пасіки, відмічайте обходи, записуйте все необхідне про вулик.';
   @override
   String get introAppSlogan => 'Мінімум дотиків - максимум користі.';
   @override
-  String get introAppHope => 'Сподіваємося, вам сподобається!';
+  String get introAppModulesLead => 'Хочете більше - додайте модулі';
+  @override
+  String get introAppModulesList => ': склад, фінанси, помічник ШІ, QR-коди для зручності.';
   @override
   String get navMenu => 'Меню навігації';
   @override
@@ -1090,7 +1092,7 @@ class AppStringsUk extends AppStrings {
         'Тут усі твої пасіки. Торкнись карти - відкриється пасіка: вулики, групи й огляди.',
         'Нова пасіка - [«+ Карта»]. Намалюй її: вулики, групи, перешкоди.',
         'Працюєш не сам? [«Додати помічника»] вгорі дасть доступ людині, якій довіряєш.',
-        'Це меню [«≡ Мої пасіки»]: звідси - склад, фінанси, QR-код, ШІ-помічник і налаштування.',
+        'Це меню [«≡ Мої пасіки»]: звідси - налаштування й модулі, які ти додав (склад, фінанси, QR-код, ШІ-помічник).',
         'Тепер ти знаєш, з чого починати. Далі кожен розділ покаже себе сам.',
       ];
   @override
@@ -1103,11 +1105,11 @@ class AppStringsUk extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Налаштування розкладені по розділах. Торкнись [«≡ Загальне»] - побачиш усі: Загальне, Помічник, Шаблони, Акаунт, Дані, Про застосунок.',
+        'Налаштування розкладені по розділах. Торкнись [«≡ Загальне»] - побачиш усі: Загальне, Модулі, Помічник, Шаблони, Акаунт, Дані, Про застосунок.',
         '[Мова] застосунку - українська чи англійська.',
         '[Розмір шрифту] - від звичайного до найбільшого, для слабкого зору.',
         '[Сповіщення] - коли нагадувати про обхід і які дні вільні. Нижче - «Додатково»: орієнтація екрана (з піктограмами) і початковий екран.',
-        'Решта: «Помічник» - голос і модель, «Шаблони» - розкладки пасік, «Акаунт» - вхід, «Дані» - синхронізація й резервні копії, «Про застосунок» - конфіденційність.',
+        'Решта: «Модулі» - додати чи прибрати склад, фінанси, QR-код і ШІ-помічника, «Помічник» - голос і модель (є з модулем ШІ-помічник), «Шаблони» - розкладки пасік, «Акаунт» - вхід, «Дані» - синхронізація й резервні копії, «Про застосунок» - конфіденційність.',
       ];
   @override
   List<String> get guideFeedback => const [
@@ -2889,4 +2891,98 @@ class AppStringsUk extends AppStrings {
   @override
   String get bindList =>
       '☰ Список';
+  @override
+  String get settingsSecModules => 'Модулі';
+  @override
+  String get modulesCoreNote => 'Завжди є: карта пасіки, обходи, записи про вулик. Модуль додається один раз і далі працює без інтернету.';
+  @override
+  String get moduleDescStock => 'Залишки, приходи й видачі, нагадування докупити.';
+  @override
+  String get moduleDescFin => 'Витрати й доходи, рахунки, статистика, фото чеків.';
+  @override
+  String get moduleDescAi => 'Записує огляди й витрати за вас, відповідає з книг. Потрібен інтернет.';
+  @override
+  String get moduleDescQr => 'Наліпки на вулики: навели камеру - відкрився вулик.';
+  @override
+  String get modulesAddBtn => 'Додати';
+  @override
+  String get modulesRemoveBtn => 'Прибрати';
+  @override
+  String get modulesInstalled => 'Встановлено';
+  @override
+  String get modulesVoiceName => 'Голосовий ввід';
+  @override
+  String get modulesVoiceDesc => 'Говоріть замість друкувати, працює офлайн.';
+  @override
+  String get modulesDownloadBtn => 'Завантажити';
+  @override
+  String get modulesDownloaded => 'Завантажено';
+  @override
+  String get mbShort => 'МБ';
+  @override
+  String get modulesLater => 'Пізніше';
+  @override
+  String get modulesCancelBtn => 'Скасувати';
+  @override
+  String get modulesDownloadFailed => 'Не вдалось завантажити. Перевірте інтернет і спробуйте ще раз.';
+  @override
+  String modulesAddedTitle(String a) => 'Модуль «$a» додано';
+  @override
+  String get modulesAddedText => 'Показати, як ним користуватися? Урок іде в пісочниці - ваші дані не зміняться.';
+  @override
+  String modulesRemoveTitle(String a) => 'Прибрати «$a»?';
+  @override
+  String get modulesRemoveText => 'Розділ зникне з меню, а його урок - з «Навчання». Ваші записи збережуться: додасте знову - усе на місці.';
+  @override
+  String modulesDownloading(String a, String b) => 'Завантаження: $a з $b МБ';
+  @override
+  String get basicsCoreA => 'Вулик додав, обхід зробив - це і є ';
+  @override
+  String get basicsCoreB => 'основа Vulyk';
+  @override
+  String get basicsCoreC => ': карта пасіки, обходи й записи про кожен вулик. Вона завжди під рукою.';
+  @override
+  String get basicsModulesA => 'А це ';
+  @override
+  String get basicsModulesB => 'модулі';
+  @override
+  String get basicsModulesC => ' - додаєш, коли знадобляться. ';
+  @override
+  String get basicsModulesLastC => '. Обери зараз потрібні - або пізніше в ';
+  @override
+  String get basicsModulesSettings => 'Налаштування → Модулі';
+  @override
+  String get basicsModStock => 'Що є на пасіці, що прийшло, що видав. Нагадає докупити, коли закінчується.';
+  @override
+  String get basicsModFin => 'Витрати й доходи пасіки. Сфотографуй чек - позиції запишуться самі.';
+  @override
+  String get basicsModAi => 'Скажи «запиши огляд п\'ятого вулика» - і він запише. Відповідає з книг про бджіл.';
+  @override
+  String get basicsModQr => 'Наліпка на вулику: навів камеру - вулик відкрився, огляд одразу під рукою.';
+  @override
+  String get basicsPickNow => 'Обрати модулі зараз';
+  @override
+  String get basicsPickTitle => 'Обери модулі';
+  @override
+  String get basicsPickHint => 'Познач, що тобі треба. Голос завантажиш потім, у самому модулі.';
+  @override
+  String get basicsPickNone => 'Поки без модулів';
+  @override
+  String basicsPickAdd(String a) => 'Додати ($a)';
+  @override
+  String get basicsSizeNow => 'додається одразу';
+  @override
+  String get basicsSizeVoice => 'одразу; голос - ще 133 МБ';
+  @override
+  String get tutorialGroupBasics => 'Основи';
+  @override
+  String get tutorialGroupModules => 'Модулі';
+  @override
+  String get tutorialAddModule => 'Додати модуль';
+  @override
+  String get tutorialModulesNote => 'Тут лише уроки встановлених модулів. Додасте модуль - з\'явиться і його урок.';
+  @override
+  String assistantModuleOffer(String a) => 'Для цього є модуль «$a». Додати його? Відкрийте Налаштування → Модулі.';
+  @override
+  String get basicsModulesLastA => 'Такі є ';
 }

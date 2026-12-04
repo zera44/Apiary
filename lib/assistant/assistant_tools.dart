@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+
+import '../logic/modules.dart';
 import '../logic/unit_convert.dart';
 import '../data/finance.dart';
 import '../data/models.dart';
@@ -191,10 +195,37 @@ class AssistantTools {
     'create_reminder',
   };
 
+  /// Модуль, без якого інструмент не працює; null - ядро.
+  @visibleForTesting
+  static AppModule? moduleOfTool(String name, Map<String, dynamic> input) {
+    switch (name) {
+      case 'stock_list':
+      case 'stock_receive':
+      case 'stock_issue':
+        return AppModule.stock;
+      case 'finance_summary':
+      case 'add_finance_entry':
+        return AppModule.fin;
+      case 'open_screen':
+        return switch ((input['screen'] ?? '').toString()) {
+          'stock' => AppModule.stock,
+          'finance' || 'finance_add' || 'receipt' => AppModule.fin,
+          'scanner' => AppModule.qr,
+          _ => null,
+        };
+    }
+    return null;
+  }
+
   /// Для [AssistantSession.ask].
   Future<ToolOutcome> run(String name, Map<String, dynamic> input) async {
     _tool = name;
     _input = input;
+    // модуль не встановлено: помічник підказує додати його, а не вдає, що вміє
+    final need = moduleOfTool(name, input);
+    if (need != null && !Modules.has(need)) {
+      return ToolOutcome(tr.assistantModuleOffer(moduleName(need)), isError: true);
+    }
     try {
       final out = switch (name) {
         'open_screen' => await _openScreen(input),

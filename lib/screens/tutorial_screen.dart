@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/database.dart';
 import '../data/models.dart' show Apiary;
@@ -17,6 +18,9 @@ import '../ui/theme.dart';
 import 'apiary_list_screen.dart';
 import 'map_screen.dart';
 import '../l10n/l10n.dart';
+import '../logic/modules.dart';
+import '../ui/settings_part.dart';
+import 'settings_screen.dart';
 
 /// Відкриває порожню «пісочницю» для уроку (див. [AppDatabase.openSandbox]).
 typedef SandboxOpener = Future<Repository> Function();
@@ -303,32 +307,68 @@ class _TutorialScreenState extends State<TutorialScreen> {
                 ),
               ),
             Expanded(
-              child: GridView.count(
-                padding: const EdgeInsets.all(12),
-                crossAxisCount: 3,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 0.82,
-                children: [
-                  _LessonTile(
-                    title: tr.lessonBasics,
-                    image: 'assets/guide/beekeeper.webp',
-                    onTap: _opening ? null : _basics,
-                  ),
-                  for (final def in kLessons)
-                    _LessonTile(
-                      title: def.title,
-                      image: def.image,
-                      soon: def.soon,
-                      onTap: _opening ? null : () => _startLesson(def),
+              child: ValueListenableBuilder<Set<AppModule>>(
+                valueListenable: Modules.notifier,
+                builder: (context, _, __) {
+                  Widget grid(List<Widget> tiles) => GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.zero,
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        childAspectRatio: 0.82,
+                        children: tiles,
+                      );
+                  Widget header(String t, {Key? key}) => Padding(
+                        key: key,
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                        child: Text(t,
+                            style: TextStyle(
+                                color: AppColors.create, fontSize: 16, fontWeight: FontWeight.w800)),
+                      );
+                  // уроки ядра - завжди; уроки модулів - лише встановлених
+                  final core = [for (final g in kGuidedLessons) if (lessonModule(g.id) == null) g];
+                  final mods = [for (final g in kGuidedLessons) if (lessonModule(g.id) != null && lessonAvailable(g.id)) g];
+                  return ListView(padding: const EdgeInsets.all(12), children: [
+                    header(tr.tutorialGroupBasics, key: const ValueKey('lessons-core')),
+                    grid([
+                      _LessonTile(
+                        title: tr.lessonBasics,
+                        image: 'assets/guide/beekeeper.webp',
+                        onTap: _opening ? null : _basics,
+                      ),
+                      for (final def in kLessons)
+                        _LessonTile(
+                          title: def.title,
+                          image: def.image,
+                          soon: def.soon,
+                          onTap: _opening ? null : () => _startLesson(def),
+                        ),
+                      for (final g in core)
+                        _LessonTile(
+                          title: g.title(),
+                          image: g.image,
+                          onTap: _opening ? null : () => _startGuided(g),
+                        ),
+                    ]),
+                    header(tr.tutorialGroupModules, key: const ValueKey('lessons-modules')),
+                    grid([
+                      for (final g in mods)
+                        _LessonTile(
+                          title: g.title(),
+                          image: g.image,
+                          onTap: _opening ? null : () => _startGuided(g),
+                        ),
+                      if (widget.realRepo != null) _AddModuleTile(repo: widget.realRepo!),
+                    ]),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+                      child: Text(tr.tutorialModulesNote,
+                          style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.35)),
                     ),
-                  for (final g in kGuidedLessons)
-                    _LessonTile(
-                      title: g.title(),
-                      image: g.image,
-                      onTap: _opening ? null : () => _startGuided(g),
-                    ),
-                ],
+                  ]);
+                },
               ),
             ),
           ]),
@@ -393,4 +433,37 @@ class _LessonTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Плитка «Додати модуль»: веде в Налаштування → Модулі.
+class _AddModuleTile extends StatelessWidget {
+  final Repository repo;
+  const _AddModuleTile({required this.repo});
+
+  @override
+  Widget build(BuildContext context) => Material(
+        key: const ValueKey('lessons-add-module'),
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => SettingsScreen(repo: repo, part: SettingsPart.modules))),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.rename, width: 2),
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(TablerIcons.plus, size: 38, color: AppColors.create),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(tr.tutorialAddModule,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.create, fontSize: 13, fontWeight: FontWeight.w800)),
+              ),
+            ]),
+          ),
+        ),
+      );
 }

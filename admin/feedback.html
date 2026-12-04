@@ -152,7 +152,10 @@
         <div><label class="f" for="b-source">Звідки й на яких правах (для всіх файлів)</label><input id="b-source" placeholder="власний примірник, дозвіл автора…"></div>
       </div>
       <div class="row one">
-        <div><label class="f" for="b-file">Файли: PDF чи DjVu (з текстом або скани), TXT, MD або фото сторінок (усі фото - одна книга). Можна вибрати кілька</label><input id="b-file" type="file" multiple accept=".pdf,.djvu,.djv,.txt,.md,application/pdf,image/vnd.djvu,image/x-djvu,text/plain,text/markdown,image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"></div>
+        <div><label class="f" for="b-file">Документи: PDF чи DjVu (з текстом або скани), TXT, MD. Можна вибрати кілька</label><input id="b-file" type="file" multiple accept=".pdf,.djvu,.djv,.txt,.md,application/pdf,image/vnd.djvu,image/x-djvu,text/plain,text/markdown"></div>
+      </div>
+      <div class="row one">
+        <div><label class="f" for="b-photos">Або фото сторінок (усі вибрані фото - одна книга)</label><input id="b-photos" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"></div>
       </div>
       <div id="b-queue" hidden></div>
       <button id="b-go">Завантажити в базу</button>
@@ -175,7 +178,7 @@ const DEFAULT_URL = 'https://zfzkwkudmmpgviueiwwk.supabase.co/functions/v1/feedb
 const DEFAULT_BOOKS_URL = 'https://zfzkwkudmmpgviueiwwk.supabase.co/functions/v1/books';
 // pdf.js (читання PDF у браузері) - з cdnjs, версія зафіксована
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-const ADMIN_VERSION = '2026-11-29-ocr';
+const ADMIN_VERSION = '2026-11-29-files';
 // установлення як додатка (на file:// служебний скрипт недоступний - не страшно)
 // Самооновлення: перевіряємо новий sw.js при кожному відкритті; коли новий
 // скрипт перебрав керування - один раз перезавантажуємо сторінку.
@@ -736,7 +739,7 @@ for (const id of Object.keys(autoFields)) $(id).addEventListener('input', () => 
 
 /** Вибрані файли; фото сторінок - одна книга (у порядку назв файлів: 1, 2, … 10). */
 function pickedFiles() {
-  const all = [...$('b-file').files];
+  const all = [...$('b-file').files, ...$('b-photos').files];
   const photos = all.filter(isImage).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const rest = all.filter((f) => !isImage(f));
   if (!photos.length) return rest;
@@ -776,7 +779,7 @@ function renderQueue() {
   }
 }
 
-$('b-file').onchange = async () => {
+$('b-file').onchange = $('b-photos').onchange = async () => {
   const files = pickedFiles(), run = ++detectRun;
   queue = files.length > 1 ? files.map((file) => ({ file, title: '', author: '', year: '', state: 'wait', note: 'читаю початок…' })) : [];
   renderQueue();
@@ -862,7 +865,7 @@ $('b-go').onclick = async () => {
       const r = await uploadBook(file, { title, author: $('b-author').value.trim(), year: yearOf($('b-year').value), source, url: $('b-url').value.trim(),
                                           cover: $('b-cover').files[0] }, bsay, progress);
       bsay('Готово: ' + r.chunks + ' уривків.' + (r.coverNote ? ' Увага: ' + r.coverNote + '.' : '')); progress(1);
-      for (const f of ['b-title', 'b-author', 'b-url', 'b-year', 'b-source', 'b-file', 'b-cover']) $(f).value = '';
+      for (const f of ['b-title', 'b-author', 'b-url', 'b-year', 'b-source', 'b-file', 'b-photos', 'b-cover']) $(f).value = '';
       await loadBooks();
     } else {
       const todo = queue.filter((q) => q.state !== 'done');

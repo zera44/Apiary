@@ -737,7 +737,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get tourTutorial => ' - something unclear? Take a dedicated lesson.';
   @override
-  String get tourSettings => ' - language and text size, inspection reminders, start screen, templates, account and backups.';
+  String get tourSettings => ' - language and text size, inspection reminders, modules, start screen, templates, account and backups.';
   @override
   String get tourFeedback => ' - want to share an idea or give feedback? This is the place.';
   @override
@@ -796,11 +796,13 @@ class AppStringsEn extends AppStrings {
   String get introAppTagline => 'An app for beekeepers';
   @override
   String get introAppText =>
-      'Place hives on the apiary map, log inspections and queens, keep track of stock and finances.';
+      'Place hives on the apiary map, log inspections, write down everything you need about a hive.';
   @override
   String get introAppSlogan => 'Fewest taps - most value.';
   @override
-  String get introAppHope => 'We hope you like it!';
+  String get introAppModulesLead => 'Want more - add modules';
+  @override
+  String get introAppModulesList => ': stock, finances, AI assistant, QR codes for convenience.';
   @override
   String get navMenu => 'Navigation menu';
   @override
@@ -1087,7 +1089,7 @@ class AppStringsEn extends AppStrings {
         'All your apiaries are here. Tap a map to open an apiary: hives, groups and inspections.',
         'A new apiary is [“+ Map”]. Draw it: hives, groups, obstacles.',
         'Not working alone? [“Add a helper”] at the top gives access to someone you trust.',
-        'This is the [“≡ My apiaries”] menu: stock, finances, QR code, the AI assistant and settings are all here.',
+        'This is the [“≡ My apiaries”] menu: settings and the modules you added (stock, finances, QR code, the AI assistant) are here.',
         'Now you know where to start. Each section will introduce itself.',
       ];
   @override
@@ -1100,11 +1102,11 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Settings are split into sections. Tap [“≡ General”] and you\'ll see them all: General, Assistant, Templates, Account, Data, About.',
+        'Settings are split into sections. Tap [“≡ General”] and you\'ll see them all: General, Modules, Assistant, Templates, Account, Data, About.',
         'The app [language] - Ukrainian or English.',
         '[Font size] - from normal to the largest, for weak eyesight.',
         '[Notifications] - when to remind about rounds and which days are free. Below, “More”: screen orientation (with icons) and the start screen.',
-        'The rest: “Assistant” - voice and model, “Templates” - apiary layouts, “Account” - sign-in, “Data” - sync and backups, “About” - privacy.',
+        'The rest: “Modules” - add or remove stock, finances, QR code and the AI assistant, “Assistant” - voice and model (with the AI assistant module), “Templates” - apiary layouts, “Account” - sign-in, “Data” - sync and backups, “About” - privacy.',
       ];
   @override
   List<String> get guideFeedback => const [
@@ -2889,4 +2891,98 @@ class AppStringsEn extends AppStrings {
   @override
   String get bindList =>
       '☰ List';
+  @override
+  String get settingsSecModules => 'Modules';
+  @override
+  String get modulesCoreNote => 'Always here: the apiary map, inspections, hive records. A module is added once and then works offline.';
+  @override
+  String get moduleDescStock => 'Stock levels, receipts and issues, reminders to restock.';
+  @override
+  String get moduleDescFin => 'Expenses and income, accounts, statistics, receipt photos.';
+  @override
+  String get moduleDescAi => 'Records inspections and expenses for you, answers from books. Needs internet.';
+  @override
+  String get moduleDescQr => 'Hive stickers: point the camera and the hive opens.';
+  @override
+  String get modulesAddBtn => 'Add';
+  @override
+  String get modulesRemoveBtn => 'Remove';
+  @override
+  String get modulesInstalled => 'Installed';
+  @override
+  String get modulesVoiceName => 'Voice input';
+  @override
+  String get modulesVoiceDesc => 'Speak instead of typing, works offline.';
+  @override
+  String get modulesDownloadBtn => 'Download';
+  @override
+  String get modulesDownloaded => 'Downloaded';
+  @override
+  String get mbShort => 'MB';
+  @override
+  String get modulesLater => 'Later';
+  @override
+  String get modulesCancelBtn => 'Cancel';
+  @override
+  String get modulesDownloadFailed => 'Could not download. Check your internet and try again.';
+  @override
+  String modulesAddedTitle(String a) => 'Module “$a” added';
+  @override
+  String get modulesAddedText => 'Want a quick tour of how to use it? The lesson runs in a sandbox - your data won\'t change.';
+  @override
+  String modulesRemoveTitle(String a) => 'Remove “$a”?';
+  @override
+  String get modulesRemoveText => 'The section disappears from the menu and its lesson from “Lessons”. Your records stay: add it again and everything is back.';
+  @override
+  String modulesDownloading(String a, String b) => 'Downloading: $a of $b MB';
+  @override
+  String get basicsCoreA => 'You added a hive and did an inspection - that is the ';
+  @override
+  String get basicsCoreB => 'core of Vulyk';
+  @override
+  String get basicsCoreC => ': the apiary map, inspections and records for every hive. It is always at hand.';
+  @override
+  String get basicsModulesA => 'And these are ';
+  @override
+  String get basicsModulesB => 'modules';
+  @override
+  String get basicsModulesC => ' - add them when you need them. ';
+  @override
+  String get basicsModulesLastC => '. Pick the ones you need now - or later in ';
+  @override
+  String get basicsModulesSettings => 'Settings → Modules';
+  @override
+  String get basicsModStock => 'What you have, what came in, what you used. Reminds you to restock.';
+  @override
+  String get basicsModFin => 'Apiary expenses and income. Photograph a receipt - the items fill in by themselves.';
+  @override
+  String get basicsModAi => 'Say “record an inspection of hive 5” and it does. Answers from beekeeping books.';
+  @override
+  String get basicsModQr => 'A sticker on the hive: point the camera - the hive opens, inspection ready.';
+  @override
+  String get basicsPickNow => 'Pick modules now';
+  @override
+  String get basicsPickTitle => 'Pick modules';
+  @override
+  String get basicsPickHint => 'Mark what you need. You can download voice later, inside the module.';
+  @override
+  String get basicsPickNone => 'No modules yet';
+  @override
+  String basicsPickAdd(String a) => 'Add ($a)';
+  @override
+  String get basicsSizeNow => 'added instantly';
+  @override
+  String get basicsSizeVoice => 'instantly; voice - 133 MB more';
+  @override
+  String get tutorialGroupBasics => 'Basics';
+  @override
+  String get tutorialGroupModules => 'Modules';
+  @override
+  String get tutorialAddModule => 'Add a module';
+  @override
+  String get tutorialModulesNote => 'Only lessons for installed modules are here. Add a module and its lesson appears.';
+  @override
+  String assistantModuleOffer(String a) => 'There is a module “$a” for this. Want to add it? Open Settings → Modules.';
+  @override
+  String get basicsModulesLastA => 'These are ';
 }

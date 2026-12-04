@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../logic/modules.dart';
 import '../assistant/assistant_chat_screen.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
@@ -179,6 +180,19 @@ class _AppDrawerState extends State<AppDrawer> {
   /// Режим вибору розділу: номер обраного пункту.
   int? _picked;
 
+  /// Номери пунктів меню (як у [kDrawerTour]), що є зараз: пункти модулів, яких
+  /// немає, не показуються ні в меню, ні в огляді.
+  List<int> get _vis => [
+        0,
+        1,
+        if (Modules.has(AppModule.stock)) 2,
+        if (Modules.has(AppModule.fin)) 3,
+        if (Modules.has(AppModule.qr)) 4,
+        if (Modules.has(AppModule.ai)) 5,
+        6,
+        7,
+      ];
+
   /// Пункти меню (порядок як у [kDrawerTour]) -> розділ уроку; «Навчання» - без уроку.
   static const _sections = ['settings', 'apiaries', 'stock', 'finances', 'qr', 'assistant', null, 'feedback'];
 
@@ -249,7 +263,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 child: IgnorePointer(child: child),
               )))
       : widget.tour
-      ? IgnorePointer(child: HoneyRing(on: _step == i, radius: 12, child: child))
+      ? IgnorePointer(child: HoneyRing(on: _vis[_step.clamp(0, _vis.length - 1)] == i, radius: 12, child: child))
       // одна репліка («пройди навчання») - підсвічено «Навчання», натискати можна
       : widget.hint != null
           ? HoneyRing(on: i == 6, radius: 12, child: child)
@@ -305,8 +319,9 @@ class _AppDrawerState extends State<AppDrawer> {
 
   Widget _tourFooter() {
     final hint = widget.hint;
-    final last = hint != null || _step == kDrawerTour.length - 1;
-    final text = hint ?? kDrawerTour[_step];
+    final vis = _vis;
+    final last = hint != null || _step >= vis.length - 1;
+    final text = hint ?? kDrawerTour[vis[_step.clamp(0, vis.length - 1)]];
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
@@ -316,7 +331,7 @@ class _AppDrawerState extends State<AppDrawer> {
         // який це крок екскурсії
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           if (hint == null)
-            for (var i = 0; i < kDrawerTour.length; i++)
+            for (var i = 0; i < vis.length; i++)
               Container(
                 width: i == _step ? 16 : 7,
                 height: 7,
@@ -331,7 +346,7 @@ class _AppDrawerState extends State<AppDrawer> {
         // пасічник із газетою говорить хмаркою (як у навчанні) і стоїть
         // руками на кнопці «Продовжити»
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Image.asset(hint == null ? kTourPics[_step % kTourPics.length] : kLessonBeekeeperProfessor,
+          Image.asset(hint == null ? kTourPics[vis[_step.clamp(0, vis.length - 1)] % kTourPics.length] : kLessonBeekeeperProfessor,
               height: 84, filterQuality: FilterQuality.medium),
           const SizedBox(width: 6),
           Expanded(
@@ -415,16 +430,20 @@ class _AppDrawerState extends State<AppDrawer> {
                 nav.popUntil((r) => r.isFirst);
                 nav.push(MaterialPageRoute(builder: (_) => ApiaryListScreen(repo: repo)));
               }))),
+              if (Modules.has(AppModule.stock))
               (key: 'stock', label: tr.stock, widget: _t(2, _item(context, 'box', tr.stock,
                   widget.tour ? () {} : () => _open(nav, StockScreen(repo: repo))))),
+              if (Modules.has(AppModule.fin))
               (key: 'fin', label: tr.finances, widget: _t(3, _item(context, '', tr.finances,
                   widget.tour ? () {} : () => _toggle('fin'),
                   iconData: TablerIcons.wallet, trailing: _chev('fin')))),
               // QR-код: тап розкриває Сканувати, Генерувати, Прив'язати
+              if (Modules.has(AppModule.qr))
               (key: 'qr', label: tr.qrCode, widget: _t(4, _item(context, 'qr', tr.qrCode,
                   widget.tour ? () {} : () => _toggle('qr'),
                   trailing: _chev('qr')))),
               // ШІ-помічник: відкрити розмову (в огляді меню - лише показати)
+              if (Modules.has(AppModule.ai))
               (key: 'ai', label: tr.aiAssistant, widget: _t(5, _item(context, '', tr.aiAssistant, widget.tour ? () {} : () {
                 nav.pop(); // закрити меню
                 unawaited(AssistantChatScreen.open(nav, repo));
@@ -447,7 +466,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 ],
               'qr' => [for (final a in qrActions(context, repo)) _sub(a.icon, a.label, a.onTap)],
               'set' => [
-                  for (final p in SettingsPart.values)
+                  for (final p in SettingsPart.visible)
                     _sub(p.icon, p.label, () {
                       nav.popUntil((r) => r.isFirst);
                       nav.push(MaterialPageRoute<void>(

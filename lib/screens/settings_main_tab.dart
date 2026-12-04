@@ -1,3 +1,4 @@
+import '../logic/modules.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -266,6 +267,13 @@ class _StartScreenSectionState extends State<_StartScreenSection> {
         title: Text(tr.startScreenSection),
         children: [
           for (final s in StartScreen.values)
+            if (s == StartScreen.home ||
+                s == StartScreen.apiary ||
+                Modules.has(switch (s) {
+                  StartScreen.scanner => AppModule.qr,
+                  StartScreen.stock => AppModule.stock,
+                  _ => AppModule.fin,
+                }))
             SimpleDialogOption(
               key: ValueKey('start-screen-${s.name}'),
               onPressed: () => Navigator.pop(ctx, s),

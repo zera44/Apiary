@@ -1,3 +1,4 @@
+import '../logic/modules.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import '../logic/hive_objects.dart';
 import '../logic/merge_layout.dart';
 import '../logic/visit_reminders.dart';
 import '../services/reminders.dart';
+import '../ui/modules_intro.dart';
 import '../ui/apiary_settings.dart';
 import '../tutorial/auto_lessons.dart';
 import '../ui/app_drawer.dart';
@@ -140,7 +142,7 @@ class MapScreen extends StatefulWidget {
 const kLessonPanelBottom = 290.0;
 
 /// Кроки уроку «Базові поняття» на карті.
-enum _Lesson { place, congrats, openHive, inspect, magic, ask, choose, chooseDrawer, menu, drawer, gear }
+enum _Lesson { place, congrats, openHive, inspect, magic, core, ask, choose, chooseDrawer, menu, drawer, gear }
 
 class _Undo {
   final List<MapElement>? restore;
@@ -238,6 +240,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         return inKey(_menuKey); // лише кнопка меню навігації
       case _Lesson.congrats:
       case _Lesson.magic:
+      case _Lesson.core:
       case _Lesson.ask:
       case _Lesson.chooseDrawer:
       case _Lesson.gear:
@@ -329,6 +332,18 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Навчання необов'язкове: «завершити навчання» під хмаркою — на головний.
   void _finishLesson() => Navigator.of(context).popUntil((r) => r.isFirst);
 
+  /// Після основи: огляд модулів і вибір, потім - «Продовжимо навчання?».
+  Future<void> _openModulesIntro() async {
+    final nav = Navigator.of(context);
+    final r = await showModulesIntro(nav, repo);
+    if (!mounted) return;
+    if (r == ModulesIntroResult.finish) {
+      _finishLesson();
+      return;
+    }
+    setState(() => _lesson = _Lesson.ask);
+  }
+
   /// Урок: кроки, на яких відкривається меню навігації.
   bool get _lessonMenuOpenable => const {
         _Lesson.menu,
@@ -372,15 +387,25 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       return lessonScene(pose: pose, bottomInset: selectMode ? 0 : up, onFinish: finish);
     }
     final (text, onTap) = msg;
+    if (_lesson == _Lesson.core && !selectMode) {
+      // основа Vulyk названа: далі - огляд модулів по одному й вибір
+      return lessonScene(
+        pose: pose,
+        bottomInset: up,
+        text: text,
+        onContinue: _openModulesIntro,
+        onFinish: finish,
+      );
+    }
     if (_lesson == _Lesson.ask && !selectMode) {
       // базові поняття пройдено: «Далі» - обрати розділ для уроку,
-      // «Завершити» - наостанок короткий огляд усіх функцій (меню)
+      // «Завершити» - кінець навчання (шаблони - в Налаштуваннях)
       return lessonScene(
         pose: pose,
         bottomInset: up,
         text: text,
         onContinue: () => setState(() => _lesson = _Lesson.choose),
-        onFinish: () => setState(() => _lesson = _Lesson.menu),
+        onFinish: () => setState(() => _lesson = _Lesson.gear),
       );
     }
     if (_lesson == _Lesson.magic && !selectMode) {
@@ -460,8 +485,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           ],
           null
         );
+      case _Lesson.core:
+        return (
+          [
+            TextSpan(text: tr.basicsCoreA),
+            GuideBubble.highlight(tr.basicsCoreB),
+            TextSpan(text: tr.basicsCoreC),
+          ],
+          null
+        );
       case _Lesson.ask:
-        return ([TextSpan(text: tr.mapLessonDone), TextSpan(text: tr.mapAskContinue)], null);
+        return ([TextSpan(text: tr.mapAskContinue)], null);
       case _Lesson.choose:
         return (
           [
@@ -1738,7 +1772,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     // урок: огляд зроблено — питання «Продовжимо навчання?»
     if (result != null && lesson != null && mounted) {
       setState(() {
-        _lesson = _Lesson.ask;
+        _lesson = _Lesson.core;
         panelOpen = false;
       });
     }
@@ -2780,7 +2814,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               ),
             if (_bindPick) _bindBar(),
             // обхід: підійшов до вулика - сканує наліпку
-            if (!selectMode && !panelOpen && !_guided && !_bindPick)
+            if (!selectMode && !panelOpen && !_guided && !_bindPick && Modules.has(AppModule.qr))
               Positioned(
                 right: 14,
                 bottom: _toggleBottom + (kToggleH - 52) / 2,

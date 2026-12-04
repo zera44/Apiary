@@ -1,3 +1,4 @@
+import '../logic/modules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -258,7 +259,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                           onPressed: () => _delete(a)),
                     ),
                     // QR-наліпки цієї пасіки — без відкриття карти
-                    if (!widget.tutorial)
+                    if (!widget.tutorial && Modules.has(AppModule.qr))
                       Positioned(
                         left: 3,
                         bottom: 3,
