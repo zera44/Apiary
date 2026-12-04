@@ -967,9 +967,13 @@ void main() {
       expect(find.text('Місяць'), findsOneWidget);
       expect(find.text('День'), findsNothing);
       expect(find.textContaining('100'), findsWidgets);
-      // заголовок дня й підсумок періоду
-      expect(find.text(tr.finDayHeader(now.day, now.month)), findsOneWidget);
-      expect(find.byKey(const ValueKey('ops-summary')), findsOneWidget);
+      // як у статистиці: перемикач, картка результату, групи
+      expect(find.byKey(const ValueKey('ops-tabs')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stat-summary')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('stat-summary')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('ops-kind-expense')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ops-kind-income')), findsOneWidget);
 
       // рік: підпис і та сама операція; назад - операцій немає
       await tester.tap(find.text('Рік'));

@@ -16,6 +16,7 @@ import '../services/fin_export.dart';
 import '../ui/fin_export_sheet.dart';
 import '../ui/fin_period_card.dart';
 import '../ui/fin_style.dart';
+import '../ui/fin_summary_card.dart';
 import '../ui/theme.dart';
 import 'fin_add_screen.dart';
 import 'fin_category_screen.dart';
@@ -882,6 +883,11 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
 
   /// Чип у шапці: рахунок (для категорії) чи категорія (для рахунку); null - усі.
   String? _chip;
+
+  /// Журнал: «Категорії» чи «Рахунки»; картка результату й розкриті групи.
+  bool _byAccount = false;
+  bool _summaryOpen = false;
+  final Set<String> _groupOpen = {};
   (DateTime, DateTime) get _range => _scoped ? (widget.from, widget.to) : _sel.range;
 
   @override
@@ -1075,6 +1081,159 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
     return out;
   }
 
+  /// Шапка журналу, як у статистиці: «Категорії / Рахунки», період, картка
+  /// результату; з неї розкриваються «Дохід» і «Витрати» - тап фільтрує список.
+  List<Widget> _opsHeader() {
+    final sum = FinSummary.of(_entries);
+    Widget kindRow(int f, bool expense, double amount) {
+      final on = _filter == f;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          key: ValueKey('ops-kind-${expense ? 'expense' : 'income'}'),
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() => _filter = on ? 0 : f),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: on
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.create, width: 1.5))
+                  : null,
+              child: Row(children: [
+                Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                        color: expense ? finColor('honey') : finColor('olive'),
+                        shape: BoxShape.circle)),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Text(expense ? tr.expenses : tr.incomes,
+                        style: TextStyle(color: AppColors.text, fontSize: 16))),
+                Text(expense ? '−${uah(amount)}' : '+${uah(amount)}',
+                    style: TextStyle(
+                        color: expense ? finColor('terra') : finColor('olive'),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: FinSegment(
+          key: const ValueKey('ops-tabs'),
+          labels: [tr.finCategories, tr.finAccounts],
+          selected: _byAccount ? 1 : 0,
+          onChanged: (i) => setState(() {
+            _byAccount = i == 1;
+            _groupOpen.clear();
+          }),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: FinPeriodCard(
+            sel: _sel,
+            periods: const [FinPeriod.week, FinPeriod.month, FinPeriod.year, FinPeriod.custom],
+            onSelect: _select,
+            onShift: _shift,
+            onCustomTap: _customPeriod),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          FinSummaryCard(
+              income: sum.income,
+              expense: sum.expense,
+              showTotals: false,
+              expanded: _summaryOpen,
+              onTap: () => setState(() => _summaryOpen = !_summaryOpen)),
+          if (_summaryOpen) ...[
+            const SizedBox(height: 8),
+            kindRow(2, false, sum.income),
+            kindRow(1, true, sum.expense),
+          ],
+        ]),
+      ),
+    ];
+  }
+
+  /// Групи за категоріями чи рахунками: найбільші зверху, тап розкриває операції.
+  List<Widget> _groups(List<FinEntry> shown) {
+    final groups = <String, List<FinEntry>>{};
+    for (final e in shown) {
+      final k = (_byAccount ? e.accountId : e.categoryId) ?? '';
+      (groups[k] ??= []).add(e);
+    }
+    double net(List<FinEntry> l) => l.fold(0.0, (a, e) {
+          if (e.cancelled || e.noStats) return a;
+          return a + (e.isExpense ? -e.amount : e.amount);
+        });
+    final keys = groups.keys.toList()
+      ..sort((a, b) => net(groups[b]!).abs().compareTo(net(groups[a]!).abs()));
+    final out = <Widget>[];
+    for (final k in keys) {
+      final list = groups[k]!..sort((a, b) => b.date.compareTo(a.date));
+      final total = net(list);
+      final open = _groupOpen.contains(k);
+      final name = k.isEmpty
+          ? '—'
+          : (_byAccount ? _accounts[k]?.name : _cats[k]?.name) ?? '—';
+      final icon = _byAccount ? _accounts[k]?.icon : _cats[k]?.icon;
+      final color = _byAccount ? _accounts[k]?.color : _cats[k]?.color;
+      out.add(Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Material(
+          key: ValueKey('ops-group-$k'),
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() => open ? _groupOpen.remove(k) : _groupOpen.add(k)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(children: [
+                FinBadge(icon: icon ?? 'other', color: color ?? 'honey'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name, style: TextStyle(color: AppColors.text, fontSize: 15)),
+                    Text(tr.finOpsCountLine(list.length),
+                        style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                  ]),
+                ),
+                Text(_signed(total),
+                    style: TextStyle(
+                        color: total > 0 ? finColor('olive') : AppColors.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700)),
+                const SizedBox(width: 6),
+                Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                    color: AppColors.create, size: 22),
+              ]),
+            ),
+          ),
+        ),
+      ));
+      if (open) {
+        for (final e in list) {
+          out.add(Padding(padding: const EdgeInsets.only(left: 8), child: _tile(e)));
+        }
+      }
+    }
+    return out;
+  }
+
   /// Шапка екрана категорії чи рахунку: назва й динаміка, сума з кількістю операцій
   /// і чипи (рахунки для категорії, категорії для рахунку).
   List<Widget> _scopedHeader(List<FinEntry> inScope, List<FinEntry> shown) {
@@ -1204,27 +1363,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               trailing: _scoped ? null : _exportButton(),
             ),
-            if (_scoped)
-              ..._scopedHeader(inScope, shown)
-            else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: FinPeriodCard(
-                    sel: _sel,
-                    periods: const [FinPeriod.week, FinPeriod.month, FinPeriod.year, FinPeriod.custom],
-                    onSelect: _select,
-                    onShift: _shift,
-                    onCustomTap: _customPeriod),
-              ),
-            if (!_scoped)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: FinSegment(
-                  labels: [tr.all, tr.expenses, tr.incomes],
-                  selected: _filter,
-                  onChanged: (i) => setState(() => _filter = i),
-                ),
-              ),
+            if (_scoped) ..._scopedHeader(inScope, shown) else ..._opsHeader(),
             Expanded(
               child: !_loaded
                   ? const Center(child: CircularProgressIndicator())
@@ -1233,7 +1372,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
                           child: Text(tr.finNoOperations, style: TextStyle(color: AppColors.textMuted)))
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          children: _grouped(shown, summary: !_scoped)),
+                          children: _scoped ? _grouped(shown, summary: false) : _groups(shown)),
             ),
           ]),
           const Positioned.fill(child: ScreenFrame()),
