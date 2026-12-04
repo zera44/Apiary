@@ -51,7 +51,8 @@ hive_mailbox_empty.pdf (→ hive_mailbox_empty.webp) — коли пошти н�
 - beekeeper_thinking.webp — замислений (назва групи «Обходи»);
 
 Огляд меню навігації (lib/ui/app_drawer.dart, `kTourPics`): кожен пункт - свій малюнок
-у репліці внизу меню: Мої пасіки - beekeeper_on_toggle, Склад - beekeeper_laptop, Фінанси -
+у репліці внизу меню (порядок: Мої пасіки, Склад, Фінанси, QR-код, ШІ-помічник, Навчання, Налаштування,
+Зворотний зв'язок): Мої пасіки - beekeeper_on_toggle, Склад - beekeeper_laptop, Фінанси -
 beekeeper_scheming, QR-код - beekeeper_blueprint, ШІ-помічник -
 bear_on_toggle, Навчання - beekeeper_professor, Налаштування - beekeeper_templates, Зворотний
 зв'язок - beekeeper_mailbox_bee.

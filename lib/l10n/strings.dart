@@ -745,6 +745,7 @@ abstract class AppStrings {
   String finImportDone(int added, int duplicates);
   String get finTransfers;
   String get finTransferNew;
+  String get finTransferEdit;
   String get finTransfer;
   String get finFromAccount;
   String get finToAccount;

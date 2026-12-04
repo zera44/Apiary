@@ -318,7 +318,6 @@ class _NavDrawerState extends State<NavDrawer> {
                       _ => null,
                     },
                     items: [
-                      (key: 'set', label: tr.settingsTitle, widget: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings)),
                       (key: 'apiaries', label: tr.myApiaries, widget: item(NavSection.apiaries, tr.myApiaries, icon: 'apiaries')),
                       if (Modules.has(AppModule.stock))
                       (key: 'stock', label: tr.stock, widget: item(NavSection.stock, tr.stock, icon: 'box')),
@@ -329,6 +328,7 @@ class _NavDrawerState extends State<NavDrawer> {
                       if (Modules.has(AppModule.ai))
                       (key: 'ai', label: tr.aiAssistant, widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
                       (key: 'tutorial', label: tr.tutorial, widget: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school)),
+                      (key: 'set', label: tr.settingsTitle, widget: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings)),
                       (key: 'feedback', label: tr.feedbackTitle, widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
                     ],
                     subs: switch (open) {

@@ -332,6 +332,35 @@ extension RepositoryFinAccounts on Repository {
     return id;
   }
 
+  /// Виправити переказ (сума, рахунки, дата, коментар). Залишки рахунків
+  /// рахуються з переказів, тож перераховуються самі.
+  Future<void> updateFinTransfer(
+    String id, {
+    required String fromId,
+    required String toId,
+    required double amount,
+    double? toAmount,
+    required DateTime date,
+    String? comment,
+  }) async {
+    if (fromId == toId) throw ArgumentError('Рахунки збігаються');
+    if (amount.isNaN || !(amount > 0)) throw ArgumentError.value(amount, 'amount', 'більше 0');
+    await db.update(
+        'fin_transfers',
+        {
+          'from_account_id': fromId,
+          'to_account_id': toId,
+          'amount': amount,
+          'to_amount': toAmount,
+          'op_date': _secs(date),
+          'comment': comment,
+          'updated_at': Repository.now(),
+          'synced': 0,
+        },
+        where: 'id = ?',
+        whereArgs: [id]);
+  }
+
   /// Перекази за період [from, to) - від нових до старих.
   Future<List<FinTransfer>> listFinTransfers({required DateTime from, required DateTime to}) async {
     final rows = await db.query('fin_transfers',
