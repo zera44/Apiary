@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
@@ -186,11 +188,34 @@ class _ChartPainter extends CustomPainter {
           ..color = textColor
           ..strokeWidth = 1.5, 2, 3);
 
-    // підписи місяців
-    final step = labels.length > 12 ? (labels.length / 6).ceil() : 1;
+    // підписи місяців, тижнів чи років: не налазять один на одного - рідшають
+    // за кроком, що залежить від найширшого підпису; вибраний видно завжди
+    final slotW = (w - _left - _right) / labels.length;
+    double widthOf(String t, bool bold) => (TextPainter(
+            text: TextSpan(
+                text: t,
+                style: TextStyle(fontSize: 12, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+            textDirection: TextDirection.ltr)
+          ..layout())
+        .width;
+    var maxW = 0.0;
+    for (var i = 0; i < labels.length; i++) {
+      final wi = widthOf(labels[i], selected.contains(i));
+      if (wi > maxW) maxW = wi;
+    }
+    const gap = 6.0;
+    final step = math.max(1, ((maxW + gap) / slotW).ceil());
+    final sel = selected.isEmpty ? -1 : selected.first;
     for (var i = 0; i < labels.length; i++) {
       final on = selected.contains(i);
-      if (step > 1 && i % step != 0 && !on) continue;
+      if (!on) {
+        if (step > 1 && i % step != 0) continue;
+        // поруч із вибраним підписом свій не показуємо, якщо вони зіткнуться
+        if (sel >= 0) {
+          final need = (widthOf(labels[sel], true) + widthOf(labels[i], false)) / 2 + gap;
+          if ((i - sel).abs() * slotW < need) continue;
+        }
+      }
       _text(
           canvas,
           labels[i],
