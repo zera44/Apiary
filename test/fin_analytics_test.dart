@@ -125,7 +125,10 @@ void main() {
       await settle(tester);
       // відкривається на «Категорії» й «Результат»: збиток, рядки «Дохід» і «Витрати»
       expect(find.text('Збиток'), findsOneWidget);
-      // картка розкривається в рядки «Дохід» і «Витрати»
+      // картка одразу розкрита в рядки «Дохід» і «Витрати»; тап її згортає
+      expect(find.byKey(const ValueKey('stat-kind-expense')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('stat-summary')));
+      await settle(tester);
       expect(find.byKey(const ValueKey('stat-kind-expense')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('stat-summary')));
       await settle(tester);
@@ -231,8 +234,6 @@ void main() {
       expect(find.text('Підсумки'), findsNothing);
       expect(find.byKey(const ValueKey('stat-mean')), findsOneWidget);
       expect(find.byKey(const ValueKey('stat-limits')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('stat-summary')));
-      await settle(tester);
       await tester.tap(find.byKey(const ValueKey('stat-kind-income')));
       await settle(tester);
       expect(tester.widget<Text>(find.byKey(const ValueKey('cats-total'))).data, '+${uah(900)}');

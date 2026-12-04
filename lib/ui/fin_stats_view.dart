@@ -51,7 +51,7 @@ class _FinStatsViewState extends State<FinStatsView> {
   bool _restOpen = false;
 
   /// Картка «Прибуток» розкрита: під нею рядки «Дохід» і «Витрати».
-  bool _summaryOpen = false;
+  bool _summaryOpen = true;
   List<FinEntry> _entries = const [];
   List<FinAccount> _accounts = const [];
   List<FinTransfer> _transfers = const [];
@@ -164,7 +164,7 @@ class _FinStatsViewState extends State<FinStatsView> {
         _kind = k;
         _picked = null;
         _restOpen = false;
-        if (k == FinStatKind.result) _summaryOpen = false;
+        if (k == FinStatKind.result) _summaryOpen = true;
       });
 
   FinVerdict? _verdict(FinWindow w, List<double> values, FinControlStats st, FinStatKind k) =>
