@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../l10n/l10n.dart';
 import '../logic/fin_analytics.dart';
 import 'fin_style.dart';
 import 'theme.dart';
