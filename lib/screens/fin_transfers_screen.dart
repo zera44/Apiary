@@ -302,28 +302,6 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.only(bottom: 16),
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: Column(children: [
-                          Text(tr.sum, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                          TextField(
-                            key: const ValueKey('fin-transfer-sum'),
-                            controller: _sum,
-                            textAlign: TextAlign.center,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            inputFormatters: thousandsInput,
-                            style: TextStyle(
-                                color: AppColors.text, fontSize: 34, fontWeight: FontWeight.w700),
-                            decoration: InputDecoration(
-                              hintText: '0',
-                              suffixText: currencySymbol(_acc(_from)?.currency ?? kFinUah),
-                              suffixStyle: TextStyle(color: AppColors.create, fontSize: 28),
-                              filled: false,
-                            ),
-                            onChanged: (_) => setState(_autoTo),
-                          ),
-                        ]),
-                      ),
                       FinAccountField(
                         key: const ValueKey('fin-transfer-from'),
                         label: tr.transferFromAccount,
@@ -375,6 +353,28 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
                             });
                           }
                         },
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: Column(children: [
+                          Text(tr.sum, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                          TextField(
+                            key: const ValueKey('fin-transfer-sum'),
+                            controller: _sum,
+                            textAlign: TextAlign.center,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            inputFormatters: thousandsInput,
+                            style: TextStyle(
+                                color: AppColors.text, fontSize: 34, fontWeight: FontWeight.w700),
+                            decoration: InputDecoration(
+                              hintText: '0',
+                              suffixText: currencySymbol(_acc(_from)?.currency ?? kFinUah),
+                              suffixStyle: TextStyle(color: AppColors.create, fontSize: 28),
+                              filled: false,
+                            ),
+                            onChanged: (_) => setState(_autoTo),
+                          ),
+                        ]),
                       ),
                       if (_cross)
                         Padding(

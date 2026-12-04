@@ -1081,25 +1081,26 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('QR-код'));
     await settle(tester);
-    for (final t in ['Налаштування', 'Мої пасіки', 'Склад', 'Фінанси', 'QR-код', 'Сканувати', 'Інші функції']) {
+    for (final t in ['Мої пасіки', 'Склад', 'Фінанси', 'QR-код', 'Сканувати', 'Інші функції']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    for (final t in ['Історія', 'ШІ-помічник', 'Навчання', 'Зворотний зв\'язок']) {
+    for (final t in ['Історія', 'ШІ-помічник', 'Навчання', 'Налаштування', 'Зворотний зв\'язок']) {
       expect(find.text(t), findsNothing, reason: t); // «Історія» сховано зовсім
     }
     // під «Іншими функціями» - що там сховано
-    expect(find.text('ШІ-помічник · Навчання · Зворотний зв\'язок'), findsOneWidget);
+    expect(find.text('ШІ-помічник · Навчання · Налаштування · Зворотний зв\'язок'), findsOneWidget);
     await tester.tap(find.text('Інші функції'));
     await settle(tester);
     expect(find.text('Навчання'), findsOneWidget);
     expect(find.text('Сканувати'), findsNothing);
-    // «Налаштування» - перші: над ними нічого, усе інше ховається в «Інші функції»
+    // «Налаштування» - під «Навчанням»: усе вище лишається, ховається лише «Зворотний зв'язок»
     await tester.tap(find.text('Налаштування'));
     await settle(tester);
     expect(find.text('Загальне'), findsOneWidget);
     for (final t in ['Мої пасіки', 'Склад', 'Фінанси', 'QR-код', 'ШІ-помічник', 'Навчання']) {
-      expect(find.text(t), findsNothing, reason: t);
+      expect(find.text(t), findsOneWidget, reason: t);
     }
+    expect(find.text('Зворотний зв\'язок'), findsNothing);
     expect(find.text('Інші функції'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -2368,8 +2369,8 @@ void main() {
     expect(find.text('Синхронізація'), findsOneWidget);
     expect(find.text(tr.syncDisabled), findsOneWidget);
     expect(find.textContaining('з\'являться тут згодом'), findsNothing);
-    // «Налаштування» - перші в меню: нижчі розділи сховано в «Інших функціях»
-    expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Фінанси')), findsNothing);
+    // «Налаштування» - передостанні: вищі розділи лишаються, нижчий сховано в «Інших функціях»
+    expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Зворотний зв\'язок')), findsNothing);
     expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Інші функції')), findsOneWidget);
     await tester.pump(const Duration(seconds: 1)); // меню закрилося
     await tester.tap(find.descendant(of: find.byType(NavTopBar), matching: find.text(SettingsPart.data.label)));
