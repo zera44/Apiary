@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/fin_accounts.dart';
 import '../data/finance.dart';
@@ -13,6 +14,7 @@ import 'fin_period_card.dart';
 import 'fin_slices.dart';
 import 'fin_style.dart';
 import 'fin_summary_card.dart';
+import 'common.dart';
 import 'theme.dart';
 
 /// Скільки гривень становлять усі перекази за період (кожен у валюті рахунку-джерела).
@@ -46,6 +48,9 @@ class _FinStatsViewState extends State<FinStatsView> {
   /// Обраний рядок (категорія чи рахунок); id може бути null - «внесено на складі».
   ({String? id})? _picked;
   bool _restOpen = false;
+
+  /// Картка «Прибуток» розкрита: під нею рядки «Дохід» і «Витрати».
+  bool _summaryOpen = false;
   List<FinEntry> _entries = const [];
   List<FinAccount> _accounts = const [];
   List<FinTransfer> _transfers = const [];
@@ -158,7 +163,26 @@ class _FinStatsViewState extends State<FinStatsView> {
         _kind = k;
         _picked = null;
         _restOpen = false;
+        if (k == FinStatKind.result) _summaryOpen = false;
       });
+
+  /// Вердикт місяця словами: де обраний місяць відносно звичайного діапазону.
+  /// Для витрат кольори навпаки (більше - гірше). Мало даних - без вердикту.
+  FinVerdict? _verdict(FinWindow w, List<double> values, FinControlStats st, FinStatKind k) {
+    final filled = values.where((v) => v != 0).length;
+    if (values.isEmpty || filled < 3 || st.sd <= 0) return null;
+    final i = (w.selected ?? values.length - 1).clamp(0, values.length - 1);
+    final v = values[i];
+    final good = finColor('olive'), bad = finColor('terra');
+    final expense = k == FinStatKind.expense;
+    if (v > st.high + 1e-9) {
+      return FinVerdict(expense ? tr.finVerdictMoreExp : tr.finVerdictHigh, expense ? bad : good);
+    }
+    if (v < st.low - 1e-9) {
+      return FinVerdict(expense ? tr.finVerdictLessExp : tr.finVerdictLow, expense ? good : bad);
+    }
+    return FinVerdict(tr.finVerdictNormal, AppColors.textMuted);
+  }
 
   void _pick(String? id) => setState(() => _picked = _picked != null && _picked!.id == id ? null : (id: id));
 
@@ -190,6 +214,7 @@ class _FinStatsViewState extends State<FinStatsView> {
         where: _picked == null ? null : (e) => _key(e) == _picked!.id);
     final stats = finControlStats(values, allowNegative: _kind == FinStatKind.result);
     final hasData = _entries.any((e) => !e.cancelled && !e.noStats);
+    final blk = _loaded ? _block(inPeriod, sum, _verdict(w, values, stats, _kind)) : (head: <Widget>[], tail: <Widget>[]);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
       FinPeriodCard(
           sel: _sel,
@@ -199,12 +224,6 @@ class _FinStatsViewState extends State<FinStatsView> {
           canGoBack: _earliest == null || _sel.range.$1.isAfter(_earliest!),
           onCustomTap: _custom),
       const SizedBox(height: 8),
-      FinSegment(
-        key: const ValueKey('stat-kind'),
-        labels: [tr.finResult, tr.expenses, tr.income],
-        selected: _kind.index,
-        onChanged: (i) => _setKind(FinStatKind.values[i]),
-      ),
       const SizedBox(height: 8),
       if (!_loaded)
         const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
@@ -215,9 +234,11 @@ class _FinStatsViewState extends State<FinStatsView> {
               child: Text(tr.finNothingInPeriod, style: TextStyle(color: AppColors.textMuted))),
         )
       else ...[
+        ...blk.head,
+        const SizedBox(height: 8),
         _chartCard(w, values, stats),
         const SizedBox(height: 8),
-        ..._block(inPeriod, sum),
+        ...blk.tail,
         if (widget.byAccount && _transfers.isNotEmpty) _transfersRow(),
       ],
     ]);
@@ -259,8 +280,14 @@ class _FinStatsViewState extends State<FinStatsView> {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(children: [
             item(const ValueKey('stat-mean'), tr.finMean, uah(stats.mean), CrossAxisAlignment.start),
-            item(const ValueKey('stat-limits'), '${tr.finNormalLimits} ±2σ',
+            item(const ValueKey('stat-limits'), tr.finNormalLimits,
                 '${uah(stats.low)} … ${uah(stats.high)}', CrossAxisAlignment.end),
+            IconButton(
+              key: const ValueKey('stat-limits-info'),
+              tooltip: tr.finNormalLimits,
+              onPressed: () => showInfo(context, tr.finTypicalHelp, title: tr.finNormalLimits),
+              icon: Icon(TablerIcons.info_circle, color: AppColors.create, size: 22),
+            ),
           ]),
         ),
       ]),
@@ -268,16 +295,28 @@ class _FinStatsViewState extends State<FinStatsView> {
   }
 
   /// Картка й рядки під лінією - для самого вибраного періоду.
-  List<Widget> _block(List<FinEntry> inPeriod, FinSummary sum) {
+  ({List<Widget> head, List<Widget> tail}) _block(
+      List<FinEntry> inPeriod, FinSummary sum, FinVerdict? verdict) {
     if (_kind == FinStatKind.result) {
-      return [
-        FinSummaryCard(income: sum.income, expense: sum.expense, showTotals: false),
-        const SizedBox(height: 12),
-        if (widget.byAccount) ..._accountResultRows(inPeriod) else ...[
-          _kindRow(FinStatKind.income, sum.income),
-          _kindRow(FinStatKind.expense, sum.expense),
+      // «Категорії»: картка розкривається в рядки «Дохід» і «Витрати»;
+      // «Рахунки»: рядки рахунків завжди під графіком
+      return (
+        head: [
+          FinSummaryCard(
+              income: sum.income,
+              expense: sum.expense,
+              showTotals: false,
+              verdict: verdict,
+              expanded: widget.byAccount ? null : _summaryOpen,
+              onTap: widget.byAccount ? null : () => setState(() => _summaryOpen = !_summaryOpen)),
+          if (!widget.byAccount && _summaryOpen) ...[
+            const SizedBox(height: 8),
+            _kindRow(FinStatKind.income, sum.income),
+            _kindRow(FinStatKind.expense, sum.expense),
+          ],
         ],
-      ];
+        tail: [if (widget.byAccount) ..._accountResultRows(inPeriod)],
+      );
     }
     final expense = _kind == FinStatKind.expense;
     final by = widget.byAccount
@@ -289,22 +328,48 @@ class _FinStatsViewState extends State<FinStatsView> {
             .toList()
         : finParetoSlices(by);
     final total = slices.fold(0.0, (a, s) => a + s.amount);
+    final back = Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        key: const ValueKey('stat-back'),
+        onPressed: () => _setKind(FinStatKind.result),
+        icon: Icon(TablerIcons.arrow_left, size: 18, color: AppColors.create),
+        label: Text(tr.finBackToResult, style: TextStyle(color: AppColors.create, fontSize: 14)),
+      ),
+    );
     if (slices.isEmpty) {
-      return [
-        Padding(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-              child: Text(tr.finNothingInPeriod, style: TextStyle(color: AppColors.textMuted))),
-        )
-      ];
+      return (
+        head: [back],
+        tail: [
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(
+                child: Text(tr.finNothingInPeriod, style: TextStyle(color: AppColors.textMuted))),
+          )
+        ],
+      );
     }
-    return [
+    final all = <Widget>[
       Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(expense ? tr.expenses : tr.incomes,
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+          Row(children: [
+            Expanded(
+                child: Text(expense ? tr.expenses : tr.incomes,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 13))),
+            if (verdict != null)
+              Container(
+                key: const ValueKey('stat-verdict'),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                    color: verdict.color.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(12)),
+                child: Text(verdict.text,
+                    style: TextStyle(
+                        color: verdict.color, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              ),
+          ]),
           const SizedBox(height: 2),
           Text('${expense ? '−' : '+'}${uah(total)}',
               key: const ValueKey('cats-total'),
@@ -363,6 +428,7 @@ class _FinStatsViewState extends State<FinStatsView> {
                 onTap: () => _tapCategory(s)),
           ),
     ];
+    return (head: [back, all.first], tail: all.sublist(1));
   }
 
   bool _dimRest(Map<String?, double> by, List<FinSlice> slices) =>

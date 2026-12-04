@@ -773,7 +773,7 @@ class AppStringsUk extends AppStrings {
         'Є чек? Вгорі праворуч [камера й галерея]: сфотографуй чек чи вибери знімок - суму та позиції розпізнаю сам.',
         'Торкнись {суми} і введи її, обери {категорію}, а за потреби дату й коментар - усе на одному екрані. Тоді [«Додати»].',
         'А тут, на екрані фінансів, [камера] вгорі праворуч одразу відкриває зйомку чека для нової витрати.',
-        'Рахунки, перекази, статистика по місяцях і категорії - у меню [«≡ Фінанси»].',
+        'Рахунки, перекази, статистика по місяцях і категорії - у меню [«≡ Фінанси»]. У статистиці торкнись картки «Прибуток» - розкриються дохід і витрати.',
         'Порада: утримай плитку «Фінанси» на головному - одразу відкриється нова витрата.',
       ];
   @override
@@ -1604,7 +1604,33 @@ class AppStringsUk extends AppStrings {
   @override
   String get finMedian => 'Медіана';
   @override
-  String get finNormalLimits => 'Межі нормальності';
+  String get finNormalLimits => 'Звичайний діапазон';
+  @override
+  String get finVerdictHigh => 'Вище за звичайне ▲';
+  @override
+  String get finVerdictLow => 'Нижче за звичайне ▼';
+  @override
+  String get finVerdictNormal => 'У межах звичайного';
+  @override
+  String get finVerdictMoreExp => 'Більше за звичайне ▲';
+  @override
+  String get finVerdictLessExp => 'Менше за звичайне ▼';
+  @override
+  String get finTypicalHelp =>
+      'Це діапазон, у якому зазвичай буває ваш результат за місяць. Він рахується за останні 12 місяців (середнє ±2σ). Вихід за межі означає незвично хороший або поганий місяць.';
+  @override
+  String get finBackToResult => 'Назад до результату';
+  @override
+  String finDayHeader(int day, int month) => '$day ${const [
+        '', 'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня',
+        'вересня', 'жовтня', 'листопада', 'грудня'
+      ][month]}';
+  @override
+  String finAdjustGroup(int count) => 'Коригування рахунків ($count)';
+  @override
+  String get finAdjustNotInStats => 'Не входять у статистику';
+  @override
+  String get finAdjustInStatsNote => 'Входять у статистику';
   @override
   String get finOutOfLimits => 'Поза межами нормальності';
   @override
