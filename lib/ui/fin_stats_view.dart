@@ -167,23 +167,8 @@ class _FinStatsViewState extends State<FinStatsView> {
         if (k == FinStatKind.result) _summaryOpen = false;
       });
 
-  /// Вердикт місяця словами: де обраний місяць відносно звичайного діапазону.
-  /// Для витрат кольори навпаки (більше - гірше). Мало даних - без вердикту.
-  FinVerdict? _verdict(FinWindow w, List<double> values, FinControlStats st, FinStatKind k) {
-    final filled = values.where((v) => v != 0).length;
-    if (values.isEmpty || filled < 3 || st.sd <= 0) return null;
-    final i = (w.selected ?? values.length - 1).clamp(0, values.length - 1);
-    final v = values[i];
-    final good = finColor('olive'), bad = finColor('terra');
-    final expense = k == FinStatKind.expense;
-    if (v > st.high + 1e-9) {
-      return FinVerdict(expense ? tr.finVerdictMoreExp : tr.finVerdictHigh, expense ? bad : good);
-    }
-    if (v < st.low - 1e-9) {
-      return FinVerdict(expense ? tr.finVerdictLessExp : tr.finVerdictLow, expense ? good : bad);
-    }
-    return FinVerdict(tr.finVerdictNormal, AppColors.textMuted);
-  }
+  FinVerdict? _verdict(FinWindow w, List<double> values, FinControlStats st, FinStatKind k) =>
+      finVerdict(w, values, st, k);
 
   void _pick(String? id) => setState(() => _picked = _picked != null && _picked!.id == id ? null : (id: id));
 

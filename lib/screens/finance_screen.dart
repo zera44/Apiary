@@ -6,7 +6,9 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../data/fin_accounts.dart';
 import '../data/finance.dart';
 import '../data/repository.dart';
+import '../logic/fin_analytics.dart';
 import '../logic/fin_period.dart';
+import '../logic/fin_series.dart';
 import '../tutorial/guided.dart';
 import '../ui/common.dart';
 import '../ui/fin_drawer.dart';
@@ -897,6 +899,9 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
   /// Картка результату в журналі розкрита (Дохід / Витрати).
   bool _summaryOpen = false;
 
+  /// Усі записи: з них рахується вердикт місяця («У межах звичайного»).
+  List<FinEntry> _all = [];
+
   /// Журнал: рядок підписано категорією (за замовчуванням) чи рахунком.
   bool _byAccount = false;
   (DateTime, DateTime) get _range => _scoped ? (widget.from, widget.to) : _sel.range;
@@ -919,11 +924,15 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
     final accounts = await repo.finAccountMap();
     final (f, t) = _range;
     final list = await repo.listFinEntries(from: f, to: t);
+    final all = _scoped
+        ? const <FinEntry>[]
+        : await repo.listFinEntries(from: DateTime(1970), to: DateTime(DateTime.now().year + 2));
     if (!mounted) return;
     setState(() {
       _cats = cats;
       _accounts = accounts;
       _entries = list;
+      _all = all;
       _loaded = true;
     });
   }
@@ -1095,6 +1104,19 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
 
   /// Шапка журналу, як у статистиці: «Категорії / Рахунки», період, картка
   /// результату; з неї розкриваються «Дохід» і «Витрати» - тап фільтрує список.
+  FinVerdict? _opsVerdict() {
+    if (_all.isEmpty || _sel.period == FinPeriod.custom) return null;
+    DateTime? first;
+    for (final e in _all) {
+      if (e.cancelled || e.noStats) continue;
+      if (first == null || e.date.isBefore(first)) first = e.date;
+    }
+    final w = finWindow(_sel, earliest: first);
+    final values = finSeries(_all, w.buckets, FinStatKind.result);
+    final stats = finControlStats(values, allowNegative: true);
+    return finVerdict(w, values, stats, FinStatKind.result);
+  }
+
   List<Widget> _opsHeader() {
     final sum = FinSummary.of(_entries);
     Widget kindRow(int f, bool expense, double amount) {
@@ -1165,6 +1187,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
               income: sum.income,
               expense: sum.expense,
               showTotals: false,
+              verdict: _opsVerdict(),
               expanded: _summaryOpen,
               onTap: () => setState(() => _summaryOpen = !_summaryOpen)),
           if (_summaryOpen) ...[

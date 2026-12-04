@@ -777,7 +777,7 @@ class AppStringsEn extends AppStrings {
         'Got a receipt? Top right: [camera and gallery] - take a photo or pick a picture and I\'ll recognise the total and items.',
         'Tap the {amount} and type it, pick a {category}, and if needed a date and a comment - all on one screen. Then [“Add”].',
         'And here on the finance screen the [camera] in the top right opens the receipt camera for a new expense right away.',
-        'Accounts, transfers, monthly statistics and categories are in the [“≡ Finances”] menu. In statistics, tap the “Profit” card to open income and expenses; tap a category or account row twice to see its operations.',
+        'Accounts, transfers, monthly statistics and categories are in the [“≡ Finances”] menu. Statistics and Operations share one header: the [“Categories / Accounts”] switch on top, then the period and the “Profit” card. Tap the card to open income and expenses. In Operations, tapping a row filters the list; in statistics, tap a category or account row twice to see its operations.',
         'Tip: long-press the “Finances” tile on the home screen to open a new expense.',
       ];
   @override
