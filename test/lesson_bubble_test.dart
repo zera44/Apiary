@@ -1,5 +1,5 @@
 import 'package:apiary/ui/guide_bubble.dart';
-import 'package:apiary/ui/theme.dart';
+import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
