@@ -99,7 +99,7 @@ class _ChartPainter extends CustomPainter {
     this.signed = false,
   });
 
-  static const _left = 40.0, _right = 8.0, _top = 44.0, _bottom = 26.0;
+  static const _left = 8.0, _right = 8.0, _top = 44.0, _bottom = 26.0;
 
   double _x(int i, double w) {
     final n = labels.length;
@@ -153,40 +153,26 @@ class _ChartPainter extends CustomPainter {
     }
     final span = maxY - minY;
     double y(double v) => _top + plotH * (1 - ((v - minY) / span).clamp(0.0, 1.0));
-    final axis = TextStyle(color: muted, fontSize: 11);
 
     // шкала й осі; у ряді зі знаком нульова лінія - суцільна червона
-    final grid = Paint()
-      ..color = muted.withValues(alpha: 0.18)
-      ..strokeWidth = 1;
     final zero = Paint()
       ..color = alert
       ..strokeWidth = 1.8;
     for (final v in ticks) {
       final isZero = signed && v.abs() < 1e-9;
-      canvas.drawLine(Offset(_left, y(v)), Offset(w - _right, y(v)), isZero ? zero : grid);
-      _text(canvas, _short(v), Offset(_left - 6, y(v)), axis, centered: false, right: true);
+      // шкалу цифрами не підписуємо: точну суму видно над вибраним стовпчиком
+      if (isZero) canvas.drawLine(Offset(_left, y(v)), Offset(w - _right, y(v)), zero);
     }
 
-    // смуга нормальності
-    canvas.drawRect(
-        Rect.fromLTRB(_left, y(stats.high), w - _right, y(stats.low)),
+    // смуга звичайного діапазону й тонка пунктирна лінія середнього
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(_left, y(stats.high), w - _right, y(stats.low)),
+            const Radius.circular(6)),
         Paint()..color = color.withValues(alpha: 0.14));
-    final lim = Paint()
-      ..color = color
-      ..strokeWidth = 1.5;
-    _dashed(canvas, _left, w - _right, y(stats.high), lim, 6, 4);
-    _dashed(canvas, _left, w - _right, y(stats.low), lim, 6, 4);
-
-    // середнє й медіана
-    canvas.drawLine(Offset(_left, y(stats.mean)), Offset(w - _right, y(stats.mean)),
+    _dashed(canvas, _left, w - _right, y(stats.mean),
         Paint()
-          ..color = textColor
-          ..strokeWidth = 2);
-    _dashed(canvas, _left, w - _right, y(stats.median),
-        Paint()
-          ..color = textColor
-          ..strokeWidth = 1.5, 2, 3);
+          ..color = textColor.withValues(alpha: 0.75)
+          ..strokeWidth = 1.2, 4, 3);
 
     // підписи місяців, тижнів чи років: не налазять один на одного - рідшають
     // за кроком, що залежить від найширшого підпису; вибраний видно завжди
@@ -271,17 +257,6 @@ class _ChartPainter extends CustomPainter {
           Paint()..color = textColor);
       tp.paint(canvas, Offset(left + 8, top + 4));
     }
-  }
-
-  /// Підпис осі: 1500 -> «1,5т», 800 -> «800».
-  static String _short(double v) {
-    if (v < 0) return '−${_short(-v)}';
-    if (v >= 1000) {
-      final k = v / 1000;
-      final s = k == k.roundToDouble() ? k.toInt().toString() : k.toStringAsFixed(1).replaceAll('.', ',');
-      return '$s${tr.languageCode == 'uk' ? 'т' : 'k'}';
-    }
-    return v.round().toString();
   }
 
   @override

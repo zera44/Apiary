@@ -230,16 +230,72 @@ class _FinStatsViewState extends State<FinStatsView> {
     ]);
   }
 
-  Widget _chartCard(FinWindow w, List<double> values, FinControlStats stats) {
-    Widget item(Key k, String label, String v, CrossAxisAlignment a) => Expanded(
-          child: Column(crossAxisAlignment: a, children: [
-            Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-            const SizedBox(height: 2),
-            Text(v,
-                key: k,
-                style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w600)),
+  /// Шкала «звичайного діапазону»: від найменшого до найбільшого звичайного
+  /// значення, риска середнього й кружок вибраного періоду.
+  Widget _typicalGauge(FinWindow w, List<double> values, FinControlStats stats) {
+    final span = stats.high - stats.low;
+    double pos(double v) => span <= 0 ? 0.5 : ((v - stats.low) / span).clamp(0.0, 1.0);
+    final i = values.isEmpty ? null : (w.selected ?? values.length - 1).clamp(0, values.length - 1);
+    final cur = i == null ? null : values[i];
+    final out = cur != null && (cur > stats.high + 1e-9 || cur < stats.low - 1e-9);
+    final muted = TextStyle(color: AppColors.textMuted, fontSize: 12.5);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(
+            child: Text(tr.finNormalLimits,
+                style: TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w600))),
+        IconButton(
+          key: const ValueKey('stat-limits-info'),
+          tooltip: tr.finNormalLimits,
+          visualDensity: VisualDensity.compact,
+          onPressed: () => showInfo(context, tr.finTypicalHelp, title: tr.finNormalLimits),
+          icon: Icon(TablerIcons.info_circle, color: AppColors.create, size: 22),
+        ),
+      ]),
+      LayoutBuilder(builder: (context, c) {
+        final wd = c.maxWidth;
+        Widget at(double p, double width, Widget child) =>
+            Positioned(left: (wd * p - width / 2).clamp(0.0, wd - width), top: 0, child: child);
+        return SizedBox(
+          height: 26,
+          child: Stack(children: [
+            Positioned(
+                left: 0,
+                right: 0,
+                top: 10,
+                child: Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                        color: _lineColor.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(3)))),
+            at(pos(stats.mean), 2,
+                Container(width: 2, height: 26, color: AppColors.text.withValues(alpha: 0.8))),
+            if (cur != null)
+              at(
+                  pos(cur),
+                  18,
+                  Container(
+                    key: const ValueKey('stat-gauge-mark'),
+                    margin: const EdgeInsets.only(top: 4),
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                        color: out ? finColor('terra') : _lineColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.text, width: 2)),
+                  )),
           ]),
         );
+      }),
+      const SizedBox(height: 4),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text(uah(stats.low), key: const ValueKey('stat-limits'), style: muted),
+        Text('${tr.finMean} ${uah(stats.mean)}', key: const ValueKey('stat-mean'), style: muted),
+        Text(uah(stats.high), style: muted),
+      ]),
+    ]);
+  }
+
+  Widget _chartCard(FinWindow w, List<double> values, FinControlStats stats) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
       decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
@@ -261,20 +317,10 @@ class _FinStatsViewState extends State<FinStatsView> {
           selected: w.selected == null ? const {} : {w.selected!},
           onTap: (i) => _tapPoint(w, i),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(children: [
-            item(const ValueKey('stat-mean'), tr.finMean, uah(stats.mean), CrossAxisAlignment.start),
-            item(const ValueKey('stat-limits'), tr.finNormalLimits,
-                '${uah(stats.low)} … ${uah(stats.high)}', CrossAxisAlignment.end),
-            IconButton(
-              key: const ValueKey('stat-limits-info'),
-              tooltip: tr.finNormalLimits,
-              onPressed: () => showInfo(context, tr.finTypicalHelp, title: tr.finNormalLimits),
-              icon: Icon(TablerIcons.info_circle, color: AppColors.create, size: 22),
-            ),
-          ]),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: _typicalGauge(w, values, stats),
         ),
       ]),
     );
