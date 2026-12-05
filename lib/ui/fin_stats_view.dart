@@ -272,7 +272,7 @@ class _FinStatsViewState extends State<FinStatsView> {
                   borderRadius: BorderRadius.circular(3),
                   child: SizedBox(
                     height: 6,
-                    child: Row(children: [
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       if (zero > 0)
                         Expanded(
                             flex: (zero * 1000).round(),
