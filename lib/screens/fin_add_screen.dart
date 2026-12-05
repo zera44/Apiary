@@ -237,19 +237,26 @@ class _FinAddScreenState extends State<FinAddScreen> {
   }
 
   Future<void> _load() async {
+    // спершу головне - категорії й рахунки: збій чи затримка решти (склад, курси,
+    // залишки) не повинні лишати екран без категорій
     final cats = await repo.listFinCategories(kind: _kind);
-    final stock = await repo.listStockItems();
-    final prices = await repo.lastStockPrices();
-    final last = await repo.getMeta(_lastCatKey);
     final accounts = await repo.listFinAccounts();
-    final lastAccount = await repo.getMeta('fin_last_account');
-    final rates = await repo.finRates();
-    final balances = await repo.finAccountBalances();
-    final opAccount = _editing && !_accountFromOp ? await repo.finOpAccountId(widget.edit!.id) : null;
+    Future<T> safe<T>(Future<T> Function() f, T fallback) async {
+      try {
+        return await f();
+      } catch (e, st) {
+        debugPrint('fin_add _load: $e\n$st');
+        return fallback;
+      }
+    }
+
+    final last = await safe(() => repo.getMeta(_lastCatKey), null);
+    final lastAccount = await safe(() => repo.getMeta('fin_last_account'), null);
+    final opAccount = _editing && !_accountFromOp
+        ? await safe(() => repo.finOpAccountId(widget.edit!.id), null)
+        : null;
     if (!mounted) return;
     setState(() {
-      _rates = rates;
-      _balances = balances;
       _accounts = accounts;
       if (opAccount != null && accounts.any((a) => a.id == opAccount)) {
         _accountId = opAccount;
@@ -261,9 +268,18 @@ class _FinAddScreenState extends State<FinAddScreen> {
             : (accounts.isEmpty ? null : accounts.first.id);
       }
       _cats = cats;
+      if (_catId != null && !cats.any((c) => c.id == _catId)) _catId = null;
+    });
+    final stock = await safe(() => repo.listStockItems(), <StockItem>[]);
+    final prices = await safe(() => repo.lastStockPrices(), <String, double>{});
+    final rates = await safe(() => repo.finRates(), <String, double>{kFinUah: 1});
+    final balances = await safe(() => repo.finAccountBalances(), <String, double>{});
+    if (!mounted) return;
+    setState(() {
+      _rates = rates;
+      _balances = balances;
       _stock = stock;
       _prices = prices;
-      if (_catId != null && !cats.any((c) => c.id == _catId)) _catId = null;
     });
     // ще не обрали - категорія минулого запису цього виду (видалена - ніяка)
     if (_catId == null && !_editing) {
