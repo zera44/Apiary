@@ -62,4 +62,30 @@ void main() {
     expect(r.rows.single.name, 'Нова пошта');
     expect(r.rows.single.sum, 120);
   });
+
+  test('сума позиції не прочиталась: кількість x ціна (Checkbox, «Домінос»)', () {
+    final r = assemble([
+      l('QTY', '1.000', 100, 100), l('PRICE', '449.00', 100, 300),
+      l('NAME', 'Піца 5 Сирів велика', 140),
+      l('TOTAL', 'СУМА', 300), l('TOTAL', '449.00', 330, 900),
+    ]);
+    expect(r.rows.length, 1);
+    expect(r.rows.first.name, 'Піца 5 Сирів велика');
+    expect(r.rows.first.sum, 449);
+    expect(r.rows.first.qty, 1);
+    expect(r.rows.first.price, 449);
+    expect(r.total, 449);
+  });
+
+  test('позиція з нечитаною сумою: кількість x ціна з її рядка', () {
+    final r = assemble([
+      l('NAME', 'Хліб', 100), l('ITEM', '25,00', 100, 900),
+      l('QTY', '2', 140, 100), l('PRICE', '15,50', 140, 300),
+      l('NAME', 'Молоко', 180), l('ITEM', '31', 180, 900),
+      l('TOTAL', '56,00', 300, 900),
+    ]);
+    expect([for (final x in r.rows) x.sum], [25, 31]);
+    expect(r.rows[1].qty, 2);
+    expect(r.rows[1].price, 15.5);
+  });
 }
