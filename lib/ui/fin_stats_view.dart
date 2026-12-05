@@ -240,7 +240,8 @@ class _FinStatsViewState extends State<FinStatsView> {
     double pos(double v) => span <= 0 ? 0.5 : ((v - stats.low) / span).clamp(0.0, 1.0);
     final i = values.isEmpty ? null : (w.selected ?? values.length - 1).clamp(0, values.length - 1);
     final cur = i == null ? null : values[i];
-    final out = cur != null && (cur > stats.high + 1e-9 || cur < stats.low - 1e-9);
+    // де на шкалі нуль: 1 - увесь діапазон у мінусі, 0 - увесь у плюсі
+    final zero = stats.high <= 0 ? 1.0 : (stats.low >= 0 ? 0.0 : pos(0));
     final muted = TextStyle(color: AppColors.textMuted, fontSize: 12.5);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -262,14 +263,29 @@ class _FinStatsViewState extends State<FinStatsView> {
         return SizedBox(
           height: 26,
           child: Stack(children: [
+            // смуга: від мінімуму до нуля - червона (мінус), від нуля - синя
             Positioned(
                 left: 0,
                 right: 0,
                 top: 10,
-                child: Container(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: SizedBox(
                     height: 6,
-                    decoration: BoxDecoration(
-                        color: _lineColor.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(3)))),
+                    child: Row(children: [
+                      if (zero > 0)
+                        Expanded(
+                            flex: (zero * 1000).round(),
+                            child: ColoredBox(color: finColor('terra').withValues(alpha: 0.55))),
+                      if (zero < 1)
+                        Expanded(
+                            flex: ((1 - zero) * 1000).round(),
+                            child: ColoredBox(color: finColor('sky').withValues(alpha: 0.45))),
+                    ]),
+                  ),
+                )),
+            if (zero > 0 && zero < 1)
+              at(zero, 1, Container(width: 1, height: 22, margin: const EdgeInsets.only(top: 2), color: AppColors.textMuted)),
             at(pos(stats.mean), 2,
                 Container(width: 2, height: 26, color: AppColors.text.withValues(alpha: 0.8))),
             if (cur != null)
@@ -282,7 +298,7 @@ class _FinStatsViewState extends State<FinStatsView> {
                     width: 18,
                     height: 18,
                     decoration: BoxDecoration(
-                        color: out ? finColor('terra') : _lineColor,
+                        color: cur < 0 ? finColor('terra') : finColor('sky'),
                         shape: BoxShape.circle,
                         border: Border.all(color: AppColors.text, width: 2)),
                   )),
