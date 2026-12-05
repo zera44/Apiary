@@ -215,11 +215,11 @@ void main() {
       await tester.tap(find.byKey(ValueKey('acc-$bank')));
       await settle(tester);
       expect(find.text('Цукор'), findsWidgets);
-      expect(find.text(tr.finAllOperations), findsOneWidget);
+      expect(find.text('Усі операції'), findsOneWidget);
       expect(find.byKey(const ValueKey('stat-picked')), findsNothing);
       await tester.tap(find.byKey(ValueKey('acc-$bank')));
       await settle(tester);
-      expect(find.text(tr.finAllOperations), findsNothing);
+      expect(find.text('Усі операції'), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('acc-transfers')));
       expect(find.textContaining(uah(1000)), findsWidgets);
       expect(tester.takeException(), isNull);
