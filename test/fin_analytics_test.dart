@@ -210,13 +210,16 @@ void main() {
       expect(find.byKey(ValueKey('acc-$bank')), findsOneWidget);
       expect(find.text('−${uah(200)}'), findsWidgets);
       expect(find.text('−${uah(50)}'), findsWidgets);
-      // вибір рахунку - у лінії його назва; повторний дотик знімає вибір
+      // дотик лише розкриває список категорій рахунку (графік не змінюється);
+      // повторний дотик згортає
       await tester.tap(find.byKey(ValueKey('acc-$bank')));
       await settle(tester);
-      expect(find.byKey(const ValueKey('stat-picked')), findsOneWidget);
-      await tester.tap(find.byKey(ValueKey('acc-$bank')));
-      await settle(tester);
+      expect(find.text('Цукор'), findsWidgets);
+      expect(find.text(tr.finAllOperations), findsOneWidget);
       expect(find.byKey(const ValueKey('stat-picked')), findsNothing);
+      await tester.tap(find.byKey(ValueKey('acc-$bank')));
+      await settle(tester);
+      expect(find.text(tr.finAllOperations), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('acc-transfers')));
       expect(find.textContaining(uah(1000)), findsWidgets);
       expect(tester.takeException(), isNull);
