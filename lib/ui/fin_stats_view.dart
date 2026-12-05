@@ -621,14 +621,10 @@ class _FinStatsViewState extends State<FinStatsView> {
   }
 
   /// Рахунки в режимі «Результат»: підсумок кожного, а під ним «+дохід · −витрати».
-  void _toggleRow(String key, String? pickId) => setState(() {
-        if (_openRows.remove(key)) {
-          if (_picked != null && _picked!.id == pickId) _picked = null;
-        } else {
-          _openRows.add(key);
-          _picked = (id: pickId);
-        }
-      });
+  /// Тап по рядку лише розкриває чи згортає його список - графік і інші рядки
+  /// не змінюються, щоб екран не смикався.
+  void _toggleRow(String key, String? pickId) =>
+      setState(() => _openRows.remove(key) || _openRows.add(key));
 
   /// Під розкритим рядком: розріз за іншою віссю - для рахунку це категорії, для
   /// категорії - рахунки; з сумою, а внизу «Усі операції».
