@@ -1,0 +1,6 @@
+train 2475 dropped(out-of-dict) 0
+base eval_new.txt 8.5% | eval_old.txt 6.1%
+ep1 loss 0.192 583s eval_new.txt 9.4% | eval_old.txt 5.7%
+ep2 loss 0.193 1171s eval_new.txt 9.2% | eval_old.txt 5.8%
+ep3 loss 0.173 1787s eval_new.txt 8.9% | eval_old.txt 5.8%
+ep4 loss 0.167 2349s eval_new.txt 8.8% | eval_old.txt 5.7%

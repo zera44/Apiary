@@ -25,7 +25,7 @@ def decode(probs, chars):
 class Rec:
     def __init__(self, onnx_path, dict_path=None):
         import onnxruntime as ort
-        o = ort.SessionOptions(); o.intra_op_num_threads = 2
+        o = ort.SessionOptions(); o.intra_op_num_threads = 1
         self.s = ort.InferenceSession(onnx_path, o, providers=['CPUExecutionProvider'])
         self.inp = self.s.get_inputs()[0].name
         self.chars = load_dict(dict_path) if dict_path else load_dict()
