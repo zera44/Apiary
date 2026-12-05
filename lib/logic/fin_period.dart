@@ -106,3 +106,27 @@ class FinPeriodSel {
     customTo = b.isBefore(a) ? a : b;
   }
 }
+
+/// Період фінансів на весь сеанс: спільний для «Фінансів», «Статистики» й
+/// «Операцій». Обрав грудень на одному екрані - на інших теж грудень, доки
+/// застосунок не закрито.
+final FinPeriodSel finSessionSel = FinPeriodSel(period: FinPeriod.day);
+
+/// Для екранів без «Дня» (статистика, операції): день стає його місяцем.
+FinPeriodSel finSessionSelNoDay() {
+  final s = finSessionSel;
+  if (s.period == FinPeriod.day) {
+    s.period = FinPeriod.month;
+    s.anchor = DateTime(s.anchor.year, s.anchor.month, 1);
+  }
+  return s;
+}
+
+/// Повернути сеансовий період до початкового (поточний день). Для тестів.
+void finSessionReset() {
+  finSessionSel
+    ..period = FinPeriod.day
+    ..anchor = FinPeriodSel.today()
+    ..customFrom = null
+    ..customTo = null;
+}

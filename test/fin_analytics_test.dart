@@ -4,6 +4,7 @@ import 'package:apiary/data/finance.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/logic/fin_analytics.dart';
 import 'package:apiary/screens/fin_category_trend_screen.dart';
+import 'package:apiary/screens/finance_screen.dart' show FinHistoryScreen;
 import 'package:apiary/screens/fin_stats_screen.dart';
 import 'package:apiary/ui/fin_style.dart' show uah;
 import 'package:apiary/ui/theme.dart';
@@ -124,7 +125,15 @@ void main() {
       await settle(tester);
       // відкривається на «Категорії» й «Результат»: збиток, рядки «Дохід» і «Витрати»
       expect(find.text('Збиток'), findsOneWidget);
-      // картка розкривається в рядки «Дохід» і «Витрати»
+      // під графіком - рядки категорій періоду (не порожній екран)
+      expect(
+          find.byWidgetPredicate(
+              (w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('cat-')),
+          findsWidgets);
+      // картка одразу розкрита в рядки «Дохід» і «Витрати»; тап її згортає
+      expect(find.byKey(const ValueKey('stat-kind-expense')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('stat-summary')));
+      await settle(tester);
       expect(find.byKey(const ValueKey('stat-kind-expense')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('stat-summary')));
       await settle(tester);
@@ -139,8 +148,13 @@ void main() {
       await settle(tester);
       expect(find.byKey(const ValueKey('stat-picked')), findsOneWidget);
       expect(find.byType(FinCategoryTrendScreen), findsNothing);
-      // другий - її динаміка за рік
+      // другий - її операції за період; звідти кнопкою - динаміка за рік
       await tester.tap(find.byKey(ValueKey('cats-row-$a')));
+      await settle(tester);
+      expect(find.byType(FinHistoryScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('ops-scope-summary')), findsOneWidget);
+      expect(find.byType(FinCategoryTrendScreen), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('ops-trend')));
       await settle(tester);
       expect(find.byType(FinCategoryTrendScreen), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const ValueKey('trend-total'))).data, '−${uah(300)}');
@@ -196,13 +210,16 @@ void main() {
       expect(find.byKey(ValueKey('acc-$bank')), findsOneWidget);
       expect(find.text('−${uah(200)}'), findsWidgets);
       expect(find.text('−${uah(50)}'), findsWidgets);
-      // вибір рахунку - у лінії його назва; повторний дотик знімає вибір
+      // дотик лише розкриває список категорій рахунку (графік не змінюється);
+      // повторний дотик згортає
       await tester.tap(find.byKey(ValueKey('acc-$bank')));
       await settle(tester);
-      expect(find.byKey(const ValueKey('stat-picked')), findsOneWidget);
-      await tester.tap(find.byKey(ValueKey('acc-$bank')));
-      await settle(tester);
+      expect(find.text('Цукор'), findsWidgets);
+      expect(find.text('Усі операції'), findsOneWidget);
       expect(find.byKey(const ValueKey('stat-picked')), findsNothing);
+      await tester.tap(find.byKey(ValueKey('acc-$bank')));
+      await settle(tester);
+      expect(find.text('Усі операції'), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('acc-transfers')));
       expect(find.textContaining(uah(1000)), findsWidgets);
       expect(tester.takeException(), isNull);
@@ -225,8 +242,6 @@ void main() {
       expect(find.text('Підсумки'), findsNothing);
       expect(find.byKey(const ValueKey('stat-mean')), findsOneWidget);
       expect(find.byKey(const ValueKey('stat-limits')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('stat-summary')));
-      await settle(tester);
       await tester.tap(find.byKey(const ValueKey('stat-kind-income')));
       await settle(tester);
       expect(tester.widget<Text>(find.byKey(const ValueKey('cats-total'))).data, '+${uah(900)}');

@@ -10,6 +10,7 @@
 /// Результат завжди показують людині в таблиці, де його можна виправити.
 library;
 
+import 'fz2/wrapped_sums.dart';
 import 'stock_format.dart';
 
 class ReceiptRow {
@@ -880,6 +881,7 @@ String _fixKeywords(String line) {
 /// його, а не втратив гроші. [fillMissing] = false - такого рядка не додаємо
 /// (у «Фінансах» різницю в будь-який бік показує рядок «Корегування»).
 List<ReceiptRow> parseReceipt(String text, {bool fillMissing = true}) {
+  text = _unwrap(text);
   final rows = _parseOnce(text);
   final declared = _declaredTotal(text, _rowsSum(rows));
   if (declared == null || declared < 1 || _sumMatches(_rowsSum(rows), declared, text)) return rows;
@@ -901,6 +903,7 @@ List<ReceiptRow> parseReceipt(String text, {bool fillMissing = true}) {
 /// чеку. Перевірка сувора - без жодної підгонки: ціну позиції не можна вивести з
 /// підсумку, а підсумок - із суми позицій (інакше рівність виконується завжди).
 bool receiptSelfVerified(String text) {
+  text = _unwrap(text);
   if (_novaPoshtaTotal(text) != null) return false; // одна позиція на всю суму - звіряти нема з чим
   final rows = _parseOnce(text, fill: false);
   if (rows.isEmpty || rows.any((r) => r.price <= 0)) return false;
@@ -921,6 +924,9 @@ String pickReceiptText(List<String> variants) {
   }
   return variants.first;
 }
+
+/// Суми, розірвані переносом рядка («449» + «.00 Д»), - знову одним числом.
+String _unwrap(String t) => joinWrappedSumLines(t.split('\n')).join('\n');
 
 double _rowsSum(List<ReceiptRow> rows) => _to(rows.fold<double>(0, (a, r) => a + r.total), 2);
 
@@ -953,6 +959,7 @@ Iterable<String> _ocrVariants(String text) sync* {
 /// стояти й у наступному рядку). null - не знайдено. Потрібен, щоб звірити
 /// суму розпізнаної таблиці з чеком.
 double? receiptDeclaredTotal(String text) {
+  text = _unwrap(text);
   final np = _novaPoshtaTotal(text);
   if (np != null) return np;
   final rows = parseReceipt(text);
