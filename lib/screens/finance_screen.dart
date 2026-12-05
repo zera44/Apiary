@@ -393,11 +393,16 @@ class FinanceScreen extends StatefulWidget {
 
 class _FinanceScreenState extends State<FinanceScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  // відкриваємо на поточному дні
-  FinPeriod _period = FinPeriod.day;
-  DateTime _anchor = _today();
-  DateTime? _customFrom;
-  DateTime? _customTo;
+  // період спільний для фінансів, статистики й операцій на весь сеанс
+  // (уперше - поточний день)
+  FinPeriod get _period => finSessionSel.period;
+  set _period(FinPeriod v) => finSessionSel.period = v;
+  DateTime get _anchor => finSessionSel.anchor;
+  set _anchor(DateTime v) => finSessionSel.anchor = v;
+  DateTime? get _customFrom => finSessionSel.customFrom;
+  set _customFrom(DateTime? v) => finSessionSel.customFrom = v;
+  DateTime? get _customTo => finSessionSel.customTo;
+  set _customTo(DateTime? v) => finSessionSel.customTo = v;
   String _kind = kFinExpense;
   List<FinEntry> _entries = [];
   Map<String, FinCategory> _cats = {};
@@ -457,7 +462,20 @@ class _FinanceScreenState extends State<FinanceScreen> {
     super.dispose();
   }
 
+  /// Який період зараз показано: якщо на статистиці чи в операціях обрали інший,
+  /// після повернення сюди перечитуємо.
+  String _shownKey = '';
+  String get _periodKey => '$_period|$_anchor|$_customFrom|$_customTo';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (current && _shownKey.isNotEmpty && _shownKey != _periodKey) _reload();
+  }
+
   Future<void> _reload() async {
+    _shownKey = _periodKey;
     final cats = await repo.finCategoryMap();
     final (f, t) = _range;
     final list = await repo.listFinEntries(from: f, to: t);
@@ -887,8 +905,9 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
 
   /// Вибраний період (лише для списку всіх операцій; зі скритих екранів
   /// категорії період заданий ззовні).
-  late final FinPeriodSel _sel =
-      FinPeriodSel(period: FinPeriod.month, anchor: DateTime(widget.from.year, widget.from.month, 1));
+  late final FinPeriodSel _sel = _scoped
+      ? FinPeriodSel(period: FinPeriod.month, anchor: DateTime(widget.from.year, widget.from.month, 1))
+      : finSessionSelNoDay();
 
   Repository get repo => widget.repo;
   bool get _scoped => widget.categoryId != null || widget.accountId != null || widget.onlyStock;
