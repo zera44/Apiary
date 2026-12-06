@@ -1,3 +1,4 @@
+import 'whole_words.dart';
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
@@ -361,7 +362,7 @@ class CharacteristicsPanel extends StatelessWidget {
     TableRow row((Parameter, String?) e) => TableRow(children: [
           cell(
               e.$1,
-              Text(e.$1.nameWithUnit,
+              WholeWordsText(TextSpan(text: e.$1.nameWithUnit),
                   style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.25))),
           cell(e.$1, _valueView(e.$1, e.$2)),
         ]);

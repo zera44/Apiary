@@ -354,6 +354,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                       _LessonTile(
                         title: tr.lessonBasics,
                         image: 'assets/guide/beekeeper.webp',
+                        verified: kVerifiedLessons.contains('basics'),
                         onTap: _opening ? null : _basics,
                       ),
                       for (final def in kLessons)
@@ -367,6 +368,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         _LessonTile(
                           title: g.title(),
                           image: g.image,
+                          verified: kVerifiedLessons.contains(g.id),
                           onTap: _opening ? null : () => _startGuided(g),
                         ),
                     ]),
@@ -376,6 +378,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         _LessonTile(
                           title: g.title(),
                           image: g.image,
+                          verified: kVerifiedLessons.contains(g.id),
                           onTap: _opening ? null : () => _startGuided(g),
                         ),
                       if (widget.realRepo != null) _AddModuleTile(repo: widget.realRepo!),
@@ -419,7 +422,11 @@ class _LessonTile extends StatelessWidget {
 
   /// Урок ще готується: плитка бліда, з позначкою «скоро».
   final bool soon;
-  const _LessonTile({required this.title, required this.image, this.onTap, this.soon = false});
+
+  /// Урок перевірено на телефоні від початку до кінця - зелена галочка вгорі.
+  final bool verified;
+  const _LessonTile(
+      {required this.title, required this.image, this.onTap, this.soon = false, this.verified = false});
 
   @override
   Widget build(BuildContext context) {
@@ -443,6 +450,17 @@ class _LessonTile extends StatelessWidget {
                     child: Image.asset(image, filterQuality: FilterQuality.medium),
                   ),
                 ),
+                if (verified)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    child: Container(
+                      key: ValueKey('lesson-verified-$title'),
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(color: Color(0xFF2E9E4F), shape: BoxShape.circle),
+                      child: const Icon(TablerIcons.check, size: 16, color: Colors.white),
+                    ),
+                  ),
                 if (soon)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

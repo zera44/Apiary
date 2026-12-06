@@ -1,3 +1,4 @@
+import 'whole_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/rendering.dart';
@@ -99,7 +100,8 @@ class GuideBubble extends StatelessWidget {
               painter: _BubblePainter(fill: AppColors.popupBg, border: AppColors.create),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 14, 14, 14),
-                child: Text.rich(
+                // слово не рветься навпіл на великому шрифті - текст трохи менший
+                child: WholeWordsText(
                   TextSpan(children: text),
                   style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35),
                 ),

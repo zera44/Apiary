@@ -44,12 +44,19 @@ class PillChoice extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(text,
+              // «Червона» на великому шрифті - менша, а не обрізана
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(text,
                   style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       shadows: [Shadow(color: Colors.black54, blurRadius: 3)])),
+                ),
+              ),
             ]),
           ),
         ),
