@@ -654,11 +654,15 @@ class _FillDialogState extends State<_FillDialog> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          dateTile,
-          const SizedBox(width: 8),
-          queenTile,
-        ]),
+        // однакова висота плиток (у діалозі висота не обмежена - без IntrinsicHeight
+        // stretch дає нескінченність)
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            dateTile,
+            const SizedBox(width: 8),
+            queenTile,
+          ]),
+        ),
         if (frames != null) ...[
           const SizedBox(height: 8),
           HoneyRing(

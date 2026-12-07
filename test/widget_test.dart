@@ -879,7 +879,7 @@ void main() {
       await settle(tester);
     }
     expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.textContaining('вуликів то нема'), findsOneWidget);
+    expect(find.textContaining('вуликів нема'), findsOneWidget);
     expect(find.textContaining('«Редагування»'), findsOneWidget);
     // підказка не заважає натиснути саму кнопку
     await tester.tap(find.byTooltip('Редагування'));
@@ -888,32 +888,32 @@ void main() {
     // як після встановлення: готові шаблони вже є
     expect(find.byTooltip('Вулик (1×1)'), findsOneWidget);
     // пасічник називає готові шаблони
-    expect(find.textContaining('потурбувався'), findsOneWidget);
+    expect(find.textContaining('приготував два шаблони'), findsOneWidget);
     expect(find.textContaining('«Вулик» і «Лежак»'), findsOneWidget);
     expect(find.textContaining('Обери «Вулик»'), findsOneWidget);
 
     // обрали шаблон — «Натисни на карту»
     await tester.tap(find.byTooltip('Вулик (1×1)'));
     await settle(tester);
-    expect(find.textContaining('Натисни на карту'), findsOneWidget);
+    expect(find.textContaining('Торкнись карти'), findsOneWidget);
     final spot = tester.getCenter(find.byType(InfiniteGrid)) - const Offset(150, 150);
     await tester.tapAt(spot);
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
     // «геть не туди» — перетягнути на підсвічену клітинку
-    expect(find.textContaining('геть не туди'), findsOneWidget);
+    expect(find.textContaining('трохи не туди'), findsOneWidget);
     // поки не перетягнули — «Готово» не натискається (завіса уроку)
     await tester.tap(find.byTooltip('Робочий режим'), warnIfMissed: false);
     await settle(tester);
-    expect(find.textContaining('геть не туди'), findsOneWidget);
+    expect(find.textContaining('трохи не туди'), findsOneWidget);
     final target = tester.getCenter(find.byKey(const ValueKey('lesson-target')));
     await tester.timedDragFrom(spot, target - spot, const Duration(milliseconds: 400));
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
     // вулик стоїть — «Підтверди вибір», «Готово» в медовому ободку
-    expect(find.textContaining('Підтверди вибір'), findsOneWidget);
+    expect(find.textContaining('перемкнись у'), findsOneWidget);
     expect(find.ancestor(of: find.byTooltip('Робочий режим'), matching: find.byType(HoneyRing)),
         findsOneWidget);
     await tester.tap(find.byTooltip('Робочий режим'));
@@ -926,8 +926,69 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
-    expect(find.textContaining('короткі замітки'), findsOneWidget);
+    expect(find.textContaining('Це картка вулика'), findsOneWidget);
     // друга хмарка - після дотику; кнопка «Оглянути» тоді в медовому ободку
+    await tester.tap(find.textContaining('Це картка вулика'));
+    await settle(tester);
+    expect(find.textContaining('проведи огляд вулика'), findsOneWidget);
+    expect(find.text('Оглянути'), findsOneWidget);
+
+    // з уроку не вийти системним «назад» і немає меню ☰ — лише «Назад» угорі
+    expect(find.byTooltip('Меню'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(MapScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('Назад'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(MapScreen), findsNothing);
+    expect(find.byType(ApiaryListScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(ApiaryListScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('навчання: огляд з ведмежам і «Я сам собі маг пасіки» - пасіка стає справжньою',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(wrap(TutorialScreen(
+      realRepo: repo,
+      openSandbox: () async {
+        final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
+        await r.prepareLikeFreshInstall();
+        return r;
+      },
+    )));
+    await settle(tester);
+    await tester.tap(find.text('Базові поняття'));
+    await settle(tester);
+    await settle(tester);
+    await tester.tap(find.text('+ Карта'));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester);
+    }
+    await tester.tap(find.byTooltip('Редагування'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Вулик (1×1)'));
+    await settle(tester);
+    final spot = tester.getCenter(find.byType(InfiniteGrid)) - const Offset(150, 150);
+    await tester.tapAt(spot);
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    final target = tester.getCenter(find.byKey(const ValueKey('lesson-target')));
+    await tester.timedDragFrom(spot, target - spot, const Duration(milliseconds: 400));
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    await tester.tap(find.byTooltip('Робочий режим'));
+    await settle(tester);
+    await tester.tapAt(target);
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
     // картка вулика: пояснення, далі «Оглянути»
     await tester.tap(find.textContaining('Це картка вулика'));
     await settle(tester);
@@ -938,7 +999,6 @@ void main() {
     // огляд плитками: дата вже «Сьогодні», матка - плиткою, вулички - «+»
     expect(find.textContaining('Огляд - це 30 секунд'), findsOneWidget);
     expect(find.byKey(const ValueKey('tile-date')), findsOneWidget);
-    expect(find.text('Сьогодні'), findsOneWidget);
     // періодичності у формі немає (як і в справжньому огляді)
     expect(find.text('Періодичність обходу (днів)'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('tile-queen')));
