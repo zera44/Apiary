@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -54,16 +53,15 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
             Expanded(
               // замало висоти (тісний екран, найбільший шрифт) - екран малюється
               // вищим і рівномірно зменшується, лишаючись на всю ширину; без прокрутки
+              // вміст своєї висоти; не влазить (тісний екран, найбільший шрифт) -
+              // рівномірно зменшується, без прокрутки й без вилазок за край
               child: LayoutBuilder(builder: (context, box) {
-                final h = math.max(box.maxHeight, 880.0);
-                final k = h / box.maxHeight;
                 return FittedBox(
-                  fit: BoxFit.contain,
+                  fit: BoxFit.scaleDown,
                   alignment: Alignment.topCenter,
                   child: SizedBox(
-                    width: box.maxWidth * k,
-                    height: h,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    width: box.maxWidth,
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   const AppLogo(size: 64),
                   const SizedBox(width: 16),
@@ -87,17 +85,17 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                 const SizedBox(height: 8),
                 _row(1, tiles[1].$1, tiles[1].$2, tiles[1].$3),
                 const SizedBox(height: 8),
-                Expanded(
-                  child: Container(
+                Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                         color: AppColors.popupBg, borderRadius: BorderRadius.circular(18)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       _head(tiles[2].$1, tiles[2].$2, tiles[2].$3),
                       const SizedBox(height: 10),
                       for (var r = 0; r < 2; r++) ...[
                         if (r > 0) const SizedBox(height: 8),
-                        Expanded(
+                        SizedBox(
+                          height: 92,
                           child: Row(children: [
                             for (var k = 0; k < 2; k++) ...[
                               if (k > 0) const SizedBox(width: 8),
@@ -109,9 +107,8 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                         ),
                       ],
                     ]),
-                  ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 Text(tr.introAppSlogan,
                     style: TextStyle(color: AppColors.create, fontSize: 17, height: 1.4, fontWeight: FontWeight.w800)),
                     ]),
