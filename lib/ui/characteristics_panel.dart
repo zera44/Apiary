@@ -346,20 +346,24 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     final frames = base('bee_frames');
 
     final top = <Widget>[
-      if (last != null) _paramTile(last, tap, icon: TablerIcons.calendar),
+      if (last != null) _paramTile(last, tap, icon: TablerIcons.calendar, label: tr.panelLastVisit),
       if (next != null) _nextTile(next, tap),
-      if (queen != null) _paramTile(queen, tap, icon: TablerIcons.crown),
-      if (frames != null) _paramTile(frames, tap, icon: TablerIcons.layout_grid),
+      if (queen != null) _paramTile(queen, tap, icon: TablerIcons.crown, label: tr.panelQueen),
+      if (frames != null) _paramTile(frames, tap, icon: TablerIcons.layout_grid, label: tr.panelFrames),
     ];
 
+    // групи показують усі свої параметри (і ті, що вже на головних плитках);
+    // в «Інше» - лише те, чого немає ні на плитках, ні в групах
     final groups = <(String, String, List<Widget>)>[];
+    final grouped = <String>{};
     for (final g in data.groups) {
-      final items = [for (final id in g.ids) if (byId[id] != null && used.add(id)) byId[id]!];
+      final items = [for (final id in g.ids) if (byId[id] != null && grouped.add(id)) byId[id]!];
       if (items.isNotEmpty) groups.add((g.id, g.name, [for (final e in items) _paramTile(e, tap)]));
     }
     final other = <Widget>[
       if (data.placed && widget.onQr != null) _qrTile(),
-      for (final e in data.params) if (!used.contains(e.$1.id)) _paramTile(e, tap),
+      for (final e in data.params)
+        if (!used.contains(e.$1.id) && !grouped.contains(e.$1.id)) _paramTile(e, tap),
     ];
     if (other.isNotEmpty) groups.add(('other', tr.panelOther, other));
     if (widget.lesson != null && !_lessonOpened) {
@@ -492,7 +496,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     );
   }
 
-  Widget _paramTile((Parameter, String?) e, void Function(String)? tap, {IconData? icon}) {
+  Widget _paramTile((Parameter, String?) e, void Function(String)? tap, {IconData? icon, String? label}) {
     final p = e.$1, v = e.$2;
     final empty = v == null || v.isEmpty;
     Color? circle;
@@ -509,7 +513,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     }
     return _tile(
       key: ValueKey('panel-tile-${p.baseKey ?? p.id}'),
-      label: p.nameWithUnit,
+      label: label ?? p.nameWithUnit,
       value: text,
       muted: empty,
       circle: circle,

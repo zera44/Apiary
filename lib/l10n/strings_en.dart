@@ -684,6 +684,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get panelNextVisit => 'Next inspection';
   @override
+  String get panelLastVisit => 'Last inspection';
+  @override
+  String get panelQueen => 'Queen';
+  @override
+  String get panelFrames => 'Frames';
+  @override
   String panelInDays(int n) => 'in $n d';
 
   // ---- Голосовий ввід у полях ----

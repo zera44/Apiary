@@ -343,6 +343,9 @@ abstract class AppStrings {
   String get qrCode;
   String get panelOther;
   String get panelNextVisit;
+  String get panelLastVisit;
+  String get panelQueen;
+  String get panelFrames;
   String panelInDays(int n);
 
   // ---- Голосовий ввід у полях ----
