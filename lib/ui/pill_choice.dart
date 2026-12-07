@@ -190,7 +190,7 @@ class PillCards extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(title,
+                  child: Text(action.isEmpty ? title : action[0].toUpperCase() + action.substring(1),
                       maxLines: 1,
                       softWrap: false,
                       style: TextStyle(
@@ -203,12 +203,7 @@ class PillCards extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               WholeWordsText(
-                  TextSpan(children: [
-                    TextSpan(text: desc),
-                    TextSpan(
-                        text: action,
-                        style: TextStyle(color: AppColors.create, fontWeight: FontWeight.w800)),
-                  ]),
+                  TextSpan(text: desc.replaceFirst(RegExp(r'[\s,\-]+$'), '')),
                   style: TextStyle(color: AppColors.text, fontSize: 14.5, height: 1.3)),
             ]),
           ),
