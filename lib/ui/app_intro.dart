@@ -154,7 +154,10 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 18, color: on ? AppColors.darkBtn : AppColors.create),
             const SizedBox(width: 6),
-            Text(label, style: TextStyle(color: on ? AppColors.darkBtn : AppColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
+            Flexible(
+              child: Text(label,
+                  style: TextStyle(color: on ? AppColors.darkBtn : AppColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
+            ),
           ]),
         ),
       ),
