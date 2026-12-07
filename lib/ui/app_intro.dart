@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../l10n/l10n.dart';
@@ -53,14 +54,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
             Expanded(
               // замало висоти (тісний екран, найбільший шрифт) - екран малюється
               // вищим і рівномірно зменшується, лишаючись на всю ширину; без прокрутки
-              // вміст своєї висоти; не влазить (тісний екран, найбільший шрифт) -
-              // рівномірно зменшується, без прокрутки й без вилазок за край
-              child: LayoutBuilder(builder: (context, box) {
-                return FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.topCenter,
-                  child: SizedBox(
-                    width: box.maxWidth,
+              child: FitFullWidth(
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   const AppLogo(size: 64),
@@ -112,9 +106,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                 Text(tr.introAppSlogan,
                     style: TextStyle(color: AppColors.create, fontSize: 17, height: 1.4, fontWeight: FontWeight.w800)),
                     ]),
-                  ),
-                );
-              }),
+              ),
             ),
             const SizedBox(height: 16),
             LessonPillButton(
@@ -201,4 +193,52 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
       ),
     );
   }
+}
+
+
+/// Вміст завжди на всю ширину і без прокрутки: не влазить по висоті - малюється
+/// ширшим (текст переноситься рідше, вміст стає нижчим) і рівномірно зменшується,
+/// доки не вміститься. Угорі, вільне місце - знизу.
+class FitFullWidth extends SingleChildRenderObjectWidget {
+  const FitFullWidth({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFitFullWidth();
+}
+
+class _RenderFitFullWidth extends RenderProxyBox {
+  double _k = 1;
+
+  @override
+  void performLayout() {
+    final w = constraints.maxWidth, h = constraints.maxHeight;
+    final c = child!;
+    _k = 1;
+    for (var k = 1.0; k <= 3.0; k += 0.05) {
+      _k = k;
+      c.layout(BoxConstraints(minWidth: w * k, maxWidth: w * k), parentUsesSize: true);
+      if (!h.isFinite || c.size.height / k <= h) break;
+    }
+    size = constraints.constrain(Size(w, h.isFinite ? h : c.size.height / _k));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_k == 1) return super.paint(context, offset);
+    layer = context.pushTransform(needsCompositing, offset, Matrix4.diagonal3Values(1 / _k, 1 / _k, 1),
+        (ctx, o) => ctx.paintChild(child!, o),
+        oldLayer: layer is TransformLayer ? layer as TransformLayer : null);
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.multiply(Matrix4.diagonal3Values(1 / _k, 1 / _k, 1));
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintTransform(
+        transform: Matrix4.diagonal3Values(1 / _k, 1 / _k, 1),
+        position: position,
+        hitTest: (r, p) => child!.hitTest(r, position: p),
+      );
 }
