@@ -666,7 +666,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get inspect => 'Оглянути';
   @override
-  String get noChanges => 'Змін немає';
+  String get noChanges => 'Без змін';
   @override
   String get parameters => 'Параметри';
   @override
@@ -1183,25 +1183,23 @@ class AppStringsUk extends AppStrings {
 
   // ---- Карта пасіки ----
   @override
-  String get mapNoHivesA =>
-      'Щось у тебе, друже, і вуликів то нема. Додай нові, увімкнувши режим ';
+  String get mapNoHivesA => 'Пасіка є, а вуликів нема. Не діло. Увімкни ';
   @override
   String get editingQuoted => '«Редагування»';
   @override
-  String get mapNoHivesB => ' унизу ліворуч';
+  String get mapNoHivesB => ' - олівець унизу ліворуч.';
   @override
-  String get mapTapAnywhere => 'Натисни на карту в будь-якому місці';
+  String get mapTapAnywhere => 'Торкнись карти там, де стоятиме вулик.';
   @override
-  String get mapWrongPlace =>
-      'Щось ти геть не туди поставив. Перемісти перетягуванням на сусідню клітинку';
+  String get mapWrongPlace => 'Ой, трохи не туди. Потягни вулик на сусідню клітинку.';
   @override
-  String get mapConfirmA => 'Підтверди вибір - перемкни в ';
+  String get mapConfirmA => 'Готово! Тепер перемкнись у ';
   @override
   String get workModeQuoted => '«Робочий режим»';
   @override
   String get mapGoodStart => 'З легким стартом, друже!';
   @override
-  String get mapNoRest => 'Не час відпочивати, натисни на ';
+  String get mapNoRest => 'Не час відпочивати - торкнись ';
   @override
   String quoted(String s) => '«$s»';
   @override
@@ -1218,7 +1216,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get mapLessonDone => 'Вулик додав, обхід зробив. ';
   @override
-  String get mapShortNotes => 'Це короткі замітки про твій вулик.';
+  String get mapShortNotes => 'Це картка вулика: усе, що тобі потрібно для огляду. Натисни «Оглянути».';
   @override
   String get mapScrollDown => 'Прокрути донизу й ';
   @override
@@ -1241,7 +1239,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get mapChooseHive => 'Оберіть вулик';
   @override
-  String get mapTemplatesCreatedA => 'Я трохи про тебе потурбувався. Створив ';
+  String get mapTemplatesCreatedA => 'Я вже приготував два шаблони - ';
   @override
   String get and => ' і ';
   @override
@@ -2976,11 +2974,39 @@ class AppStringsUk extends AppStrings {
   @override
   String modulesDownloading(String a, String b) => 'Завантаження: $a з $b МБ';
   @override
-  String get basicsCoreA => 'Вулик додав, обхід зробив - це і є ';
+  String get fillLessonIntroA => 'Огляд - це 30 секунд біля вулика. Дата вже «Сьогодні». Торкнись плитки «Матка» й ';
+  @override
+  String get fillLessonIntroB => 'обери мітку';
+  @override
+  String get fillLessonIntroC => ' (або що її немає), а кнопками «−» і «+» вкажи ';
+  @override
+  String get fillLessonIntroD => 'скільки вуличок з бджолами';
+  @override
+  String get fillLessonSaveA => 'Натисни ';
+  @override
+  String get fillLessonSaveB => '. Я нагадаю, коли час дивитись знову.';
+  @override
+  String get saveInspection => 'Зберегти';
+  @override
+  String get fillDateLabel => 'Дата';
+  @override
+  String get fillQueenLabel => 'Матка';
+  @override
+  String get queenNoMark => 'Без мітки';
+  @override
+  String get notChosen => 'Не обрано';
+  @override
+  String get fillOtherDate => 'Інша дата';
+  @override
+  String get basicsParamsA => 'Не вистачає параметрів? Їх можна додати. Пройди навчання ';
+  @override
+  String get openLesson => 'Почати';
+  @override
+  String get basicsCoreA => 'Ось і вся ';
   @override
   String get basicsCoreB => 'основа Vulyk';
   @override
-  String get basicsCoreC => ': карта пасіки, обходи й записи про кожен вулик. Вона завжди під рукою.';
+  String get basicsCoreC => ': карта, вулики й огляди. Решту додаси, коли знадобиться.';
   @override
   String get basicsModulesA => 'А це ';
   @override

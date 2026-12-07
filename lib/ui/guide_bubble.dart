@@ -186,105 +186,62 @@ List<Widget> lessonScene({
   bool? toggleEditing,
   VoidCallback? onFinish,
 
-  /// «Продовжити» під хмаркою, під нею - менша жовта «Завершити»;
-  /// [done] - у кінці уроку: лише широка жовта «Завершити».
+  /// «Далі» в хмарці, поруч - менша «Завершити»;
+  /// [done] - у кінці уроку: лише жовта «Завершити».
   VoidCallback? onContinue,
   bool done = false,
 }) {
-  if (onContinue != null) {
-    below = done
-        ? LessonDoneButton(onPressed: onContinue)
-        : LessonContinue(onContinue: onContinue, onFinish: onFinish);
-  }
   final base = kLessonOnButtonBottom + bottomInset;
-  // «завершити навчання» — посиланням під хмаркою; якщо там уже кнопка
-  // («Продовжити», пігулки) — над хмаркою
   final finish = onFinish == null ? null : LessonFinishLink(onPressed: onFinish);
-  // «Завершити» - маленька, у правому нижньому куті (не заважає кнопкам хмарки)
-  // з бджолами-пігулками малюнок ширший: менший і зсунутий вправо, щоб бджоли
-  // не обрізались, а хмарка починалась після нього
-  final pills = pose == LessonPose.pills;
-  final (img, h, left, bottom) = switch (pose) {
-    LessonPose.onButton => (kLessonBeekeeper, 170.0, kLessonOnButtonLeft, base),
-    // «стійка» нижче рук: малюнок вищий і ширший, руки — там само
-    // руки — на перемикачі режимів (унизу ліворуч)
-    LessonPose.leaning => (
-        kLessonBeekeeperLeaning,
-        kLessonLeaningHeight,
-        kToggleLeft + (kToggleW - kLessonLeaningHeight * 500 / 709) / 2,
-        kToggleLessonBottom + kToggleH - 10 + bottomInset
-      ),
-    // пасічник із газетою спирається на перемикач так само, як «стійка» (той самий масштаб)
-    LessonPose.newspaper => (
-        kLessonBeekeeperNewspaper,
-        kLessonLeaningHeight * 802 / 709,
-        kToggleLeft + (kToggleW - kLessonLeaningHeight * 500 / 709) / 2,
-        kToggleLessonBottom + kToggleH - 10 + bottomInset
-      ),
-    // той самий кадр, що «стійка», але пасічник із бджолами-пігулками
-    LessonPose.pills => (
-        kLessonBeekeeperPills,
-        150.0,
-        6.0,
-        base - 17.4
-      ),
-    // та сама ширина, що й у пасічника: лапи — на перемикачі
-    LessonPose.bear => (
-        kLessonBear,
-        kLessonLeaningHeight * 500 / 709 * 676 / 500,
-        kToggleLeft + (kToggleW - kLessonLeaningHeight * 500 / 709) / 2,
-        kToggleLessonBottom + kToggleH - 10 + bottomInset
-      ),
-  };
-  final bubble = text == null
-      ? null
-      : GuideBubble(
-          text: text,
-          image: null,
-          imageLeft: 0,
-          below: below,
-          gap: onContinue != null ? 0 : (below == null ? kLessonNoButtonGap : 70));
+  if (pose == LessonPose.pills) {
+    return _pillsScene(text: text, below: below, onTap: onTap, base: base, finish: finish);
+  }
+  // хмарка завжди на одному місці - унизу на всю ширину, над перемикачем режимів;
+  // персонаж - кружечком у хмарці (не закриває кнопок і не рве слів)
+  final avatar = pose == LessonPose.bear ? kLessonBear : kLessonBeekeeper;
+  final buttons = <Widget>[
+    if (onContinue != null && done)
+      LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: onContinue, yellow: true)
+    else if (onContinue != null) ...[
+      if (finish != null) LessonBubbleButton(label: tr.finish, onPressed: onFinish!, quiet: true),
+      LessonBubbleButton(label: tr.nextAction, icon: TablerIcons.chevron_right, onPressed: onContinue),
+    ] else if (below == null && finish != null)
+      LessonBubbleButton(label: tr.finish, onPressed: onFinish!, quiet: true),
+  ];
+  final interactive = onTap != null || below != null || buttons.isNotEmpty;
   return [
-    // решта екрана притемнена, крім цілей у медовому ободку (пасічник і хмарка - над нею)
+    // решта екрана притемнена, крім цілей у медовому ободку
     const Positioned.fill(child: LessonScrim()),
-    // у вікнах уроку перемикача карти не видно — малюємо його копію під пасічником
-    if (toggleEditing != null && (pose == LessonPose.leaning || pose == LessonPose.newspaper || pose == LessonPose.bear))
+    // у вікнах уроку перемикача карти не видно — малюємо його копію
+    if (toggleEditing != null && pose != LessonPose.onButton)
       Positioned(
         left: kToggleLeft,
         bottom: kToggleLessonBottom + bottomInset,
         child: IgnorePointer(child: ModeToggle(editing: toggleEditing, decorative: true)),
       ),
-    Positioned(
-      left: left,
-      bottom: bottom,
-      child: IgnorePointer(
-        child: Image.asset(img, height: h, filterQuality: FilterQuality.medium),
-      ),
-    ),
-    if (bubble != null)
-      // хмарка росте вгору від кнопок; довгий текст на великому шрифті не має
-      // виходити за верх екрана (під рядок стану) - тоді вона стискається
+    if (text != null || buttons.isNotEmpty)
       Builder(
         builder: (context) => Positioned(
-          left: pills ? 164.0 : kLessonBubbleLeft,
-          right: 0,
-          top: MediaQuery.paddingOf(context).top + 8,
-          bottom: base,
-          child: LayoutBuilder(
-            builder: (context, box) => Align(
-              alignment: Alignment.bottomLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.bottomLeft,
-                child: SizedBox(
-                  width: box.maxWidth,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: onTap != null
-                        ? GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: bubble)
-                        : below != null
-                            ? bubble // кнопки під хмаркою мають натискатися
-                            : IgnorePointer(child: bubble),
+          left: 8,
+          right: 8,
+          top: MediaQuery.paddingOf(context).top + 60,
+          bottom: kLessonBubbleBottom + bottomInset,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                width: MediaQuery.sizeOf(context).width - 16,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: LessonCard(
+                    avatar: avatar,
+                    text: text,
+                    below: below,
+                    buttons: buttons,
+                    onTap: onTap,
+                    ignore: !interactive,
                   ),
                 ),
               ),
@@ -292,17 +249,176 @@ List<Widget> lessonScene({
           ),
         ),
       ),
-    // під кнопками хмарки (напр., «Синя» / «Червона») - менша «Завершити»;
-    // немає кнопок - немає й «Завершити»
-    if (finish != null && below != null && onContinue == null)
+  ];
+}
+
+/// Нижній край хмарки уроку: над перемикачем режимів (і над «+ Карта»).
+const kLessonBubbleBottom = kToggleLessonBottom + kToggleH + 10;
+
+/// Хмарка уроку на всю ширину: персонаж кружечком ліворуч, текст, кнопки знизу праворуч.
+class LessonCard extends StatelessWidget {
+  final String avatar;
+  final List<InlineSpan>? text;
+  final Widget? below;
+  final List<Widget> buttons;
+  final VoidCallback? onTap;
+  final bool ignore;
+  const LessonCard(
+      {required this.avatar, this.text, this.below, this.buttons = const [], this.onTap, this.ignore = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      key: const ValueKey('lesson-bubble'),
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: AppColors.popupBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.create, width: 2),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (text != null)
+          // текст обтікає персонажа: під кружечком - теж текст, місце не марнується
+          WrapAroundText(
+            leading: LessonAvatar(image: avatar),
+            leadingSize: 44,
+            span: TextSpan(children: text),
+            style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35),
+          ),
+        if (below != null) ...[const SizedBox(height: 10), below!],
+        if (buttons.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
+        ],
+      ]),
+    );
+    if (onTap != null) return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: card);
+    return ignore ? IgnorePointer(child: card) : card;
+  }
+}
+
+/// Персонаж уроку кружечком (голова з плечима).
+class LessonAvatar extends StatelessWidget {
+  final String image;
+  final double size;
+  const LessonAvatar({super.key, required this.image, this.size = 44});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.card,
+          border: Border.all(color: AppColors.create, width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Image.asset(image,
+            fit: BoxFit.cover, alignment: Alignment.topCenter, filterQuality: FilterQuality.medium),
+      );
+}
+
+/// Кнопка в хмарці уроку: «Далі ›» (медова), «Завершити» (тихіша), фінальна «Завершити ✓» (жовта).
+class LessonBubbleButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback onPressed;
+  final bool quiet;
+  final bool yellow;
+  const LessonBubbleButton(
+      {super.key, required this.label, this.icon, required this.onPressed, this.quiet = false, this.yellow = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = quiet ? AppColors.neutralBtn : (yellow ? AppColors.create : AppColors.accent);
+    final fg = quiet ? AppColors.create : (yellow ? AppColors.bg : Colors.white);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: bg,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(label, style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800)),
+              if (icon != null) ...[const SizedBox(width: 4), Icon(icon, color: fg, size: 20)],
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Вибір пігулки: пасічник із бджолами й кнопки - як були, текст - на всю ширину над ними.
+List<Widget> _pillsScene(
+    {List<InlineSpan>? text, Widget? below, VoidCallback? onTap, required double base, Widget? finish}) {
+  const imgH = 150.0;
+  final imgBottom = base - 17.4;
+  return [
+    const Positioned.fill(child: LessonScrim()),
+    Positioned(
+      left: 6,
+      bottom: imgBottom,
+      child: IgnorePointer(
+        child: Image.asset(kLessonBeekeeperPills, height: imgH, filterQuality: FilterQuality.medium),
+      ),
+    ),
+    if (text != null)
+      Builder(
+        builder: (context) => Positioned(
+          left: 8,
+          right: 8,
+          top: MediaQuery.paddingOf(context).top + 60,
+          bottom: imgBottom + imgH + 8,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                width: MediaQuery.sizeOf(context).width - 16,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.deferToChild,
+                    onTap: onTap,
+                    child: Container(
+                      key: const ValueKey('lesson-bubble'),
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.popupBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.create, width: 2),
+                      ),
+                      child: WholeWordsText(TextSpan(children: text),
+                          style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    if (below != null)
       Positioned(
-        left: pills ? 164.0 : kLessonBubbleLeft,
+        left: 164,
+        right: 8,
+        bottom: base + 30,
+        child: Material(type: MaterialType.transparency, child: below),
+      ),
+    if (finish != null && below != null)
+      Positioned(
+        left: 164,
         right: 0,
-        bottom: 14 + bottomInset,
-        child: Material(
-            type: MaterialType.transparency,
-            // з правого кута - вирівняна по правому краю кнопки
-            child: Align(alignment: Alignment.centerRight, child: finish)),
+        bottom: 14,
+        child: Material(type: MaterialType.transparency, child: Align(alignment: Alignment.centerRight, child: finish)),
       ),
   ];
 }

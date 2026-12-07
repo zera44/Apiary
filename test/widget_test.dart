@@ -399,7 +399,7 @@ void main() {
       await settle(tester);
     }
     expect(find.text('Заповнити параметри'), findsOneWidget);
-    await tester.tap(find.text('Змін немає').last);
+    await tester.tap(find.text('Без змін').last);
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -488,7 +488,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
-    await tester.tap(find.text('Змін немає'));
+    await tester.tap(find.text('Без змін'));
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
@@ -1016,7 +1016,7 @@ void main() {
     expect(find.textContaining('Збережи, бо я більше'), findsOneWidget);
     // ті самі кнопки, що й у справжній формі: дискета «Зберегти»
     expect(
-        find.descendant(of: find.byType(AlertDialog), matching: find.text('Змін немає')),
+        find.descendant(of: find.byType(AlertDialog), matching: find.text('Без змін')),
         findsOneWidget);
     await tester.tap(find.byTooltip('Зберегти'));
     for (var i = 0; i < 3; i++) {

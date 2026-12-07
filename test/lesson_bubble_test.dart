@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Хмарка уроку не виходить за верх екрана (під рядок стану) навіть із довгим
 /// текстом на найбільшому шрифті - вона стискається.
 void main() {
-  testWidgets('довга хмарка помічника лишається під рядком стану', (tester) async {
+  testWidgets('довга хмарка помічника лишається на екрані: знизу, під рядком стану', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     const topPad = 40.0;
@@ -32,7 +32,8 @@ void main() {
     ));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    final rect = tester.getRect(find.byType(GuideBubble));
+    final rect = tester.getRect(find.byKey(const ValueKey('lesson-bubble')));
     expect(rect.top, greaterThanOrEqualTo(topPad - 0.5));
+    expect(rect.bottom, lessThanOrEqualTo(640 + 0.5));
   });
 }

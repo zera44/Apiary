@@ -178,7 +178,10 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                       ? Align(
                           alignment: Alignment.bottomCenter,
                           child: SingleChildScrollView(
-                            child: GuideBubble(text: ApiaryListScreen.tutorialHello),
+                            padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                            // хмарка уроку - на тому ж місці внизу, що й на всіх кроках
+                            child: LessonCard(
+                                avatar: kLessonBeekeeper, text: ApiaryListScreen.tutorialHello, ignore: true),
                           ),
                         )
                   : list.isEmpty

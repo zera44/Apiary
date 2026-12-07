@@ -347,3 +347,9 @@ const kLessonReserve = 300.0;
 /// на плитці в «Навчанні»). 'basics' - знайомство «Базові поняття»; решта - id
 /// уроків розділів.
 const kVerifiedLessons = <String>{'basics'};
+
+/// Що відкрити, коли знайомство скінчиться (напр., 'params' - урок «Групи й параметри»
+/// з кроку 12 знайомства). Читає й очищає [TutorialScreen].
+class TutorialRequests {
+  static String? afterIntro;
+}

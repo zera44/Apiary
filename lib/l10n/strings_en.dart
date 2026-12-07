@@ -1180,25 +1180,23 @@ class AppStringsEn extends AppStrings {
 
   // ---- Карта пасіки ----
   @override
-  String get mapNoHivesA =>
-      'Looks like you have no hives at all, friend. Add some by turning on ';
+  String get mapNoHivesA => 'You have an apiary but no hives. Not good. Turn on ';
   @override
   String get editingQuoted => '"Editing"';
   @override
-  String get mapNoHivesB => ' at the bottom left';
+  String get mapNoHivesB => ' - the pencil at the bottom left.';
   @override
-  String get mapTapAnywhere => 'Tap anywhere on the map';
+  String get mapTapAnywhere => 'Tap the map where the hive will stand.';
   @override
-  String get mapWrongPlace =>
-      'You put it in quite the wrong place. Drag it to a neighbouring cell';
+  String get mapWrongPlace => 'Oops, not quite there. Drag the hive to the next cell.';
   @override
-  String get mapConfirmA => 'Confirm your choice - switch to ';
+  String get mapConfirmA => 'Done! Now switch to ';
   @override
   String get workModeQuoted => '"Work mode"';
   @override
   String get mapGoodStart => 'Here is to an easy start, friend!';
   @override
-  String get mapNoRest => 'No time to rest, tap ';
+  String get mapNoRest => 'No time to rest - tap ';
   @override
   String quoted(String s) => '"$s"';
   @override
@@ -1215,7 +1213,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get mapLessonDone => 'Hive added, round done. ';
   @override
-  String get mapShortNotes => 'These are short notes about your hive.';
+  String get mapShortNotes => 'This is the hive card: everything you need for an inspection. Tap «Inspect».';
   @override
   String get mapScrollDown => 'Scroll down and ';
   @override
@@ -1237,7 +1235,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get mapChooseHive => 'Choose a hive';
   @override
-  String get mapTemplatesCreatedA => 'I took a little care of you. I created ';
+  String get mapTemplatesCreatedA => 'I have already prepared two templates - ';
   @override
   String get and => ' and ';
   @override
@@ -2976,11 +2974,39 @@ class AppStringsEn extends AppStrings {
   @override
   String modulesDownloading(String a, String b) => 'Downloading: $a of $b MB';
   @override
-  String get basicsCoreA => 'You added a hive and did an inspection - that is the ';
+  String get fillLessonIntroA => 'An inspection takes 30 seconds at the hive. The date is already «Today». Tap the «Queen» tile and ';
+  @override
+  String get fillLessonIntroB => 'choose the mark';
+  @override
+  String get fillLessonIntroC => ' (or that there is none), then use «−» and «+» to set ';
+  @override
+  String get fillLessonIntroD => 'how many frames have bees';
+  @override
+  String get fillLessonSaveA => 'Tap ';
+  @override
+  String get fillLessonSaveB => '. I will remind you when it is time to look again.';
+  @override
+  String get saveInspection => 'Save';
+  @override
+  String get fillDateLabel => 'Date';
+  @override
+  String get fillQueenLabel => 'Queen';
+  @override
+  String get queenNoMark => 'No mark';
+  @override
+  String get notChosen => 'Not chosen';
+  @override
+  String get fillOtherDate => 'Other date';
+  @override
+  String get basicsParamsA => 'Missing some parameters? You can add them. Take the lesson ';
+  @override
+  String get openLesson => 'Start';
+  @override
+  String get basicsCoreA => 'That is the whole ';
   @override
   String get basicsCoreB => 'core of Vulyk';
   @override
-  String get basicsCoreC => ': the apiary map, inspections and records for every hive. It is always at hand.';
+  String get basicsCoreC => ': the map, hives and inspections. Add the rest when you need it.';
   @override
   String get basicsModulesA => 'And these are ';
   @override

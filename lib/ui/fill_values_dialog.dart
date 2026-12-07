@@ -7,6 +7,7 @@ import '../logic/stock_format.dart';
 import 'common.dart';
 import 'date_picker.dart';
 import 'guide_bubble.dart';
+import 'whole_words.dart';
 import 'icons.dart';
 import 'pick_sheet.dart';
 import 'theme.dart';
@@ -74,10 +75,14 @@ class FillLesson {
   final String dateParamId;
   final String colorParamId;
   final String colorValue;
+
+  /// «Кількість вуличок з бджолами» (обов'язкова характеристика вулика).
+  final String? beeFramesParamId;
   const FillLesson({
     required this.dateParamId,
     required this.colorParamId,
     this.colorValue = 'Білий',
+    this.beeFramesParamId,
   });
 }
 
@@ -261,6 +266,14 @@ class _FillDialogState extends State<_FillDialog> {
         _text[p.id] = TextEditingController(text: cur);
       }
     }
+    // огляд: дата огляду - одразу «Сьогодні» (змінити - тапом)
+    if (widget.offerNext || widget.lesson != null) {
+      for (final p in widget.params) {
+        if (p.dataType == DataTypes.date && p.baseKey == 'visit_start') {
+          _picked[p.id] = formatDdMmYyyy(DateTime.now());
+        }
+      }
+    }
   }
 
   @override
@@ -285,77 +298,46 @@ class _FillDialogState extends State<_FillDialog> {
 
   bool _saving = false;
 
-  // ---- урок «Базові поняття»: кроки в самій формі ----
-  // 0 пасічник пояснює; (1 пропущено); 2 — з'являється ведмежа; 3 — «матка біла»;
-  // 4 — «обери сьогоднішню дату»; 5 — «Збережи»
+  // ---- урок «Базові поняття»: два кроки в самій формі ----
+  // 0 - познач матку й вулички (дата вже «Сьогодні»); 5 - «Зберегти огляд»
   int _step = 0;
   FillLesson? get _lesson => widget.lesson;
 
   bool _ring(int step) => _lesson != null && _step == step;
 
-  /// Кроки 3 і 4 йдуть далі самі, щойно в комірці потрібне значення.
+  /// Крок 0 іде далі сам, щойно позначено матку й кількість вуличок.
   void _lessonCheck() {
     final l = _lesson;
-    if (l == null) return;
-    if (_step == 3 && (_picked[l.colorParamId] ?? '') == l.colorValue) {
-      setState(() => _step = 4);
-    }
-    if (_step == 4 && (_picked[l.dateParamId] ?? '').isNotEmpty) {
-      setState(() => _step = 5);
-    }
+    if (l == null || _step != 0) return;
+    final queen = _picked[l.colorParamId] ?? '';
+    final queenDone = queen.isNotEmpty;
+    final framesId = l.beeFramesParamId;
+    final framesDone = framesId == null || (_text[framesId]?.text.trim() ?? '').isNotEmpty;
+    if (queenDone && framesDone) setState(() => _step = 5);
   }
 
   ({List<InlineSpan> text, bool bear, bool tapNext}) get _lessonLine {
-    final l = _lesson!;
-    return switch (_step) {
-      0 => (
-          text: [
-            TextSpan(text: tr.fillLesson0a),
-            GuideBubble.highlight(tr.fillLesson0b),
-            const TextSpan(text: '.'),
-          ],
-          bear: false,
-          tapNext: true
-        ),
-      1 => (
-          text: [TextSpan(text: tr.fillLesson1)],
-          bear: false,
-          tapNext: true
-        ),
-      2 => (
-          text: [
-            TextSpan(text: tr.fillLesson2a),
-            GuideBubble.highlight(tr.fillLesson2b),
-            TextSpan(text: tr.fillLesson2c),
-          ],
-          bear: true,
-          tapNext: true
-        ),
-      3 => (
-          text: [
-            TextSpan(text: tr.fillLesson3a),
-            // матка — вона: «біла», «жовта»…
-            GuideBubble.task(tr.lessonQueenColor(l.colorValue)),
-            const TextSpan(text: '.'),
-          ],
-          bear: true,
-          tapNext: false
-        ),
-      4 => (
-          text: [
-            TextSpan(text: tr.fillLesson4a),
-            GuideBubble.task(tr.fillLesson4b),
-            TextSpan(text: tr.fillLesson4c),
-          ],
-          bear: true,
-          tapNext: false
-        ),
-      _ => (
-          text: [TextSpan(text: tr.fillLesson5)],
-          bear: true,
-          tapNext: false
-        ),
-    };
+    return _step == 0
+        ? (
+            text: [
+              TextSpan(text: tr.fillLessonIntroA),
+              GuideBubble.task(tr.fillLessonIntroB),
+              TextSpan(text: tr.fillLessonIntroC),
+              GuideBubble.task(tr.fillLessonIntroD),
+              const TextSpan(text: '.'),
+            ],
+            bear: false,
+            tapNext: false
+          )
+        : (
+            text: [
+              TextSpan(text: tr.fillLessonSaveA),
+              GuideBubble.highlight(tr.quoted(tr.saveInspection)),
+              TextSpan(text: tr.fillLessonSaveB),
+            ],
+            bear: false,
+            tapNext: false
+          );
   }
 
   /// «Змін немає» / «Пропустити»: без перевірки полів, одразу наступний вулик.
@@ -442,47 +424,32 @@ class _FillDialogState extends State<_FillDialog> {
   /// Значення — таблицею, як на панелі вулика: зліва параметр, справа
   /// поле. Сітка медова; підгодівля зі складу — останніми рядками.
   Widget _table() {
-    final grid = AppColors.hive.withValues(alpha: 0.55);
-    // великий шрифт (Налаштування → «Розмір шрифту»): у дві колонки слова
-    // рвались би посередині - назва над полем
-    final stacked = MediaQuery.textScalerOf(context).scale(10) > 11.6;
-    TableRow row(String name, Widget value) => stacked
-        ? TableRow(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 8, 4),
+    // огляд - картками: назва над полем, великі кнопки замість таблиці
+    // (на великому шрифті нічого не рветься й не тісниться)
+    Widget row(String name, Widget value, {bool ring = false}) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: HoneyRing(
+            on: ring,
+            radius: 14,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(name, style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, height: 1.25)),
+                WholeWordsText(TextSpan(text: name),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, height: 1.25)),
+                const SizedBox(height: 6),
                 value,
               ]),
             ),
-          ])
-        : TableRow(children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            child: Text(name,
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, height: 1.25)),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: value,
-          ),
-        ]);
-    final feed = _feedItem == null ? null : widget.stock.firstWhere((s) => s.id == _feedItem);
-    Table table(List<TableRow> rows) => Table(
-          border: TableBorder.all(color: grid, width: 1, borderRadius: BorderRadius.circular(10)),
-          columnWidths: stacked
-              ? const {0: FlexColumnWidth()}
-              : const {0: FlexColumnWidth(1.1), 1: FlexColumnWidth(1)},
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: rows,
         );
-    TableRow paramRow(Parameter p) => row(
-        p.nameWithUnit,
-        HoneyRing(
-            on: _ring(4) && p.id == _lesson!.dateParamId,
-            radius: 8,
-            child: _field(p)));
-    final feedRows = <TableRow>[
+    final feed = _feedItem == null ? null : widget.stock.firstWhere((s) => s.id == _feedItem);
+    Widget table(List<Widget> rows) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+    // урок: медовий ободок - навколо матки й вуличок, поки їх не позначили
+    Widget paramRow(Parameter p) => row(p.nameWithUnit, _field(p),
+        ring: _ring(0) && (p.id == _lesson!.colorParamId || p.id == _lesson!.beeFramesParamId));
+    final feedRows = <Widget>[
         if (widget.stock.isNotEmpty)
           row(
             tr.feedFromStock,
@@ -520,13 +487,27 @@ class _FillDialogState extends State<_FillDialog> {
     // далі кожна група під своєю плашкою (лише обрані для цього вулика)
     final byId = {for (final p in widget.params) p.id: p};
     final used = <String>{};
+    // огляд: дата, матка й вулички - плитками вгорі, решта - картками
+    Parameter? dateP, queenP, framesP;
+    for (final p in widget.params) {
+      if (p.dataType == DataTypes.date && p.baseKey == 'visit_start') dateP = p;
+      if (p.baseKey == kQueenMarkKey) queenP = p;
+      if (p.baseKey == 'bee_frames') framesP = p;
+    }
+    final tiles = dateP != null && queenP != null;
+    if (tiles) {
+      used.add(dateP.id);
+      used.add(queenP.id);
+      if (framesP != null) used.add(framesP.id);
+    }
     final sections = <(String, List<Parameter>)>[];
     for (final g in widget.groups) {
       final items = [for (final id in g.ids) if (byId[id] != null && used.add(id)) byId[id]!];
       if (items.isNotEmpty) sections.add((g.name, items));
     }
     final loose = [for (final p in widget.params) if (!used.contains(p.id)) p];
-    final head = <TableRow>[
+    final head = <Widget>[
+      if (tiles) _tilesBlock(dateP!, queenP!, framesP),
       for (final (name, value) in widget.infoRows)
         row(
             name,
@@ -565,6 +546,217 @@ class _FillDialogState extends State<_FillDialog> {
     ]);
   }
 
+
+  // ---- огляд плитками: дата й матка в ряд, вулички зі степпером ----
+  Widget _tilesBlock(Parameter d, Parameter q, Parameter? frames) {
+    final locked = _lesson != null;
+    final now = DateTime.now();
+    final today = formatDdMmYyyy(now);
+    final yesterday = formatDdMmYyyy(now.subtract(const Duration(days: 1)));
+    final dateText = _picked[d.id] ?? '';
+    final dateValue = dateText == today
+        ? tr.today
+        : dateText == yesterday
+            ? tr.yesterday
+            : dateText.isEmpty
+                ? '-'
+                : dateText.substring(0, 5);
+
+    final queenVal = _picked[q.id] ?? '';
+    final absent = queenVal == kQueenAbsent;
+    final markEntry = queenTagChoices.where((e) => e.$1 == queenVal).firstOrNull;
+    final present = markEntry != null;
+    final markColor = markEntry?.$2;
+    final queenValue = absent
+        ? tr.queenAbsent
+        : present
+            ? (markColor == null ? tr.queenNoMark : markEntry.$1)
+            : tr.notChosen;
+
+    Widget circle(Widget icon, Color bg) => Container(
+          width: 56,
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+          child: icon,
+        );
+
+    Widget tile(Key key, Widget c, String label, String value, VoidCallback? onTap,
+            {bool ring = false}) =>
+        Expanded(
+          child: HoneyRing(
+            on: ring,
+            radius: 16,
+            child: Material(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: key,
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    c,
+                    const SizedBox(height: 6),
+                    Text(label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                    WholeWordsText(TextSpan(text: value),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    // корона: колір мітки заливає кружок; без мітки - порожній кружок;
+    // немає матки - перекреслена корона
+    final Color crownBg = present && markColor != null ? markColor : AppColors.darkBtn;
+    final crownFg = present && markColor != null && markColor.computeLuminance() > 0.5
+        ? const Color(0xFF241C17)
+        : (present && markColor != null ? Colors.white : AppColors.text);
+    final crown = Stack(alignment: Alignment.center, children: [
+      Icon(TablerIcons.crown, size: 30, color: present || absent ? crownFg : AppColors.textMuted),
+      if (absent)
+        Transform.rotate(
+          angle: -0.785,
+          child: Container(width: 40, height: 3, color: AppColors.danger),
+        ),
+    ]);
+
+    final dateTile = tile(
+      const ValueKey('tile-date'),
+      circle(Icon(TablerIcons.calendar, size: 28, color: AppColors.accent),
+          AppColors.accent.withValues(alpha: 0.18)),
+      tr.fillDateLabel,
+      dateValue,
+      locked ? null : () => _pickDate(d, today, yesterday, dateText),
+    );
+    final queenTile = tile(
+      const ValueKey('tile-queen'),
+      circle(crown, crownBg),
+      tr.fillQueenLabel,
+      queenValue,
+      locked && !_ring(0) ? null : () => _pickQueen(q),
+      ring: _ring(0),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          dateTile,
+          const SizedBox(width: 8),
+          queenTile,
+        ]),
+        if (frames != null) ...[
+          const SizedBox(height: 8),
+          HoneyRing(
+            on: _ring(0),
+            radius: 16,
+            child: Container(
+              key: const ValueKey('tile-frames'),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+              decoration:
+                  BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                WholeWordsText(TextSpan(text: frames.nameWithUnit),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, height: 1.25)),
+                const SizedBox(height: 6),
+                _field(frames),
+              ]),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Future<void> _pickDate(Parameter d, String today, String yesterday, String cur) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.card,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+              key: const ValueKey('date-today'),
+              leading: Icon(TablerIcons.calendar, color: AppColors.text),
+              title: Text(tr.today, style: TextStyle(color: AppColors.text)),
+              selected: cur == today,
+              onTap: () => Navigator.pop(ctx, today)),
+          ListTile(
+              leading: Icon(TablerIcons.calendar, color: AppColors.text),
+              title: Text(tr.yesterday, style: TextStyle(color: AppColors.text)),
+              selected: cur == yesterday,
+              onTap: () => Navigator.pop(ctx, yesterday)),
+          ListTile(
+              leading: Icon(TablerIcons.calendar_event, color: AppColors.text),
+              title: Text(tr.fillOtherDate, style: TextStyle(color: AppColors.text)),
+              onTap: () => Navigator.pop(ctx, '')),
+        ]),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice.isEmpty) {
+      final r = await showAppDatePicker(context, cur);
+      if (r != null && mounted) setState(() => _picked[d.id] = r);
+    } else {
+      setState(() => _picked[d.id] = choice);
+    }
+  }
+
+  Future<void> _pickQueen(Parameter q) async {
+    final cur = _picked[q.id] ?? '';
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.card,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr.fillQueenLabel,
+                style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(tr.queenPresent, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 10),
+            Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final (label, c) in queenTagChoices)
+                ColorTagSwatch(
+                  key: ValueKey('queen-color-$label'),
+                  fill: c,
+                  size: 46,
+                  selected: cur == label,
+                  tooltip: c == null ? tr.queenNoMark : label,
+                  onTap: () => Navigator.pop(ctx, label),
+                ),
+            ]),
+            const SizedBox(height: 14),
+            PillButton(
+              key: const ValueKey('queen-absent'),
+              text: tr.queenAbsent,
+              bg: cur == kQueenAbsent ? AppColors.accent : AppColors.darkBtn,
+              fg: cur == kQueenAbsent ? Colors.white : AppColors.text,
+              height: 46,
+              radius: 14,
+              onPressed: () => Navigator.pop(ctx, kQueenAbsent),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (!mounted || value == null) return;
+    setState(() => _picked[q.id] = value);
+    _lessonCheck();
+  }
+
   static const _cellInput = InputDecoration(
     isDense: true,
     filled: false,
@@ -579,30 +771,56 @@ class _FillDialogState extends State<_FillDialog> {
     switch (p.dataType) {
       case DataTypes.date:
         final dateText = _picked[p.id] ?? '';
-        // уся клітинка — кнопка календаря
-        return InkWell(
-          borderRadius: BorderRadius.circular(6),
-          // урок: календар — лише на своєму кроці й лише в комірці дати огляду
-          onTap: _lesson != null && !(_ring(4) && p.id == _lesson!.dateParamId)
-              ? null
-              : () async {
-                  final r = await showAppDatePicker(context, dateText);
-                  if (r != null) setState(() => _picked[p.id] = r);
-                  _lessonCheck();
-                },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-            child: Row(children: [
-              Expanded(
-                child: Text(dateText.isEmpty ? tr.chooseDate : dateText,
-                    style: TextStyle(
-                        color: dateText.isEmpty ? AppColors.textMuted : AppColors.text,
-                        fontSize: 15)),
+        final now = DateTime.now();
+        final today = formatDdMmYyyy(now);
+        final yesterday = formatDdMmYyyy(now.subtract(const Duration(days: 1)));
+        final other = dateText.isNotEmpty && dateText != today && dateText != yesterday;
+        // урок: дату вже обрано («Сьогодні») - не міняємо
+        final locked = _lesson != null;
+        Widget chip(String text, bool on, VoidCallback? tap, {IconData? icon}) => Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Material(
+                  color: on ? AppColors.accent : AppColors.darkBtn,
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: locked ? null : tap,
+                    child: SizedBox(
+                      height: 42,
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              if (icon != null) ...[
+                                Icon(icon, size: 18, color: on ? Colors.white : AppColors.text),
+                                if (text.isNotEmpty) const SizedBox(width: 4),
+                              ],
+                              if (text.isNotEmpty)
+                                Text(text,
+                                    style: TextStyle(
+                                        color: on ? Colors.white : AppColors.text,
+                                        fontSize: 15,
+                                        fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              Icon(TablerIcons.calendar, size: 16, color: AppColors.textMuted),
-            ]),
-          ),
-        );
+            );
+        return Row(children: [
+          chip(tr.today, dateText == today, () => setState(() => _picked[p.id] = today)),
+          chip(tr.yesterday, dateText == yesterday, () => setState(() => _picked[p.id] = yesterday)),
+          chip(other ? dateText.substring(0, 5) : '', other, () async {
+            final r = await showAppDatePicker(context, dateText);
+            if (r != null) setState(() => _picked[p.id] = r);
+          }, icon: TablerIcons.calendar),
+        ]);
       case DataTypes.bool_:
         // «Так» / «Ні» — повторний тап знімає вибір
         final cur = _picked[p.id] ?? '';
@@ -638,18 +856,18 @@ class _FillDialogState extends State<_FillDialog> {
       case DataTypes.color:
         final colorLabel = _picked[p.id] ?? '';
         final queen = p.baseKey == kQueenMarkKey;
-        final swatches = Wrap(spacing: 4, runSpacing: 4, children: [
+        final swatches = Wrap(spacing: 8, runSpacing: 8, children: [
           for (final (label, c) in queenTagChoices)
             HoneyRing(
-              on: _ring(3) && label == _lesson!.colorValue && p.id == _lesson!.colorParamId,
+              on: false,
               child: ColorTagSwatch(
               fill: c,
-              size: 28,
+              size: 34,
               selected: colorLabel == label,
               tooltip: label,
               // повторний тап по обраному кольору — зняти вибір
               // урок: лише той колір, який просять, і лише на цьому кроці
-              onTap: _lesson != null && !(_ring(3) && label == _lesson!.colorValue)
+              onTap: _lesson != null && !_ring(0)
                   ? null
                   : () {
                       // мітка матки: повторний тап - назад «Без кольору» (матка лишається)
@@ -672,11 +890,16 @@ class _FillDialogState extends State<_FillDialog> {
                   text: text,
                   bg: on ? AppColors.accent : AppColors.darkBtn,
                   fg: on ? Colors.white : AppColors.text,
-                  height: 34,
-                  radius: 10,
-                  fontSize: 14,
+                  height: 42,
+                  radius: 12,
+                  fontSize: 15,
                   // повторний тап знімає вибір
-                  onPressed: _lesson != null ? null : () => setState(() => _picked[p.id] = on ? '' : value),
+                  onPressed: _lesson != null && !_ring(0)
+                      ? null
+                      : () {
+                          setState(() => _picked[p.id] = on ? '' : value);
+                          _lessonCheck();
+                        },
                 ),
               ),
             );
@@ -685,7 +908,43 @@ class _FillDialogState extends State<_FillDialog> {
             queenOpt(tr.queenPresent, present, queenTagChoices.first.$1),
             queenOpt(tr.queenAbsent, absent, kQueenAbsent),
           ]),
-          if (present || _lesson != null) ...[const SizedBox(height: 6), swatches],
+          if (present) ...[const SizedBox(height: 10), swatches],
+        ]);
+      case DataTypes.int_:
+        // ціле (вулички, дні): «-» число «+» - великими кнопками, число можна й вписати
+        final c = _text[p.id]!;
+        final readOnly = _lesson != null && !(_ring(0) && p.id == _lesson!.beeFramesParamId);
+        void bump(int d) {
+          final n = (int.tryParse(c.text.trim()) ?? 0) + d;
+          c.text = (n < 0 ? 0 : n).toString();
+          setState(() => _error = null);
+          _lessonCheck();
+        }
+        Widget step(IconData icon, int d) => Material(
+              color: AppColors.darkBtn,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: readOnly ? null : () => bump(d),
+                child: SizedBox.square(dimension: 44, child: Icon(icon, color: AppColors.text, size: 22)),
+              ),
+            );
+        return Row(children: [
+          step(TablerIcons.minus, -1),
+          Expanded(
+            child: TextField(
+              key: ValueKey('fill-int-${p.id}'),
+              controller: c,
+              readOnly: readOnly,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.text, fontSize: 22, fontWeight: FontWeight.w700),
+              decoration: _cellInput,
+              keyboardType: TextInputType.number,
+              inputFormatters: [_intFilter],
+              onChanged: (_) => _lessonCheck(),
+            ),
+          ),
+          step(TablerIcons.plus, 1),
         ]);
       default:
         return TextField(
@@ -721,7 +980,7 @@ class _FillDialogState extends State<_FillDialog> {
     final line = _lessonLine;
     return PopScope(canPop: false, child: Stack(children: [
       Positioned.fill(
-          child: Padding(padding: EdgeInsets.only(bottom: keyboard ? 0 : 270), child: dialog)),
+          child: Padding(padding: EdgeInsets.only(bottom: keyboard ? 0 : 210), child: dialog)),
       if (!keyboard) ...lessonScene(
         pose: line.bear ? LessonPose.bear : LessonPose.leaning,
         text: line.text,
@@ -813,13 +1072,13 @@ class _FillDialogState extends State<_FillDialog> {
               TextField(
                 key: const ValueKey('fill-note'),
                 controller: _note,
-                minLines: 2,
-                maxLines: 5,
+                minLines: 1,
+                maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
                 style: TextStyle(color: AppColors.text, fontSize: 14.5),
                 decoration: InputDecoration(
-                  labelText: tr.note,
-                  hintText: tr.noteOptional,
+                  hintText: '${tr.note}...',
+                  prefixIcon: Icon(TablerIcons.pencil, size: 20, color: AppColors.textMuted),
                 ),
               ),
             ],
@@ -841,29 +1100,7 @@ class _FillDialogState extends State<_FillDialog> {
             // усі на сьогодні оглянуті — огляд закривається.
             // Урок показує ті самі кнопки, що й справжня форма: діє лише дискета.
             Row(children: [
-              // «Зберегти» і «Пропустити» - значками (галочка й стрілка далі)
-              // дискета замість галочки
-              HoneyRing(
-                on: _ring(5),
-                child: Tooltip(
-                  message: tr.save,
-                  child: Material(
-                    color: _saving ? AppColors.accent.withValues(alpha: 0.45) : AppColors.accent,
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: _saving || (_lesson != null && _step < 5)
-                          ? null
-                          : _lesson != null
-                              ? _save
-                              : () => _save(next: true),
-                      child: const SizedBox.square(
-                          dimension: 50, child: Icon(TablerIcons.device_floppy, color: Colors.white, size: 28)),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
+              // огляд: «Змін немає» і широка «Зберегти огляд»; «Пропустити» - стрілкою
               Expanded(
                   child: PillButton(
                       text: tr.noChanges,
@@ -871,7 +1108,26 @@ class _FillDialogState extends State<_FillDialog> {
                       fg: AppColors.text,
                       height: 50,
                       onPressed: _saving || _lesson != null ? null : () => _quick(FillAction.noChange))),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: HoneyRing(
+                  on: _ring(5),
+                  radius: 14,
+                  child: PillButton(
+                    key: const ValueKey('fill-save-inspection'),
+                    text: tr.saveInspection,
+                    bg: AppColors.accent,
+                    height: 50,
+                    onPressed: _saving || (_lesson != null && _step < 5)
+                        ? null
+                        : _lesson != null
+                            ? _save
+                            : () => _save(next: true),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               CircleIconButton(
                   icon: 'arrow_right',
                   bg: AppColors.neutralBtn,

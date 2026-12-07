@@ -142,7 +142,7 @@ class MapScreen extends StatefulWidget {
 const kLessonPanelBottom = 290.0;
 
 /// Кроки уроку «Базові поняття» на карті.
-enum _Lesson { place, congrats, openHive, inspect, magic, core, ask, choose, chooseDrawer, menu, drawer, gear }
+enum _Lesson { place, congrats, openHive, inspect, magic, params, core, ask, choose, chooseDrawer, menu, drawer, gear }
 
 class _Undo {
   final List<MapElement>? restore;
@@ -240,6 +240,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         return inKey(_menuKey); // лише кнопка меню навігації
       case _Lesson.congrats:
       case _Lesson.magic:
+      case _Lesson.params:
       case _Lesson.core:
       case _Lesson.ask:
       case _Lesson.chooseDrawer:
@@ -387,6 +388,26 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       return lessonScene(pose: pose, bottomInset: selectMode ? 0 : up, onFinish: finish);
     }
     final (text, onTap) = msg;
+    if (_lesson == _Lesson.params && !selectMode) {
+      // не вистачає параметрів - урок «Групи й параметри» одразу або згодом
+      return lessonScene(
+        pose: pose,
+        bottomInset: up,
+        text: text,
+        below: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
+          LessonBubbleButton(
+              label: tr.later, quiet: true, onPressed: () => setState(() => _lesson = _Lesson.core)),
+          LessonBubbleButton(
+              key: const ValueKey('lesson-open-params'),
+              label: tr.openLesson,
+              icon: TablerIcons.chevron_right,
+              onPressed: () {
+                TutorialRequests.afterIntro = 'params';
+                widget.onLessonDone?.call(true, widget.apiary.id);
+              }),
+        ]),
+      );
+    }
     if (_lesson == _Lesson.core && !selectMode) {
       // основа Vulyk названа: далі - огляд модулів по одному й вибір
       return lessonScene(
@@ -482,6 +503,14 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           [
             TextSpan(text: tr.mapNoRest),
             GuideBubble.highlight(tr.quoted(_lessonHive)),
+          ],
+          null
+        );
+      case _Lesson.params:
+        return (
+          [
+            TextSpan(text: tr.basicsParamsA),
+            GuideBubble.highlight(tr.quoted(tr.lessonParamsTitle)),
           ],
           null
         );
@@ -1648,8 +1677,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (widget.tutorial && _lesson == _Lesson.inspect && el.isHive) {
       final date = await repo.baseParameterId(el.type, 'visit_start');
       final mark = await repo.baseParameterId(el.type, 'queen_mark');
+      final frames = await repo.baseParameterId(el.type, 'bee_frames');
       if (date != null && mark != null) {
-        lesson = FillLesson(dateParamId: date, colorParamId: mark);
+        lesson = FillLesson(dateParamId: date, colorParamId: mark, beeFramesParamId: frames);
       }
       if (!mounted) return;
     }
@@ -1772,7 +1802,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     // урок: огляд зроблено — питання «Продовжимо навчання?»
     if (result != null && lesson != null && mounted) {
       setState(() {
-        _lesson = _Lesson.core;
+        // огляд зроблено: спершу - як додати свої параметри, далі основа Vulyk
+        _lesson = _Lesson.params;
         panelOpen = false;
       });
     }

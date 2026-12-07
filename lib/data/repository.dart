@@ -32,6 +32,8 @@ const Map<String, List<(String, String, String?, String)>> kBaseParameters = {
     ('visit_period', 'Періодичність обходу', 'днів', DataTypes.int_),
     ('visit_start', kVisitDateName, null, DataTypes.date),
     ('queen_mark', 'Мітка матки', null, DataTypes.color),
+    // обов'язкова з 12.2026 (раніше - звичайна, [Repository.seedBeeFramesParameter])
+    ('bee_frames', 'Кількість вуличок з бджолами', null, DataTypes.int_),
   ],
 };
 
@@ -449,6 +451,22 @@ class Repository {
             );
           }
           continue;
+        }
+        // «Кількість вуличок з бджолами» стала обов'язковою: наявна звичайна
+        // характеристика з цією назвою стає базовою (той самий id - записи й синхронізація лишаються)
+        if (key == 'bee_frames') {
+          final same = await db.rawQuery(
+            'SELECT id FROM parameters WHERE name = ? AND data_type = ? AND is_base = 0 AND deleted = 0 '
+            'ORDER BY rowid ASC LIMIT 1',
+            [name, dataType],
+          );
+          if (same.isNotEmpty) {
+            await db.rawUpdate(
+              'UPDATE parameters SET is_base = 1, base_type = ?, base_key = ?, updated_at = ?, synced = 0 WHERE id = ?',
+              [baseType, key, now(), same.first['id']],
+            );
+            continue;
+          }
         }
         if (legacyIdx < legacy.length) {
           await db.rawUpdate(
@@ -1359,14 +1377,16 @@ class Repository {
           [seedKey, ...args, seedKey]);
     }
 
+    // спершу за назвою: на старих і нових пристроях у вуличок той самий ключ
+    // (вона була звичайною, а з 12.2026 - базова)
+    await key('parameters', 'param:bee_frames', 'name = ? AND data_type = ?',
+        [kBeeFramesName, DataTypes.int_]);
     for (final entry in kBaseParameters.entries) {
       for (final (k, _, _, _) in entry.value) {
         await key('parameters', 'base:${entry.key}:$k', 'is_base = 1 AND base_type = ? AND base_key = ?',
             [entry.key, k]);
       }
     }
-    await key('parameters', 'param:bee_frames', 'name = ? AND data_type = ?',
-        [kBeeFramesName, DataTypes.int_]);
     await key('templates', 'tpl:hive', 'name = ? AND width = 1 AND height = 1', ['Вулик']);
     await key('templates', 'tpl:lezhak', 'name = ? AND width = 2 AND height = 1', ['Лежак']);
     for (final (name, kind) in kFinSeedNames) {

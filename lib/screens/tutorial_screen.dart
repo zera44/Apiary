@@ -47,11 +47,15 @@ class TutorialScreen extends StatefulWidget {
 
   /// Одразу почати урок «Базові поняття» (після червоної пігулки).
   final bool autoStart;
+
+  /// Одразу відкрити урок з [kLessons] з таким id (напр., з кроку знайомства).
+  final String? startLessonId;
   const TutorialScreen(
       {super.key,
       this.openSandbox = openSandboxRepository,
       this.realRepo,
-      this.autoStart = false});
+      this.autoStart = false,
+      this.startLessonId});
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
@@ -76,6 +80,15 @@ class _TutorialScreenState extends State<TutorialScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _basics();
       });
+    }
+    final start = widget.startLessonId;
+    if (start != null) {
+      final def = kLessons.where((d) => d.id == start).firstOrNull;
+      if (def != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _startLesson(def);
+        });
+      }
     }
   }
 
@@ -137,6 +150,14 @@ class _TutorialScreenState extends State<TutorialScreen> {
             // огляду меню (magic=true) - одразу справжня карта зі своїм вуликом
             nav.push(MaterialPageRoute(
                 builder: (_) => MapScreen(repo: real, apiary: apiary, menuTour: !magic)));
+            // крок 12 знайомства: «Почати» урок «Групи й параметри» - одразу поверх карти
+            final next = TutorialRequests.afterIntro;
+            TutorialRequests.afterIntro = null;
+            if (next != null) {
+              nav.push(MaterialPageRoute<void>(
+                  builder: (_) => TutorialScreen(
+                      realRepo: real, openSandbox: widget.openSandbox, startLessonId: next)));
+            }
           },
         );
       await nav.push(widget.autoStart
