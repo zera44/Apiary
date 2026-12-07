@@ -285,6 +285,39 @@ class LessonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // маскот на зріст - завжди в нижньому лівому куті хмарки: між кроками він
+    // не стрибає, текст і кнопки - праворуч від нього
+    if (mascot) {
+      final card = Container(
+        key: const ValueKey('lesson-bubble'),
+        padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+        constraints: BoxConstraints(minHeight: mascotHeight + 20),
+        decoration: BoxDecoration(
+          color: AppColors.popupBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.create, width: 2),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Image.asset(avatar,
+              key: const ValueKey('lesson-mascot'), height: mascotHeight, filterQuality: FilterQuality.medium),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (text != null)
+                WholeWordsText(TextSpan(children: text),
+                    style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
+              if (below != null) ...[const SizedBox(height: 10), below!],
+              if (buttons.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
+              ],
+            ]),
+          ),
+        ]),
+      );
+      if (onTap != null) return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: card);
+      return ignore ? IgnorePointer(child: card) : card;
+    }
     final card = Container(
       key: const ValueKey('lesson-bubble'),
       padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
@@ -297,10 +330,8 @@ class LessonCard extends StatelessWidget {
         if (text != null)
           // текст обтікає персонажа: під кружечком - теж текст, місце не марнується
           WrapAroundText(
-            leading: mascot
-                ? Image.asset(avatar, height: mascotHeight, filterQuality: FilterQuality.medium)
-                : LessonAvatar(image: avatar),
-            leadingSize: mascot ? mascotHeight * 0.705 : 44,
+            leading: LessonAvatar(image: avatar),
+            leadingSize: 44,
             span: TextSpan(children: text),
             style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35),
           ),
