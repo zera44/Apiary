@@ -100,6 +100,10 @@ bool lessonAvailable(String lessonId) {
 /// підміняється (там базу відкривають зі своєю фабрикою).
 SandboxOpener defaultSandboxOpener = openSandboxRepository;
 
+/// Автозапуск уроків розділів вимкнено (зараз сам стартує лише вступ);
+/// уроки відкриваються тільки з розділу «Навчання». Увімкнути - `true`.
+bool autoSectionLessonsEnabled = false;
+
 Future<bool> tutorialModeOn(Repository real) async => await real.getMeta(kTutorialModeKey) == 'on';
 
 Future<void> setTutorialMode(Repository real, bool on) =>
@@ -158,7 +162,7 @@ Future<bool> maybeAutoLesson(
   String section, {
   SandboxOpener? openSandbox,
 }) async {
-  if (!sectionAvailable(section)) return false;
+  if (!autoSectionLessonsEnabled || !sectionAvailable(section)) return false;
   final id = kSectionLessons[section];
   final def = id == null ? null : guidedLessonById(id);
   if (def == null || !await tutorialModeOn(real)) return false;

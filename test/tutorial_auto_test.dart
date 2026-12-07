@@ -161,6 +161,17 @@ void main() {
 
   // ---------------------------------------------------------------------
   group('автозапуск уроку при відкритті розділу', () {
+    setUp(() => autoSectionLessonsEnabled = true);
+    tearDown(() => autoSectionLessonsEnabled = false);
+
+    testWidgets('автозапуск вимкнено - навіть у режимі навчання урок не стартує', (tester) async {
+      autoSectionLessonsEnabled = false;
+      await repo.setMeta(kTutorialModeKey, 'on');
+      await tester.pumpWidget(wrap(const SizedBox()));
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      expect(await tester.runAsync(() => maybeAutoLesson(nav, repo, 'stock')), isFalse);
+      expect(await repo.getMeta(lessonSeenKey('stock')), isNull);
+    });
     testWidgets('режим вимкнено - урок не стартує', (tester) async {
       await tester.pumpWidget(wrap(const SizedBox()));
       final nav = tester.state<NavigatorState>(find.byType(Navigator));
