@@ -807,14 +807,27 @@ class AppStringsEn extends AppStrings {
   @override
   String get introAppTagline => 'An app for beekeepers';
   @override
-  String get introAppText =>
-      'Place hives on the apiary map, log inspections, write down everything you need about a hive.';
+  String get introTileMap => 'Apiary map';
+  @override
+  String get introTileMapText => 'Place hives on the apiary map.';
+  @override
+  String get introTileVisits => 'Inspections';
+  @override
+  String get introTileVisitsText => 'Log inspections and write down everything you need about a hive.';
+  @override
+  String get introTileModules => 'Modules';
+  @override
+  String get introChipStock => 'Stock';
+  @override
+  String get introChipFinance => 'Finances';
+  @override
+  String get introChipAi => 'AI assistant';
+  @override
+  String get introChipQr => 'QR codes';
   @override
   String get introAppSlogan => 'Fewest taps - most value.';
   @override
   String get introAppModulesLead => 'Want more - add modules';
-  @override
-  String get introAppModulesList => ': stock, finances, AI assistant, QR codes for convenience.';
   @override
   String get navMenu => 'Navigation menu';
   @override

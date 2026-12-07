@@ -325,6 +325,13 @@ void main() {
       await settle(tester, 4);
       expect(tester.takeException(), isNull);
       expect(find.text('Додаток для пасічників'), findsOneWidget);
+      // плитки: розгортаємо «Модулі», чипи тапаються
+      await tester.tap(find.byKey(const ValueKey('intro-tile-2')));
+      await settle(tester, 4);
+      expect(find.text('Склад'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('intro-chip-0')));
+      await settle(tester, 2);
+      expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('intro-app-next')));
       expect(next, 1);
     });

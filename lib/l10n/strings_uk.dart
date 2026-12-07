@@ -809,14 +809,27 @@ class AppStringsUk extends AppStrings {
   @override
   String get introAppTagline => 'Додаток для пасічників';
   @override
-  String get introAppText =>
-      'Розставляйте вулики на карті пасіки, відмічайте обходи, записуйте все необхідне про вулик.';
+  String get introTileMap => 'Карта пасіки';
+  @override
+  String get introTileMapText => 'Розставляйте вулики на карті пасіки.';
+  @override
+  String get introTileVisits => 'Обходи';
+  @override
+  String get introTileVisitsText => 'Відмічайте обходи й записуйте все необхідне про вулик.';
+  @override
+  String get introTileModules => 'Модулі';
+  @override
+  String get introChipStock => 'Склад';
+  @override
+  String get introChipFinance => 'Фінанси';
+  @override
+  String get introChipAi => 'Помічник ШІ';
+  @override
+  String get introChipQr => 'QR-коди';
   @override
   String get introAppSlogan => 'Мінімум дотиків - максимум користі.';
   @override
   String get introAppModulesLead => 'Хочете більше - додайте модулі';
-  @override
-  String get introAppModulesList => ': склад, фінанси, помічник ШІ, QR-коди для зручності.';
   @override
   String get navMenu => 'Меню навігації';
   @override
