@@ -312,7 +312,10 @@ class _FillDialogState extends State<_FillDialog> {
     final queen = _picked[l.colorParamId] ?? '';
     final queenDone = queen.isNotEmpty;
     final framesId = l.beeFramesParamId;
-    final framesDone = framesId == null || (_text[framesId]?.text.trim() ?? '').isNotEmpty;
+    // вулички рахуються, лише якщо поле є у формі (інакше урок не застрягне)
+    final framesDone = framesId == null ||
+        _text[framesId] == null ||
+        (_text[framesId]!.text.trim()).isNotEmpty;
     if (queenDone && framesDone) setState(() => _step = 5);
   }
 
@@ -507,7 +510,7 @@ class _FillDialogState extends State<_FillDialog> {
     }
     final loose = [for (final p in widget.params) if (!used.contains(p.id)) p];
     final head = <Widget>[
-      if (tiles) _tilesBlock(dateP!, queenP!, framesP),
+      if (tiles) _tilesBlock(dateP, queenP, framesP),
       for (final (name, value) in widget.infoRows)
         row(
             name,
