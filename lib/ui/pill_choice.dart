@@ -186,13 +186,20 @@ class PillCards extends StatelessWidget {
                 key: ValueKey(keyName),
                 behavior: HitTestBehavior.opaque,
                 onTap: onTap,
-                child: Text(title,
-                    style: TextStyle(
-                        color: word,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        decoration: onTap == null ? null : TextDecoration.underline,
-                        decorationColor: word)),
+                // заголовок завжди в один рядок: за браку місця стискається
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(title,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                          color: word,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          decoration: onTap == null ? null : TextDecoration.underline,
+                          decorationColor: word)),
+                ),
               ),
               const SizedBox(height: 2),
               WholeWordsText(
