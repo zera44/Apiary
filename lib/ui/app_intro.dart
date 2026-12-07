@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -52,10 +54,17 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
             // найбільший шрифт (знайомство): блок на всю ширину, плашка займає
             // вільну висоту, а її вміст за браку місця зменшується всередині
             Expanded(
-              child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: IntrinsicHeight(
+              // замало висоти (тісний екран, найбільший шрифт) - екран малюється
+              // вищим і рівномірно зменшується, лишаючись на всю ширину; без прокрутки
+              child: LayoutBuilder(builder: (context, box) {
+                final h = math.max(box.maxHeight, 780.0);
+                final k = h / box.maxHeight;
+                return FittedBox(
+                  fit: BoxFit.contain,
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: box.maxWidth * k,
+                    height: h,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   const AppLogo(size: 64),
@@ -116,8 +125,8 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                     style: TextStyle(color: AppColors.create, fontSize: 17, height: 1.4, fontWeight: FontWeight.w800)),
                     ]),
                   ),
-                ),
-              )),
+                );
+              }),
             ),
             const SizedBox(height: 16),
             LessonPillButton(
