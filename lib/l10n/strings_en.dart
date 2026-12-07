@@ -964,7 +964,7 @@ class AppStringsEn extends AppStrings {
       ' (the switch at the bottom left) - to add hives, move them or change how they look. Holding a hive turns editing on right away.';
   @override
   String get hintPanelA =>
-      'Here are the latest values of the hive. Tap a row to see its history. ';
+      'Here are the latest values of the hive. Tap a tile to change its value. ';
   @override
   String get hintPanelB => ' - record an inspection; ';
   @override

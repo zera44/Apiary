@@ -490,7 +490,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     final empty = v == null || v.isEmpty;
     Color? circle;
     var glyph = icon ?? TablerIcons.list;
-    var text = empty ? '-' : v;
+    var text = v == null || v.isEmpty ? '-' : v;
     if (p.baseKey == kQueenMarkKey && v == kQueenAbsent) {
       text = tr.queenAbsent;
     } else if (p.dataType == DataTypes.color && !empty) {
