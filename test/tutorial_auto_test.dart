@@ -331,6 +331,13 @@ void main() {
       expect(find.text('Склад'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('intro-chip-0')));
       await settle(tester, 2);
+      expect(find.text('Облік рамок і матеріалів'), findsOneWidget);
+      // інші модулі теж влазять, нічого не вилазить за край
+      for (final c in [1, 2, 3]) {
+        await tester.tap(find.byKey(ValueKey('intro-chip-$c')));
+        await settle(tester, 2);
+        expect(tester.takeException(), isNull);
+      }
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('intro-app-next')));
       expect(next, 1);

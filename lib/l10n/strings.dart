@@ -393,6 +393,10 @@ abstract class AppStrings {
   String tourChosen(String section);
   String get introAppTagline;
   String get introAppQuestion;
+  String get introChipStockText;
+  String get introChipFinanceText;
+  String get introChipAiText;
+  String get introChipQrText;
   String get introTileMap;
   String get introTileMapText;
   String get introTileVisits;

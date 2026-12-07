@@ -809,6 +809,14 @@ class AppStringsEn extends AppStrings {
   @override
   String get introAppQuestion => "What's inside?";
   @override
+  String get introChipStockText => 'Tracking frames and supplies';
+  @override
+  String get introChipFinanceText => 'Tracking expenses and income';
+  @override
+  String get introChipAiText => 'Advice from beekeeping books';
+  @override
+  String get introChipQrText => 'Opening a hive by scanning';
+  @override
   String get introTileMap => 'Apiary map';
   @override
   String get introTileMapText => 'Place hives on the apiary map.';

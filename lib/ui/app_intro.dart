@@ -28,7 +28,8 @@ class AppIntroScreen extends StatefulWidget {
 class _AppIntroScreenState extends State<AppIntroScreen> {
   // вибрана плитка: 0 карта, 1 обходи, 2 модулі
   int _open = 0;
-  final Set<int> _chips = {};
+  // відкритий модуль (опис усередині плашки), -1 - жоден
+  int _module = -1;
 
   @override
   Widget build(BuildContext context) {
@@ -38,10 +39,10 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
       (TablerIcons.puzzle, tr.introTileModules, tr.introAppModulesLead),
     ];
     final chips = [
-      (TablerIcons.box, tr.introChipStock),
-      (TablerIcons.coin, tr.introChipFinance),
-      (TablerIcons.sparkles, tr.introChipAi),
-      (TablerIcons.qrcode, tr.introChipQr),
+      (TablerIcons.box, tr.introChipStock, tr.introChipStockText),
+      (TablerIcons.coin, tr.introChipFinance, tr.introChipFinanceText),
+      (TablerIcons.sparkles, tr.introChipAi, tr.introChipAiText),
+      (TablerIcons.qrcode, tr.introChipQr, tr.introChipQrText),
     ];
     return Scaffold(
       body: SafeArea(
@@ -109,7 +110,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                                   Row(children: [
                                     for (var k = 0; k < 2; k++) ...[
                                       if (k > 0) const SizedBox(width: 8),
-                                      Expanded(child: _chip(r * 2 + k, chips[r * 2 + k].$1, chips[r * 2 + k].$2)),
+                                      Expanded(child: _chip(r * 2 + k, chips[r * 2 + k].$1, chips[r * 2 + k].$2, chips[r * 2 + k].$3)),
                                     ],
                                   ]),
                                 ],
@@ -167,28 +168,50 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
     );
   }
 
-  Widget _chip(int c, IconData icon, String label) {
-    final on = _chips.contains(c);
-    return Material(
-      color: on ? AppColors.create : AppColors.typeBtn,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        key: ValueKey('intro-chip-$c'),
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => setState(() => on ? _chips.remove(c) : _chips.add(c)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 18, color: on ? AppColors.darkBtn : AppColors.create),
-            const SizedBox(width: 6),
-            Flexible(
+  /// Плашка модуля: іконка й назва; дотик - усередині назва й короткий опис.
+  /// Висота плашки стала, тож нічого не зсувається.
+  Widget _chip(int c, IconData icon, String label, String text) {
+    final on = _module == c;
+    return SizedBox(
+      height: 112,
+      child: Material(
+        color: on ? AppColors.typeBtn.withValues(alpha: 0.9) : AppColors.typeBtn,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: on ? AppColors.create : Colors.transparent, width: 1.5)),
+        child: InkWell(
+          key: ValueKey('intro-chip-$c'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => _module = on ? -1 : c),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(label,
-                    style: TextStyle(color: on ? AppColors.darkBtn : AppColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
+                child: SizedBox(
+                  width: 130,
+                  child: on
+                      ? Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(label,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.create, fontSize: 15, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 4),
+                          Text(text,
+                              key: ValueKey('intro-chip-text-$c'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.text, fontSize: 14, height: 1.3)),
+                        ])
+                      : Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(icon, size: 30, color: AppColors.create),
+                          const SizedBox(height: 6),
+                          Text(label,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w800)),
+                        ]),
+                ),
               ),
             ),
-          ]),
+          ),
         ),
       ),
     );
