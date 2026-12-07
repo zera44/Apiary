@@ -142,6 +142,9 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
   /// Розгорнуті групи (ключ - id групи або 'other').
   final Set<String> _open = {};
 
+  /// Урок: групи спершу розгорнуті (пасічник показує, що в них).
+  bool _lessonOpened = false;
+
   PanelData get data => widget.data;
 
   @override
@@ -359,6 +362,10 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       for (final e in data.params) if (!used.contains(e.$1.id)) _paramTile(e, tap),
     ];
     if (other.isNotEmpty) groups.add(('other', tr.panelOther, other));
+    if (widget.lesson != null && !_lessonOpened) {
+      _lessonOpened = true;
+      _open.addAll([for (final g in groups) g.$1]);
+    }
 
     return [
       if (top.isEmpty && groups.isEmpty)

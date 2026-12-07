@@ -2553,7 +2553,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp13b => 'the hive';
   @override
-  String get lp14 => 'Wow! Look at the table - it is perfect!';
+  String get lp14 => 'Wow! Look at the hive card - it is perfect!';
   @override
   String get lessonTemplateFallback => 'template';
   @override

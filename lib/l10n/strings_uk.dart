@@ -2554,7 +2554,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp13b => 'вулика';
   @override
-  String get lp14 => 'Ого! Глянь на таблицю — вона ідеальна!';
+  String get lp14 => 'Ого! Глянь на картку вулика — вона ідеальна!';
   @override
   String get lessonTemplateFallback => 'шаблон';
   @override

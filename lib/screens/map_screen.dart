@@ -2882,7 +2882,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               key: _panelBoxKey,
               duration: const Duration(milliseconds: 220),
               curve: panelOpen ? Curves.easeOutCubic : Curves.easeInCubic,
-              top: 0,
+              // урок: угорі лишається «Назад» уроку - картка під ним
+              top: _guided ? 70 : 0,
               left: panelOpen ? 0 : MediaQuery.sizeOf(context).width,
               // урок: картка закінчується над хмаркою пасічника (за великого
               // шрифту хмарка вища - картка коротшає, а не ховається під неї)
@@ -2893,7 +2894,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               right: panelOpen ? 0 : -MediaQuery.sizeOf(context).width,
               child: panelData == null
                   ? const SizedBox.shrink()
-                  : CharacteristicsPanel(
+                  : MediaQuery.removePadding(
+                    context: context,
+                    removeTop: _guided,
+                    child: CharacteristicsPanel(
                       data: panelData!,
                       onClose: _panelLocked ? () {} : () => setState(() => panelOpen = false),
                       // подвійний тап не відкриває два вікна
@@ -2933,6 +2937,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                       tab: _notesOn ? _panelTab : 0,
                       onTab: (i) => setState(() => _panelTab = i),
                     ),
+                  ),
               ),
             ),
             // урок «Базові поняття»: підсвічена клітинка, «завіса» (поки урок

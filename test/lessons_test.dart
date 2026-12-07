@@ -363,7 +363,7 @@ void main() {
     // 14. таблиця на панелі - з групою «Обходи»; «Завершити»
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('вона ідеальна'), findsOneWidget, reason: said(tester));
-    expect(find.text('Обходи'), findsWidgets);
+    expect(find.textContaining('Обходи'), findsWidgets);
     expect(find.text('Сила сім\'ї'), findsNothing);
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);

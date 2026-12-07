@@ -1646,7 +1646,10 @@ void main() {
     await tester.tap(find.byTooltip('Закрити'));
     await settle(tester);
     expect(find.text('Тестова пасіка'), findsWidgets); // карта пасіки
-    expect(find.text('Лежак 1'), findsWidgets); // панель вулика
+    expect(find.text('Лежак 1'), findsWidgets); // картка вулика
+    // QR-код - у групі «Інше»
+    await tester.tap(find.byKey(const ValueKey('panel-group-other')));
+    await settle(tester);
     expect(find.text('https://pasika.example/h/7'), findsOneWidget); // код на панелі
     expect(tester.takeException(), isNull);
   });
