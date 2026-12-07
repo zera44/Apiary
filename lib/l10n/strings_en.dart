@@ -3015,11 +3015,11 @@ class AppStringsEn extends AppStrings {
   @override
   String modulesDownloading(String a, String b) => 'Downloading: $a of $b MB';
   @override
-  String get fillLessonIntroA => 'An inspection takes 30 seconds at the hive. The date is already «Today». Tap the «Queen» tile and ';
+  String get fillLessonIntroA => 'An inspection takes 30 seconds. Tap «Queen» and ';
   @override
   String get fillLessonIntroB => 'choose the mark';
   @override
-  String get fillLessonIntroC => ' (or that there is none), then use «−» and «+» to set ';
+  String get fillLessonIntroC => 'Use «−» and «+» to set ';
   @override
   String get fillLessonIntroD => 'how many frames have bees';
   @override

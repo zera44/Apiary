@@ -1002,6 +1002,8 @@ void main() {
     await settle(tester);
     final frames = find.byKey(const ValueKey('tile-frames'));
     if (frames.evaluate().isNotEmpty) {
+      // окремий короткий крок: вулички
+      expect(find.textContaining('скільки вуличок'), findsOneWidget);
       for (var i = 0; i < 8; i++) {
         await tester.tap(find.descendant(of: frames, matching: find.byIcon(TablerIcons.plus)));
         await tester.pump();

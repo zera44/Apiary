@@ -3015,11 +3015,11 @@ class AppStringsUk extends AppStrings {
   @override
   String modulesDownloading(String a, String b) => 'Завантаження: $a з $b МБ';
   @override
-  String get fillLessonIntroA => 'Огляд - це 30 секунд біля вулика. Дата вже «Сьогодні». Торкнись плитки «Матка» й ';
+  String get fillLessonIntroA => 'Огляд - це 30 секунд. Торкнись «Матка» й ';
   @override
   String get fillLessonIntroB => 'обери мітку';
   @override
-  String get fillLessonIntroC => ' (або що її немає), а кнопками «−» і «+» вкажи ';
+  String get fillLessonIntroC => 'Кнопками «−» і «+» вкажи, ';
   @override
   String get fillLessonIntroD => 'скільки вуличок з бджолами';
   @override

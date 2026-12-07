@@ -300,32 +300,43 @@ class _FillDialogState extends State<_FillDialog> {
   bool _saving = false;
 
   // ---- урок «Базові поняття»: два кроки в самій формі ----
-  // 0 - познач матку й вулички (дата вже «Сьогодні»); 5 - «Зберегти огляд»
+  // 0 - мітка матки; 1 - вулички «−»/«+»; 5 - «Зберегти огляд» (короткі
+  // хмарки: на найбільшому шрифті форма лишається видимою)
   int _step = 0;
   FillLesson? get _lesson => widget.lesson;
 
   bool _ring(int step) => _lesson != null && _step == step;
 
-  /// Крок 0 іде далі сам, щойно позначено матку й кількість вуличок.
+  /// Кроки 0 і 1 ідуть далі самі: позначили матку - вулички, вказали вулички -
+  /// «Зберегти огляд».
   void _lessonCheck() {
     final l = _lesson;
-    if (l == null || _step != 0) return;
-    final queen = _picked[l.colorParamId] ?? '';
-    final queenDone = queen.isNotEmpty;
+    if (l == null || _step > 1) return;
+    final queenDone = (_picked[l.colorParamId] ?? '').isNotEmpty;
     final framesId = l.beeFramesParamId;
     // вулички рахуються, лише якщо поле є у формі (інакше урок не застрягне)
     final framesDone = framesId == null ||
         _text[framesId] == null ||
         (_text[framesId]!.text.trim()).isNotEmpty;
-    if (queenDone && framesDone) setState(() => _step = 5);
+    if (_step == 0 && queenDone) setState(() => _step = framesDone ? 5 : 1);
+    if (_step == 1 && framesDone) setState(() => _step = 5);
   }
 
   ({List<InlineSpan> text, bool bear, bool tapNext}) get _lessonLine {
-    return _step == 0
+    if (_step == 0) {
+      return (
+        text: [
+          TextSpan(text: tr.fillLessonIntroA),
+          GuideBubble.task(tr.fillLessonIntroB),
+          const TextSpan(text: '.'),
+        ],
+        bear: false,
+        tapNext: false
+      );
+    }
+    return _step == 1
         ? (
             text: [
-              TextSpan(text: tr.fillLessonIntroA),
-              GuideBubble.task(tr.fillLessonIntroB),
               TextSpan(text: tr.fillLessonIntroC),
               GuideBubble.task(tr.fillLessonIntroD),
               const TextSpan(text: '.'),
@@ -452,7 +463,7 @@ class _FillDialogState extends State<_FillDialog> {
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
     // урок: медовий ободок - навколо матки й вуличок, поки їх не позначили
     Widget paramRow(Parameter p) => row(p.nameWithUnit, _field(p),
-        ring: _ring(0) && (p.id == _lesson!.colorParamId || p.id == _lesson!.beeFramesParamId));
+        ring: (_ring(0) && p.id == _lesson!.colorParamId) || (_ring(1) && p.id == _lesson!.beeFramesParamId));
     final feedRows = <Widget>[
         if (widget.stock.isNotEmpty)
           row(
@@ -675,7 +686,7 @@ class _FillDialogState extends State<_FillDialog> {
         if (frames != null) ...[
           const SizedBox(height: 8),
           HoneyRing(
-            on: _ring(0),
+            on: _ring(1),
             radius: 16,
             child: Container(
               key: const ValueKey('tile-frames'),
@@ -929,7 +940,7 @@ class _FillDialogState extends State<_FillDialog> {
       case DataTypes.int_:
         // ціле (вулички, дні): «-» число «+» - великими кнопками, число можна й вписати
         final c = _text[p.id]!;
-        final readOnly = _lesson != null && !(_ring(0) && p.id == _lesson!.beeFramesParamId);
+        final readOnly = _lesson != null && !(_ring(1) && p.id == _lesson!.beeFramesParamId);
         void bump(int d) {
           final n = (int.tryParse(c.text.trim()) ?? 0) + d;
           c.text = (n < 0 ? 0 : n).toString();
