@@ -819,7 +819,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get introChipQrText => 'Відкриття вулика скануванням';
   @override
-  String get introTileMap => 'Карта пасіки';
+  String get introTileMap => 'Карта';
   @override
   String get introTileMapText => 'Розставляйте вулики на карті пасіки.';
   @override

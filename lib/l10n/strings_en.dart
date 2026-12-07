@@ -817,7 +817,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get introChipQrText => 'Opening a hive by scanning';
   @override
-  String get introTileMap => 'Apiary map';
+  String get introTileMap => 'Map';
   @override
   String get introTileMapText => 'Place hives on the apiary map.';
   @override

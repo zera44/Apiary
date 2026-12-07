@@ -49,83 +49,68 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
           child: Column(children: [
-            // найбільший шрифт (знайомство): усе вміщується без прокрутки -
-            // за браку місця весь вміст рівномірно зменшується
+            // найбільший шрифт (знайомство): блок на всю ширину, плашка займає
+            // вільну висоту, а її вміст за браку місця зменшується всередині
             Expanded(
-              child: LayoutBuilder(builder: (context, box) {
-                return Align(
-                  alignment: Alignment.topLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.topLeft,
-                    child: SizedBox(
-                      width: box.maxWidth,
-                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          const AppLogo(size: 64),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('Vulyk',
-                                  key: const ValueKey('intro-app-name'),
-                                  style: TextStyle(color: AppColors.text, fontSize: 34, fontWeight: FontWeight.w800)),
-                              Text(tr.introAppTagline,
-                                  style: TextStyle(color: AppColors.create, fontSize: 17, fontWeight: FontWeight.w700)),
-                            ]),
-                          ),
-                        ]),
-                        const SizedBox(height: 14),
-                        Text(tr.introAppQuestion,
-                            key: const ValueKey('intro-app-question'),
-                            style: TextStyle(color: AppColors.textMuted, fontSize: 18, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 10),
-                        Row(children: [
-                          for (var i = 0; i < tiles.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 8),
-                            Expanded(child: _tile(i, tiles[i].$1, tiles[i].$2)),
-                          ],
-                        ]),
-                        const SizedBox(height: 10),
-                        // одна плашка на всі плитки: усі три вмісти лежать у стосі,
-                        // тож висота завжди найбільша - екран не стрибає
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.popupBg,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: AppColors.create, width: 1.5),
-                          ),
-                          child: IndexedStack(
-                            alignment: Alignment.topLeft,
-                            index: _open,
-                            children: [
-                              _panelText(tiles[0].$3),
-                              _panelText(tiles[1].$3),
-                              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                _panelText(tiles[2].$3),
-                                const SizedBox(height: 10),
-                                for (var r = 0; r < 2; r++) ...[
-                                  if (r > 0) const SizedBox(height: 8),
-                                  Row(children: [
-                                    for (var k = 0; k < 2; k++) ...[
-                                      if (k > 0) const SizedBox(width: 8),
-                                      Expanded(child: _chip(r * 2 + k, chips[r * 2 + k].$1, chips[r * 2 + k].$2, chips[r * 2 + k].$3)),
-                                    ],
-                                  ]),
-                                ],
-                              ]),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(tr.introAppSlogan,
-                            style: TextStyle(color: AppColors.create, fontSize: 17, height: 1.4, fontWeight: FontWeight.w800)),
-                      ]),
-                    ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  const AppLogo(size: 64),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Vulyk',
+                          key: const ValueKey('intro-app-name'),
+                          style: TextStyle(color: AppColors.text, fontSize: 34, fontWeight: FontWeight.w800)),
+                      Text(tr.introAppTagline,
+                          style: TextStyle(color: AppColors.create, fontSize: 17, fontWeight: FontWeight.w700)),
+                    ]),
                   ),
-                );
-              }),
+                ]),
+                const SizedBox(height: 12),
+                Text(tr.introAppQuestion,
+                    key: const ValueKey('intro-app-question'),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 18, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  for (var i = 0; i < tiles.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(child: _tile(i, tiles[i].$1, tiles[i].$2)),
+                  ],
+                ]),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.popupBg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppColors.create, width: 1.5),
+                    ),
+                    child: _open == 2
+                        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            _panelText(tiles[2].$3),
+                            const SizedBox(height: 10),
+                            for (var r = 0; r < 2; r++) ...[
+                              if (r > 0) const SizedBox(height: 8),
+                              Expanded(
+                                child: Row(children: [
+                                  for (var k = 0; k < 2; k++) ...[
+                                    if (k > 0) const SizedBox(width: 8),
+                                    Expanded(
+                                        child: _chip(r * 2 + k, chips[r * 2 + k].$1, chips[r * 2 + k].$2,
+                                            chips[r * 2 + k].$3)),
+                                  ],
+                                ]),
+                              ),
+                            ],
+                          ])
+                        : Align(alignment: Alignment.topLeft, child: _panelText(tiles[_open].$3)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(tr.introAppSlogan,
+                    style: TextStyle(color: AppColors.create, fontSize: 17, height: 1.4, fontWeight: FontWeight.w800)),
+              ]),
             ),
             const SizedBox(height: 16),
             LessonPillButton(
@@ -172,8 +157,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
   /// Висота плашки стала, тож нічого не зсувається.
   Widget _chip(int c, IconData icon, String label, String text) {
     final on = _module == c;
-    return SizedBox(
-      height: 112,
+    return SizedBox.expand(
       child: Material(
         color: on ? AppColors.typeBtn.withValues(alpha: 0.9) : AppColors.typeBtn,
         shape: RoundedRectangleBorder(
