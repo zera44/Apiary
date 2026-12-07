@@ -294,6 +294,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('intro-app-next')));
       await settle(tester, 8);
       expect(find.byKey(const ValueKey('pill-word-red')), findsOneWidget);
+      // знайомство - один раз: позначка вже стоїть, наступний запуск його не покаже
+      expect(await tester.runAsync(() => introPending(repo)), isFalse);
     });
 
     testWidgets('давній користувач без скидання: знайомство саме не починається', (tester) async {
