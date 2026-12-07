@@ -174,24 +174,27 @@ class PillCards extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget card(String keyName, String button, Color color, Color word, String title,
         String desc, String action, VoidCallback? onTap) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.18),
+      // уся картка - одна кнопка (пігулка, заголовок, опис)
+      return Material(
+        color: color.withValues(alpha: 0.18),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color, width: 1.5),
+          side: BorderSide(color: color, width: 1.5),
         ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+        key: ValueKey(keyName),
+        onTap: onTap,
+        splashColor: color.withValues(alpha: 0.3),
+        child: Padding(
+        padding: const EdgeInsets.all(12),
         child: Row(children: [
           SizedBox(width: 108, child: PillChoice(text: button, color: color, onPressed: onTap)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              GestureDetector(
-                key: ValueKey(keyName),
-                behavior: HitTestBehavior.opaque,
-                onTap: onTap,
-                // заголовок завжди в один рядок: за браку місця стискається
-                child: FittedBox(
+              // заголовок завжди в один рядок: за браку місця стискається
+              FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(action.isEmpty ? title : action[0].toUpperCase() + action.substring(1),
@@ -200,10 +203,7 @@ class PillCards extends StatelessWidget {
                       style: TextStyle(
                           color: word,
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          decoration: onTap == null ? null : TextDecoration.underline,
-                          decorationColor: word)),
-                ),
+                          fontWeight: FontWeight.w800)),
               ),
               const SizedBox(height: 2),
               WholeWordsText(
@@ -212,6 +212,8 @@ class PillCards extends StatelessWidget {
             ]),
           ),
         ]),
+        ),
+        ),
       );
     }
 
