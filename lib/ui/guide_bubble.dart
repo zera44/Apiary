@@ -371,15 +371,21 @@ class LessonBubbleButton extends StatelessWidget {
 /// Вибір пігулки: пасічник із бджолами й кнопки - як були, текст - на всю ширину над ними.
 List<Widget> _pillsScene(
     {List<InlineSpan>? text, Widget? below, VoidCallback? onTap, required double base, Widget? finish}) {
-  const imgH = 150.0;
-  final imgBottom = base - 17.4;
+  // екран вибору (без хмарки): пасічник більший, по центру і майже при самому низі
+  final choice = text == null;
+  final imgH = choice ? 190.0 : 150.0;
+  final imgBottom = choice ? base - kLessonOnButtonBottom + 4 : base - 17.4;
   return [
     const Positioned.fill(child: LessonScrim()),
     Positioned(
-      left: 6,
+      left: choice ? 0 : 6,
+      right: choice ? 0 : null,
       bottom: imgBottom,
       child: IgnorePointer(
-        child: Image.asset(kLessonBeekeeperPills, height: imgH, filterQuality: FilterQuality.medium),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: Image.asset(kLessonBeekeeperPills, height: imgH, filterQuality: FilterQuality.medium),
+        ),
       ),
     ),
     if (text != null)
