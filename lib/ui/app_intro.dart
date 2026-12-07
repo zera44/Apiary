@@ -55,7 +55,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
               // замало висоти (тісний екран, найбільший шрифт) - екран малюється
               // вищим і рівномірно зменшується, лишаючись на всю ширину; без прокрутки
               child: LayoutBuilder(builder: (context, box) {
-                final h = math.max(box.maxHeight, 780.0);
+                final h = math.max(box.maxHeight, 880.0);
                 final k = h / box.maxHeight;
                 return FittedBox(
                   fit: BoxFit.contain,
