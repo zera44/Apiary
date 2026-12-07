@@ -244,6 +244,7 @@ List<Widget> lessonScene({
                     buttons: buttons,
                     onTap: onTap,
                     ignore: !interactive,
+                    mascot: true,
                   ),
                 ),
               ),
@@ -373,9 +374,13 @@ List<Widget> _pillsScene(
     {List<InlineSpan>? text, Widget? below, VoidCallback? onTap, required double base, Widget? finish}) {
   // екран вибору (без хмарки): пасічник більший, по центру і майже при самому низі
   final choice = text == null;
-  final imgH = choice ? 190.0 : 150.0;
   final imgBottom = choice ? base - kLessonOnButtonBottom + 4 : base - 17.4;
   return [
+    Positioned.fill(
+      child: LayoutBuilder(builder: (context, box) {
+        // на екрані вибору пасічник займає вільну висоту внизу, картки - нагорі
+        final imgH = choice ? (box.maxHeight * 0.36).clamp(190.0, 360.0).toDouble() : 150.0;
+        return Stack(clipBehavior: Clip.none, children: [
     const Positioned.fill(child: LessonScrim()),
     Positioned(
       left: choice ? 0 : 6,
@@ -434,10 +439,10 @@ List<Widget> _pillsScene(
           top: MediaQuery.paddingOf(context).top + 60,
           bottom: imgBottom + imgH + 8,
           child: Align(
-            alignment: Alignment.bottomCenter,
+            alignment: Alignment.topCenter,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.bottomCenter,
+              alignment: Alignment.topCenter,
               child: SizedBox(
                 width: MediaQuery.sizeOf(context).width - 24,
                 child: Material(type: MaterialType.transparency, child: below),
@@ -460,6 +465,9 @@ List<Widget> _pillsScene(
         bottom: 14,
         child: Material(type: MaterialType.transparency, child: Align(alignment: Alignment.centerRight, child: finish)),
       ),
+        ]);
+      }),
+    ),
   ];
 }
 

@@ -79,7 +79,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                             key: const ValueKey('intro-app-question'),
                             style: TextStyle(color: AppColors.textMuted, fontSize: 18, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 10),
-                        Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Row(children: [
                           for (var i = 0; i < tiles.length; i++) ...[
                             if (i > 0) const SizedBox(width: 8),
                             Expanded(child: _tile(i, tiles[i].$1, tiles[i].$2)),
