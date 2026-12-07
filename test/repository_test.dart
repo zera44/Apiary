@@ -36,13 +36,14 @@ void main() {
     await repo.init();
     await repo.init();
     final ids = await repo.baseParameterIds('hive');
-    expect(ids.length, 4);
+    expect(ids.length, 5);
     final names = [for (final id in ids) (await repo.getParameter(id))!.name];
     expect(names, [
       'Кількість днів до обходу',
       'Періодичність обходу',
       'Дата останнього обходу',
-      'Мітка матки'
+      'Мітка матки',
+      'Кількість вуличок з бджолами'
     ]);
   });
 
@@ -114,7 +115,7 @@ void main() {
     await repo.db.rawUpdate('UPDATE parameters SET base_key = NULL');
     await repo.init();
     final all = (await repo.listParameters()).where((p) => p.isBase).toList();
-    expect(all.length, 4);
+    expect(all.length, 5);
   });
 
   test('ВИПРАВЛЕНО: перейменована в старій базі характеристика не дублюється', () async {
@@ -127,9 +128,9 @@ void main() {
     await repo.updateParameter(legacy.first['id'] as String, {'name': 'Обхід (перейменовано)'});
     await repo.init(); // "оновлення застосунку"
     final all = (await repo.listParameters()).where((p) => p.isBase).toList();
-    expect(all.length, 4); // не 5
+    expect(all.length, 5); // не 6
     final ids = await repo.baseParameterIds('hive');
-    expect(ids.length, 4);
+    expect(ids.length, 5);
     expect((await repo.getParameter(ids.first))!.name, 'Обхід (перейменовано)');
   });
 
@@ -777,7 +778,7 @@ void main() {
     await repo.init();
     final p = (await repo.getParameter('dup'))!;
     expect(p.isBase, isFalse);
-    expect((await repo.listParameters()).where((p) => p.isBase).length, 4);
+    expect((await repo.listParameters()).where((p) => p.isBase).length, 5);
     // тепер її можна прив'язати/видалити як звичайну
     await repo.deleteParameter('dup');
   });

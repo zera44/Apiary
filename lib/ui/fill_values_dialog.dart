@@ -605,7 +605,9 @@ class _FillDialogState extends State<_FillDialog> {
                     Text(label,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                    WholeWordsText(TextSpan(text: value),
+                    // звичайний Text: плитки міряє IntrinsicHeight, а WholeWordsText
+                    // (LayoutBuilder) цього не вміє
+                    Text(value,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: AppColors.text,
