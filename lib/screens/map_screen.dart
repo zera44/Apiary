@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../logic/modules.dart';
 import 'dart:async';
 
@@ -2905,13 +2906,19 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 ),
               ),
             // панель "Характеристики"
-            AnimatedPositioned(
+            ValueListenableBuilder<double>(
+              valueListenable: lessonBubbleTop,
+              builder: (context, bubbleTop, _) => AnimatedPositioned(
               key: _panelBoxKey,
               duration: const Duration(milliseconds: 220),
               curve: panelOpen ? Curves.easeOutCubic : Curves.easeInCubic,
               top: 70,
-              // урок: панель закінчується над пасічником (він увесь урок унизу)
-              bottom: _guided ? kLessonPanelBottom : 12,
+              // урок: панель закінчується над хмаркою пасічника (за великого
+              // шрифту хмарка вища - панель коротшає, а не ховається під неї)
+              bottom: _guided
+                  ? math.max(kLessonPanelBottom,
+                      bubbleTop > 0 ? MediaQuery.sizeOf(context).height - bubbleTop + 8 : 0)
+                  : 12,
               right: panelOpen ? 0 : -(CharacteristicsPanel.width + 12),
               child: panelData == null
                   ? const SizedBox(width: CharacteristicsPanel.width)
@@ -2955,6 +2962,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                       tab: _notesOn ? _panelTab : 0,
                       onTab: (i) => setState(() => _panelTab = i),
                     ),
+              ),
             ),
             // урок «Базові поняття»: підсвічена клітинка, «завіса» (поки урок
             // чекає дії, решта не натискається) і пасічник

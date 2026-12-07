@@ -237,14 +237,17 @@ List<Widget> lessonScene({
                 width: MediaQuery.sizeOf(context).width - 16,
                 child: Material(
                   type: MaterialType.transparency,
-                  child: LessonCard(
-                    avatar: avatar,
-                    text: text,
-                    below: below,
-                    buttons: buttons,
-                    onTap: onTap,
-                    ignore: !interactive,
-                    mascot: true,
+                  child: LessonBubbleTop(
+                    child: LessonCard(
+                      avatar: avatar,
+                      text: text,
+                      below: below,
+                      buttons: buttons,
+                      onTap: onTap,
+                      ignore: !interactive,
+                      mascot: true,
+                      mascotHeight: 86,
+                    ),
                   ),
                 ),
               ),
@@ -267,8 +270,9 @@ class LessonCard extends StatelessWidget {
   final VoidCallback? onTap;
   final bool ignore;
 
-  /// Маскот на зріст усередині хмарки (привітання), а не кружечок.
+  /// Маскот на зріст усередині хмарки, а не кружечок.
   final bool mascot;
+  final double mascotHeight;
   const LessonCard(
       {required this.avatar,
       this.text,
@@ -276,7 +280,8 @@ class LessonCard extends StatelessWidget {
       this.buttons = const [],
       this.onTap,
       this.ignore = false,
-      this.mascot = false});
+      this.mascot = false,
+      this.mascotHeight = 112});
 
   @override
   Widget build(BuildContext context) {
@@ -293,9 +298,9 @@ class LessonCard extends StatelessWidget {
           // текст обтікає персонажа: під кружечком - теж текст, місце не марнується
           WrapAroundText(
             leading: mascot
-                ? Image.asset(avatar, height: 112, filterQuality: FilterQuality.medium)
+                ? Image.asset(avatar, height: mascotHeight, filterQuality: FilterQuality.medium)
                 : LessonAvatar(image: avatar),
-            leadingSize: mascot ? 79 : 44,
+            leadingSize: mascot ? mascotHeight * 0.705 : 44,
             span: TextSpan(children: text),
             style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35),
           ),
@@ -647,4 +652,46 @@ class LessonDoneButton extends StatelessWidget {
             bg: AppColors.create,
             fg: AppColors.bg),
       );
+}
+
+
+/// Верхній край хмарки уроку на екрані (0 - хмарки немає). Форма уроку
+/// піднімається над ним, щоб хмарка не закривала того, що треба зробити.
+final lessonBubbleTop = ValueNotifier<double>(0);
+
+class LessonBubbleTop extends StatefulWidget {
+  final Widget child;
+  const LessonBubbleTop({super.key, required this.child});
+
+  @override
+  State<LessonBubbleTop> createState() => _LessonBubbleTopState();
+}
+
+class _LessonBubbleTopState extends State<LessonBubbleTop> {
+  void _report() {
+    if (!mounted) return;
+    final b = context.findRenderObject();
+    if (b is RenderBox && b.attached && b.hasSize) {
+      final y = b.localToGlobal(Offset.zero).dy;
+      if ((lessonBubbleTop.value - y).abs() > 0.5) lessonBubbleTop.value = y;
+    }
+  }
+
+  @override
+  void dispose() {
+    lessonBubbleTop.value = 0;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _report());
+    return NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _report());
+        return true;
+      },
+      child: SizeChangedLayoutNotifier(child: widget.child),
+    );
+  }
 }

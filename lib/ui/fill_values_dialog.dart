@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
@@ -607,13 +608,19 @@ class _FillDialogState extends State<_FillDialog> {
                         style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
                     // звичайний Text: плитки міряє IntrinsicHeight, а WholeWordsText
                     // (LayoutBuilder) цього не вміє
-                    Text(value,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: AppColors.text,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2)),
+                    // значення в один рядок: за браку місця зменшується, слово не рветься
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(value,
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              height: 1.2)),
+                    ),
                   ]),
                 ),
               ),
@@ -988,8 +995,18 @@ class _FillDialogState extends State<_FillDialog> {
     // урок: форма вище, унизу — пасічник або ведмежа-помічник (на тому ж місці)
     final line = _lessonLine;
     return PopScope(canPop: false, child: Stack(children: [
+      // форма - над хмаркою уроку (хмарка буває вищою за великого шрифту)
       Positioned.fill(
-          child: Padding(padding: EdgeInsets.only(bottom: keyboard ? 0 : 210), child: dialog)),
+          child: ValueListenableBuilder<double>(
+            valueListenable: lessonBubbleTop,
+            builder: (context, top, child) {
+              final h = MediaQuery.sizeOf(context).height;
+              final below = top > 0 ? h - top + 8 : 210.0;
+              return Padding(
+                  padding: EdgeInsets.only(bottom: keyboard ? 0 : math.max(210.0, below)), child: child);
+            },
+            child: dialog,
+          )),
       if (!keyboard) ...lessonScene(
         pose: line.bear ? LessonPose.bear : LessonPose.leaning,
         text: line.text,
