@@ -640,6 +640,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get pillRedDefault => 'продовжити';
   @override
+  String get pillBlueDesc => 'ти власник свого життя, ';
+  @override
+  String get pillRedDesc => 'я покажу, як глибока ця нора - ';
+  @override
+  String get pillRedTitle => 'Червона пігулка';
+  @override
   String get myApiaries => 'Мої пасіки';
   @override
   String get pillLead => 'Колего, пропоную тобі вибір. ';

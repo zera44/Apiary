@@ -168,7 +168,9 @@ class _TutorialScreenState extends State<TutorialScreen> {
           : MaterialPageRoute<void>(builder: lessonPage));
       // вийшли з уроку, що почався з пігулки, — назад на головний, а не до плиток
       if (!finishing) AppTextScale.endIntro(); // урок кинули - знайомство скінчилось
-      if (widget.autoStart && mounted) nav.pop();
+      // не закривати те, що лежить під уроком: «Завершити» вже зняло й цей екран
+      // (popUntil), і зайвий pop лишав порожній навігатор - чорний екран
+      if (widget.autoStart && mounted && (lessonsRoute?.isActive ?? false)) nav.pop();
     } finally {
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);

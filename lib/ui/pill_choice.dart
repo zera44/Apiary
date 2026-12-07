@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'common.dart';
 import 'guide_bubble.dart';
+import 'theme.dart';
+import 'whole_words.dart';
 import '../l10n/l10n.dart';
 
 /// Кнопка-пігулка: капсула з двома півкулями кольору та бликом.
@@ -131,16 +133,13 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
             ]),
             ...lessonScene(
               pose: LessonPose.pills,
-              text: pillChoiceSpans(tr.pillLead,
-                  blue: tr.pillNoTutorial,
-                  red: tr.pillTakeTutorial,
-                  onBlue: chooseBlue,
-                  onRed: chooseRed),
-              below: Row(children: [
-                Expanded(child: PillChoice(text: tr.pillBlue, color: kPillBlue, onPressed: chooseBlue)),
-                const SizedBox(width: 8),
-                Expanded(child: PillChoice(text: tr.pillRed, color: kPillRed, onPressed: chooseRed)),
-              ]),
+              below: PillCards(
+                lead: tr.pillLead.trim(),
+                blueAction: tr.pillNoTutorial,
+                redAction: tr.pillTakeTutorial,
+                onBlue: chooseBlue,
+                onRed: chooseRed,
+              ),
             ),
           ]),
         ),
@@ -148,4 +147,78 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
     );
     },
   ));
+}
+
+
+/// Вибір пігулок двома картками: у кожній - кнопка-пігулка, назва (натискна)
+/// й що вона означає (золотим жирним - сама дія).
+class PillCards extends StatelessWidget {
+  final String lead;
+  final String blueAction;
+  final String redAction;
+  final VoidCallback? onBlue;
+  final VoidCallback? onRed;
+  const PillCards(
+      {super.key,
+      required this.lead,
+      required this.blueAction,
+      required this.redAction,
+      this.onBlue,
+      this.onRed});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card(String keyName, String button, Color color, Color word, String title,
+        String desc, String action, VoidCallback? onTap) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color, width: 1.5),
+        ),
+        child: Row(children: [
+          SizedBox(width: 108, child: PillChoice(text: button, color: color, onPressed: onTap)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              GestureDetector(
+                key: ValueKey(keyName),
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: Text(title,
+                    style: TextStyle(
+                        color: word,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        decoration: onTap == null ? null : TextDecoration.underline,
+                        decorationColor: word)),
+              ),
+              const SizedBox(height: 2),
+              WholeWordsText(
+                  TextSpan(children: [
+                    TextSpan(text: desc),
+                    TextSpan(
+                        text: action,
+                        style: TextStyle(color: AppColors.create, fontWeight: FontWeight.w800)),
+                  ]),
+                  style: TextStyle(color: AppColors.text, fontSize: 14.5, height: 1.3)),
+            ]),
+          ),
+        ]),
+      );
+    }
+
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: Text(lead, style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.3)),
+      ),
+      card('pill-word-blue', tr.pillBlue, kPillBlue, const Color(0xFF6F9BFF), tr.pillBlueLabel,
+          tr.pillBlueDesc, blueAction, onBlue),
+      const SizedBox(height: 10),
+      card('pill-word-red', tr.pillRed, kPillRed, const Color(0xFFFF6B6B), tr.pillRedTitle,
+          tr.pillRedDesc, redAction, onRed),
+    ]);
+  }
 }

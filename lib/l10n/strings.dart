@@ -319,6 +319,9 @@ abstract class AppStrings {
   String get pillRedText;
   String get pillBlueDefault;
   String get pillRedDefault;
+  String get pillBlueDesc;
+  String get pillRedDesc;
+  String get pillRedTitle;
   String get myApiaries;
   String get pillLead;
   String get pillNoTutorial;

@@ -265,8 +265,17 @@ class LessonCard extends StatelessWidget {
   final List<Widget> buttons;
   final VoidCallback? onTap;
   final bool ignore;
+
+  /// Маскот на зріст усередині хмарки (привітання), а не кружечок.
+  final bool mascot;
   const LessonCard(
-      {required this.avatar, this.text, this.below, this.buttons = const [], this.onTap, this.ignore = false});
+      {required this.avatar,
+      this.text,
+      this.below,
+      this.buttons = const [],
+      this.onTap,
+      this.ignore = false,
+      this.mascot = false});
 
   @override
   Widget build(BuildContext context) {
@@ -282,8 +291,10 @@ class LessonCard extends StatelessWidget {
         if (text != null)
           // текст обтікає персонажа: під кружечком - теж текст, місце не марнується
           WrapAroundText(
-            leading: LessonAvatar(image: avatar),
-            leadingSize: 44,
+            leading: mascot
+                ? Image.asset(avatar, height: 112, filterQuality: FilterQuality.medium)
+                : LessonAvatar(image: avatar),
+            leadingSize: mascot ? 79 : 44,
             span: TextSpan(children: text),
             style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35),
           ),
@@ -408,7 +419,28 @@ List<Widget> _pillsScene(
           ),
         ),
       ),
-    if (below != null)
+    if (below != null && text == null)
+      // картки вибору: над пасічником, на всю ширину (без хмарки)
+      Builder(
+        builder: (context) => Positioned(
+          left: 12,
+          right: 12,
+          top: MediaQuery.paddingOf(context).top + 60,
+          bottom: imgBottom + imgH + 8,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                width: MediaQuery.sizeOf(context).width - 24,
+                child: Material(type: MaterialType.transparency, child: below),
+              ),
+            ),
+          ),
+        ),
+      ),
+    if (below != null && text != null)
       Positioned(
         left: 164,
         right: 8,

@@ -638,6 +638,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get pillRedDefault => 'continue';
   @override
+  String get pillBlueDesc => 'you are the master of your life, ';
+  @override
+  String get pillRedDesc => 'I will show you how deep the rabbit hole goes - ';
+  @override
+  String get pillRedTitle => 'The red pill';
+  @override
   String get myApiaries => 'My apiaries';
   @override
   String get pillLead => 'Colleague, I offer you a choice. ';
