@@ -123,8 +123,12 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
                   reverseTransitionDuration: Duration.zero,
                   pageBuilder: (c, _, __) => onLearn(c)),
               result: true);
+      // системне «назад» - як стрілка вгорі: на попередній екран знайомства
       return PopScope(
       canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(ctx).pop();
+      },
       child: Scaffold(
         body: SafeArea(
           child: Stack(children: [

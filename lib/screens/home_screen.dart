@@ -56,15 +56,19 @@ Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = fals
     if (!nav.mounted) return;
     // знайомство йде з найбільшим шрифтом (див. AppTextScale.intro)
     AppTextScale.startIntro();
-    // спершу - що це за застосунок (один екран, «Далі»), потім вибір
-    await showAppIntro(nav);
-    if (!nav.mounted) return;
-    // червона: урок одразу стає на місце сторінки вибору (без проміжних екранів)
-    final learn = await showPillChoice(nav,
-        onLearn: (_) => TutorialScreen(realRepo: repo, autoStart: true));
-    if (learn == null || !nav.mounted) {
-      AppTextScale.endIntro();
-      return; // передумали - лишились на головному
+    // спершу - що це за застосунок (один екран, «Далі»), потім вибір;
+    // «назад» на виборі - знову екран про застосунок, а не вихід зі знайомства
+    bool? learn;
+    while (learn == null) {
+      await showAppIntro(nav);
+      if (!nav.mounted) return;
+      // червона: урок одразу стає на місце сторінки вибору (без проміжних екранів)
+      learn = await showPillChoice(nav,
+          onLearn: (_) => TutorialScreen(realRepo: repo, autoStart: true));
+      if (!nav.mounted) {
+        AppTextScale.endIntro();
+        return;
+      }
     }
     // режим «навчання по розділах»: червона - ввімкнено, синя - вимкнено
     await setTutorialMode(repo, learn);

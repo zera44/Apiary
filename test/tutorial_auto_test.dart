@@ -287,6 +287,13 @@ void main() {
       expect(find.byKey(const ValueKey('intro-app-name')), findsNothing);
       expect(find.byKey(const ValueKey('pill-word-blue')), findsOneWidget);
       expect(find.byKey(const ValueKey('pill-word-red')), findsOneWidget);
+      // «назад» на виборі - знову екран про застосунок, знайомство не обривається
+      await tester.binding.handlePopRoute();
+      await settle(tester, 8);
+      expect(find.byKey(const ValueKey('intro-app-name')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('intro-app-next')));
+      await settle(tester, 8);
+      expect(find.byKey(const ValueKey('pill-word-red')), findsOneWidget);
     });
 
     testWidgets('давній користувач без скидання: знайомство саме не починається', (tester) async {
@@ -336,9 +343,12 @@ void main() {
       await settle(tester, 4);
       expect(tester.takeException(), isNull);
       expect(find.text('Додаток для пасічників'), findsOneWidget);
-      // плитки: розгортаємо «Модулі», чипи тапаються
-      await tester.tap(find.byKey(const ValueKey('intro-tile-2')));
-      await settle(tester, 4);
+      // усе видно одразу: карта, обходи й модулі з плашками
+      for (final i in [0, 1]) {
+        expect(find.byKey(ValueKey('intro-tile-$i')), findsOneWidget);
+      }
+      expect(find.text('Карта'), findsOneWidget);
+      expect(find.text('Обходи'), findsOneWidget);
       expect(find.text('Склад'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('intro-chip-0')));
       await settle(tester, 2);

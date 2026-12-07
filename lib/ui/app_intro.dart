@@ -28,8 +28,6 @@ class AppIntroScreen extends StatefulWidget {
 }
 
 class _AppIntroScreenState extends State<AppIntroScreen> {
-  // вибрана плитка: 0 карта, 1 обходи, 2 модулі
-  int _open = 0;
   // відкритий модуль (опис усередині плашки), -1 - жоден
   int _module = -1;
 
@@ -83,41 +81,34 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                 Text(tr.introAppQuestion,
                     key: const ValueKey('intro-app-question'),
                     style: TextStyle(color: AppColors.textMuted, fontSize: 18, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                Row(children: [
-                  for (var i = 0; i < tiles.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 8),
-                    Expanded(child: _tile(i, tiles[i].$1, tiles[i].$2)),
-                  ],
-                ]),
                 const SizedBox(height: 10),
+                // усе видно одразу: три картки з описом, модулі - плашками 2×2
+                _row(0, tiles[0].$1, tiles[0].$2, tiles[0].$3),
+                const SizedBox(height: 8),
+                _row(1, tiles[1].$1, tiles[1].$2, tiles[1].$3),
+                const SizedBox(height: 8),
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.popupBg,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.create, width: 1.5),
-                    ),
-                    child: _open == 2
-                        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            _panelText(tiles[2].$3),
-                            const SizedBox(height: 10),
-                            for (var r = 0; r < 2; r++) ...[
-                              if (r > 0) const SizedBox(height: 8),
+                        color: AppColors.popupBg, borderRadius: BorderRadius.circular(18)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      _head(tiles[2].$1, tiles[2].$2, tiles[2].$3),
+                      const SizedBox(height: 10),
+                      for (var r = 0; r < 2; r++) ...[
+                        if (r > 0) const SizedBox(height: 8),
+                        Expanded(
+                          child: Row(children: [
+                            for (var k = 0; k < 2; k++) ...[
+                              if (k > 0) const SizedBox(width: 8),
                               Expanded(
-                                child: Row(children: [
-                                  for (var k = 0; k < 2; k++) ...[
-                                    if (k > 0) const SizedBox(width: 8),
-                                    Expanded(
-                                        child: _chip(r * 2 + k, chips[r * 2 + k].$1, chips[r * 2 + k].$2,
-                                            chips[r * 2 + k].$3)),
-                                  ],
-                                ]),
-                              ),
+                                  child: _chip(r * 2 + k, chips[r * 2 + k].$1, chips[r * 2 + k].$2,
+                                      chips[r * 2 + k].$3)),
                             ],
-                          ])
-                        : Align(alignment: Alignment.topLeft, child: _panelText(tiles[_open].$3)),
+                          ]),
+                        ),
+                      ],
+                    ]),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -140,34 +131,31 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
     );
   }
 
-  Widget _panelText(String text) =>
-      Text(text, style: TextStyle(color: AppColors.text, fontSize: 16, height: 1.4));
-
-  Widget _tile(int i, IconData icon, String title) {
-    final open = _open == i;
-    return Material(
-      color: AppColors.popupBg,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: open ? AppColors.create : Colors.transparent, width: 1.5)),
-      child: InkWell(
+  /// Картка розділу: кружечок зі значком, назва й короткий опис.
+  Widget _row(int i, IconData icon, String title, String text) => Container(
         key: ValueKey('intro-tile-$i'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => setState(() => _open = i),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-          child: Column(children: [
-            Icon(icon, color: AppColors.create, size: 28),
-            const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(title, style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w800)),
-            ),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppColors.popupBg, borderRadius: BorderRadius.circular(18)),
+        child: _head(icon, title, text),
+      );
+
+  Widget _head(IconData icon, String title, String text) => Row(children: [
+        Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: AppColors.typeBtn, shape: BoxShape.circle),
+          child: Icon(icon, color: AppColors.create, size: 26),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(text, style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.3)),
           ]),
         ),
-      ),
-    );
-  }
+      ]);
 
   /// Плашка модуля: іконка й назва; дотик - усередині назва й короткий опис.
   /// Висота плашки стала, тож нічого не зсувається.
