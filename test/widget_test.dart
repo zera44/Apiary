@@ -510,7 +510,7 @@ void main() {
       await settle(tester);
     }
     expect(find.text('Заповнити параметри'), findsOneWidget);
-    await tester.tap(find.byTooltip('Зберегти'));
+    await tester.tap(find.byKey(const ValueKey('fill-save-inspection')));
     for (var i = 0; i < 5; i++) {
       await settle(tester);
     }
@@ -539,7 +539,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
-    await tester.tap(find.byTooltip('Зберегти'));
+    await tester.tap(find.byKey(const ValueKey('fill-save-inspection')));
     for (var i = 0; i < 5; i++) {
       await settle(tester);
     }
@@ -693,7 +693,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('feed-amount')), '2'); // рядок «Скільки, кг»
     // нотатка до огляду стає нотаткою вулика з міткою «Огляд»
     await tester.enterText(find.byKey(const ValueKey('fill-note')), 'Дали сироп');
-    await tester.tap(find.byTooltip('Зберегти'));
+    await tester.tap(find.byKey(const ValueKey('fill-save-inspection')));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -1014,7 +1014,8 @@ void main() {
       await settle(tester);
     }
     expect(find.textContaining('Я нагадаю'), findsOneWidget);
-    expect(find.text('Без змін'), findsOneWidget);
+    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Без змін')),
+        findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('fill-save-inspection')));
     for (var i = 0; i < 3; i++) {
       await settle(tester);

@@ -825,7 +825,7 @@ class _FillDialogState extends State<_FillDialog> {
         return Row(children: [
           chip(tr.today, dateText == today, () => setState(() => _picked[p.id] = today)),
           chip(tr.yesterday, dateText == yesterday, () => setState(() => _picked[p.id] = yesterday)),
-          chip(other ? dateText.substring(0, 5) : '', other, () async {
+          chip(other ? dateText : '', other, () async {
             final r = await showAppDatePicker(context, dateText);
             if (r != null) setState(() => _picked[p.id] = r);
           }, icon: TablerIcons.calendar),
