@@ -1005,11 +1005,12 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
             AnimatedPositioned(
               duration: const Duration(milliseconds: 220),
               curve: panelOpen ? Curves.easeOutCubic : Curves.easeInCubic,
-              top: 52,
-              bottom: 100,
-              right: panelOpen ? 0 : -(CharacteristicsPanel.width + 12),
+              top: 0,
+              bottom: 0,
+              left: panelOpen ? 0 : MediaQuery.sizeOf(context).width,
+              right: panelOpen ? 0 : -MediaQuery.sizeOf(context).width,
               child: _panelData == null
-                  ? const SizedBox(width: CharacteristicsPanel.width)
+                  ? const SizedBox.shrink()
                   : CharacteristicsPanel(
                       data: _panelData!,
                       onClose: () {

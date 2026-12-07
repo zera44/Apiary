@@ -341,6 +341,9 @@ abstract class AppStrings {
   String get characteristics;
   String get notes;
   String get qrCode;
+  String get panelOther;
+  String get panelNextVisit;
+  String panelInDays(int n);
 
   // ---- Голосовий ввід у полях ----
   String voiceModelOnce(int mb);

@@ -679,6 +679,12 @@ class AppStringsEn extends AppStrings {
   String get notes => 'Notes';
   @override
   String get qrCode => 'QR code';
+  @override
+  String get panelOther => 'Other';
+  @override
+  String get panelNextVisit => 'Next inspection';
+  @override
+  String panelInDays(int n) => 'in $n d';
 
   // ---- Голосовий ввід у полях ----
   @override
@@ -950,7 +956,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get hintHomeC => ' - one tap, and you are at the right hive.';
   @override
-  String get hintMapA => 'This is the apiary map. Tap a hive - its values open on the right. ';
+  String get hintMapA => 'This is the apiary map. Tap a hive - its card opens. ';
   @override
   String get editing => 'Editing';
   @override
@@ -2222,7 +2228,7 @@ class AppStringsEn extends AppStrings {
   String get templateMoveHint =>
       'Moving: take an item with your finger and drag (the arrows are only a hint)';
   @override
-  String get templateInfoRight => 'Item information is on the right';
+  String get templateInfoRight => 'Item information';
   @override
   String get templateTapItem => 'Tap an item to see its information';
   @override

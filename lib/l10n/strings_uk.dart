@@ -681,6 +681,12 @@ class AppStringsUk extends AppStrings {
   String get notes => 'Нотатки';
   @override
   String get qrCode => 'QR-код';
+  @override
+  String get panelOther => 'Інше';
+  @override
+  String get panelNextVisit => 'Наступний огляд';
+  @override
+  String panelInDays(int n) => 'через $n дн.';
 
   // ---- Голосовий ввід у полях ----
   @override
@@ -886,7 +892,7 @@ class AppStringsUk extends AppStrings {
       'Задайте мінімальний залишок на складі - я нагадаю, коли час докупити.',
       'Звіт по пасіці в Excel - у налаштуваннях пасіки: торкніться її назви на карті.',
       'Періодичність обходу задається одна на всю пасіку - торкніться назви пасіки на карті.',
-      'Якщо для вулика треба інший час обходу - торкніться «Кількість днів до обходу» на його панелі.',
+      'Якщо для вулика треба інший час обходу - торкніться «Наступний огляд» у його картці.',
       ];
   @override
   String get dueToday => 'Сьогодні оглянути';
@@ -953,7 +959,7 @@ class AppStringsUk extends AppStrings {
   String get hintHomeC => ' - одне натискання, і ви вже біля потрібного вулика.';
   @override
   String get hintMapA =>
-      'Це карта пасіки. Натисніть на вулик - праворуч відкриються його значення. ';
+      'Це карта пасіки. Натисніть на вулик - відкриється його картка. ';
   @override
   String get editing => 'Редагування';
   @override
@@ -2221,7 +2227,7 @@ class AppStringsUk extends AppStrings {
   String get templateMoveHint =>
       'Переміщення: візьміть екземпляр пальцем і тягніть (стрілки - лише підказка)';
   @override
-  String get templateInfoRight => 'Інформація про екземпляр - справа';
+  String get templateInfoRight => 'Інформація про екземпляр';
   @override
   String get templateTapItem => 'Торкніться екземпляра, щоб побачити інформацію';
   @override

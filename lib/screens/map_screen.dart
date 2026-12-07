@@ -1394,32 +1394,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         _inspectRead = true; // окремої хмарки «Це картка вулика» більше немає
       }
     });
-    _revealBesidePanel(el);
     if (_isLessonHive(el)) widget.lesson?.advance(1, 2);
     if (!_guided) await Hints.show(context, repo, Hints.panel);
-  }
-
-  /// Панель «Характеристики» праворуч не повинна закривати обраний об'єкт:
-  /// якщо він під панеллю чи біля краю — зсунути карту, щоб він став
-  /// посередині вільної частини ліворуч від панелі.
-  void _revealBesidePanel(MapElement el) {
-    final view = grid.viewSize;
-    if (view.isEmpty) return;
-    Rect? r;
-    for (final c in mergedObjectOf(el, elements)) {
-      final cr = grid.cellRect(c.x, c.y);
-      r = r == null ? cr : r.expandToInclude(cr);
-    }
-    if (r == null) return;
-    const margin = 12.0;
-    final freeRight = view.width - CharacteristicsPanel.width - margin;
-    if (freeRight < 60) return; // вузьке вікно — місця ліворуч немає
-    const top = 60.0; // під назвою пасіки
-    final bottom = view.height - 90; // над кнопками внизу
-    var dx = 0.0, dy = 0.0;
-    if (r.right > freeRight || r.left < margin) dx = freeRight / 2 - r.center.dx;
-    if (r.top < top || r.bottom > bottom) dy = (top + bottom) / 2 - r.center.dy;
-    if (dx != 0 || dy != 0) grid.panBy(Offset(dx, dy));
   }
 
   Future<void> _loadPanel(MapElement el) async {
@@ -1915,7 +1891,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     await _loadPanel(el);
     if (!mounted || !openPanel) return;
     setState(() => panelOpen = true);
-    _revealBesidePanel(el);
   }
 
   /// «Зберегти й далі»: наступний вулик за [MapScreen.next] — на цій карті
@@ -2509,7 +2484,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       await _loadPanel(panelElement!);
       if (!mounted) return;
       setState(() => panelOpen = true);
-      _revealBesidePanel(panelElement!);
     }
   }
 
@@ -2908,16 +2882,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               key: _panelBoxKey,
               duration: const Duration(milliseconds: 220),
               curve: panelOpen ? Curves.easeOutCubic : Curves.easeInCubic,
-              top: 70,
-              // урок: панель закінчується над хмаркою пасічника (за великого
-              // шрифту хмарка вища - панель коротшає, а не ховається під неї)
+              top: 0,
+              left: panelOpen ? 0 : MediaQuery.sizeOf(context).width,
+              // урок: картка закінчується над хмаркою пасічника (за великого
+              // шрифту хмарка вища - картка коротшає, а не ховається під неї)
               bottom: _guided
                   ? math.max(kLessonPanelBottom,
                       bubbleTop > 0 ? MediaQuery.sizeOf(context).height - bubbleTop + 8 : 0)
-                  : 12,
-              right: panelOpen ? 0 : -(CharacteristicsPanel.width + 12),
+                  : 0,
+              right: panelOpen ? 0 : -MediaQuery.sizeOf(context).width,
               child: panelData == null
-                  ? const SizedBox(width: CharacteristicsPanel.width)
+                  ? const SizedBox.shrink()
                   : CharacteristicsPanel(
                       data: panelData!,
                       onClose: _panelLocked ? () {} : () => setState(() => panelOpen = false),
