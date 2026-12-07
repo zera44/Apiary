@@ -32,7 +32,6 @@ import 'package:apiary/screens/templates_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/ui/app_drawer.dart';
 import 'package:apiary/ui/fill_values_dialog.dart';
-import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/ui/characteristics_panel.dart';
@@ -1041,7 +1040,7 @@ void main() {
     }
     expect(find.textContaining('Продовжимо навчання'), findsOneWidget);
     // «Завершити» - без огляду меню, одразу порада про шаблони
-    await tester.tap(find.byType(LessonFinishLink));
+    await tester.tap(find.byKey(const ValueKey('lesson-finish')));
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }

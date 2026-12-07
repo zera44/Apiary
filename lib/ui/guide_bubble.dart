@@ -203,10 +203,12 @@ List<Widget> lessonScene({
     if (onContinue != null && done)
       LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: onContinue, yellow: true)
     else if (onContinue != null) ...[
-      if (finish != null) LessonBubbleButton(label: tr.finish, onPressed: onFinish!, quiet: true),
+      if (finish != null) LessonBubbleButton(
+          key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, quiet: true),
       LessonBubbleButton(label: tr.nextAction, icon: TablerIcons.chevron_right, onPressed: onContinue),
     ] else if (below == null && finish != null)
-      LessonBubbleButton(label: tr.finish, onPressed: onFinish!, quiet: true),
+      LessonBubbleButton(
+          key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, quiet: true),
   ];
   final interactive = onTap != null || below != null || buttons.isNotEmpty;
   return [
