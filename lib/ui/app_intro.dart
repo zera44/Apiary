@@ -17,8 +17,6 @@ Future<void> showAppIntro(NavigatorState nav) {
   ));
 }
 
-TextStyle get _honey => TextStyle(color: AppColors.create, fontWeight: FontWeight.w800);
-
 class AppIntroScreen extends StatefulWidget {
   final VoidCallback onNext;
   const AppIntroScreen({super.key, required this.onNext});
