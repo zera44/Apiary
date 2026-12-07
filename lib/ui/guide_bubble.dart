@@ -679,7 +679,12 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
 
   @override
   void dispose() {
-    lessonBubbleTop.value = 0;
+    // не під час розбирання дерева - на наступному кадрі (якщо нова хмарка
+    // за цей час не повідомила свого місця)
+    final was = lessonBubbleTop.value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (lessonBubbleTop.value == was) lessonBubbleTop.value = 0;
+    });
     super.dispose();
   }
 
