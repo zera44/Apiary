@@ -52,7 +52,11 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
             // найбільший шрифт (знайомство): блок на всю ширину, плашка займає
             // вільну висоту, а її вміст за браку місця зменшується всередині
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   const AppLogo(size: 64),
                   const SizedBox(width: 16),
@@ -110,7 +114,10 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                 const SizedBox(height: 10),
                 Text(tr.introAppSlogan,
                     style: TextStyle(color: AppColors.create, fontSize: 17, height: 1.4, fontWeight: FontWeight.w800)),
-              ]),
+                    ]),
+                  ),
+                ),
+              )),
             ),
             const SizedBox(height: 16),
             LessonPillButton(
