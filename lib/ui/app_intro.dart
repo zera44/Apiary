@@ -74,6 +74,10 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                           ),
                         ]),
                         const SizedBox(height: 18),
+                        Text(tr.introAppQuestion,
+                            key: const ValueKey('intro-app-question'),
+                            style: TextStyle(color: AppColors.textMuted, fontSize: 18, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 10),
                         for (var i = 0; i < tiles.length; i++) ...[
                           _tile(i, tiles[i].$1, tiles[i].$2, tiles[i].$3, i == 2 ? chips : null),
                           const SizedBox(height: 10),

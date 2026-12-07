@@ -809,6 +809,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get introAppTagline => 'Додаток для пасічників';
   @override
+  String get introAppQuestion => 'Що всередині?';
+  @override
   String get introTileMap => 'Карта пасіки';
   @override
   String get introTileMapText => 'Розставляйте вулики на карті пасіки.';

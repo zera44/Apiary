@@ -807,6 +807,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get introAppTagline => 'An app for beekeepers';
   @override
+  String get introAppQuestion => "What's inside?";
+  @override
   String get introTileMap => 'Apiary map';
   @override
   String get introTileMapText => 'Place hives on the apiary map.';

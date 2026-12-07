@@ -392,6 +392,7 @@ abstract class AppStrings {
   String get tourChoosePrompt;
   String tourChosen(String section);
   String get introAppTagline;
+  String get introAppQuestion;
   String get introTileMap;
   String get introTileMapText;
   String get introTileVisits;
