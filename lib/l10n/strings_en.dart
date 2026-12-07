@@ -1244,9 +1244,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get mapShortNotes => 'This is the hive card: everything you need for an inspection. Tap «Inspect».';
   @override
-  String get mapScrollDown => 'Scroll down and ';
+  String get mapScrollDown => 'This is the hive card: everything you need for an inspection. Tap ';
   @override
-  String get mapDoInspect => 'inspect the hive';
+  String get mapDoInspect => '«Inspect»';
   @override
   String get mapTapHiveToBind => 'Tap the hive to link the code to';
   @override

@@ -1247,9 +1247,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get mapShortNotes => 'Це картка вулика: усе, що тобі потрібно для огляду. Натисни «Оглянути».';
   @override
-  String get mapScrollDown => 'Прокрути донизу й ';
+  String get mapScrollDown => 'Це картка вулика: усе, що потрібно для огляду. Натисни ';
   @override
-  String get mapDoInspect => 'проведи огляд вулика';
+  String get mapDoInspect => '«Оглянути»';
   @override
   String get mapTapHiveToBind => 'Торкніться вулика, до якого прив\'язати код';
   @override

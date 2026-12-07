@@ -566,16 +566,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         );
       case _Lesson.inspect:
         if (!panelOpen) return null;
-        if (!_inspectRead) {
-          return (
-            [TextSpan(text: tr.mapShortNotes)],
-            () => setState(() => _inspectRead = true)
-          );
-        }
+        // один крок: що це за картка і «Оглянути» (підсвічена, без «Далі»)
         return (
           [
             TextSpan(text: tr.mapScrollDown),
-            GuideBubble.task(tr.mapDoInspect),
+            GuideBubble.highlight(tr.mapDoInspect),
+            const TextSpan(text: '.'),
           ],
           null
         );
@@ -1395,7 +1391,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       // урок: відкрили свій вулик — тепер огляд
       if (_lesson == _Lesson.openHive && el.isHive) {
         _lesson = _Lesson.inspect;
-        _inspectRead = false;
+        _inspectRead = true; // окремої хмарки «Це картка вулика» більше немає
       }
     });
     _revealBesidePanel(el);

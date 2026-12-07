@@ -925,11 +925,8 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
+    // один крок: що це за картка й «Оглянути» в медовому ободку, без «Далі»
     expect(find.textContaining('Це картка вулика'), findsOneWidget);
-    // друга хмарка - після дотику; кнопка «Оглянути» тоді в медовому ободку
-    await tester.tap(find.textContaining('Це картка вулика'));
-    await settle(tester);
-    expect(find.textContaining('проведи огляд вулика'), findsOneWidget);
     expect(find.text('Оглянути'), findsOneWidget);
 
     // з уроку не вийти системним «назад» і немає меню ☰ — лише «Назад» угорі
@@ -988,9 +985,8 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
-    // картка вулика: пояснення, далі «Оглянути»
-    await tester.tap(find.textContaining('Це картка вулика'));
-    await settle(tester);
+    // картка вулика: одна хмарка, одразу «Оглянути»
+    expect(find.textContaining('Це картка вулика'), findsOneWidget);
     await tester.tap(find.text('Оглянути'));
     for (var i = 0; i < 3; i++) {
       await settle(tester);
