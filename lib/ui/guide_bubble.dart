@@ -455,12 +455,16 @@ class LessonBubbleButton extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(label, style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800)),
-              if (icon != null) ...[const SizedBox(width: 4), Icon(icon, color: fg, size: 20)],
-            ]),
+          // однакова висота в усіх кнопок хмарки (значок не робить кнопку вищою)
+          child: SizedBox(
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(label, style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800)),
+                if (icon != null) ...[const SizedBox(width: 4), Icon(icon, color: fg, size: 18)],
+              ]),
+            ),
           ),
         ),
       ),
