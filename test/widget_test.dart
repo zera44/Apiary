@@ -906,6 +906,18 @@ void main() {
     await tester.tap(find.byTooltip('Робочий режим'), warnIfMissed: false);
     await settle(tester);
     expect(find.textContaining('трохи не туди'), findsOneWidget);
+    // «Назад» (стрілочка в хмарці) скасовує розміщення: вулика знову немає
+    await tester.tap(find.byKey(const ValueKey('lesson-back')));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester);
+    }
+    expect(find.textContaining('Торкнись карти'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lesson-target')), findsNothing);
+    await tester.tapAt(spot);
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(find.textContaining('трохи не туди'), findsOneWidget);
     final target = tester.getCenter(find.byKey(const ValueKey('lesson-target')));
     await tester.timedDragFrom(spot, target - spot, const Duration(milliseconds: 400));
     for (var i = 0; i < 3; i++) {

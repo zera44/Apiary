@@ -196,6 +196,9 @@ List<Widget> lessonScene({
   /// край - на цій висоті (над кнопками вікна), копії перемикача немає,
   /// «Завершити» - у хмарці.
   double? overBottom,
+
+  /// «Назад» - стрілочка зліва вгорі в хмарці: крок уроку назад (null - немає).
+  VoidCallback? onBack,
 }) {
   final base = kLessonOnButtonBottom + bottomInset;
   final finish = onFinish == null ? null : LessonFinishLink(onPressed: onFinish);
@@ -221,7 +224,7 @@ List<Widget> lessonScene({
         LessonBubbleButton(
             key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true));
   }
-  final interactive = onTap != null || below != null || buttons.isNotEmpty;
+  final interactive = onTap != null || below != null || buttons.isNotEmpty || onBack != null;
   return [
     // решта екрана притемнена, крім цілей у медовому ободку
     const Positioned.fill(child: LessonScrim()),
@@ -258,6 +261,7 @@ List<Widget> lessonScene({
                       ignore: !interactive,
                       mascot: true,
                       mascotHeight: 86,
+                      onBack: onBack,
                     ),
                   ),
                 ),
@@ -266,19 +270,21 @@ List<Widget> lessonScene({
           ),
         ),
       ),
-    // «Завершити» - над хмаркою праворуч (не впритул до хрестика редагування)
     if (exit)
       Builder(
-        builder: (context) => ValueListenableBuilder<double>(
-          valueListenable: lessonBubbleTop,
-          builder: (context, top, _) => Positioned(
-            right: 12,
-            bottom: top > 0
-                ? math.max(0.0, MediaQuery.sizeOf(context).height - top + 8)
-                : kLessonBubbleBottom + bottomInset + 120,
-            // золота, з чорним написом - як «Завершити» наприкінці уроку
-            child: LessonBubbleButton(
-                key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true),
+        builder: (context) => Positioned(
+          right: 12,
+          bottom: kToggleLessonBottom + bottomInset,
+          height: kToggleH,
+          width: math.max(0.0, MediaQuery.sizeOf(context).width - kToggleLeft - kToggleW - 76),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              // золота, з чорним написом - як «Завершити» наприкінці уроку
+              child: LessonBubbleButton(
+                  key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true),
+            ),
           ),
         ),
       ),
@@ -300,6 +306,9 @@ class LessonCard extends StatelessWidget {
   /// Маскот на зріст усередині хмарки, а не кружечок.
   final bool mascot;
   final double mascotHeight;
+
+  /// Стрілочка «Назад» зліва вгорі (над маскотом).
+  final VoidCallback? onBack;
   const LessonCard(
       {required this.avatar,
       this.text,
@@ -308,7 +317,8 @@ class LessonCard extends StatelessWidget {
       this.onTap,
       this.ignore = false,
       this.mascot = false,
-      this.mascotHeight = 112});
+      this.mascotHeight = 112,
+      this.onBack});
 
   @override
   Widget build(BuildContext context) {
@@ -331,7 +341,7 @@ class LessonCard extends StatelessWidget {
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-          constraints: BoxConstraints(minHeight: mascotHeight + 20),
+          constraints: BoxConstraints(minHeight: mascotHeight + 20 + (onBack != null ? 46 : 0)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             IgnorePointer(
               child: Image.asset(avatar,
@@ -354,6 +364,20 @@ class LessonCard extends StatelessWidget {
             ),
           ]),
         ),
+        if (onBack != null)
+          Positioned(
+            left: 8,
+            top: 8,
+            child: CircleIconButton(
+              key: const ValueKey('lesson-back'),
+              icon: 'back_arrow',
+              bg: AppColors.roundBtn,
+              iconColor: AppColors.text,
+              size: 40,
+              tooltip: tr.back,
+              onPressed: onBack,
+            ),
+          ),
       ]);
       return ignore ? IgnorePointer(child: card) : card;
     }

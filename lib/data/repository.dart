@@ -106,6 +106,33 @@ class Repository {
     await assignSeedKeys(db);
   }
 
+  /// Знімок усіх таблиць (уроки: крок «Назад» повертає пісочницю такою, якою вона була).
+  Future<Map<String, List<Map<String, Object?>>>> dumpAll() => db.transaction((txn) async {
+        final names = await txn.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' "
+            "AND name != 'android_metadata'");
+        return {
+          for (final r in names) '${r['name']}': await txn.rawQuery('SELECT * FROM "${r['name']}"'),
+        };
+      });
+
+  /// Повернути знімок [dumpAll]: таблиці очищуються й заповнюються наново.
+  Future<void> restoreAll(Map<String, List<Map<String, Object?>>> snap) async {
+    await db.transaction((txn) async {
+      await txn.execute('PRAGMA defer_foreign_keys = ON');
+      for (final t in snap.keys) {
+        await txn.execute('DELETE FROM "$t"');
+      }
+      for (final e in snap.entries) {
+        for (final row in e.value) {
+          await txn.insert(e.key, Map<String, Object?>.of(row),
+              conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+      }
+    });
+    notifyAllChanged();
+  }
+
   /// Усе, що отримує людина, яка щойно встановила застосунок: базові
   /// характеристики й готові шаблони «Вулик» і «Лежак». Те саме — для
   /// пісочниці уроку (навчання — як перший запуск поточної версії).
