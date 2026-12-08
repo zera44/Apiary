@@ -10,6 +10,7 @@ import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/grid_view.dart';
 import '../ui/guide_bubble.dart';
+import '../ui/whole_words.dart';
 import '../ui/theme.dart';
 import 'helpers_screen.dart';
 import 'map_screen.dart';
@@ -175,14 +176,31 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
               child: list == null
                   ? const Center(child: CircularProgressIndicator())
                   : list.isEmpty && widget.tutorial
-                      ? Align(
-                          alignment: Alignment.bottomCenter,
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
-                            // хмарка уроку - на тому ж місці внизу, що й на всіх кроках
-                            child: LessonCard(
-                                avatar: kLessonBeekeeper, text: ApiaryListScreen.tutorialHello, ignore: true, mascot: true),
-                          ),
+                      // привітання: репліка згори, пасічник (покусаний - «укуси мене
+                      // бджола») на зріст займає решту екрана над «+ Карта»
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Container(
+                              key: const ValueKey('lesson-bubble'),
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                              decoration: BoxDecoration(
+                                color: AppColors.popupBg,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: AppColors.create, width: 2),
+                              ),
+                              child: WholeWordsText(TextSpan(children: ApiaryListScreen.tutorialHello),
+                                  style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.35)),
+                            ),
+                            const SizedBox(height: 8),
+                            Expanded(
+                              child: Image.asset(kLessonBeekeeperStung,
+                                  key: const ValueKey('hello-beekeeper'),
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.bottomCenter,
+                                  filterQuality: FilterQuality.medium),
+                            ),
+                          ]),
                         )
                   : list.isEmpty
                       ? Center(
