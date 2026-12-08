@@ -929,7 +929,7 @@ void main() {
     expect(find.textContaining('Це картка вулика'), findsOneWidget);
     expect(find.text('Оглянути'), findsOneWidget);
 
-    // з уроку не вийти системним «назад» і немає меню ☰ — лише «Назад» угорі
+    // з уроку не вийти системним «назад»; меню ☰ і «Назад» угорі немає
     expect(find.byTooltip('Меню'), findsNothing);
     await tester.binding.handlePopRoute();
     await settle(tester);

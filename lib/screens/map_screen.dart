@@ -2806,7 +2806,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             const Positioned.fill(child: ScreenFrame()),
             // меню навігації (в уроці — «Назад»): більша кнопка ліворуч під
             // назвою пасіки
-            if (!pill)
+            // в уроці кнопки зверху немає: вийти можна через «Завершити»
+            if (!pill && widget.lesson == null)
             Positioned(
               top: 8,
               left: 10,
