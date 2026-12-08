@@ -2901,9 +2901,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             // меню навігації (в уроці — «Назад»): більша кнопка ліворуч під
             // назвою пасіки
             // в уроці кнопки зверху немає: вийти можна через «Завершити»
+            // у «Базових поняттях» кнопки зверху немає (там меню й «Завершити»);
+            // в уроках «Навчання» вона веде з уроку
             if (!pill &&
-                widget.lesson == null &&
-                (!widget.tutorial || _lesson == _Lesson.menu || _lesson == _Lesson.choose))
+                (widget.lesson != null ||
+                    !widget.tutorial ||
+                    _lesson == _Lesson.menu ||
+                    _lesson == _Lesson.choose))
             Positioned(
               top: 8,
               left: 10,
