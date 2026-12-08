@@ -351,6 +351,15 @@ void main() {
       }
       expect(find.text('Карта'), findsOneWidget);
       expect(find.text('Обходи'), findsOneWidget);
+      // описи сховані; дотик по картці розкриває, у «Модулях» - ще й плашки
+      expect(find.byKey(const ValueKey('intro-tile-text-0')), findsNothing);
+      expect(find.text('Склад'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('intro-tile-0')));
+      await settle(tester, 4);
+      expect(find.byKey(const ValueKey('intro-tile-text-0')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('intro-tile-2')));
+      await settle(tester, 4);
+      expect(find.byKey(const ValueKey('intro-tile-text-0')), findsNothing);
       expect(find.text('Склад'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('intro-chip-0')));
       await settle(tester, 2);

@@ -30,6 +30,14 @@ class AppIntroScreen extends StatefulWidget {
 class _AppIntroScreenState extends State<AppIntroScreen> {
   // відкритий модуль (опис усередині плашки), -1 - жоден
   int _module = -1;
+  // розкрита картка (опис, у «Модулях» - ще й плашки): 0 карта, 1 обходи,
+  // 2 модулі, -1 - жодна; дотик по відкритій - згортає
+  int _open = -1;
+
+  void _toggle(int i) => setState(() {
+        _open = _open == i ? -1 : i;
+        _module = -1;
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -79,13 +87,12 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                 const SizedBox(height: 8),
                 _row(1, tiles[1].$1, tiles[1].$2, tiles[1].$3),
                 const SizedBox(height: 8),
-                Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                        color: AppColors.popupBg, borderRadius: BorderRadius.circular(18)),
-                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      _head(tiles[2].$1, tiles[2].$2, tiles[2].$3),
-                      const SizedBox(height: 10),
+                _card(
+                    2,
+                    Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      _head(2, tiles[2].$1, tiles[2].$2, tiles[2].$3),
+                      if (_open == 2) const SizedBox(height: 10),
+                      if (_open == 2)
                       for (var r = 0; r < 2; r++) ...[
                         if (r > 0) const SizedBox(height: 8),
                         SizedBox(
@@ -121,14 +128,27 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
   }
 
   /// Картка розділу: кружечок зі значком, назва й короткий опис.
-  Widget _row(int i, IconData icon, String title, String text) => Container(
-        key: ValueKey('intro-tile-$i'),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AppColors.popupBg, borderRadius: BorderRadius.circular(18)),
-        child: _head(icon, title, text),
+  Widget _row(int i, IconData icon, String title, String text) => _card(i, _head(i, icon, title, text));
+
+  /// Картка розділу - одна кнопка: дотик розкриває / згортає опис.
+  Widget _card(int i, Widget child) => Material(
+        color: AppColors.popupBg,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: _open == i ? AppColors.create : Colors.transparent, width: 1.5)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('intro-tile-$i'),
+          onTap: () => _toggle(i),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            alignment: Alignment.topCenter,
+            child: Padding(padding: const EdgeInsets.all(12), child: child),
+          ),
+        ),
       );
 
-  Widget _head(IconData icon, String title, String text) => Row(children: [
+  Widget _head(int i, IconData icon, String title, String text) => Row(children: [
         Container(
           width: 48,
           height: 48,
@@ -140,10 +160,16 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 2),
-            Text(text, style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.3)),
+            if (_open == i) ...[
+              const SizedBox(height: 2),
+              Text(text,
+                  key: ValueKey('intro-tile-text-$i'),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.3)),
+            ],
           ]),
         ),
+        Icon(_open == i ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+            color: AppColors.create, size: 24),
       ]);
 
   /// Плашка модуля: іконка й назва; дотик - усередині назва й короткий опис.
