@@ -111,6 +111,9 @@ class CharacteristicsPanel extends StatefulWidget {
   final int tab;
   final ValueChanged<int>? onTab;
 
+  /// Урок: додатковий відступ унизу прокрутки (з-під хмарки пасічника).
+  final double bottomPad;
+
   const CharacteristicsPanel({
     super.key,
     required this.data,
@@ -133,6 +136,7 @@ class CharacteristicsPanel extends StatefulWidget {
     this.notesCount = 0,
     this.tab = 0,
     this.onTab,
+    this.bottomPad = 0,
   });
 
   @override
@@ -262,7 +266,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                     // урок: будуємо все одразу - кнопка уроку внизу має існувати,
                     // щоб її підсвітити й прокрутити до неї
                     cacheExtent: widget.lesson != null ? 4000 : null,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + widget.bottomPad),
                     children: [if (isHive) ..._hiveBody(context)],
                   )),
           ),

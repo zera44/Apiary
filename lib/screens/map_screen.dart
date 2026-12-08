@@ -142,6 +142,9 @@ class MapScreen extends StatefulWidget {
 /// Урок: панель вулика закінчується над пасічником і його хмаркою.
 const kLessonPanelBottom = 290.0;
 
+/// Висота прикріплених кнопок картки вулика («Оглянути / Без змін»).
+const kCardActionsHeight = 68.0;
+
 /// Кроки уроку «Базові поняття» на карті.
 enum _Lesson { place, congrats, openHive, inspect, magic, params, core, ask, choose, chooseDrawer, menu, drawer, gear }
 
@@ -383,21 +386,33 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     final pose = _lesson == _Lesson.gear ? LessonPose.newspaper : LessonPose.leaning;
     final msg = _lessonMessage();
     const up = 0.0;
+    // картка вулика на весь екран: хмарка над її кнопками «Оглянути / Без змін»
+    final double? over = panelOpen && panelData != null
+        ? kCardActionsHeight + MediaQuery.paddingOf(context).bottom
+        : null;
     // «Завершити» - під кнопкою «Продовжити» (без кнопки - без неї)
     final VoidCallback? finish = _lesson == _Lesson.congrats ? null : _finishLesson;
     if (msg == null) {
-      return lessonScene(pose: pose, bottomInset: selectMode ? 0 : up, onFinish: finish);
+      return lessonScene(pose: pose, bottomInset: selectMode ? 0 : up, onFinish: finish, overBottom: over);
     }
     final (text, onTap) = msg;
     if (_lesson == _Lesson.params && !selectMode) {
       // не вистачає параметрів - урок «Групи й параметри» одразу або згодом
       return lessonScene(
+        overBottom: over,
         pose: pose,
         bottomInset: up,
         text: text,
-        below: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
+        onFinish: finish,
+        // «Пізніше» і «Почати» - в один рядок (за браку місця рядок зменшується)
+        below: Align(
+          alignment: Alignment.centerRight,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
           LessonBubbleButton(
               label: tr.later, quiet: true, onPressed: () => setState(() => _lesson = _Lesson.core)),
+          const SizedBox(width: 8),
           LessonBubbleButton(
               key: const ValueKey('lesson-open-params'),
               label: tr.openLesson,
@@ -406,12 +421,15 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 TutorialRequests.afterIntro = 'params';
                 widget.onLessonDone?.call(true, widget.apiary.id);
               }),
-        ]),
+            ]),
+          ),
+        ),
       );
     }
     if (_lesson == _Lesson.core && !selectMode) {
       // основа Vulyk названа: далі - огляд модулів по одному й вибір
       return lessonScene(
+        overBottom: over,
         pose: pose,
         bottomInset: up,
         text: text,
@@ -423,6 +441,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       // базові поняття пройдено: «Далі» - обрати розділ для уроку,
       // «Завершити» - кінець навчання (шаблони - в Налаштуваннях)
       return lessonScene(
+        overBottom: over,
         pose: pose,
         bottomInset: up,
         text: text,
@@ -434,6 +453,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       // фінал уроку: дві відповіді під хмаркою
       final done = widget.onLessonDone;
       return lessonScene(
+        overBottom: over,
         pose: pose,
         bottomInset: selectMode ? 0 : up,
         text: text,
@@ -457,6 +477,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       );
     }
     return lessonScene(
+      overBottom: over,
       pose: pose,
       bottomInset: selectMode ? 0 : up,
       onFinish: finish,
@@ -2882,23 +2903,23 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               key: _panelBoxKey,
               duration: const Duration(milliseconds: 220),
               curve: panelOpen ? Curves.easeOutCubic : Curves.easeInCubic,
-              // урок: угорі лишається «Назад» уроку - картка під ним
-              top: _guided ? 70 : 0,
+              // і в уроці на весь екран (хмарка пасічника - поверх, над кнопками)
+              top: 0,
               left: panelOpen ? 0 : MediaQuery.sizeOf(context).width,
-              // урок: картка закінчується над хмаркою пасічника (за великого
-              // шрифту хмарка вища - картка коротшає, а не ховається під неї)
-              bottom: _guided
-                  ? math.max(kLessonPanelBottom,
-                      bubbleTop > 0 ? MediaQuery.sizeOf(context).height - bubbleTop + 8 : 0)
-                  : 0,
+              bottom: 0,
               right: panelOpen ? 0 : -MediaQuery.sizeOf(context).width,
               child: panelData == null
                   ? const SizedBox.shrink()
                   : MediaQuery.removePadding(
                     context: context,
-                    removeTop: _guided,
+                    removeTop: false,
                     child: CharacteristicsPanel(
                       data: panelData!,
+                      // урок: вміст прокручується з-під хмарки пасічника
+                      bottomPad: _guided && bubbleTop > 0
+                          ? math.max(0.0,
+                              MediaQuery.sizeOf(context).height - bubbleTop - kCardActionsHeight)
+                          : 0,
                       onClose: _panelLocked ? () {} : () => setState(() => panelOpen = false),
                       // подвійний тап не відкриває два вікна
                       // (у кроці уроку «Оглянути» решта кнопок панелі вимкнена)

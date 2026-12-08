@@ -191,6 +191,11 @@ List<Widget> lessonScene({
   /// [done] - у кінці уроку: лише жовта «Завершити».
   VoidCallback? onContinue,
   bool done = false,
+
+  /// Хмарка поверх вікна на весь екран (картка вулика, форма огляду): її нижній
+  /// край - на цій висоті (над кнопками вікна), копії перемикача немає,
+  /// «Завершити» - у хмарці.
+  double? overBottom,
 }) {
   final base = kLessonOnButtonBottom + bottomInset;
   final finish = onFinish == null ? null : LessonFinishLink(onPressed: onFinish);
@@ -209,13 +214,19 @@ List<Widget> lessonScene({
   // «Завершити» - не в хмарці, а внизу праворуч поруч із перемикачем: хмарка
   // нижча, кнопка завжди на одному місці
   // на всіх кроках уроку (крім фіналу, де вже є жовта «Завершити» з галочкою)
-  final exit = !done && finish != null;
+  final exit = !done && finish != null && overBottom == null;
+  if (!done && finish != null && overBottom != null) {
+    buttons.insert(
+        0,
+        LessonBubbleButton(
+            key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true));
+  }
   final interactive = onTap != null || below != null || buttons.isNotEmpty;
   return [
     // решта екрана притемнена, крім цілей у медовому ободку
     const Positioned.fill(child: LessonScrim()),
     // у вікнах уроку перемикача карти не видно — малюємо його копію
-    if (toggleEditing != null && pose != LessonPose.onButton)
+    if (toggleEditing != null && pose != LessonPose.onButton && overBottom == null)
       Positioned(
         left: kToggleLeft,
         bottom: kToggleLessonBottom + bottomInset,
@@ -227,7 +238,7 @@ List<Widget> lessonScene({
           left: 8,
           right: 8,
           top: MediaQuery.paddingOf(context).top + 60,
-          bottom: kLessonBubbleBottom + bottomInset,
+          bottom: overBottom ?? kLessonBubbleBottom + bottomInset,
           child: Align(
             alignment: Alignment.bottomCenter,
             child: FittedBox(

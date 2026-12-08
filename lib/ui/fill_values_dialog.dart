@@ -75,6 +75,9 @@ Future<FillResult?> showFillValuesDialog(
 }
 
 /// Урок «Базові поняття» у формі огляду: які комірки заповнити і чим.
+/// Висота прикріплених кнопок форми огляду (хмарка уроку - над ними).
+const kFillActionsHeight = 74.0;
+
 class FillLesson {
   /// «Дата останнього обходу» — обрати сьогоднішню (є і в справжній формі).
   final String dateParamId;
@@ -1010,26 +1013,16 @@ class _FillDialogState extends State<_FillDialog> {
     // урок: форма вище, унизу — пасічник або ведмежа-помічник (на тому ж місці)
     final line = _lessonLine;
     return PopScope(canPop: false, child: Stack(children: [
-      // форма - над хмаркою уроку (хмарка буває вищою за великого шрифту)
-      Positioned.fill(
-          child: ValueListenableBuilder<double>(
-            valueListenable: lessonBubbleTop,
-            builder: (context, top, child) {
-              final h = MediaQuery.sizeOf(context).height;
-              final below = top > 0 ? h - top + 8 : 210.0;
-              return Padding(
-                  padding: EdgeInsets.only(bottom: keyboard ? 0 : math.max(210.0, below)), child: child);
-            },
-            child: dialog,
-          )),
+      // форма на весь екран, як поза уроком; хмарка пасічника - поверх, над кнопками
+      Positioned.fill(child: dialog),
       if (!keyboard) ...lessonScene(
+        overBottom: kFillActionsHeight + MediaQuery.paddingOf(context).bottom,
         pose: line.bear ? LessonPose.bear : LessonPose.leaning,
         text: line.text,
         onTap: line.tapNext ? () => setState(() => _step = _step == 0 ? 2 : _step + 1) : null,
         onContinue: line.tapNext ? () => setState(() => _step = _step == 0 ? 2 : _step + 1) : null,
         bottomInset: MediaQuery.of(context).padding.bottom,
-        toggleEditing: false,
-        // «Завершити» - під кнопкою «Продовжити» (без кнопки - без неї)
+        // «Завершити» - у хмарці
         onFinish: () => Navigator.of(context).popUntil((r) => r.isFirst),
       ),
     ]));
@@ -1106,9 +1099,16 @@ class _FillDialogState extends State<_FillDialog> {
             onPressed: _saving ? null : () => Navigator.pop(context),
           ),
       ]);
-    final content = SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Column(
+    final content = ValueListenableBuilder<double>(
+        valueListenable: lessonBubbleTop,
+        // урок: вміст прокручується з-під хмарки пасічника
+        builder: (context, top, child) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(16, 0, 16,
+              12 + (_lesson != null && top > 0
+                  ? math.max(0.0, MediaQuery.sizeOf(context).height - top - kFillActionsHeight)
+                  : 0)),
+          child: child),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
