@@ -180,7 +180,10 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                       // бджола») на зріст займає решту екрана над «+ Карта»
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
-                          child: LayoutBuilder(builder: (context, box) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          child: LayoutBuilder(builder: (context, box) => Column(
+                              // репліка згори, пасічник - прямо над «+ Карта»
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             // тісний екран і найбільший шрифт: репліка зменшується, а не
                             // вилазить за край (до 3/5 висоти, решта - пасічнику)
                             Flexible(
