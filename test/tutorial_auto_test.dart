@@ -351,7 +351,7 @@ void main() {
       }
       expect(find.text('Карта'), findsOneWidget);
       expect(find.text('Обходи'), findsOneWidget);
-      // описи сховані; дотик по картці розкриває, у «Модулях» - ще й плашки
+      // описи сховані; дотик по картці розкриває, у «Модулях» - ще й список
       expect(find.byKey(const ValueKey('intro-tile-text-0')), findsNothing);
       expect(find.text('Склад'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('intro-tile-0')));
@@ -361,15 +361,11 @@ void main() {
       await settle(tester, 4);
       expect(find.byKey(const ValueKey('intro-tile-text-0')), findsNothing);
       expect(find.text('Склад'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('intro-chip-0')));
-      await settle(tester, 2);
-      expect(find.text('Облік рамок і матеріалів'), findsOneWidget);
-      // інші модулі теж влазять, нічого не вилазить за край
-      for (final c in [1, 2, 3]) {
-        await tester.tap(find.byKey(ValueKey('intro-chip-$c')));
-        await settle(tester, 2);
-        expect(tester.takeException(), isNull);
+      // модулі - списком з описами, нічого не вилазить за край
+      for (final c in [0, 1, 2, 3]) {
+        expect(find.byKey(ValueKey('intro-module-$c')), findsOneWidget);
       }
+      expect(find.text('Облік рамок і матеріалів'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('intro-app-next')));
       expect(next, 1);

@@ -29,15 +29,12 @@ class AppIntroScreen extends StatefulWidget {
 }
 
 class _AppIntroScreenState extends State<AppIntroScreen> {
-  // відкритий модуль (опис усередині плашки), -1 - жоден
-  int _module = -1;
   // розкрита картка (опис, у «Модулях» - ще й плашки): 0 карта, 1 обходи,
   // 2 модулі, -1 - жодна; дотик по відкритій - згортає
   int _open = -1;
 
   void _toggle(int i) => setState(() {
         _open = _open == i ? -1 : i;
-        _module = -1;
       });
 
   @override
@@ -83,7 +80,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                     key: const ValueKey('intro-app-question'),
                     style: TextStyle(color: AppColors.textMuted, fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
-                // усе видно одразу: три картки з описом, модулі - плашками 2×2
+                // три картки; розкрита показує опис під шапкою, модулі - списком
                 _row(0, tiles[0].$1, tiles[0].$2, tiles[0].$3),
                 const SizedBox(height: 8),
                 _row(1, tiles[1].$1, tiles[1].$2, tiles[1].$3),
@@ -91,22 +88,15 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                 _card(
                     2,
                     Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      _head(2, tiles[2].$1, tiles[2].$2, tiles[2].$3),
-                      if (_open == 2) const SizedBox(height: 10),
-                      if (_open == 2)
-                      for (var r = 0; r < 2; r++) ...[
-                        if (r > 0) const SizedBox(height: 8),
-                        SizedBox(
-                          height: 92,
-                          child: Row(children: [
-                            for (var k = 0; k < 2; k++) ...[
-                              if (k > 0) const SizedBox(width: 8),
-                              Expanded(
-                                  child: _chip(r * 2 + k, chips[r * 2 + k].$1, chips[r * 2 + k].$2,
-                                      chips[r * 2 + k].$3)),
-                            ],
-                          ]),
-                        ),
+                      _head(2, tiles[2].$1, tiles[2].$2),
+                      if (_open == 2) ...[
+                        const SizedBox(height: 8),
+                        Text(tiles[2].$3,
+                            key: const ValueKey('intro-tile-text-2'),
+                            style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.3)),
+                        // модулі списком: усе зсувається вниз, шапка стоїть на місці
+                        for (var c = 0; c < chips.length; c++)
+                          _module(c, chips[c].$1, chips[c].$2, chips[c].$3),
                       ],
                     ]),
                 ),
@@ -129,7 +119,17 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
   }
 
   /// Картка розділу: кружечок зі значком, назва й короткий опис.
-  Widget _row(int i, IconData icon, String title, String text) => _card(i, _head(i, icon, title, text));
+  Widget _row(int i, IconData icon, String title, String text) => _card(
+      i,
+      Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _head(i, icon, title),
+        if (_open == i) ...[
+          const SizedBox(height: 8),
+          Text(text,
+              key: ValueKey('intro-tile-text-$i'),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.3)),
+        ],
+      ]));
 
   /// Картка розділу - одна кнопка: дотик розкриває / згортає опис.
   Widget _card(int i, Widget child) => Material(
@@ -149,7 +149,9 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
         ),
       );
 
-  Widget _head(int i, IconData icon, String title, String text) => Row(children: [
+  /// Шапка картки: кружечок, назва, стрілка. Вона не змінюється, коли картку
+  /// розкрито, - опис з'являється під нею.
+  Widget _head(int i, IconData icon, String title) => Row(children: [
         Container(
           width: 48,
           height: 48,
@@ -159,74 +161,33 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w800)),
-            if (_open == i) ...[
-              const SizedBox(height: 2),
-              Text(text,
-                  key: ValueKey('intro-tile-text-$i'),
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.3)),
-            ],
-          ]),
+          child: Text(title, style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w800)),
         ),
         Icon(_open == i ? TablerIcons.chevron_up : TablerIcons.chevron_down,
             color: AppColors.create, size: 24),
       ]);
 
-  /// Плашка модуля: іконка й назва; дотик - усередині назва й короткий опис.
-  /// Висота плашки стала, тож нічого не зсувається.
-  Widget _chip(int c, IconData icon, String label, String text) {
-    final on = _module == c;
-    return SizedBox.expand(
-      child: Material(
-        color: on ? AppColors.typeBtn.withValues(alpha: 0.9) : AppColors.typeBtn,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: on ? AppColors.create : Colors.transparent, width: 1.5)),
-        child: InkWell(
-          key: ValueKey('intro-chip-$c'),
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => setState(() => _module = on ? -1 : c),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            // відкрита плашка - лише опис (без назви), цілими словами на всю плашку
-            child: on
-                // не влазить по висоті (найбільший шрифт) - рівномірно зменшується
-                ? LayoutBuilder(
-                    builder: (context, box) => Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: SizedBox(
-                          width: box.maxWidth,
-                          child: WholeWordsText(TextSpan(text: text),
-                              key: ValueKey('intro-chip-text-$c'),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  color: AppColors.text, fontSize: 16, height: 1.3, fontWeight: FontWeight.w600)),
-                        ),
-                      ),
-                    ),
-                  )
-                : Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SizedBox(
-                  width: 130,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(icon, size: 30, color: AppColors.create),
-                          const SizedBox(height: 6),
-                          Text(label,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w800)),
-                        ]),
-                ),
-              ),
-            ),
+  /// Рядок модуля у списку: значок, назва й опис.
+  Widget _module(int c, IconData icon, String label, String text) => Padding(
+        key: ValueKey('intro-module-$c'),
+        padding: const EdgeInsets.only(top: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.typeBtn, shape: BoxShape.circle),
+            child: Icon(icon, color: AppColors.create, size: 20),
           ),
-        ),
-      ),
-    );
-  }
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(text, style: TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.3)),
+            ]),
+          ),
+        ]),
+      );
 }
 
 
