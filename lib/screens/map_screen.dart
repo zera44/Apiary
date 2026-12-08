@@ -1013,12 +1013,24 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     return true;
   }
 
+  /// Урок: клітинка під хмаркою пасічника - вулик туди не поставити.
+  bool _underLessonBubble(int x, int y) {
+    if (!widget.tutorial && widget.lesson == null) return false;
+    final bubble = lessonBubbleTop.value;
+    final ref = _gateKey.currentContext?.findRenderObject();
+    if (bubble <= 0 || ref is! RenderBox) return false;
+    final limit = ref.globalToLocal(Offset(0, bubble - 56)).dy;
+    return grid.cellRect(x, y).bottom > limit;
+  }
+
   /// Куди стане об'єкт: найближча клітинка, якщо там вільно; інакше
   /// лишається в останній вільній позиції.
   (Cell, bool) _dragTarget(Offset delta) {
     final d = _drag!;
     final cand = grid.screenDeltaToCells(delta);
-    final hit = d.cells.any((c) => d.occupied.contains((c.$1 + cand.$1, c.$2 + cand.$2)));
+    final hit = d.cells.any((c) =>
+        d.occupied.contains((c.$1 + cand.$1, c.$2 + cand.$2)) ||
+        _underLessonBubble(c.$1 + cand.$1, c.$2 + cand.$2));
     return hit ? (d.shown, true) : (cand, false);
   }
 
