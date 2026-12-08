@@ -934,7 +934,8 @@ void main() {
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.byType(MapScreen), findsOneWidget);
-    await tester.tap(find.byTooltip('Назад'));
+    // картка на весь екран: її «назад» у кроці огляду - вихід з уроку
+    await tester.tap(find.byKey(const ValueKey('panel-close')));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MapScreen), findsNothing);

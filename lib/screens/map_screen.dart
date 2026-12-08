@@ -2920,7 +2920,15 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                           ? math.max(0.0,
                               MediaQuery.sizeOf(context).height - bubbleTop - kCardActionsHeight)
                           : 0,
-                      onClose: _panelLocked ? () {} : () => setState(() => panelOpen = false),
+                      // урок: картка на весь екран закриває «Назад» уроку, тож її
+                      // «назад» поки картка закріплена - вихід з уроку, як там
+                      onClose: !_panelLocked
+                          ? () => setState(() => panelOpen = false)
+                          : widget.lesson != null
+                              ? widget.lesson!.exit
+                              : widget.tutorial
+                                  ? () => Navigator.of(context).pop()
+                                  : () {},
                       // подвійний тап не відкриває два вікна
                       // (у кроці уроку «Оглянути» решта кнопок панелі вимкнена)
                       // назву, значок і колір можна змінити й у робочому режимі
