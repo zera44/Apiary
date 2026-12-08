@@ -141,6 +141,9 @@ class _TutorialScreenState extends State<TutorialScreen> {
     }
     if (!mounted) return;
     setState(() => _opening = true);
+    // повтор уроку з «Навчання» виглядає так само, як при знайомстві: найбільший шрифт
+    final startedHere = !widget.autoStart;
+    if (startedHere) AppTextScale.startIntro();
     Repository? sandbox;
     try {
       sandbox = await widget.openSandbox();
@@ -237,6 +240,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
       // (popUntil), і зайвий pop лишав порожній навігатор - чорний екран
       if (widget.autoStart && mounted && (lessonsRoute?.isActive ?? false)) nav.pop();
     } finally {
+      if (startedHere) AppTextScale.endIntro();
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
       unawaited(_loadProgress());
