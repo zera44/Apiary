@@ -241,7 +241,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (selectMode) {
       if (pendingTemplate == null) return false; // вибір шаблону — у вікні
       if (!_lessonPlaced) {
-        // будь-де на карті, але не кнопки
+        // будь-де на карті, але не кнопки й не під хмаркою пасічника
+        final bubble = lessonBubbleTop.value;
+        if (bubble > 0 && p.dy >= ref.globalToLocal(Offset(0, bubble - 56)).dy) return false;
         return !inKey(_actionBarKey) && !inKey(_editKey) && !inKey(_zoomKey) && !inKey(_topKey);
       }
       if (!_lessonMoved) return onHive(); // лише тягнути свій вулик
