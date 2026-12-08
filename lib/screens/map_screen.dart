@@ -319,7 +319,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     ];
   }
   /// Урок «Натисни на свій вулик»: медове сяйво навколо вулика.
-  static const _backable = {_Lesson.place, _Lesson.congrats, _Lesson.openHive, _Lesson.inspect, _Lesson.params};
+  static const _backable = {_Lesson.place, _Lesson.congrats, _Lesson.openHive, _Lesson.inspect, _Lesson.params, _Lesson.core};
 
   String _stepKey() =>
       '${_lesson.index}|$selectMode|${pendingTemplate?.name}|$_lessonPlaced|$_lessonMoved|$panelOpen|$_fillSaved';
@@ -554,9 +554,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         pose: pose,
         bottomInset: up,
         text: text,
-        // основа пройдена: лише золота «Завершити» - пасіка з уроку стає справжньою
-        done: true,
-        onContinue: () {
+        // основа пройдена: лише золота «Завершити» (внизу праворуч, як на інших
+        // кроках) - пасіка з уроку стає справжньою
+        onFinish: () {
           final done = widget.onLessonDone;
           if (done == null) {
             _finishLesson();
