@@ -160,8 +160,6 @@ class _AppCalendarState extends State<AppCalendar> {
 
   bool _same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-  bool _same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
-
   @override
   Widget build(BuildContext context) {
     final gridStart = calendarGridStart(year, month);
