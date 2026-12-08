@@ -697,10 +697,15 @@ class _FillDialogState extends State<_FillDialog> {
             radius: 16,
             child: Container(
               key: const ValueKey('tile-frames'),
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+              padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
               decoration:
                   BoxDecoration(color: AppColors.bgLight, borderRadius: BorderRadius.circular(16)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // той самий кружок зі значком, що й плитка на картці вулика
+                Center(
+                    child: circle(Icon(TablerIcons.list, size: 22, color: AppColors.create),
+                        AppColors.darkBtn)),
+                const SizedBox(height: 8),
                 WholeWordsText(TextSpan(text: frames.nameWithUnit),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, height: 1.25)),

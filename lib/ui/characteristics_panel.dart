@@ -398,7 +398,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       if (last != null) _paramTile(last, tap, icon: TablerIcons.calendar, label: tr.panelLastVisit),
       if (next != null) _nextTile(next, tap),
       if (queen != null) _paramTile(queen, tap, icon: TablerIcons.crown, label: tr.panelQueen),
-      if (frames != null) _paramTile(frames, tap, icon: TablerIcons.layout_grid, label: tr.panelFrames),
+      if (frames != null) _paramTile(frames, tap, icon: TablerIcons.layout_grid),
     ];
 
     // групи показують усі свої параметри (і ті, що вже на головних плитках);
