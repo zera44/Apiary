@@ -265,8 +265,9 @@ List<Widget> lessonScene({
             alignment: Alignment.centerRight,
             child: FittedBox(
               fit: BoxFit.scaleDown,
+              // золота, з чорним написом - як «Завершити» наприкінці уроку
               child: LessonBubbleButton(
-                  key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, quiet: true),
+                  key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true),
             ),
           ),
         ),
