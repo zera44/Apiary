@@ -99,6 +99,11 @@ class MapScreen extends StatefulWidget {
   /// «Базові поняття»: відсоток проходження (0..99) на кожному кроці.
   final void Function(int percent)? onLessonProgress;
 
+  /// «Продовжити» «Базові поняття»: з якого блоку (openHive / params / core) і як
+  /// називається вулик, що вже стоїть у пісочниці.
+  final String? resumeLesson;
+  final String? resumeHive;
+
   /// Після «Я сам собі маг пасіки»: на справжній карті пасічник востаннє
   /// просить відкрити меню навігації (кнопка в медовому ободку).
   final bool menuTour;
@@ -128,6 +133,8 @@ class MapScreen extends StatefulWidget {
       this.lesson,
       this.onLessonDone,
       this.onLessonProgress,
+      this.resumeLesson,
+      this.resumeHive,
       this.backdrop = false,
       this.refresh = 0});
 
@@ -771,6 +778,16 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 320))
       ..addListener(() => setState(() {}));
     repo.notesChanges.addListener(_loadNotesCount);
+    if (widget.tutorial && widget.resumeLesson != null) {
+      _lesson = switch (widget.resumeLesson) {
+        'params' => _Lesson.params,
+        'core' => _Lesson.core,
+        _ => _Lesson.openHive,
+      };
+      _lessonHive = widget.resumeHive ?? tr.hive;
+      _inspectRead = _lesson != _Lesson.openHive;
+      _fillSaved = _lesson != _Lesson.openHive;
+    }
     widget.lesson?.addListener(_onLessonStep);
     if (widget.lesson != null) lessonBubbleTop.addListener(_keepHivesAboveBubble);
     _init();

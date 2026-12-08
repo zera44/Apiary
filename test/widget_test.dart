@@ -1064,6 +1064,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('навчання: «Базові поняття» - продовжити з блоку «вулик поставлено»', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.runAsync(() => repo.setMeta('lesson_basics_progress', '55'));
+    await tester.pumpWidget(wrap(TutorialScreen(
+      realRepo: repo,
+      openSandbox: () async {
+        final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
+        await r.prepareLikeFreshInstall();
+        return r;
+      },
+    )));
+    await settle(tester);
+    // на плитці видно відсоток
+    expect(find.text('55%'), findsOneWidget);
+    await tester.tap(find.text('Базові поняття'));
+    await settle(tester);
+    expect(find.text('Спочатку'), findsOneWidget);
+    await tester.tap(find.text('Продовжити'));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester);
+    }
+    // вулик уже стоїть: одразу «відкрий свій вулик»
+    expect(find.byType(MapScreen), findsOneWidget);
+    expect(find.textContaining('«Вулик 1»'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('меню: розділи вище розкритого лишаються, нижчі - в «Інших функціях»', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1506,7 +1534,7 @@ void main() {
       await tester.tap(find.text('відкрити'));
       await settle(tester);
       // кольорів спершу не видно - лише «Є матка» / «Немає матки»
-      expect(find.byTooltip('Білий'), findsNothing);
+      expect(find.byTooltip('Біла'), findsNothing);
       expect(find.text('Є матка'), findsOneWidget);
       expect(find.text('Немає матки'), findsOneWidget);
       await choose();
@@ -1519,8 +1547,8 @@ void main() {
     var r = await fill(() async {
       await tester.tap(find.byKey(const ValueKey('queen-present')));
       await settle(tester);
-      expect(find.byTooltip('Білий'), findsOneWidget);
-      await tester.tap(find.byTooltip('Білий'));
+      expect(find.byTooltip('Біла'), findsOneWidget);
+      await tester.tap(find.byTooltip('Біла'));
       await settle(tester);
     });
     expect(r?.values, {'q': 'Білий'});
@@ -1536,7 +1564,7 @@ void main() {
     r = await fill(() async {
       await tester.tap(find.byKey(const ValueKey('queen-absent')));
       await settle(tester);
-      expect(find.byTooltip('Білий'), findsNothing);
+      expect(find.byTooltip('Біла'), findsNothing);
     });
     expect(r?.values, {'q': 'Немає матки'});
     expect(tester.takeException(), isNull);

@@ -558,6 +558,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
         circle = c.$2;
         glyph = TablerIcons.crown;
       }
+      if (p.baseKey == kQueenMarkKey) text = queenColorShown(v);
     }
     return _tile(
       key: ValueKey('panel-tile-${p.baseKey ?? p.id}'),

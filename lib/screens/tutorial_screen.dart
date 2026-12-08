@@ -117,6 +117,29 @@ class _TutorialScreenState extends State<TutorialScreen> {
   /// пасічник підказує створити першу карту.
   Future<void> _basics() async {
     if (_opening) return;
+    // перерваний урок: продовжити з початку блоку (вулик поставлено / огляд зроблено…)
+    String? stage;
+    final real0 = widget.realRepo;
+    if (real0 != null && !widget.autoStart) {
+      final pct = await lessonProgress(real0, 'basics');
+      if (pct >= 45 && pct < 100) {
+        if (!mounted) return;
+        final cont = await showConfirmOrDismiss(context,
+            title: tr.lessonBasics,
+            text: tr.lessonResumeAsk,
+            cancelText: tr.fromStart,
+            confirmText: tr.continueAction,
+            danger: false);
+        if (cont == null) return;
+        if (cont) {
+          stage = pct < 75 ? 'openHive' : (pct < 90 ? 'params' : 'core');
+        } else {
+          await real0.setMeta(lessonProgressKey('basics'), '0');
+          unawaited(_loadProgress());
+        }
+      }
+    }
+    if (!mounted) return;
     setState(() => _opening = true);
     Repository? sandbox;
     try {
@@ -128,11 +151,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
       var finishing = false; // подвійний тап по фіналу не імпортує пасіку двічі
       // одразу після вибору пігулки — без анімації переходу: екран «Мої пасіки»
       // уроку стає на місце такого самого порожнього, нічого не смикається
-      Widget lessonPage(BuildContext _) => ApiaryListScreen(
-          repo: repo,
-          tutorial: true,
-          onLessonProgress: (p) => saveLessonProgress(widget.realRepo, 'basics', p),
-          onLessonDone: (magic, apiaryId) async {
+      void onProgress(int p) => saveLessonProgress(widget.realRepo, 'basics', p);
+      Future<void> onDone(bool magic, String apiaryId) async {
             if (finishing) return;
             // Кінець уроку: пасіка з уроку стає справжньою, далі —
             // справжня карта (пасічник уже не веде)
@@ -181,14 +201,36 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   builder: (_) => TutorialScreen(
                       realRepo: real, openSandbox: widget.openSandbox, startLessonId: next)));
             }
-          },
-        );
-      await nav.push(widget.autoStart
+      }
+      Widget lessonPage(BuildContext _) => ApiaryListScreen(
+          repo: repo, tutorial: true, onLessonProgress: onProgress, onLessonDone: onDone);
+      Route<void>? resumeRoute;
+      if (stage != null) {
+        // пісочниця з уже зробленим: вулик стоїть, урок - з потрібного блоку
+        final aid = await repo.addApiary('Пасіка 1');
+        final ts = await repo.listTemplates();
+        final hiveT = ts.where((t) => t.name == 'Вулик').firstOrNull ?? ts.firstOrNull;
+        if (hiveT != null) await repo.placeTemplate(aid, hiveT.cells, 0, 0, name: hiveT.name);
+        final apiary = await repo.getApiary(aid);
+        final st = stage;
+        if (apiary != null) {
+          resumeRoute = MaterialPageRoute<void>(
+              builder: (_) => MapScreen(
+                  repo: repo,
+                  apiary: apiary,
+                  tutorial: true,
+                  resumeLesson: st,
+                  resumeHive: '${hiveT?.name ?? tr.hive} 1',
+                  onLessonDone: onDone,
+                  onLessonProgress: onProgress));
+        }
+      }
+      await nav.push(resumeRoute ?? (widget.autoStart
           ? PageRouteBuilder<void>(
               transitionDuration: Duration.zero,
               reverseTransitionDuration: Duration.zero,
               pageBuilder: (ctx, _, __) => lessonPage(ctx))
-          : MaterialPageRoute<void>(builder: lessonPage));
+          : MaterialPageRoute<void>(builder: lessonPage)));
       // вийшли з уроку, що почався з пігулки, — назад на головний, а не до плиток
       if (!finishing) AppTextScale.endIntro(); // урок кинули - знайомство скінчилось
       // не закривати те, що лежить під уроком: «Завершити» вже зняло й цей екран

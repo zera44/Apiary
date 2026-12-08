@@ -592,7 +592,7 @@ class _FillDialogState extends State<_FillDialog> {
     final queenValue = absent
         ? tr.queenAbsent
         : present
-            ? (markColor == null ? tr.queenNoMark : markEntry.$1)
+            ? (markColor == null ? tr.queenNoMark : queenColorShown(markEntry.$1))
             : tr.notChosen;
 
     Widget circle(Widget icon, Color bg) => Container(
@@ -768,7 +768,7 @@ class _FillDialogState extends State<_FillDialog> {
                   fill: c,
                   size: 46,
                   selected: cur == label,
-                  tooltip: c == null ? tr.queenNoMark : label,
+                  tooltip: c == null ? tr.queenNoMark : queenColorShown(label),
                   onTap: () => Navigator.pop(ctx, label),
                 ),
             ]),
@@ -898,7 +898,7 @@ class _FillDialogState extends State<_FillDialog> {
               fill: c,
               size: 34,
               selected: colorLabel == label,
-              tooltip: label,
+              tooltip: queen ? queenColorShown(label) : label,
               // повторний тап по обраному кольору — зняти вибір
               // урок: лише той колір, який просять, і лише на цьому кроці
               onTap: _lesson != null && !_ring(0)
