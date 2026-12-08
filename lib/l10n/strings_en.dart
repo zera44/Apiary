@@ -896,7 +896,7 @@ class AppStringsEn extends AppStrings {
       'Set a minimum stock level - I will remind you when it is time to buy more.',
       'The apiary report in Excel is in the apiary settings: tap the apiary name on the map.',
       'The round interval is set once for the whole apiary - tap the apiary name on the map.',
-      'If a hive needs a different round interval, tap "Days until the round" on its panel.',
+      'If a hive needs a different round interval, tap "Next inspection" on its card.',
       ];
   @override
   String get dueToday => 'Inspect today';
@@ -1250,7 +1250,7 @@ class AppStringsEn extends AppStrings {
   String get settingsQuoted => '"Settings"';
   @override
   String get mapTemplatesInB =>
-      ' in the menu. And put together a hive\'s set of parameters in "Parameters" on its panel: arrange them into groups in the "Builder".';
+      ' in the menu. And put together a hive\'s set of parameters in "Parameters" on its card: arrange them into groups in the "Builder".';
   @override
   String get mapLessonDone => 'Hive added, round done. ';
   @override

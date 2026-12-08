@@ -1865,8 +1865,7 @@ void main() {
     expect(find.byType(CharacteristicsPanel), findsOneWidget);
     expect(find.byTooltip('Повернути'), findsNothing);
     // картка на весь екран: закрити хрестиком
-    await tester.tap(find.descendant(
-        of: find.byType(CharacteristicsPanel), matching: find.byType(CircleIconButton)));
+    await tester.tap(find.byKey(const ValueKey('panel-close')));
     await settle(tester);
     // у режимі інформації перетягування не рухає вулик — лише зсуває поле
     await tester.dragFrom(hive, const Offset(0, -96));

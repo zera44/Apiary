@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -167,6 +168,17 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 12, 0),
             child: Row(children: [
+              // закрити - стрілкою ліворуч (як «назад» на інших екранах): далеко
+              // від QR праворуч, не натиснеш випадково
+              CircleIconButton(
+                key: const ValueKey('panel-close'),
+                icon: 'back_arrow',
+                bg: AppColors.roundBtn,
+                iconColor: AppColors.text,
+                size: 40,
+                onPressed: widget.onClose,
+              ),
+              const SizedBox(width: 10),
               GestureDetector(
                 onTap: widget.editable ? widget.onIcon : null,
                 child: SizedBox.square(
@@ -218,13 +230,10 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                   ),
                 ]),
               ),
-              CircleIconButton(
-                icon: 'close',
-                bg: AppColors.roundBtn,
-                iconColor: AppColors.text,
-                size: 40,
-                onPressed: widget.onClose,
-              ),
+              if (isHive && data.placed && widget.inspect && widget.onQr != null) ...[
+                const SizedBox(width: 8),
+                _qrButton(),
+              ],
             ]),
           ),
           if (widget.notes != null)
@@ -361,7 +370,6 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       if (items.isNotEmpty) groups.add((g.id, g.name, [for (final e in items) _paramTile(e, tap)]));
     }
     final other = <Widget>[
-      if (data.placed && widget.onQr != null) _qrTile(),
       for (final e in data.params)
         if (!used.contains(e.$1.id) && !grouped.contains(e.$1.id)) _paramTile(e, tap),
     ];
@@ -535,20 +543,69 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     );
   }
 
-  /// QR-код: «-», якщо не прив'язано (тап — прив'язати), інакше номер наліпки
-  /// (тап — сам код, «Інший» і «Відв'язати»).
-  Widget _qrTile() {
+  /// QR-код у шапці праворуч: не прив'язано - пунктирна рамка й «Прив'язати»
+  /// (тап - прив'язати), прив'язано - медовий квадрат і номер наліпки (тап -
+  /// сам код, «Інший» і «Відв'язати»).
+  Widget _qrButton() {
     final code = data.qrCode;
-    final label = code == null ? '-' : (data.qrNumber != null ? '№ ${data.qrNumber}' : code);
-    return _tile(
-      key: const ValueKey('panel-tile-qr'),
-      label: tr.qrCode,
-      value: label,
-      muted: code == null,
-      icon: Icon(TablerIcons.qrcode, size: 22, color: AppColors.create),
+    final bound = code != null;
+    final label = !bound ? tr.qrBindRow : (data.qrNumber != null ? '№ ${data.qrNumber}' : 'QR');
+    return GestureDetector(
+      key: const ValueKey('panel-qr'),
+      behavior: HitTestBehavior.opaque,
       onTap: widget.onQr,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        CustomPaint(
+          painter: bound ? null : _DashedBox(AppColors.create),
+          child: Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: bound ? AppColors.create : AppColors.darkBtn,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(TablerIcons.qrcode, size: 30, color: bound ? AppColors.bg : AppColors.create),
+          ),
+        ),
+        const SizedBox(height: 3),
+        SizedBox(
+          width: 76,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label,
+                maxLines: 1,
+                style: TextStyle(
+                    color: bound ? AppColors.text : AppColors.create, fontSize: 12, fontWeight: FontWeight.w600)),
+          ),
+        ),
+      ]),
     );
   }
+}
+
+/// Пунктирна рамка (QR ще не прив'язано).
+class _DashedBox extends CustomPainter {
+  final Color color;
+  _DashedBox(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14)));
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 9) {
+        canvas.drawPath(m.extractPath(d, math.min(d + 5, m.length)), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBox old) => old.color != color;
 }
 
 class _IconBoxPainter extends CustomPainter {

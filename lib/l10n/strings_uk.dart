@@ -1253,7 +1253,7 @@ class AppStringsUk extends AppStrings {
   String get settingsQuoted => '«Налаштуваннях»';
   @override
   String get mapTemplatesInB =>
-      ' меню. А набір параметрів вулика збирай у «Параметрах» його панелі: у «Конструкторі» розклади їх по групах.';
+      ' меню. А набір параметрів вулика збирай у «Параметрах» його картки: у «Конструкторі» розклади їх по групах.';
   @override
   String get mapLessonDone => 'Вулик додав, обхід зробив. ';
   @override
