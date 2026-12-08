@@ -847,7 +847,7 @@ class _FillDialogState extends State<_FillDialog> {
                 ),
               ),
             );
-        return Row(children: [
+        final row = Row(children: [
           chip(tr.today, dateText == today, () => setState(() => _picked[p.id] = today)),
           chip(tr.yesterday, dateText == yesterday, () => setState(() => _picked[p.id] = yesterday)),
           chip(other ? dateText : '', other, () async {
@@ -855,6 +855,19 @@ class _FillDialogState extends State<_FillDialog> {
             if (r != null) setState(() => _picked[p.id] = r);
           }, icon: TablerIcons.calendar),
         ]);
+        // редагування однієї дати (екран порожній) - календар одразу під кнопками
+        if (widget.params.length == 1 && !widget.offerNext && _lesson == null) {
+          return Column(children: [
+            row,
+            const SizedBox(height: 14),
+            AppCalendar(
+              key: const ValueKey('fill-calendar'),
+              selected: parseDdMmYyyy(dateText),
+              onSelect: (d) => setState(() => _picked[p.id] = formatDdMmYyyy(d)),
+            ),
+          ]);
+        }
+        return row;
       case DataTypes.bool_:
         // «Так» / «Ні» — повторний тап знімає вибір
         final cur = _picked[p.id] ?? '';
