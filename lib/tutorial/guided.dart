@@ -152,12 +152,16 @@ class GuideHost extends StatefulWidget {
   final Widget first;
   final VoidCallback onExit;
   final VoidCallback onDone;
+
+  /// Перейшли на крок [i] із [total] (для відсотка проходження).
+  final void Function(int i, int total)? onStep;
   const GuideHost({
     super.key,
     required this.steps,
     required this.first,
     required this.onExit,
     required this.onDone,
+    this.onStep,
   });
 
   @override
@@ -215,6 +219,7 @@ class GuideHostState extends State<GuideHost>
       _step = i;
       _target = null;
     });
+    widget.onStep?.call(i, widget.steps.length);
   }
 
   void _done() {
@@ -227,6 +232,33 @@ class GuideHostState extends State<GuideHost>
     if (_finished) return;
     _finished = true;
     widget.onExit();
+  }
+
+  /// «Назад» в уроці: закриває відкритий екран і повертає на попередній крок
+  /// (той, чия ціль знову на екрані); на першому екрані - крок назад, а з
+  /// першого кроку - вихід із уроку.
+  void _back() {
+    if (_finished) return;
+    final nav = _nav.currentState;
+    final popped = nav != null && nav.canPop();
+    if (popped) {
+      nav.pop();
+    } else if (_step == 0) {
+      _exit();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_finished) _go(_prevStep());
+    });
+  }
+
+  int _prevStep() {
+    for (var j = _step - 1; j >= 0; j--) {
+      final s = widget.steps[j];
+      if (s.free) continue; // вільні кроки чекають появи цілі й одразу б пішли вперед
+      if (s.target == null || _local(s.target) != null) return j;
+    }
+    return 0;
   }
 
   bool _allows(Offset p) {
@@ -267,12 +299,7 @@ class GuideHostState extends State<GuideHost>
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        final nav = _nav.currentState;
-        if (nav != null && nav.canPop()) {
-          nav.pop();
-        } else {
-          _exit();
-        }
+        _back();
       },
       child: LayoutBuilder(
         builder: (context, box) {

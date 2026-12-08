@@ -241,7 +241,7 @@ class CapsuleLabel extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(text,
-            maxLines: 2,
+            maxLines: 3, // великий шрифт: підказка редагування не обрізається
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: fg ?? AppColors.text, fontSize: 12)),
       ),

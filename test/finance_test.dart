@@ -753,7 +753,7 @@ void main() {
       expect((await tester.runAsync(() => repo.listStockItems()))!, isEmpty);
     });
 
-    testWidgets('вручну: клавіатура сама не відкривається (лише за тапом по сумі), категорія - як минулого разу', (tester) async {
+    testWidgets('вручну: клавіатура сама не відкривається (лише за тапом по сумі), категорія не обрана наперед', (tester) async {
       bool sumFocused() {
         final f = tester.widget<EditableText>(
             find.descendant(of: find.byKey(const ValueKey('fin-sum')), matching: find.byType(EditableText)));
@@ -775,10 +775,12 @@ void main() {
       await settle(tester);
       await settle(tester);
 
-      // наступна витрата: лише сума і «Додати»
+      // наступна витрата: категорія не обрана наперед - щоразу вручну
       await tester.tap(find.text('open'));
       await settle(tester);
       expect(sumFocused(), isFalse);
+      await tester.tap(find.text('Дорога'));
+      await tester.pump();
       await tester.enterText(find.byKey(const ValueKey('fin-sum')), '90');
       // поле суми в фокусі: дати списку докрутити до курсора, інакше він повертає
       // список угору вже після нашої прокрутки до «Додати» (під таблицею тепер коментар)
@@ -967,9 +969,12 @@ void main() {
       expect(find.text('Місяць'), findsOneWidget);
       expect(find.text('День'), findsNothing);
       expect(find.textContaining('100'), findsWidgets);
-      // заголовок дня й підсумок періоду
+      // як у статистиці: перемикач, картка результату з розкриттям, дні
+      expect(find.byKey(const ValueKey('ops-tabs')), findsOneWidget);
       expect(find.text(tr.finDayHeader(now.day, now.month)), findsOneWidget);
-      expect(find.byKey(const ValueKey('ops-summary')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stat-summary')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ops-kind-expense')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ops-kind-income')), findsOneWidget);
 
       // рік: підпис і та сама операція; назад - операцій немає
       await tester.tap(find.text('Рік'));

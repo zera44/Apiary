@@ -237,44 +237,49 @@ class _FinAddScreenState extends State<FinAddScreen> {
   }
 
   Future<void> _load() async {
+    // спершу головне - категорії й рахунки: збій чи затримка решти (склад, курси,
+    // залишки) не повинні лишати екран без категорій
     final cats = await repo.listFinCategories(kind: _kind);
-    final stock = await repo.listStockItems();
-    final prices = await repo.lastStockPrices();
-    final last = await repo.getMeta(_lastCatKey);
     final accounts = await repo.listFinAccounts();
-    final lastAccount = await repo.getMeta('fin_last_account');
-    final rates = await repo.finRates();
-    final balances = await repo.finAccountBalances();
-    final opAccount = _editing && !_accountFromOp ? await repo.finOpAccountId(widget.edit!.id) : null;
+    Future<T> safe<T>(Future<T> Function() f, T fallback) async {
+      try {
+        return await f();
+      } catch (e, st) {
+        debugPrint('fin_add _load: $e\n$st');
+        return fallback;
+      }
+    }
+
+    final opAccount = _editing && !_accountFromOp
+        ? await safe(() => repo.finOpAccountId(widget.edit!.id), null)
+        : null;
     if (!mounted) return;
     setState(() {
-      _rates = rates;
-      _balances = balances;
       _accounts = accounts;
       if (opAccount != null && accounts.any((a) => a.id == opAccount)) {
         _accountId = opAccount;
         _accountFromOp = true;
       }
-      if (_accountId == null || !accounts.any((a) => a.id == _accountId)) {
-        _accountId = accounts.any((a) => a.id == lastAccount)
-            ? lastAccount
-            : (accounts.isEmpty ? null : accounts.first.id);
-      }
+      // новий запис: рахунок і категорію людина ставить сама щоразу (без
+      // минулого вибору); єдиний рахунок - обирати нема з чого, він і стоїть
+      if (_accountId != null && !accounts.any((a) => a.id == _accountId)) _accountId = null;
+      if (_accountId == null && accounts.length == 1) _accountId = accounts.first.id;
       _cats = cats;
-      _stock = stock;
-      _prices = prices;
       if (_catId != null && !cats.any((c) => c.id == _catId)) _catId = null;
     });
-    // ще не обрали - категорія минулого запису цього виду (видалена - ніяка)
-    if (_catId == null && !_editing) {
-      for (final c in cats) {
-        if (c.id == last) _pickCategory(c);
-      }
-    }
+    final stock = await safe(() => repo.listStockItems(), <StockItem>[]);
+    final prices = await safe(() => repo.lastStockPrices(), <String, double>{});
+    final rates = await safe(() => repo.finRates(), <String, double>{kFinUah: 1});
+    final balances = await safe(() => repo.finAccountBalances(), <String, double>{});
+    if (!mounted) return;
+    setState(() {
+      _rates = rates;
+      _balances = balances;
+      _stock = stock;
+      _prices = prices;
+    });
   }
 
-  /// Остання категорія - окремо для витрат і для доходів.
-  String get _lastCatKey => 'fin_last_cat:$_kind';
 
   // ------------------------------------------------------------- розрахунки
 
@@ -506,6 +511,10 @@ class _FinAddScreenState extends State<FinAddScreen> {
   Future<void> _save() async {
     if (_saving) return;
     final cat = _cat;
+    if (_accounts.length > 1 && _account == null) {
+      await showInfo(context, tr.finChooseAccountHint);
+      return;
+    }
     if (cat == null) {
       await showInfo(context, tr.finChooseCategory);
       return;
@@ -572,8 +581,6 @@ class _FinAddScreenState extends State<FinAddScreen> {
                 toStock: l.toStock)
         ],
       );
-      await repo.setMeta(_lastCatKey, cat.id);
-      if (_accountId != null) await repo.setMeta('fin_last_account', _accountId!);
       if (!mounted) return;
       final toStock = used.where((l) => l.toStock).length;
       Navigator.pop(
@@ -892,7 +899,22 @@ class _FinAddScreenState extends State<FinAddScreen> {
   }
 
   Widget _accountTile({EdgeInsets? margin}) {
-    final a = _account!;
+    final a = _account;
+    if (a == null) {
+      // ще не обрано - підказка «Оберіть рахунок»
+      return _tile(
+        badge: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(color: AppColors.darkBtn, shape: BoxShape.circle),
+          child: Icon(TablerIcons.wallet, size: 20, color: AppColors.create),
+        ),
+        caption: tr.finAccount,
+        text: tr.finPickAccountHint,
+        onTap: _pickAccount,
+        margin: margin ?? const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      );
+    }
     return _tile(
       badge: FinBadge(icon: a.icon, color: a.color, size: 36),
       caption: tr.finAccount,
@@ -906,7 +928,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
   Widget _compactPickers() {
     final c = _cat;
     return Column(children: [
-      if (_accounts.length > 1 && _account != null) _accountTile(),
+      if (_accounts.length > 1) _accountTile(),
       if (c != null)
         _tile(
           badge: FinBadge(icon: c.icon, color: c.color, size: 36),
@@ -1383,7 +1405,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
                     // розпізнаний чек - між коментарем і таблицею товарів
                     _receiptPanel(),
                   ] else ...[
-                    if (_accounts.length > 1 && _account != null) _accountTile(margin: const EdgeInsets.fromLTRB(16, 10, 16, 0)),
+                    if (_accounts.length > 1) _accountTile(margin: const EdgeInsets.fromLTRB(16, 10, 16, 0)),
                     _categories(),
                     FinDateRow(date: _date, onChanged: (d) => setState(() => _date = d), onPickCalendar: _pickDate),
                     _noteRow(),

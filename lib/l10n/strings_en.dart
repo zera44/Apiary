@@ -638,6 +638,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get pillRedDefault => 'continue';
   @override
+  String get pillBlueDesc => 'you are the master of your life, ';
+  @override
+  String get pillRedDesc => 'I will show you how deep the rabbit hole goes - ';
+  @override
+  String get pillRedTitle => 'The red pill';
+  @override
   String get myApiaries => 'My apiaries';
   @override
   String get pillLead => 'Colleague, I offer you a choice. ';
@@ -673,6 +679,20 @@ class AppStringsEn extends AppStrings {
   String get notes => 'Notes';
   @override
   String get qrCode => 'QR code';
+  @override
+  String get panelOther => 'Other';
+  @override
+  String get panelNextVisit => 'Next inspection';
+  @override
+  String get panelLastVisit => 'Last inspection';
+  @override
+  String get panelQueen => 'Queen';
+  @override
+  String get panelFrames => 'Frames';
+  @override
+  String get panelAddParams => 'Add parameters';
+  @override
+  String panelInDays(int n) => 'in $n d';
 
   // ---- Голосовий ввід у полях ----
   @override
@@ -777,7 +797,7 @@ class AppStringsEn extends AppStrings {
         'Got a receipt? Top right: [camera and gallery] - take a photo or pick a picture and I\'ll recognise the total and items.',
         'Tap the {amount} and type it, pick a {category}, and if needed a date and a comment - all on one screen. Then [“Add”].',
         'And here on the finance screen the [camera] in the top right opens the receipt camera for a new expense right away.',
-        'Accounts, transfers, monthly statistics and categories are in the [“≡ Finances”] menu. In statistics, tap the “Profit” card to open income and expenses.',
+        'Accounts, transfers, monthly statistics and categories are in the [“≡ Finances”] menu. Statistics and Operations share one header: the [“Categories / Accounts”] switch on top, then the period and the “Profit” card. Tap the card to open income and expenses. In Operations, tapping a row filters the list; in statistics, tap a category or account row twice to see its operations.',
         'Tip: long-press the “Finances” tile on the home screen to open a new expense.',
       ];
   @override
@@ -801,14 +821,37 @@ class AppStringsEn extends AppStrings {
   @override
   String get introAppTagline => 'An app for beekeepers';
   @override
-  String get introAppText =>
-      'Place hives on the apiary map, log inspections, write down everything you need about a hive.';
+  String get introAppQuestion => "What's inside?";
+  @override
+  String get introChipStockText => 'Tracking frames and supplies';
+  @override
+  String get introChipFinanceText => 'Tracking expenses and income';
+  @override
+  String get introChipAiText => 'Advice from beekeeping books';
+  @override
+  String get introChipQrText => 'Opening a hive by scanning';
+  @override
+  String get introTileMap => 'Map';
+  @override
+  String get introTileMapText => 'Place hives on the apiary map.';
+  @override
+  String get introTileVisits => 'Inspections';
+  @override
+  String get introTileVisitsText => 'Log inspections and write down everything you need about a hive.';
+  @override
+  String get introTileModules => 'Modules';
+  @override
+  String get introChipStock => 'Stock';
+  @override
+  String get introChipFinance => 'Finances';
+  @override
+  String get introChipAi => 'AI assistant';
+  @override
+  String get introChipQr => 'QR codes';
   @override
   String get introAppSlogan => 'Fewest taps - most value.';
   @override
   String get introAppModulesLead => 'Want more - add modules';
-  @override
-  String get introAppModulesList => ': stock, finances, AI assistant, QR codes for convenience.';
   @override
   String get navMenu => 'Navigation menu';
   @override
@@ -855,7 +898,7 @@ class AppStringsEn extends AppStrings {
       'Set a minimum stock level - I will remind you when it is time to buy more.',
       'The apiary report in Excel is in the apiary settings: tap the apiary name on the map.',
       'The round interval is set once for the whole apiary - tap the apiary name on the map.',
-      'If a hive needs a different round interval, tap "Days until the round" on its panel.',
+      'If a hive needs a different round interval, tap "Next inspection" on its card.',
       ];
   @override
   String get dueToday => 'Inspect today';
@@ -921,7 +964,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get hintHomeC => ' - one tap, and you are at the right hive.';
   @override
-  String get hintMapA => 'This is the apiary map. Tap a hive - its values open on the right. ';
+  String get hintMapA => 'This is the apiary map. Tap a hive - its card opens. ';
   @override
   String get editing => 'Editing';
   @override
@@ -929,7 +972,7 @@ class AppStringsEn extends AppStrings {
       ' (the switch at the bottom left) - to add hives, move them or change how they look. Holding a hive turns editing on right away.';
   @override
   String get hintPanelA =>
-      'Here are the latest values of the hive. Tap a row to see its history. ';
+      'Here are the latest values of the hive. Tap a tile to change its value. ';
   @override
   String get hintPanelB => ' - record an inspection; ';
   @override
@@ -1180,25 +1223,23 @@ class AppStringsEn extends AppStrings {
 
   // ---- Карта пасіки ----
   @override
-  String get mapNoHivesA =>
-      'Looks like you have no hives at all, friend. Add some by turning on ';
+  String get mapNoHivesA => 'You have an apiary but no hives. Not good. Turn on ';
   @override
   String get editingQuoted => '"Editing"';
   @override
-  String get mapNoHivesB => ' at the bottom left';
+  String get mapNoHivesB => ' - the pencil at the bottom left.';
   @override
-  String get mapTapAnywhere => 'Tap anywhere on the map';
+  String get mapTapAnywhere => 'Tap the map where the hive will stand.';
   @override
-  String get mapWrongPlace =>
-      'You put it in quite the wrong place. Drag it to a neighbouring cell';
+  String get mapWrongPlace => 'Oops, not quite there. Drag the hive to the next cell.';
   @override
-  String get mapConfirmA => 'Confirm your choice - switch to ';
+  String get mapConfirmA => 'Done! Now switch to ';
   @override
   String get workModeQuoted => '"Work mode"';
   @override
   String get mapGoodStart => 'Here is to an easy start, friend!';
   @override
-  String get mapNoRest => 'No time to rest, tap ';
+  String get mapNoRest => 'No time to rest - tap ';
   @override
   String quoted(String s) => '"$s"';
   @override
@@ -1211,15 +1252,15 @@ class AppStringsEn extends AppStrings {
   String get settingsQuoted => '"Settings"';
   @override
   String get mapTemplatesInB =>
-      ' in the menu. And put together a hive\'s set of parameters in "Parameters" on its panel: arrange them into groups in the "Builder".';
+      ' in the menu. And put together a hive\'s set of parameters in "Parameters" on its card: arrange them into groups in the "Builder".';
   @override
   String get mapLessonDone => 'Hive added, round done. ';
   @override
-  String get mapShortNotes => 'These are short notes about your hive.';
+  String get mapShortNotes => 'This is the hive card: everything you need for an inspection. Tap «Inspect».';
   @override
-  String get mapScrollDown => 'Scroll down and ';
+  String get mapScrollDown => 'This is the hive card: everything you need for an inspection. Tap ';
   @override
-  String get mapDoInspect => 'inspect the hive';
+  String get mapDoInspect => '«Inspect»';
   @override
   String get mapTapHiveToBind => 'Tap the hive to link the code to';
   @override
@@ -1237,7 +1278,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get mapChooseHive => 'Choose a hive';
   @override
-  String get mapTemplatesCreatedA => 'I took a little care of you. I created ';
+  String get mapTemplatesCreatedA => 'I have already prepared two templates - ';
   @override
   String get and => ' and ';
   @override
@@ -1519,6 +1560,10 @@ class AppStringsEn extends AppStrings {
   @override
   String get finAccounts => 'Accounts';
   @override
+  String get finPickAccountHint => 'Choose an account';
+  @override
+  String get finChooseAccountHint => 'Choose the account for this entry.';
+  @override
   String get finAccount => 'Account';
   @override
   String get finAccountNew => 'New account';
@@ -1623,6 +1668,8 @@ class AppStringsEn extends AppStrings {
       'This is the range where your monthly result usually falls, based on the last 12 months (average ±2σ). Going outside it means an unusually good or bad month.';
   @override
   String get finBackToResult => 'Back to result';
+  @override
+  String get finTrendYear => 'Trend for the year';
   @override
   String get finPickRangeEnd => 'Tap a second day to set the end of the period';
   @override
@@ -2193,7 +2240,7 @@ class AppStringsEn extends AppStrings {
   String get templateMoveHint =>
       'Moving: take an item with your finger and drag (the arrows are only a hint)';
   @override
-  String get templateInfoRight => 'Item information is on the right';
+  String get templateInfoRight => 'Item information';
   @override
   String get templateTapItem => 'Tap an item to see its information';
   @override
@@ -2294,6 +2341,8 @@ class AppStringsEn extends AppStrings {
   String get lessonSoon => 'This lesson is still being prepared - it will appear soon.';
   @override
   String get lessonBasics => 'The basics';
+  @override
+  String get lessonModulesOverview => 'Modules overview';
   @override
   String get soon => 'soon';
 
@@ -2518,7 +2567,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp13b => 'the hive';
   @override
-  String get lp14 => 'Wow! Look at the table - it is perfect!';
+  String get lp14 => 'Wow! Look at the hive card - it is perfect!';
   @override
   String get lessonTemplateFallback => 'template';
   @override
@@ -2974,11 +3023,39 @@ class AppStringsEn extends AppStrings {
   @override
   String modulesDownloading(String a, String b) => 'Downloading: $a of $b MB';
   @override
-  String get basicsCoreA => 'You added a hive and did an inspection - that is the ';
+  String get fillLessonIntroA => 'An inspection takes 30 seconds. Tap «Queen» and ';
+  @override
+  String get fillLessonIntroB => 'choose the mark';
+  @override
+  String get fillLessonIntroC => 'Use «−» and «+» to set ';
+  @override
+  String get fillLessonIntroD => 'how many frames have bees';
+  @override
+  String get fillLessonSaveA => 'Tap ';
+  @override
+  String get fillLessonSaveB => '. I will remind you when it is time to look again.';
+  @override
+  String get saveInspection => 'Save';
+  @override
+  String get fillDateLabel => 'Date';
+  @override
+  String get fillQueenLabel => 'Queen';
+  @override
+  String get queenNoMark => 'No mark';
+  @override
+  String get notChosen => 'Not chosen';
+  @override
+  String get fillOtherDate => 'Other date';
+  @override
+  String get basicsParamsA => 'Missing some parameters? You can add them. Take the lesson ';
+  @override
+  String get openLesson => 'Start';
+  @override
+  String get basicsCoreA => 'That is the whole ';
   @override
   String get basicsCoreB => 'core of Vulyk';
   @override
-  String get basicsCoreC => ': the apiary map, inspections and records for every hive. It is always at hand.';
+  String get basicsCoreC => ': the map, hives and inspections. Add the rest when you need it.';
   @override
   String get basicsModulesA => 'And these are ';
   @override

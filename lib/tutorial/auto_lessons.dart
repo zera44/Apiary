@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/repository.dart';
@@ -44,6 +46,21 @@ Future<void> resetTutorial(Repository repo) async {
 }
 
 String lessonDoneKey(String lessonId) => 'lesson_${lessonId}_done';
+
+/// Відсоток проходження уроку (лише зростає; пройдений - 100).
+String lessonProgressKey(String lessonId) => 'lesson_${lessonId}_progress';
+
+Future<int> lessonProgress(Repository real, String lessonId) async {
+  if (await real.getMeta(lessonDoneKey(lessonId)) == '1') return 100;
+  return int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
+}
+
+Future<void> saveLessonProgress(Repository? real, String lessonId, int percent) async {
+  if (real == null) return;
+  final p = percent.clamp(0, 100);
+  final cur = int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
+  if (p > cur) await real.setMeta(lessonProgressKey(lessonId), '$p');
+}
 
 /// Урок уже запускався сам (проходив чи ні) - удруге сам не стартує.
 String lessonSeenKey(String lessonId) => 'lesson_${lessonId}_seen';
@@ -100,6 +117,10 @@ bool lessonAvailable(String lessonId) {
 /// підміняється (там базу відкривають зі своєю фабрикою).
 SandboxOpener defaultSandboxOpener = openSandboxRepository;
 
+/// Автозапуск уроків розділів вимкнено (зараз сам стартує лише вступ);
+/// уроки відкриваються тільки з розділу «Навчання». Увімкнути - `true`.
+bool autoSectionLessonsEnabled = false;
+
 Future<bool> tutorialModeOn(Repository real) async => await real.getMeta(kTutorialModeKey) == 'on';
 
 Future<void> setTutorialMode(Repository real, bool on) =>
@@ -139,6 +160,8 @@ Future<void> runGuidedLesson(
         steps: steps,
         first: first,
         onExit: close,
+        onStep: (i, total) =>
+            saveLessonProgress(real, def.id, total <= 1 ? 0 : math.min(99, i * 100 ~/ (total - 1))),
         onDone: () {
           real?.setMeta(lessonDoneKey(def.id), '1');
           close();
@@ -158,7 +181,7 @@ Future<bool> maybeAutoLesson(
   String section, {
   SandboxOpener? openSandbox,
 }) async {
-  if (!sectionAvailable(section)) return false;
+  if (!autoSectionLessonsEnabled || !sectionAvailable(section)) return false;
   final id = kSectionLessons[section];
   final def = id == null ? null : guidedLessonById(id);
   if (def == null || !await tutorialModeOn(real)) return false;

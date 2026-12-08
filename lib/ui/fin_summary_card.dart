@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../l10n/l10n.dart';
+import '../logic/fin_analytics.dart';
+import '../logic/fin_series.dart';
 import 'fin_style.dart';
 import 'theme.dart';
 
@@ -200,4 +202,23 @@ class FinPeriodRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Вердикт місяця словами: де обраний місяць відносно звичайного діапазону.
+/// Для витрат кольори навпаки (більше - гірше). Мало даних - без вердикту.
+/// Спільний для статистики й журналу операцій.
+FinVerdict? finVerdict(FinWindow w, List<double> values, FinControlStats st, FinStatKind k) {
+  final filled = values.where((v) => v != 0).length;
+  if (values.isEmpty || filled < 3 || st.sd <= 0) return null;
+  final i = (w.selected ?? values.length - 1).clamp(0, values.length - 1);
+  final v = values[i];
+  final good = finColor('olive'), bad = finColor('terra');
+  final expense = k == FinStatKind.expense;
+  if (v > st.high + 1e-9) {
+    return FinVerdict(expense ? tr.finVerdictMoreExp : tr.finVerdictHigh, expense ? bad : good);
+  }
+  if (v < st.low - 1e-9) {
+    return FinVerdict(expense ? tr.finVerdictLessExp : tr.finVerdictLow, expense ? good : bad);
+  }
+  return FinVerdict(tr.finVerdictNormal, AppColors.textMuted);
 }

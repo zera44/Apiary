@@ -161,6 +161,17 @@ void main() {
 
   // ---------------------------------------------------------------------
   group('автозапуск уроку при відкритті розділу', () {
+    setUp(() => autoSectionLessonsEnabled = true);
+    tearDown(() => autoSectionLessonsEnabled = false);
+
+    testWidgets('автозапуск вимкнено - навіть у режимі навчання урок не стартує', (tester) async {
+      autoSectionLessonsEnabled = false;
+      await repo.setMeta(kTutorialModeKey, 'on');
+      await tester.pumpWidget(wrap(const SizedBox()));
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      expect(await tester.runAsync(() => maybeAutoLesson(nav, repo, 'stock')), isFalse);
+      expect(await repo.getMeta(lessonSeenKey('stock')), isNull);
+    });
     testWidgets('режим вимкнено - урок не стартує', (tester) async {
       await tester.pumpWidget(wrap(const SizedBox()));
       final nav = tester.state<NavigatorState>(find.byType(Navigator));
@@ -276,6 +287,15 @@ void main() {
       expect(find.byKey(const ValueKey('intro-app-name')), findsNothing);
       expect(find.byKey(const ValueKey('pill-word-blue')), findsOneWidget);
       expect(find.byKey(const ValueKey('pill-word-red')), findsOneWidget);
+      // «назад» на виборі - знову екран про застосунок, знайомство не обривається
+      await tester.binding.handlePopRoute();
+      await settle(tester, 8);
+      expect(find.byKey(const ValueKey('intro-app-name')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('intro-app-next')));
+      await settle(tester, 8);
+      expect(find.byKey(const ValueKey('pill-word-red')), findsOneWidget);
+      // знайомство - один раз: позначка вже стоїть, наступний запуск його не покаже
+      expect(await tester.runAsync(() => introPending(repo)), isFalse);
     });
 
     testWidgets('давній користувач без скидання: знайомство саме не починається', (tester) async {
@@ -325,6 +345,28 @@ void main() {
       await settle(tester, 4);
       expect(tester.takeException(), isNull);
       expect(find.text('Додаток для пасічників'), findsOneWidget);
+      // усе видно одразу: карта, обходи й модулі з плашками
+      for (final i in [0, 1]) {
+        expect(find.byKey(ValueKey('intro-tile-$i')), findsOneWidget);
+      }
+      expect(find.text('Карта'), findsOneWidget);
+      expect(find.text('Обходи'), findsOneWidget);
+      // описи сховані; дотик по картці розкриває, у «Модулях» - ще й список
+      expect(find.byKey(const ValueKey('intro-tile-text-0')), findsNothing);
+      expect(find.text('Склад'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('intro-tile-0')));
+      await settle(tester, 4);
+      expect(find.byKey(const ValueKey('intro-tile-text-0')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('intro-tile-2')));
+      await settle(tester, 4);
+      expect(find.byKey(const ValueKey('intro-tile-text-0')), findsNothing);
+      expect(find.text('Склад'), findsOneWidget);
+      // модулі - списком з описами, нічого не вилазить за край
+      for (final c in [0, 1, 2, 3]) {
+        expect(find.byKey(ValueKey('intro-module-$c')), findsOneWidget);
+      }
+      expect(find.text('Облік рамок і матеріалів'), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('intro-app-next')));
       expect(next, 1);
     });

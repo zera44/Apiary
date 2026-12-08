@@ -640,6 +640,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get pillRedDefault => 'продовжити';
   @override
+  String get pillBlueDesc => 'ти власник свого життя, ';
+  @override
+  String get pillRedDesc => 'я покажу, як глибока ця нора - ';
+  @override
+  String get pillRedTitle => 'Червона пігулка';
+  @override
   String get myApiaries => 'Мої пасіки';
   @override
   String get pillLead => 'Колего, пропоную тобі вибір. ';
@@ -666,7 +672,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get inspect => 'Оглянути';
   @override
-  String get noChanges => 'Змін немає';
+  String get noChanges => 'Без змін';
   @override
   String get parameters => 'Параметри';
   @override
@@ -675,6 +681,20 @@ class AppStringsUk extends AppStrings {
   String get notes => 'Нотатки';
   @override
   String get qrCode => 'QR-код';
+  @override
+  String get panelOther => 'Інше';
+  @override
+  String get panelNextVisit => 'Наступний огляд';
+  @override
+  String get panelLastVisit => 'Останній огляд';
+  @override
+  String get panelQueen => 'Матка';
+  @override
+  String get panelFrames => 'Вулички';
+  @override
+  String get panelAddParams => 'Додати параметри';
+  @override
+  String panelInDays(int n) => 'через $n дн.';
 
   // ---- Голосовий ввід у полях ----
   @override
@@ -779,7 +799,7 @@ class AppStringsUk extends AppStrings {
         'Є чек? Вгорі праворуч [камера й галерея]: сфотографуй чек чи вибери знімок - суму та позиції розпізнаю сам.',
         'Торкнись {суми} і введи її, обери {категорію}, а за потреби дату й коментар - усе на одному екрані. Тоді [«Додати»].',
         'А тут, на екрані фінансів, [камера] вгорі праворуч одразу відкриває зйомку чека для нової витрати.',
-        'Рахунки, перекази, статистика по місяцях і категорії - у меню [«≡ Фінанси»]. У статистиці торкнись картки «Прибуток» - розкриються дохід і витрати.',
+        'Рахунки, перекази, статистика по місяцях і категорії - у меню [«≡ Фінанси»]. Статистика й «Операції» мають однакову шапку: угорі перемикач [«Категорії / Рахунки»], далі період і картка «Прибуток». Торкнись її - розкриються дохід і витрати. У «Операціях» торкнення рядка дохід чи витрати відфільтрує список; у статистиці торкнись рядка категорії чи рахунку двічі - побачиш його операції.',
         'Порада: утримай плитку «Фінанси» на головному - одразу відкриється нова витрата.',
       ];
   @override
@@ -803,14 +823,37 @@ class AppStringsUk extends AppStrings {
   @override
   String get introAppTagline => 'Додаток для пасічників';
   @override
-  String get introAppText =>
-      'Розставляйте вулики на карті пасіки, відмічайте обходи, записуйте все необхідне про вулик.';
+  String get introAppQuestion => 'Що всередині?';
+  @override
+  String get introChipStockText => 'Облік рамок і матеріалів';
+  @override
+  String get introChipFinanceText => 'Облік витрат і доходів';
+  @override
+  String get introChipAiText => 'Поради з книг про бджільництво';
+  @override
+  String get introChipQrText => 'Відкриття вулика скануванням';
+  @override
+  String get introTileMap => 'Карта';
+  @override
+  String get introTileMapText => 'Розставляйте вулики на карті пасіки.';
+  @override
+  String get introTileVisits => 'Обходи';
+  @override
+  String get introTileVisitsText => 'Відмічайте обходи й записуйте все необхідне про вулик.';
+  @override
+  String get introTileModules => 'Модулі';
+  @override
+  String get introChipStock => 'Склад';
+  @override
+  String get introChipFinance => 'Фінанси';
+  @override
+  String get introChipAi => 'Помічник ШІ';
+  @override
+  String get introChipQr => 'QR-коди';
   @override
   String get introAppSlogan => 'Мінімум дотиків - максимум користі.';
   @override
   String get introAppModulesLead => 'Хочете більше - додайте модулі';
-  @override
-  String get introAppModulesList => ': склад, фінанси, помічник ШІ, QR-коди для зручності.';
   @override
   String get navMenu => 'Меню навігації';
   @override
@@ -857,7 +900,7 @@ class AppStringsUk extends AppStrings {
       'Задайте мінімальний залишок на складі - я нагадаю, коли час докупити.',
       'Звіт по пасіці в Excel - у налаштуваннях пасіки: торкніться її назви на карті.',
       'Періодичність обходу задається одна на всю пасіку - торкніться назви пасіки на карті.',
-      'Якщо для вулика треба інший час обходу - торкніться «Кількість днів до обходу» на його панелі.',
+      'Якщо для вулика треба інший час обходу - торкніться «Наступний огляд» у його картці.',
       ];
   @override
   String get dueToday => 'Сьогодні оглянути';
@@ -924,7 +967,7 @@ class AppStringsUk extends AppStrings {
   String get hintHomeC => ' - одне натискання, і ви вже біля потрібного вулика.';
   @override
   String get hintMapA =>
-      'Це карта пасіки. Натисніть на вулик - праворуч відкриються його значення. ';
+      'Це карта пасіки. Натисніть на вулик - відкриється його картка. ';
   @override
   String get editing => 'Редагування';
   @override
@@ -932,7 +975,7 @@ class AppStringsUk extends AppStrings {
       ' (перемикач унизу ліворуч) - щоб додати вулики, переставити їх чи змінити вигляд. Утримання вулика одразу вмикає редагування.';
   @override
   String get hintPanelA =>
-      'Тут останні значення вулика. Натисніть на рядок - побачите історію. ';
+      'Тут останні значення вулика. Натисніть на плитку - зміните значення. ';
   @override
   String get hintPanelB => ' - записати огляд; ';
   @override
@@ -1183,25 +1226,23 @@ class AppStringsUk extends AppStrings {
 
   // ---- Карта пасіки ----
   @override
-  String get mapNoHivesA =>
-      'Щось у тебе, друже, і вуликів то нема. Додай нові, увімкнувши режим ';
+  String get mapNoHivesA => 'Пасіка є, а вуликів нема. Не діло. Увімкни ';
   @override
   String get editingQuoted => '«Редагування»';
   @override
-  String get mapNoHivesB => ' унизу ліворуч';
+  String get mapNoHivesB => ' - олівець унизу ліворуч.';
   @override
-  String get mapTapAnywhere => 'Натисни на карту в будь-якому місці';
+  String get mapTapAnywhere => 'Торкнись карти там, де стоятиме вулик.';
   @override
-  String get mapWrongPlace =>
-      'Щось ти геть не туди поставив. Перемісти перетягуванням на сусідню клітинку';
+  String get mapWrongPlace => 'Ой, трохи не туди. Потягни вулик на сусідню клітинку.';
   @override
-  String get mapConfirmA => 'Підтверди вибір - перемкни в ';
+  String get mapConfirmA => 'Готово! Тепер перемкнись у ';
   @override
   String get workModeQuoted => '«Робочий режим»';
   @override
   String get mapGoodStart => 'З легким стартом, друже!';
   @override
-  String get mapNoRest => 'Не час відпочивати, натисни на ';
+  String get mapNoRest => 'Не час відпочивати - торкнись ';
   @override
   String quoted(String s) => '«$s»';
   @override
@@ -1214,15 +1255,15 @@ class AppStringsUk extends AppStrings {
   String get settingsQuoted => '«Налаштуваннях»';
   @override
   String get mapTemplatesInB =>
-      ' меню. А набір параметрів вулика збирай у «Параметрах» його панелі: у «Конструкторі» розклади їх по групах.';
+      ' меню. А набір параметрів вулика збирай у «Параметрах» його картки: у «Конструкторі» розклади їх по групах.';
   @override
   String get mapLessonDone => 'Вулик додав, обхід зробив. ';
   @override
-  String get mapShortNotes => 'Це короткі замітки про твій вулик.';
+  String get mapShortNotes => 'Це картка вулика: усе, що тобі потрібно для огляду. Натисни «Оглянути».';
   @override
-  String get mapScrollDown => 'Прокрути донизу й ';
+  String get mapScrollDown => 'Це картка вулика: усе, що потрібно для огляду. Натисни ';
   @override
-  String get mapDoInspect => 'проведи огляд вулика';
+  String get mapDoInspect => '«Оглянути»';
   @override
   String get mapTapHiveToBind => 'Торкніться вулика, до якого прив\'язати код';
   @override
@@ -1241,7 +1282,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get mapChooseHive => 'Оберіть вулик';
   @override
-  String get mapTemplatesCreatedA => 'Я трохи про тебе потурбувався. Створив ';
+  String get mapTemplatesCreatedA => 'Я вже приготував два шаблони - ';
   @override
   String get and => ' і ';
   @override
@@ -1522,6 +1563,10 @@ class AppStringsUk extends AppStrings {
   @override
   String get finAccounts => 'Рахунки';
   @override
+  String get finPickAccountHint => 'Оберіть рахунок';
+  @override
+  String get finChooseAccountHint => 'Оберіть рахунок для цього запису.';
+  @override
   String get finAccount => 'Рахунок';
   @override
   String get finAccountNew => 'Новий рахунок';
@@ -1626,6 +1671,8 @@ class AppStringsUk extends AppStrings {
       'Це діапазон, у якому зазвичай буває ваш результат за місяць. Він рахується за останні 12 місяців (середнє ±2σ). Вихід за межі означає незвично хороший або поганий місяць.';
   @override
   String get finBackToResult => 'Назад до результату';
+  @override
+  String get finTrendYear => 'Динаміка за рік';
   @override
   String get finPickRangeEnd => 'Торкніться другого дня - кінця періоду';
   @override
@@ -2192,7 +2239,7 @@ class AppStringsUk extends AppStrings {
   String get templateMoveHint =>
       'Переміщення: візьміть екземпляр пальцем і тягніть (стрілки - лише підказка)';
   @override
-  String get templateInfoRight => 'Інформація про екземпляр - справа';
+  String get templateInfoRight => 'Інформація про екземпляр';
   @override
   String get templateTapItem => 'Торкніться екземпляра, щоб побачити інформацію';
   @override
@@ -2294,6 +2341,8 @@ class AppStringsUk extends AppStrings {
   String get lessonSoon => 'Цей урок ще готується - скоро з\'явиться.';
   @override
   String get lessonBasics => 'Базові поняття';
+  @override
+  String get lessonModulesOverview => 'Огляд модулів';
   @override
   String get soon => 'скоро';
 
@@ -2519,7 +2568,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp13b => 'вулика';
   @override
-  String get lp14 => 'Ого! Глянь на таблицю — вона ідеальна!';
+  String get lp14 => 'Ого! Глянь на картку вулика — вона ідеальна!';
   @override
   String get lessonTemplateFallback => 'шаблон';
   @override
@@ -2974,11 +3023,39 @@ class AppStringsUk extends AppStrings {
   @override
   String modulesDownloading(String a, String b) => 'Завантаження: $a з $b МБ';
   @override
-  String get basicsCoreA => 'Вулик додав, обхід зробив - це і є ';
+  String get fillLessonIntroA => 'Огляд - це 30 секунд. Торкнись «Матка» й ';
+  @override
+  String get fillLessonIntroB => 'обери мітку';
+  @override
+  String get fillLessonIntroC => 'Кнопками «−» і «+» вкажи, ';
+  @override
+  String get fillLessonIntroD => 'скільки вуличок з бджолами';
+  @override
+  String get fillLessonSaveA => 'Натисни ';
+  @override
+  String get fillLessonSaveB => '. Я нагадаю, коли час дивитись знову.';
+  @override
+  String get saveInspection => 'Зберегти';
+  @override
+  String get fillDateLabel => 'Дата';
+  @override
+  String get fillQueenLabel => 'Матка';
+  @override
+  String get queenNoMark => 'Без мітки';
+  @override
+  String get notChosen => 'Не обрано';
+  @override
+  String get fillOtherDate => 'Інша дата';
+  @override
+  String get basicsParamsA => 'Не вистачає параметрів? Їх можна додати. Пройди навчання ';
+  @override
+  String get openLesson => 'Почати';
+  @override
+  String get basicsCoreA => 'Ось і вся ';
   @override
   String get basicsCoreB => 'основа Vulyk';
   @override
-  String get basicsCoreC => ': карта пасіки, обходи й записи про кожен вулик. Вона завжди під рукою.';
+  String get basicsCoreC => ': карта, вулики й огляди. Решту додаси, коли знадобиться.';
   @override
   String get basicsModulesA => 'А це ';
   @override

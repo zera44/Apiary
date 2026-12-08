@@ -1,9 +1,12 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/models.dart';
 import '../logic/merge_layout.dart';
 import 'cell_style.dart';
 import 'common.dart';
+import '../icons/app_icons.dart';
 import 'icons.dart';
 import '../tutorial/lesson.dart';
 import 'theme.dart';
@@ -59,17 +62,21 @@ String _colorName(String type, String? own) {
   return _typeColorNames[type] ?? '';
 }
 
-/// Спільна панель "Характеристики", що висувається справа — і на карті, і в
-/// редакторі шаблону (порт characteristics_panel.py).
-class CharacteristicsPanel extends StatelessWidget {
-  static const double width = 240;
-
+/// Картка «Характеристики» на весь екран (і на карті, і в редакторі шаблону):
+/// угорі значок, назва, тип і колір та хрестик; далі плитки (останній огляд,
+/// наступний огляд, матка, вулички), групи параметрів рядками зі стрілкою (у
+/// розгорнутій - плитки) і «Інше» (QR-код та решта); знизу «Оглянути» / «Без змін».
+class CharacteristicsPanel extends StatefulWidget {
   final PanelData data;
   final VoidCallback onClose;
   final VoidCallback? onRename;
   final VoidCallback? onIcon;
   final VoidCallback? onColor;
   final VoidCallback? onEditParams;
+
+  /// Дотик по плашці вулика в шапці - одне вікно «Вигляд» (назва, значок і
+  /// колір разом). Без нього - окремо [onRename], [onIcon], [onColor].
+  final VoidCallback? onAppearance;
 
   /// «Оглянуто, змін немає» — лише дата огляду (для вуликів).
   final VoidCallback? onVisited;
@@ -85,18 +92,18 @@ class CharacteristicsPanel extends StatelessWidget {
   final LessonController? lesson;
   final void Function(String parameterId)? onHistory;
 
-  /// Тап по значенню: швидка правка одного параметра (інакше — [onHistory]).
+  /// Тап по плитці: швидка правка одного параметра (інакше — [onHistory]).
   final void Function(String parameterId)? onValue;
 
-  /// Тап по комірці QR-коду: порожня — прив'язати, з номером — код і дії.
+  /// Тап по плитці QR-коду: порожня — прив'язати, з номером — код і дії.
   final VoidCallback? onQr;
 
   /// Можна міняти назву, значок і колір (режим редагування / редактор шаблону).
-  /// У робочому режимі панель лише показує інформацію.
+  /// У робочому режимі картка лише показує інформацію.
   final bool editable;
 
-  /// Показувати огляд: значення (історія по тапу), «Оглянути», «Змін немає»,
-  /// QR-код. У режимі редагування вони ховаються.
+  /// Показувати огляд: «Оглянути», «Без змін», QR-код. У режимі редагування
+  /// вони ховаються.
   final bool inspect;
 
   /// Вкладка «Нотатки» (лише для розміщеного вулика поза уроками); null - без
@@ -104,10 +111,13 @@ class CharacteristicsPanel extends StatelessWidget {
   final Widget? notes;
   final int notesCount;
 
-  /// Відкрита вкладка: 0 - характеристики, 1 - нотатки (тримає власник панелі,
+  /// Відкрита вкладка: 0 - характеристики, 1 - нотатки (тримає власник картки,
   /// щоб вона не скидалась при оновленні даних).
   final int tab;
   final ValueChanged<int>? onTab;
+
+  /// Урок: додатковий відступ унизу прокрутки (з-під хмарки пасічника).
+  final double bottomPad;
 
   const CharacteristicsPanel({
     super.key,
@@ -117,6 +127,7 @@ class CharacteristicsPanel extends StatelessWidget {
     this.onIcon,
     this.onColor,
     this.onEditParams,
+    this.onAppearance,
     this.onVisited,
     this.onFill,
     this.highlightFill = false,
@@ -131,178 +142,198 @@ class CharacteristicsPanel extends StatelessWidget {
     this.notesCount = 0,
     this.tab = 0,
     this.onTab,
+    this.bottomPad = 0,
   });
+
+  @override
+  State<CharacteristicsPanel> createState() => _CharacteristicsPanelState();
+}
+
+class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
+  /// Розгорнуті групи (ключ - id групи або 'other').
+  final Set<String> _open = {};
+
+  /// Урок: групи спершу розгорнуті (пасічник показує, що в них).
+  bool _lessonOpened = false;
+
+  PanelData get data => widget.data;
 
   @override
   Widget build(BuildContext context) {
     final color = fillColor(data.type, data.color);
     final typeText = data.type == 'hive'
-? tr.hive
+        ? tr.hive
         : () {
             final v = obstacleVariantLabel(data.variant);
             return v.isEmpty ? tr.obstacle : tr.obstacleOf(v);
           }();
-    final muted = TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.bold);
-    // телефон боком: менший значок, щоб під заголовком було видно значення
-    final low = MediaQuery.sizeOf(context).height < 500;
+    final isHive = data.type == 'hive';
+    final showActions = isHive && data.placed && widget.inspect;
+    final notesTab = widget.notes != null && widget.tab == 1;
 
     return Material(
       color: AppColors.panel,
-      elevation: 8,
-      shadowColor: Colors.black,
-      borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)),
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        width: width,
-        child: Stack(children: [
-          if (notes != null)
-            Positioned(
-              top: 50,
-              left: 12,
-              right: 12,
-              child: _tabs(),
-            ),
-          if (notes != null && tab == 1)
-            Positioned.fill(
-              top: 96,
-              child: TabSwipe(index: 1, count: 2, onChanged: (i) => onTab?.call(i), child: notes!),
-            )
-          else
-          Positioned.fill(
-            top: notes != null ? 96 : 48,
-            child: _swipe(ListView(
-              // урок: будуємо все одразу - кнопка уроку внизу панелі має існувати,
-              // щоб її підсвітити й прокрутити до неї (на малому екрані вона нижче)
-              cacheExtent: lesson != null ? 4000 : null,
-              padding: const EdgeInsets.fromLTRB(18, 0, 14, 18),
-              children: [
-                Align(
+      child: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            // ліворуч «назад», по центру плашка вулика (значок, назва, тип і колір),
+            // праворуч QR-код - далеко від «назад», не натиснеш випадково
+            child: Row(children: [
+              SizedBox(
+                width: 64,
+                child: Align(
                   alignment: Alignment.centerLeft,
-                  child: GestureDetector(
-                    onTap: editable ? onIcon : null,
-                    child: SizedBox.square(
-                      dimension: low ? 44 : 72,
-                      child: CustomPaint(
-                        painter: _IconBoxPainter(data.type, data.variant, data.icon, color, editable),
-                      ),
-                    ),
+                  child: CircleIconButton(
+                    key: const ValueKey('panel-close'),
+                    icon: 'back_arrow',
+                    bg: AppColors.roundBtn,
+                    iconColor: AppColors.text,
+                    size: 40,
+                    onPressed: widget.onClose,
                   ),
                 ),
-                SizedBox(height: low ? 6 : 10),
-                GestureDetector(
-                  onTap: editable ? onRename : null,
-                  child: Text(data.title,
-                      style: TextStyle(
-                          color: AppColors.text, fontSize: 18, fontWeight: FontWeight.bold)),
-                ),
-                const SizedBox(height: 2),
-                Text(typeText, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                const SizedBox(height: 14),
-                Text(tr.color, style: muted),
-                const SizedBox(height: 6),
-                InkWell(
-                  onTap: editable ? onColor : null,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Row(children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppColors.textMuted),
+              ),
+              Expanded(
+                child: Center(
+                  child: _plaque(Row(mainAxisSize: MainAxisSize.min, children: [
+                    GestureDetector(
+                      onTap: widget.editable && widget.onAppearance == null ? widget.onIcon : null,
+                      child: SizedBox.square(
+                        dimension: 52,
+                        child: CustomPaint(
+                          painter: _IconBoxPainter(data.type, data.variant, data.icon, color, widget.editable),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${_colorName(data.type, data.color)}  ${colorToHex(color)}',
-                        style: TextStyle(color: AppColors.text, fontSize: 13),
-                      ),
+                    Flexible(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        GestureDetector(
+                          onTap: widget.editable && widget.onAppearance == null ? widget.onRename : null,
+                          child: Text(data.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold)),
+                        ),
+                        const SizedBox(height: 2),
+                        GestureDetector(
+                          onTap: widget.editable && widget.onAppearance == null ? widget.onColor : null,
+                          behavior: HitTestBehavior.opaque,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Flexible(
+                              child: Text('$typeText  ·',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.textMuted),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(_colorName(data.type, data.color),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+                            ),
+                          ]),
+                        ),
+                      ]),
                     ),
-                  ]),
+                  ])),
                 ),
-                // у перешкод немає параметрів, історії й QR-кодів — лише назва й вигляд
-                if (data.type == 'hive') ...[
-                const SizedBox(height: 14),
-                Text(tr.values, style: muted),
-                const SizedBox(height: 6),
-                if (data.params.isEmpty && !(data.placed && onQr != null))
-                  Text('-', style: TextStyle(color: AppColors.textMuted, fontSize: 13))
-                else
-                  _paramTable(context),
-                if (data.placed && inspect) ...[
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(
-                      child: HoneyRing(
-                        key: fillKey,
-                        on: highlightFill,
-                        radius: 16,
-                        child: PillButton(
-                          text: tr.inspect,
-                          bg: AppColors.roundBtn,
-                          fg: AppColors.text,
-                          height: 38,
-                          fontSize: 13,
-                          width: double.infinity,
-                          onPressed: onFill,
-                        ),
-                      ),
+              ),
+              SizedBox(
+                width: 64,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: isHive && data.placed && widget.inspect && widget.onQr != null
+                      ? _qrButton()
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ]),
+          ),
+          if (widget.notes != null)
+            Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _tabs()),
+          const SizedBox(height: 12),
+          Expanded(
+            child: notesTab
+                ? TabSwipe(index: 1, count: 2, onChanged: (i) => widget.onTab?.call(i), child: widget.notes!)
+                : _swipe(ListView(
+                    // урок: будуємо все одразу - кнопка уроку внизу має існувати,
+                    // щоб її підсвітити й прокрутити до неї
+                    cacheExtent: widget.lesson != null ? 4000 : null,
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + widget.bottomPad),
+                    children: [if (isHive) ..._hiveBody(context)],
+                  )),
+          ),
+          if (showActions && !notesTab)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Row(children: [
+                Expanded(
+                  child: HoneyRing(
+                    key: widget.fillKey,
+                    on: widget.highlightFill,
+                    radius: 16,
+                    child: PillButton(
+                      text: tr.inspect,
+                      bg: AppColors.create,
+                      fg: AppColors.bg,
+                      height: 48,
+                      fontSize: 15,
+                      width: double.infinity,
+                      onPressed: widget.onFill,
                     ),
-                    if (onVisited != null) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: PillButton(
-                          text: tr.noChanges,
-                          bg: AppColors.neutralBtn,
-                          fg: AppColors.text,
-                          height: 38,
-                          fontSize: 13,
-                          width: double.infinity,
-                          onPressed: onVisited,
-                        ),
-                      ),
-                    ],
-                  ]),
-                ],
-                // набір параметрів вулика — у самому низу інформації
-                const SizedBox(height: 18),
-                LessonTarget(
-                  lesson: lesson,
-                  name: 'panel-params',
-                  radius: 14,
-                  child: PillButton(
-                    text: tr.parameters,
-                    bg: AppColors.accent,
-                    height: 38,
-                    fontSize: 13,
-                    onPressed: onEditParams,
                   ),
                 ),
+                if (widget.onVisited != null) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: PillButton(
+                      text: tr.noChanges,
+                      bg: AppColors.neutralBtn,
+                      fg: AppColors.text,
+                      height: 48,
+                      fontSize: 15,
+                      width: double.infinity,
+                      onPressed: widget.onVisited,
+                    ),
+                  ),
                 ],
-              ],
-            )),
-          ),
-          Positioned(
-            top: 8,
-            right: 10,
-            child: CircleIconButton(
-              icon: 'close',
-              bg: AppColors.roundBtn,
-              iconColor: AppColors.text,
-              size: 34,
-              onPressed: onClose,
+              ]),
             ),
-          ),
         ]),
       ),
     );
   }
 
-  Widget _swipe(Widget child) => notes == null
+  /// Плашка вулика - одна кнопка «Вигляд» (якщо є [onAppearance]).
+  Widget _plaque(Widget child) => widget.editable && widget.onAppearance != null
+      ? Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: const ValueKey('panel-appearance'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: widget.onAppearance,
+            child: Padding(padding: const EdgeInsets.all(4), child: child),
+          ),
+        )
+      : child;
+
+  Widget _swipe(Widget child) => widget.notes == null
       ? child
-      : TabSwipe(index: 0, count: 2, onChanged: (i) => onTab?.call(i), child: child);
+      : TabSwipe(index: 0, count: 2, onChanged: (i) => widget.onTab?.call(i), child: child);
 
   /// Перемикач «Характеристики | Нотатки».
   Widget _tabs() {
@@ -310,23 +341,23 @@ class CharacteristicsPanel extends StatelessWidget {
           child: GestureDetector(
             key: ValueKey('panel-tab-$i'),
             behavior: HitTestBehavior.opaque,
-            onTap: () => onTab?.call(i),
+            onTap: () => widget.onTab?.call(i),
             child: Container(
-              height: 34,
+              height: 38,
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
-                color: i == tab ? AppColors.create : Colors.transparent,
-                borderRadius: BorderRadius.circular(17),
+                color: i == widget.tab ? AppColors.create : Colors.transparent,
+                borderRadius: BorderRadius.circular(19),
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(text,
                     maxLines: 1,
                     style: TextStyle(
-                      color: i == tab ? AppColors.bg : AppColors.textMuted,
-                      fontWeight: i == tab ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: 12.5,
+                      color: i == widget.tab ? AppColors.bg : AppColors.textMuted,
+                      fontWeight: i == widget.tab ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: 14,
                     )),
               ),
             ),
@@ -334,7 +365,7 @@ class CharacteristicsPanel extends StatelessWidget {
         );
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(22)),
       child: Row(children: [
         half(0, tr.characteristics),
         half(1, tr.notes),
@@ -342,121 +373,280 @@ class CharacteristicsPanel extends StatelessWidget {
     );
   }
 
-  /// Таблиця «параметр — значення» з медовою сіткою. Тап по рядку — історія
-  /// значень цього параметра (для розміщеного об'єкта).
-  Widget _paramTable(BuildContext context) {
-    final grid = AppColors.hive.withValues(alpha: 0.55);
-    final tap = data.placed ? (onValue ?? onHistory) : null;
-    Widget cell(Parameter p, Widget child) {
-      final c = Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), child: child);
-      return tap != null ? TableRowInkWell(onTap: () => tap(p.id), child: c) : c;
-    }
-
-    Table table(List<TableRow> rows) => Table(
-          border: TableBorder.all(color: grid, width: 1, borderRadius: BorderRadius.circular(10)),
-          columnWidths: const {0: FlexColumnWidth(1.25), 1: FlexColumnWidth(1)},
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: rows,
-        );
-    TableRow row((Parameter, String?) e) => TableRow(children: [
-          cell(
-              e.$1,
-              Text(e.$1.nameWithUnit,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.25))),
-          cell(e.$1, _valueView(e.$1, e.$2)),
-        ]);
-
-    // параметри за групами (лише обрані для цього вулика); решта - без заголовка
+  /// Вміст вулика: чотири головні плитки, групи, «Інше» і «Параметри».
+  List<Widget> _hiveBody(BuildContext context) {
+    final tap = data.placed ? (widget.onValue ?? widget.onHistory) : null;
     final byId = {for (final e in data.params) e.$1.id: e};
     final used = <String>{};
-    final sections = <(String, List<(Parameter, String?)>)>[];
-    for (final g in data.groups) {
-      final items = [for (final id in g.ids) if (byId[id] != null && used.add(id)) byId[id]!];
-      if (items.isNotEmpty) sections.add((g.name, items));
-    }
-    final loose = [for (final e in data.params) if (!used.contains(e.$1.id)) e];
 
-    final head = <TableRow>[
-      if (data.placed && onQr != null)
-        TableRow(children: [
-          Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              child: Text(tr.qrCode,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.25))),
-          _qrCell(context),
-        ]),
-      for (final e in loose) row(e),
+    (Parameter, String?)? base(String key) {
+      for (final e in data.params) {
+        if (e.$1.baseKey == key) {
+          used.add(e.$1.id);
+          return e;
+        }
+      }
+      return null;
+    }
+
+    final last = base('visit_start');
+    final next = base('visit_left');
+    final queen = base('queen_mark');
+    final frames = base('bee_frames');
+
+    final top = <Widget>[
+      if (last != null) _paramTile(last, tap, icon: TablerIcons.calendar, label: tr.panelLastVisit),
+      if (next != null) _nextTile(next, tap),
+      if (queen != null) _paramTile(queen, tap, icon: TablerIcons.crown, label: tr.panelQueen),
+      if (frames != null) _paramTile(frames, tap, icon: TablerIcons.layout_grid),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (head.isNotEmpty) table(head),
-      for (final (name, items) in sections) ...[
-        const SizedBox(height: 10),
-        Container(
-          height: 30,
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          // назва групи - заокруглена «плашка» над таблицею
-          decoration: BoxDecoration(
-              color: AppColors.hive, borderRadius: BorderRadius.circular(10)),
-          child: Text(name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  color: Color(0xFF2B1A08), fontSize: 14, fontWeight: FontWeight.bold)),
+
+    // групи показують усі свої параметри (і ті, що вже на головних плитках);
+    // в «Інше» - лише те, чого немає ні на плитках, ні в групах
+    final groups = <(String, String, List<Widget>)>[];
+    final grouped = <String>{};
+    for (final g in data.groups) {
+      final items = [for (final id in g.ids) if (byId[id] != null && grouped.add(id)) byId[id]!];
+      if (items.isNotEmpty) groups.add((g.id, g.name, [for (final e in items) _paramTile(e, tap)]));
+    }
+    final other = <Widget>[
+      for (final e in data.params)
+        if (!used.contains(e.$1.id) && !grouped.contains(e.$1.id)) _paramTile(e, tap),
+    ];
+    if (other.isNotEmpty) groups.add(('other', tr.panelOther, other));
+    if (widget.lesson != null && !_lessonOpened) {
+      _lessonOpened = true;
+      _open.addAll([for (final g in groups) g.$1]);
+    }
+
+    return [
+      if (top.isEmpty && groups.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text('-', style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
         ),
-        const SizedBox(height: 6),
-        table([for (final e in items) row(e)]),
+      if (top.isNotEmpty) _grid(top),
+      for (final (id, name, tiles) in groups) ...[
+        const SizedBox(height: 10),
+        _groupRow(id, name, tiles.length),
+        if (_open.contains(id)) ...[const SizedBox(height: 8), _grid(tiles)],
       ],
-    ]);
+      // набір параметрів вулика — внизу інформації
+      const SizedBox(height: 16),
+      LessonTarget(
+        lesson: widget.lesson,
+        name: 'panel-params',
+        radius: 14,
+        child: PillButton(
+          text: tr.panelAddParams,
+          bg: AppColors.accent,
+          height: 44,
+          fontSize: 14,
+          onPressed: widget.onEditParams,
+        ),
+      ),
+    ];
   }
 
-  /// Значення QR-коду: «-», якщо не прив'язано (тап — прив'язати), інакше
-  /// номер наліпки (тап — сам код, «Інший» і «Відв'язати»).
-  Widget _qrCell(BuildContext context) {
-    final code = data.qrCode;
-    final label = code == null ? '-' : (data.qrNumber != null ? '№ ${data.qrNumber}' : code);
-    return InkWell(
-      onTap: onQr,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        child: Text(label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: code == null
-                ? TextStyle(color: AppColors.textMuted, fontSize: 14, fontWeight: FontWeight.w600)
-                : TextStyle(
-                    color: AppColors.accent,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    decoration: TextDecoration.underline)),
+  Widget _groupRow(String id, String name, int count) {
+    final open = _open.contains(id);
+    return Material(
+      color: AppColors.bgLight,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        key: ValueKey('panel-group-$id'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => setState(() => open ? _open.remove(id) : _open.add(id)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Row(children: [
+            Expanded(
+              child: Text('$name · $count',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
+            ),
+            Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                color: AppColors.create, size: 22),
+          ]),
+        ),
       ),
     );
   }
 
-  /// Колір (мітка матки) — кружечком потрібного кольору, решта — текстом.
-  Widget _valueView(Parameter p, String? value) {
-    if (p.baseKey == kQueenMarkKey && value == kQueenAbsent) {
-      return Text(tr.queenAbsent,
-          style: TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w600));
+  /// Плитки по дві в ряд (непарна остання лишає порожнє місце).
+  Widget _grid(List<Widget> tiles) {
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 2) {
+      if (i > 0) rows.add(const SizedBox(height: 8));
+      rows.add(Row(children: [
+        Expanded(child: tiles[i]),
+        const SizedBox(width: 8),
+        Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox.shrink()),
+      ]));
     }
-    if (p.dataType == DataTypes.color && value != null && value.isNotEmpty) {
-      final c = queenTagChoices.where((e) => e.$1 == value).firstOrNull;
-      if (c != null) {
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: Tooltip(
-            message: value,
-            child: ColorTagSwatch(fill: c.$2, size: 30),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+  }
+
+  /// Плитка: кружечок зі значком, назва й значення по центру.
+  Widget _tile({
+    Key? key,
+    required String label,
+    required String value,
+    required Widget icon,
+    Color? circle,
+    bool muted = false,
+    VoidCallback? onTap,
+  }) {
+    return SizedBox(
+      key: key,
+      height: 124,
+      child: Material(
+        color: AppColors.bgLight,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: 150,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: circle ?? AppColors.darkBtn, shape: BoxShape.circle),
+                    child: icon,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.15)),
+                  const SizedBox(height: 2),
+                  Text(value,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: muted ? AppColors.textMuted : AppColors.text,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold)),
+                ]),
+              ),
+            ),
           ),
-        );
+        ),
+      ),
+    );
+  }
+
+  Widget _paramTile((Parameter, String?) e, void Function(String)? tap, {IconData? icon, String? label}) {
+    final p = e.$1, v = e.$2;
+    final empty = v == null || v.isEmpty;
+    Color? circle;
+    var glyph = icon ?? TablerIcons.list;
+    var text = v == null || v.isEmpty ? '-' : v;
+    if (p.baseKey == kQueenMarkKey && v == kQueenAbsent) {
+      text = tr.queenAbsent;
+    } else if (p.dataType == DataTypes.color && !empty) {
+      final c = queenTagChoices.where((x) => x.$1 == v).firstOrNull;
+      if (c != null && c.$2 != null) {
+        circle = c.$2;
+        glyph = TablerIcons.crown;
+      }
+      if (p.baseKey == kQueenMarkKey) text = queenColorShown(v);
+    }
+    return _tile(
+      key: ValueKey('panel-tile-${p.baseKey ?? p.id}'),
+      label: label ?? p.nameWithUnit,
+      value: text,
+      muted: empty,
+      circle: circle,
+      icon: Icon(glyph, size: 22, color: circle != null ? const Color(0xFF181310) : AppColors.create),
+      onTap: tap == null ? null : () => tap(p.id),
+    );
+  }
+
+  /// «Наступний огляд»: розрахункова кількість днів до обходу.
+  Widget _nextTile((Parameter, String?) e, void Function(String)? tap) {
+    final n = int.tryParse(e.$2 ?? '');
+    return _tile(
+      key: const ValueKey('panel-tile-visit_left'),
+      label: tr.panelNextVisit,
+      value: n == null ? '-' : (n <= 0 ? tr.today : tr.panelInDays(n)),
+      muted: n == null,
+      icon: Icon(TablerIcons.clock, size: 22, color: AppColors.create),
+      onTap: tap == null ? null : () => tap(e.$1.id),
+    );
+  }
+
+  /// QR-код у шапці праворуч: не прив'язано - пунктирна рамка й «Прив'язати»
+  /// (тап - прив'язати), прив'язано - медовий квадрат і номер наліпки (тап -
+  /// сам код, «Інший» і «Відв'язати»).
+  Widget _qrButton() {
+    final code = data.qrCode;
+    final bound = code != null;
+    final label = !bound ? tr.qrBindRow : (data.qrNumber != null ? '№ ${data.qrNumber}' : 'QR');
+    return GestureDetector(
+      key: const ValueKey('panel-qr'),
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onQr,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        CustomPaint(
+          painter: bound ? null : _DashedBox(AppColors.create),
+          child: Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: bound ? AppColors.create : AppColors.darkBtn,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(TablerIcons.qrcode, size: 30, color: bound ? AppColors.bg : AppColors.create),
+          ),
+        ),
+        const SizedBox(height: 3),
+        SizedBox(
+          width: 64,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label,
+                maxLines: 1,
+                style: TextStyle(
+                    color: bound ? AppColors.text : AppColors.create, fontSize: 12, fontWeight: FontWeight.w600)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Пунктирна рамка (QR ще не прив'язано).
+class _DashedBox extends CustomPainter {
+  final Color color;
+  _DashedBox(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14)));
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 9) {
+        canvas.drawPath(m.extractPath(d, math.min(d + 5, m.length)), paint);
       }
     }
-    return Text((value == null || value.isEmpty) ? '-' : value,
-                    style: TextStyle(
-                        color: (value == null || value.isEmpty) ? AppColors.textMuted : AppColors.text,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600));
   }
+
+  @override
+  bool shouldRepaint(_DashedBox old) => old.color != color;
 }
 
 class _IconBoxPainter extends CustomPainter {
@@ -483,4 +673,174 @@ class _IconBoxPainter extends CustomPainter {
   @override
   bool shouldRepaint(_IconBoxPainter o) =>
       o.type != type || o.variant != variant || o.icon != icon || o.color != color || o.editable != editable;
+}
+
+
+/// Вікно знизу «Вигляд»: прев'ю й назва, значки свого типу, кольори;
+/// «Скасувати» / «Зберегти». Повертає (назва, значок, колір) або null.
+/// [withReset] - значок і колір «типові» (редактор шаблону).
+Future<({String name, String? icon, String? color})?> showAppearanceSheet(
+  BuildContext context, {
+  required String type,
+  String? variant,
+  String? icon,
+  String? color,
+  required String name,
+}) {
+  return showModalBottomSheet<({String name, String? icon, String? color})>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.popupBg,
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      side: BorderSide(color: AppColors.create, width: 1.5),
+    ),
+    builder: (_) => _AppearanceSheet(type: type, variant: variant, icon: icon, color: color, name: name),
+  );
+}
+
+class _AppearanceSheet extends StatefulWidget {
+  final String type;
+  final String? variant, icon, color;
+  final String name;
+  const _AppearanceSheet(
+      {required this.type, this.variant, this.icon, this.color, required this.name});
+
+  @override
+  State<_AppearanceSheet> createState() => _AppearanceSheetState();
+}
+
+class _AppearanceSheetState extends State<_AppearanceSheet> {
+  late final _name = TextEditingController(text: widget.name);
+  late String? _icon = widget.icon;
+  late String? _color = widget.color;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = AppIcons.pickableIn(widget.type == 'obstacle' ? 'obstacles' : 'objects');
+    final curIcon = iconNameFor(widget.type, widget.variant, _icon);
+    final col = fillColor(widget.type, _color);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: AppColors.textMuted, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // прев'ю й назва
+            Row(children: [
+              SizedBox.square(
+                key: const ValueKey('appearance-preview'),
+                dimension: 60,
+                child: CustomPaint(painter: _IconBoxPainter(widget.type, widget.variant, _icon, col, false)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('appearance-name'),
+                  controller: _name,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: TextStyle(color: AppColors.text, fontSize: 17),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            Text(tr.iconChoose, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final (key, label) in icons)
+                Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: key == curIcon ? AppColors.create : Colors.transparent, width: 2),
+                  ),
+                  child: CircleIconButton(
+                    key: ValueKey('appearance-icon-$key'),
+                    icon: key,
+                    bg: AppColors.roundBtn,
+                    iconColor: key == curIcon ? AppColors.create : AppColors.text,
+                    size: 46,
+                    tooltip: label,
+                    onPressed: () => setState(() => _icon = key),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 14),
+            Text('${tr.colorChoose} · ${_colorName(widget.type, _color)}',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final (hex, name) in objectColorChoices)
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: hex.toUpperCase() == (_color ?? '').toUpperCase()
+                            ? AppColors.text
+                            : Colors.transparent,
+                        width: 2),
+                  ),
+                  child: Tooltip(
+                    message: name,
+                    child: Material(
+                      color: Color(int.parse('FF${hex.substring(1)}', radix: 16)),
+                      shape: const CircleBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        key: ValueKey('appearance-color-$hex'),
+                        onTap: () => setState(() => _color = hex),
+                        child: const SizedBox.square(dimension: 38),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+            // відступ між кольорами й кнопками
+            const SizedBox(height: 28),
+            Row(children: [
+              Expanded(
+                child: PillButton(
+                  text: tr.cancel,
+                  bg: AppColors.neutralBtn,
+                  fg: AppColors.text,
+                  height: 48,
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PillButton(
+                  key: const ValueKey('appearance-save'),
+                  text: tr.save,
+                  bg: AppColors.create,
+                  fg: AppColors.bg,
+                  height: 48,
+                  onPressed: () {
+                    final n = _name.text.trim();
+                    Navigator.pop(context, (name: n.isEmpty ? widget.name : n, icon: _icon, color: _color));
+                  },
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
 }

@@ -112,9 +112,9 @@ List<FzRow> _rows(List<Labeled> lab) {
   for (final l in items.where((l) => l.f.virtual)) {
     rows.add(FzRow(l.f.text, 1, 'шт', l.f.value ?? 0, l.f.value, [l]));
   }
-  if (real.isEmpty) return rows;
   final hs = [for (final l in lab) if (!l.f.virtual && l.f.h > 0) l.f.h]..sort();
   final h = hs.isEmpty ? 30.0 : hs[hs.length ~/ 2];
+  if (real.isEmpty) return [...rows, ..._qtyPriceRows(lab, h)];
   double? yTot;
   for (final l in lab) {
     if (l.cls == 'TOTAL' && !l.f.virtual && l.f.y > real.last.f.y && (yTot == null || l.f.y < yTot)) yTot = l.f.y;
@@ -169,7 +169,9 @@ List<FzRow> _rows(List<Labeled> lab) {
   }
   for (var i = 0; i < real.length; i++) {
     final it = real[i];
-    final sum = itemValue(it.f);
+    var sum = itemValue(it.f);
+    // сума позиції не прочиталась: кількість x ціна, якщо обидві прочитані на одному рядку
+    if (sum == null && it.f.hand == null) sum = _qtyTimesPrice(qtys[i], prices[i], h);
     final nm = [...names[i]]..sort((a, b) {
         final dy = a.f.y - b.f.y;
         if (dy.abs() > 0.5 * h) return dy.sign.toInt();
@@ -218,6 +220,61 @@ List<FzRow> _rows(List<Labeled> lab) {
   }
   body.removeWhere((r) => r.sum == null && r.name.isEmpty);
   return [...rows.sublist(0, virt), ...body];
+}
+
+/// Добуток кількості й ціни з одного рядка («1.000 x 449.00» -> 449.00); null - пари немає.
+double? _qtyTimesPrice(List<Labeled> qtys, List<Labeled> prices, double h) {
+  for (final q in qtys) {
+    final qv = _numOf(q.f.text);
+    if (qv == null || qv <= 0 || qv > 999) continue;
+    for (final p in prices) {
+      if ((p.f.y - q.f.y).abs() >= 0.6 * h || p.f.x <= q.f.x) continue;
+      final pv = moneyOf(p.f.text);
+      if (pv == null || pv <= 0) continue;
+      return (qv * pv * 100).roundToDouble() / 100;
+    }
+  }
+  return null;
+}
+
+/// У чеку не прочиталась жодна сума позиції, але є рядки «кількість x ціна»: позиції з них
+/// (сума = кількість x ціна), назва - найближча на цьому рядку, під ним чи над ним.
+List<FzRow> _qtyPriceRows(List<Labeled> lab, double h) {
+  final qs = [for (final l in lab) if (l.cls == 'QTY' && !l.f.virtual) l]..sort((a, b) => a.f.y.compareTo(b.f.y));
+  final ps = [for (final l in lab) if (l.cls == 'PRICE' && !l.f.virtual) l];
+  final names = [for (final l in lab) if (l.cls == 'NAME' && !l.f.virtual) l];
+  final usedP = Set<Labeled>.identity(), usedN = Set<Labeled>.identity();
+  final out = <FzRow>[];
+  for (final q in qs) {
+    final qv = _numOf(q.f.text);
+    if (qv == null || qv <= 0 || qv > 999) continue;
+    Labeled? p;
+    for (final c in ps) {
+      if (usedP.contains(c) || (c.f.y - q.f.y).abs() >= 0.6 * h || c.f.x <= q.f.x) continue;
+      if (p == null || (c.f.y - q.f.y).abs() < (p.f.y - q.f.y).abs()) p = c;
+    }
+    final pv = p == null ? null : moneyOf(p.f.text);
+    if (p == null || pv == null || pv <= 0) continue;
+    usedP.add(p);
+    // назва: на рядку кількості, інакше під ним (каси кафе, Checkbox), інакше над ним
+    final near = [
+      for (final n in names)
+        if (!usedN.contains(n) && (n.f.y - q.f.y).abs() < 1.6 * h) n
+    ]..sort((a, b) {
+        double rank(Labeled n) {
+          final d = n.f.y - q.f.y;
+          return d.abs() < 0.6 * h ? 0 : (d > 0 ? 1 + d : 10 - d);
+        }
+        return rank(a).compareTo(rank(b));
+      });
+    final nm = near.isEmpty ? <Labeled>[] : [near.first];
+    usedN.addAll(nm);
+    var unit = _unitOf(q.f.text);
+    if (unit == 'шт' && qv != qv.roundToDouble()) unit = 'кг';
+    final sum = (qv * pv * 100).roundToDouble() / 100;
+    out.add(FzRow(nm.isEmpty ? '' : nm.first.f.text.trim(), qv, unit, pv, sum, [...nm, q, p]));
+  }
+  return out;
 }
 
 /// Розмітка й позиції чека з фрагментів OCR.

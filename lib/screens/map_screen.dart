@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../logic/modules.dart';
 import 'dart:async';
 
@@ -15,7 +16,6 @@ import '../logic/hive_objects.dart';
 import '../logic/merge_layout.dart';
 import '../logic/visit_reminders.dart';
 import '../services/reminders.dart';
-import '../ui/modules_intro.dart';
 import '../ui/apiary_settings.dart';
 import '../tutorial/auto_lessons.dart';
 import '../ui/app_drawer.dart';
@@ -96,6 +96,14 @@ class MapScreen extends StatefulWidget {
   /// «синя пігулка» (меню ще покаже справжня карта).
   final Future<void> Function(bool magic, String apiaryId)? onLessonDone;
 
+  /// «Базові поняття»: відсоток проходження (0..99) на кожному кроці.
+  final void Function(int percent)? onLessonProgress;
+
+  /// «Продовжити» «Базові поняття»: з якого блоку (openHive / params / core) і як
+  /// називається вулик, що вже стоїть у пісочниці.
+  final String? resumeLesson;
+  final String? resumeHive;
+
   /// Після «Я сам собі маг пасіки»: на справжній карті пасічник востаннє
   /// просить відкрити меню навігації (кнопка в медовому ободку).
   final bool menuTour;
@@ -124,6 +132,9 @@ class MapScreen extends StatefulWidget {
       this.menuTour = false,
       this.lesson,
       this.onLessonDone,
+      this.onLessonProgress,
+      this.resumeLesson,
+      this.resumeHive,
       this.backdrop = false,
       this.refresh = 0});
 
@@ -141,8 +152,26 @@ class MapScreen extends StatefulWidget {
 /// Урок: панель вулика закінчується над пасічником і його хмаркою.
 const kLessonPanelBottom = 290.0;
 
+/// Висота прикріплених кнопок картки вулика («Оглянути / Без змін»).
+const kCardActionsHeight = 70.0;
+
 /// Кроки уроку «Базові поняття» на карті.
-enum _Lesson { place, congrats, openHive, inspect, magic, core, ask, choose, chooseDrawer, menu, drawer, gear }
+enum _Lesson { place, congrats, openHive, inspect, magic, params, core, ask, choose, chooseDrawer, menu, drawer, gear }
+
+/// Знімок кроку уроку «Базові поняття»: що було на екрані й у пісочниці на
+/// початку кроку (для кнопки «Назад»).
+class _LessonSnap {
+  final _Lesson lesson;
+  final bool selectMode, placed, moved, fillSaved, inspectRead, panelOpen;
+  final ApiaryTemplate? pending;
+  final (int, int)? target;
+  final String hiveName;
+  final String? panelElementId;
+  final Future<Map<String, List<Map<String, Object?>>>> db;
+  _LessonSnap(this.lesson, this.selectMode, this.placed, this.moved, this.fillSaved,
+      this.inspectRead, this.panelOpen, this.pending, this.target, this.hiveName,
+      this.panelElementId, this.db);
+}
 
 class _Undo {
   final List<MapElement>? restore;
@@ -191,6 +220,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   bool _lessonFormOpen = false; // відкрита форма огляду (у ній свій пасічник)
   (int, int)? _lessonTarget; // куди перетягнути щойно поставлений вулик
   bool _lessonMoved = false; // перетягнули на підсвічену клітинку
+  final List<_LessonSnap> _snaps = [];
+  String? _snapKey;
+  bool _restoring = false;
 
   // ключі кнопок, які урок дозволяє натиснути (решта — під «завісою»)
   final _gateKey = GlobalKey();
@@ -219,7 +251,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (selectMode) {
       if (pendingTemplate == null) return false; // вибір шаблону — у вікні
       if (!_lessonPlaced) {
-        // будь-де на карті, але не кнопки
+        // будь-де на карті, але не кнопки й не під хмаркою пасічника
+        final bubble = lessonBubbleTop.value;
+        if (bubble > 0 && p.dy >= ref.globalToLocal(Offset(0, bubble - 56)).dy) return false;
         return !inKey(_actionBarKey) && !inKey(_editKey) && !inKey(_zoomKey) && !inKey(_topKey);
       }
       if (!_lessonMoved) return onHive(); // лише тягнути свій вулик
@@ -240,6 +274,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         return inKey(_menuKey); // лише кнопка меню навігації
       case _Lesson.congrats:
       case _Lesson.magic:
+      case _Lesson.params:
       case _Lesson.core:
       case _Lesson.ask:
       case _Lesson.chooseDrawer:
@@ -284,6 +319,104 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     ];
   }
   /// Урок «Натисни на свій вулик»: медове сяйво навколо вулика.
+  static const _backable = {_Lesson.place, _Lesson.congrats, _Lesson.openHive, _Lesson.inspect, _Lesson.params, _Lesson.core};
+
+  String _stepKey() =>
+      '${_lesson.index}|$selectMode|${pendingTemplate?.name}|$_lessonPlaced|$_lessonMoved|$panelOpen|$_fillSaved';
+
+  /// Новий крок уроку (змінилась хмарка) - зберегти знімок його початку.
+  int _lessonPercent() {
+    switch (_lesson) {
+      case _Lesson.place:
+        if (!selectMode) return 0;
+        if (pendingTemplate == null) return 8;
+        return !_lessonPlaced ? 15 : (_lessonMoved ? 30 : 22);
+      case _Lesson.congrats:
+        return 38;
+      case _Lesson.openHive:
+        return 45;
+      case _Lesson.inspect:
+        return panelOpen ? 55 : 50;
+      case _Lesson.magic:
+      case _Lesson.params:
+        return 75;
+      case _Lesson.core:
+        return 90;
+      default:
+        return 95;
+    }
+  }
+
+  int _reportedPercent = -1;
+
+  void _trackLessonStep() {
+    if (!mounted || !widget.tutorial) return;
+    final pct = _lessonPercent();
+    if (pct > _reportedPercent) {
+      _reportedPercent = pct;
+      widget.onLessonProgress?.call(pct);
+    }
+    if (_restoring || !repo.db.isOpen) return;
+    if (!_backable.contains(_lesson)) {
+      _snaps.clear();
+      _snapKey = null;
+      return;
+    }
+    final key = _stepKey();
+    if (key == _snapKey) return;
+    _snapKey = key;
+    _snaps.add(_LessonSnap(_lesson, selectMode, _lessonPlaced, _lessonMoved, _fillSaved, _inspectRead,
+        panelOpen, pendingTemplate, _lessonTarget, _lessonHive, panelElement?.id, repo.dumpAll()));
+    if (_snaps.length > 40) _snaps.removeAt(0);
+  }
+
+  bool get _canLessonBack =>
+      widget.tutorial && _backable.contains(_lesson) && _snaps.length > 1 && !_restoring && !_lessonFormOpen;
+
+  /// «Назад»: екран і пісочниця - як були на початку попереднього кроку.
+  Future<void> _lessonBack() async {
+    if (!_canLessonBack) return;
+    _restoring = true;
+    setState(() {});
+    final target = _snaps[_snaps.length - 2];
+    try {
+      final dump = await target.db;
+      await repo.restoreAll(dump);
+      if (!mounted) return;
+      _snaps.removeLast();
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      setState(() {
+        _lesson = target.lesson;
+        selectMode = target.selectMode;
+        pendingTemplate = target.pending;
+        _lessonPlaced = target.placed;
+        _lessonMoved = target.moved;
+        _fillSaved = target.fillSaved;
+        _inspectRead = target.inspectRead;
+        _lessonTarget = target.target;
+        _lessonHive = target.hiveName;
+        panelOpen = false;
+        selectedId = null;
+        selectedGroupId = null;
+        _placedGids = const {};
+        _drag = null;
+      });
+      await _reload();
+      final id = target.panelElementId;
+      if (target.panelOpen && id != null && mounted) {
+        final el = await repo.getElement(id);
+        if (el != null) {
+          await _loadPanel(el);
+          if (mounted) setState(() => panelOpen = true);
+        }
+      }
+      _snapKey = _stepKey();
+    } finally {
+      _restoring = false;
+      if (mounted) setState(() {});
+    }
+  }
+
   List<Widget> _lessonHiveGlow() {
     if (!widget.tutorial || selectMode || panelOpen || _lesson != _Lesson.openHive) {
       return const [];
@@ -332,18 +465,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Навчання необов'язкове: «завершити навчання» під хмаркою — на головний.
   void _finishLesson() => Navigator.of(context).popUntil((r) => r.isFirst);
 
-  /// Після основи: огляд модулів і вибір, потім - «Продовжимо навчання?».
-  Future<void> _openModulesIntro() async {
-    final nav = Navigator.of(context);
-    final r = await showModulesIntro(nav, repo);
-    if (!mounted) return;
-    if (r == ModulesIntroResult.finish) {
-      _finishLesson();
-      return;
-    }
-    setState(() => _lesson = _Lesson.ask);
-  }
-
   /// Урок: кроки, на яких відкривається меню навігації.
   bool get _lessonMenuOpenable => const {
         _Lesson.menu,
@@ -381,26 +502,76 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     final pose = _lesson == _Lesson.gear ? LessonPose.newspaper : LessonPose.leaning;
     final msg = _lessonMessage();
     const up = 0.0;
+    // картка вулика на весь екран: хмарка над її кнопками «Оглянути / Без змін»
+    final double? over = panelOpen && panelData != null
+        ? kCardActionsHeight
+        : null;
     // «Завершити» - під кнопкою «Продовжити» (без кнопки - без неї)
     final VoidCallback? finish = _lesson == _Lesson.congrats ? null : _finishLesson;
     if (msg == null) {
-      return lessonScene(pose: pose, bottomInset: selectMode ? 0 : up, onFinish: finish);
+      return lessonScene(
+        onBack: _canLessonBack ? _lessonBack : null,
+        pose: pose, bottomInset: selectMode ? 0 : up, onFinish: finish, overBottom: over);
     }
     final (text, onTap) = msg;
-    if (_lesson == _Lesson.core && !selectMode) {
-      // основа Vulyk названа: далі - огляд модулів по одному й вибір
+    if (_lesson == _Lesson.params && !selectMode) {
+      // не вистачає параметрів - урок «Групи й параметри» одразу або згодом
       return lessonScene(
+        onBack: _canLessonBack ? _lessonBack : null,
+        overBottom: over,
         pose: pose,
         bottomInset: up,
         text: text,
-        onContinue: _openModulesIntro,
         onFinish: finish,
+        // «Пізніше» і «Почати» - в один рядок (за браку місця рядок зменшується)
+        below: Align(
+          alignment: Alignment.centerRight,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+          LessonBubbleButton(
+              label: tr.later, quiet: true, onPressed: () => setState(() => _lesson = _Lesson.core)),
+          const SizedBox(width: 8),
+          LessonBubbleButton(
+              key: const ValueKey('lesson-open-params'),
+              label: tr.openLesson,
+              icon: TablerIcons.chevron_right,
+              yellow: true,
+              onPressed: () {
+                TutorialRequests.afterIntro = 'params';
+                widget.onLessonDone?.call(true, widget.apiary.id);
+              }),
+            ]),
+          ),
+        ),
+      );
+    }
+    if (_lesson == _Lesson.core && !selectMode) {
+      // основа Vulyk названа: далі - огляд модулів по одному й вибір
+      return lessonScene(
+        onBack: _canLessonBack ? _lessonBack : null,
+        overBottom: over,
+        pose: pose,
+        bottomInset: up,
+        text: text,
+        // основа пройдена: лише золота «Завершити» (внизу праворуч, як на інших
+        // кроках) - пасіка з уроку стає справжньою
+        onFinish: () {
+          final done = widget.onLessonDone;
+          if (done == null) {
+            _finishLesson();
+          } else {
+            done(true, widget.apiary.id);
+          }
+        },
       );
     }
     if (_lesson == _Lesson.ask && !selectMode) {
       // базові поняття пройдено: «Далі» - обрати розділ для уроку,
       // «Завершити» - кінець навчання (шаблони - в Налаштуваннях)
       return lessonScene(
+        onBack: _canLessonBack ? _lessonBack : null,
+        overBottom: over,
         pose: pose,
         bottomInset: up,
         text: text,
@@ -412,6 +583,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       // фінал уроку: дві відповіді під хмаркою
       final done = widget.onLessonDone;
       return lessonScene(
+        onBack: _canLessonBack ? _lessonBack : null,
+        overBottom: over,
         pose: pose,
         bottomInset: selectMode ? 0 : up,
         text: text,
@@ -435,6 +608,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       );
     }
     return lessonScene(
+        onBack: _canLessonBack ? _lessonBack : null,
+      overBottom: over,
       pose: pose,
       bottomInset: selectMode ? 0 : up,
       onFinish: finish,
@@ -482,6 +657,14 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           [
             TextSpan(text: tr.mapNoRest),
             GuideBubble.highlight(tr.quoted(_lessonHive)),
+          ],
+          null
+        );
+      case _Lesson.params:
+        return (
+          [
+            TextSpan(text: tr.basicsParamsA),
+            GuideBubble.highlight(tr.quoted(tr.lessonParamsTitle)),
           ],
           null
         );
@@ -536,16 +719,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         );
       case _Lesson.inspect:
         if (!panelOpen) return null;
-        if (!_inspectRead) {
-          return (
-            [TextSpan(text: tr.mapShortNotes)],
-            () => setState(() => _inspectRead = true)
-          );
-        }
+        // один крок: що це за картка і «Оглянути» (підсвічена, без «Далі»)
         return (
           [
             TextSpan(text: tr.mapScrollDown),
-            GuideBubble.task(tr.mapDoInspect),
+            GuideBubble.highlight(tr.mapDoInspect),
+            const TextSpan(text: '.'),
           ],
           null
         );
@@ -599,7 +778,18 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 320))
       ..addListener(() => setState(() {}));
     repo.notesChanges.addListener(_loadNotesCount);
+    if (widget.tutorial && widget.resumeLesson != null) {
+      _lesson = switch (widget.resumeLesson) {
+        'params' => _Lesson.params,
+        'core' => _Lesson.core,
+        _ => _Lesson.openHive,
+      };
+      _lessonHive = widget.resumeHive ?? tr.hive;
+      _inspectRead = _lesson != _Lesson.openHive;
+      _fillSaved = _lesson != _Lesson.openHive;
+    }
     widget.lesson?.addListener(_onLessonStep);
+    if (widget.lesson != null) lessonBubbleTop.addListener(_keepHivesAboveBubble);
     _init();
   }
 
@@ -651,6 +841,28 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     }
   }
 
+  /// В уроці карта сама зсувається вгору, щоб вулики не ховались під хмаркою
+  /// пасічника (і над її «Завершити»).
+  void _keepHivesAboveBubble() {
+    if (!mounted || widget.lesson == null || panelOpen || _drag != null) return;
+    final bubble = lessonBubbleTop.value;
+    if (bubble <= 0 || elements.isEmpty || grid.viewSize.isEmpty) return;
+    final box = context.findRenderObject();
+    final originY = box is RenderBox && box.attached ? box.localToGlobal(Offset.zero).dy : 0.0;
+    final limit = bubble - originY - 64;
+    var low = double.negativeInfinity, high = double.infinity;
+    for (final e in elements) {
+      final r = grid.cellRect(e.x, e.y);
+      if (r.bottom > low) low = r.bottom;
+      if (r.top < high) high = r.top;
+    }
+    var shift = low - limit;
+    if (shift <= 0.5) return;
+    // не вище за шапку
+    shift = math.min(shift, high - (MediaQuery.paddingOf(context).top + 90));
+    if (shift > 0.5) grid.panBy(Offset(0, -shift));
+  }
+
   /// Вулики посередині екрана.
   void _centerOnElements() {
     if (elements.isEmpty) return;
@@ -679,6 +891,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   void dispose() {
     repo.notesChanges.removeListener(_loadNotesCount);
     widget.lesson?.removeListener(_onLessonStep);
+    if (widget.lesson != null) lessonBubbleTop.removeListener(_keepHivesAboveBubble);
     // огляд меню закрито (знайомство скінчилось) - шрифт знову користувацький
     if (widget.menuTour) AppTextScale.endIntro();
     _shake.dispose();
@@ -800,12 +1013,24 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     return true;
   }
 
+  /// Урок: клітинка під хмаркою пасічника - вулик туди не поставити.
+  bool _underLessonBubble(int x, int y) {
+    if (!widget.tutorial && widget.lesson == null) return false;
+    final bubble = lessonBubbleTop.value;
+    final ref = _gateKey.currentContext?.findRenderObject();
+    if (bubble <= 0 || ref is! RenderBox) return false;
+    final limit = ref.globalToLocal(Offset(0, bubble - 56)).dy;
+    return grid.cellRect(x, y).bottom > limit;
+  }
+
   /// Куди стане об'єкт: найближча клітинка, якщо там вільно; інакше
   /// лишається в останній вільній позиції.
   (Cell, bool) _dragTarget(Offset delta) {
     final d = _drag!;
     final cand = grid.screenDeltaToCells(delta);
-    final hit = d.cells.any((c) => d.occupied.contains((c.$1 + cand.$1, c.$2 + cand.$2)));
+    final hit = d.cells.any((c) =>
+        d.occupied.contains((c.$1 + cand.$1, c.$2 + cand.$2)) ||
+        _underLessonBubble(c.$1 + cand.$1, c.$2 + cand.$2));
     return hit ? (d.shown, true) : (cand, false);
   }
 
@@ -1030,6 +1255,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           ? ''
           : tr.mapDueHives(n);
     }
+    // в уроці сірої підказки немає: за неї говорить хмарка пасічника
+    if (_guided) return '';
     if (pendingTemplate != null) {
       return tr.mapPlaceTemplate(pendingTemplate!.name);
     }
@@ -1365,35 +1592,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       // урок: відкрили свій вулик — тепер огляд
       if (_lesson == _Lesson.openHive && el.isHive) {
         _lesson = _Lesson.inspect;
-        _inspectRead = false;
+        _inspectRead = true; // окремої хмарки «Це картка вулика» більше немає
       }
     });
-    _revealBesidePanel(el);
     if (_isLessonHive(el)) widget.lesson?.advance(1, 2);
     if (!_guided) await Hints.show(context, repo, Hints.panel);
-  }
-
-  /// Панель «Характеристики» праворуч не повинна закривати обраний об'єкт:
-  /// якщо він під панеллю чи біля краю — зсунути карту, щоб він став
-  /// посередині вільної частини ліворуч від панелі.
-  void _revealBesidePanel(MapElement el) {
-    final view = grid.viewSize;
-    if (view.isEmpty) return;
-    Rect? r;
-    for (final c in mergedObjectOf(el, elements)) {
-      final cr = grid.cellRect(c.x, c.y);
-      r = r == null ? cr : r.expandToInclude(cr);
-    }
-    if (r == null) return;
-    const margin = 12.0;
-    final freeRight = view.width - CharacteristicsPanel.width - margin;
-    if (freeRight < 60) return; // вузьке вікно — місця ліворуч немає
-    const top = 60.0; // під назвою пасіки
-    final bottom = view.height - 90; // над кнопками внизу
-    var dx = 0.0, dy = 0.0;
-    if (r.right > freeRight || r.left < margin) dx = freeRight / 2 - r.center.dx;
-    if (r.top < top || r.bottom > bottom) dy = (top + bottom) / 2 - r.center.dy;
-    if (dx != 0 || dy != 0) grid.panBy(Offset(dx, dy));
   }
 
   Future<void> _loadPanel(MapElement el) async {
@@ -1519,6 +1722,29 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (r == null) return;
     await repo.updateElements(
         [for (final e in mergedObjectOf(el, elements)) e.id], {'color': r.$1});
+    await _refreshPanel();
+  }
+
+  /// «Вигляд» вулика: назва, значок і колір в одному вікні знизу.
+  Future<void> _panelAppearance() async {
+    final el = panelElement;
+    final d = panelData;
+    if (el == null || d == null) return;
+    final r = await showAppearanceSheet(context,
+        type: d.type, variant: d.variant, icon: d.icon, color: d.color, name: d.title);
+    if (r == null) return;
+    if (r.name != d.title) {
+      if (el.groupId != null) {
+        await repo.renameGroup(el.groupId!, r.name);
+      } else {
+        await repo.updateElement(el.id, {'label': r.name});
+      }
+    }
+    // лише цей об'єкт (усі його злиті клітинки), а не вся група
+    final ids = [for (final e in mergedObjectOf(el, elements)) e.id];
+    if (r.icon != d.icon || r.color != d.color) {
+      await repo.updateElements(ids, {'icon': r.icon, 'color': r.color});
+    }
     await _refreshPanel();
   }
 
@@ -1648,8 +1874,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (widget.tutorial && _lesson == _Lesson.inspect && el.isHive) {
       final date = await repo.baseParameterId(el.type, 'visit_start');
       final mark = await repo.baseParameterId(el.type, 'queen_mark');
+      final frames = await repo.baseParameterId(el.type, 'bee_frames');
       if (date != null && mark != null) {
-        lesson = FillLesson(dateParamId: date, colorParamId: mark);
+        lesson = FillLesson(dateParamId: date, colorParamId: mark, beeFramesParamId: frames);
       }
       if (!mounted) return;
     }
@@ -1772,7 +1999,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     // урок: огляд зроблено — питання «Продовжимо навчання?»
     if (result != null && lesson != null && mounted) {
       setState(() {
-        _lesson = _Lesson.core;
+        // огляд зроблено: спершу - як додати свої параметри, далі основа Vulyk
+        _lesson = _Lesson.params;
         panelOpen = false;
       });
     }
@@ -1887,7 +2115,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     await _loadPanel(el);
     if (!mounted || !openPanel) return;
     setState(() => panelOpen = true);
-    _revealBesidePanel(el);
   }
 
   /// «Зберегти й далі»: наступний вулик за [MapScreen.next] — на цій карті
@@ -2481,7 +2708,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       await _loadPanel(panelElement!);
       if (!mounted) return;
       setState(() => panelOpen = true);
-      _revealBesidePanel(panelElement!);
     }
   }
 
@@ -2532,6 +2758,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    if (widget.lesson != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _keepHivesAboveBubble());
+    }
+    if (widget.tutorial) WidgetsBinding.instance.addPostFrameCallback((_) => _trackLessonStep());
     final status = _warning ?? _statusText;
     final isWarn = _warning != null;
     // звичайний режим: плашка «≡ назва ✎ ⌄», як в усіх розділах (урок, огляд і
@@ -2730,7 +2960,14 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             const Positioned.fill(child: ScreenFrame()),
             // меню навігації (в уроці — «Назад»): більша кнопка ліворуч під
             // назвою пасіки
-            if (!pill)
+            // в уроці кнопки зверху немає: вийти можна через «Завершити»
+            // у «Базових поняттях» кнопки зверху немає (там меню й «Завершити»);
+            // в уроках «Навчання» вона веде з уроку
+            if (!pill &&
+                (widget.lesson != null ||
+                    !widget.tutorial ||
+                    _lesson == _Lesson.menu ||
+                    _lesson == _Lesson.choose))
             Positioned(
               top: 8,
               left: 10,
@@ -2846,7 +3083,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             // редагування: «Додати» — поруч із перемикачем, під пальцем
             if (selectMode)
               Positioned(
-                left: kToggleLeft + kToggleW + 12,
+                left: kToggleLeft + kToggleW + 8,
                 bottom: _toggleBottom + (kToggleH - 52) / 2,
                 child: KeyedSubtree(
                   key: _actionBarKey,
@@ -2874,19 +3111,38 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 ),
               ),
             // панель "Характеристики"
-            AnimatedPositioned(
+            ValueListenableBuilder<double>(
+              valueListenable: lessonBubbleTop,
+              builder: (context, bubbleTop, _) => AnimatedPositioned(
               key: _panelBoxKey,
               duration: const Duration(milliseconds: 220),
               curve: panelOpen ? Curves.easeOutCubic : Curves.easeInCubic,
-              top: 70,
-              // урок: панель закінчується над пасічником (він увесь урок унизу)
-              bottom: _guided ? kLessonPanelBottom : 12,
-              right: panelOpen ? 0 : -(CharacteristicsPanel.width + 12),
+              // і в уроці на весь екран (хмарка пасічника - поверх, над кнопками)
+              top: 0,
+              left: panelOpen ? 0 : MediaQuery.sizeOf(context).width,
+              bottom: 0,
+              right: panelOpen ? 0 : -MediaQuery.sizeOf(context).width,
               child: panelData == null
-                  ? const SizedBox(width: CharacteristicsPanel.width)
-                  : CharacteristicsPanel(
+                  ? const SizedBox.shrink()
+                  : MediaQuery.removePadding(
+                    context: context,
+                    removeTop: false,
+                    child: CharacteristicsPanel(
                       data: panelData!,
-                      onClose: _panelLocked ? () {} : () => setState(() => panelOpen = false),
+                      // урок: вміст прокручується з-під хмарки пасічника
+                      bottomPad: _guided && bubbleTop > 0
+                          ? math.max(0.0,
+                              MediaQuery.sizeOf(context).height - bubbleTop - kCardActionsHeight)
+                          : 0,
+                      // урок: картка на весь екран закриває «Назад» уроку, тож її
+                      // «назад» поки картка закріплена - вихід з уроку, як там
+                      onClose: !_panelLocked
+                          ? () => setState(() => panelOpen = false)
+                          : widget.lesson != null
+                              ? widget.lesson!.exit
+                              : widget.tutorial
+                                  ? () => Navigator.of(context).pop()
+                                  : () {},
                       // подвійний тап не відкриває два вікна
                       // (у кроці уроку «Оглянути» решта кнопок панелі вимкнена)
                       // назву, значок і колір можна змінити й у робочому режимі
@@ -2895,6 +3151,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                       onRename: _panelLocked ? () {} : () => _panelGuard(_panelRename),
                       onIcon: _panelLocked ? () {} : () => _panelGuard(_panelIcon),
                       onColor: _panelLocked ? () {} : () => _panelGuard(_panelColor),
+                      onAppearance: _panelLocked ? () {} : () => _panelGuard(_panelAppearance),
                       // урок із «Навчання»: «Параметри» - лише на своєму кроці
                       onEditParams: _lessonInspect
                           ? () {}
@@ -2924,6 +3181,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                       tab: _notesOn ? _panelTab : 0,
                       onTab: (i) => setState(() => _panelTab = i),
                     ),
+                  ),
+              ),
             ),
             // урок «Базові поняття»: підсвічена клітинка, «завіса» (поки урок
             // чекає дії, решта не натискається) і пасічник

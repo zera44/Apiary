@@ -1,14 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import '../l10n/l10n.dart';
 import '../logic/fin_analytics.dart';
 import 'fin_style.dart';
 import 'theme.dart';
 
-/// Карта контролю: одна точка - один місяць, точки з'єднані лінією процесу.
+/// Карта контролю: один стовпчик - один місяць (тиждень, рік).
 /// Суцільна лінія - середнє, пунктир крапками - медіана, заливка між двома
-/// пунктирними лініями - межі нормальності. Точка поза межами - червона.
-/// Торкнутися точки (чи її місяця) - вибрати; обрані точки мають плашку із сумою.
+/// пунктирними лініями - звичайний діапазон. Стовпчик поза діапазоном має обводку.
+/// Торкнутися стовпчика (чи його місяця) - вибрати; обраний має плашку із сумою.
 class FinControlChart extends StatelessWidget {
   final List<double> values;
   final List<String> labels;
@@ -19,7 +20,7 @@ class FinControlChart extends StatelessWidget {
   final double height;
 
   /// Ряд зі знаком (результат): шкала сягає нижче нуля, нульова лінія червона,
-  /// частина лінії й точки нижче нуля теж червоні.
+  /// стовпчики нижче нуля теж червоні.
   final bool signed;
   const FinControlChart({
     super.key,
@@ -97,7 +98,7 @@ class _ChartPainter extends CustomPainter {
     this.signed = false,
   });
 
-  static const _left = 40.0, _right = 8.0, _top = 44.0, _bottom = 26.0;
+  static const _left = 8.0, _right = 8.0, _top = 44.0, _bottom = 26.0;
 
   double _x(int i, double w) {
     final n = labels.length;
@@ -128,107 +129,61 @@ class _ChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final plotH = h - _top - _bottom;
-    final maxData = [
-      ...values,
-      stats.high,
-    ].fold(0.0, (a, b) => a > b ? a : b);
-    final minData = signed
-        ? [...values, stats.low].fold(0.0, (a, b) => a < b ? a : b)
-        : 0.0;
-    double maxY, minY = 0;
-    List<double> ticks;
-    if (minData < 0) {
-      // шкала в обидва боки від нуля: крок - половина круглого розміру
-      final u = FinControlChart.niceMax(
-              [maxData * 1.05, -minData * 1.05].reduce((a, b) => a > b ? a : b)) /
-          2;
-      maxY = maxData > 0 ? (maxData * 1.05 / u).ceil() * u : 0.0;
-      minY = -((-minData * 1.05 / u).ceil() * u);
-      ticks = [for (var v = minY; v <= maxY + u / 2; v += u) v];
-    } else {
-      maxY = FinControlChart.niceMax(maxData * 1.05);
-      ticks = [for (var t = 0; t <= 4; t++) maxY * t / 4];
-    }
+    // масштаб - по самих стовпчиках, а не по межах нормальності: так і дрібний
+    // рахунок, і великий займають усю висоту; смуга норми за межі обрізається
+    final dMax = values.fold(0.0, (a, b) => a > b ? a : b);
+    final dMin = signed ? values.fold(0.0, (a, b) => a < b ? a : b) : 0.0;
+    var maxY = dMax > 0 ? dMax * 1.12 : 0.0;
+    var minY = dMin < 0 ? dMin * 1.12 : 0.0;
+    if (maxY - minY < 1e-9) maxY = 1;
     final span = maxY - minY;
     double y(double v) => _top + plotH * (1 - ((v - minY) / span).clamp(0.0, 1.0));
-    final axis = TextStyle(color: muted, fontSize: 11);
 
-    // шкала й осі; у ряді зі знаком нульова лінія - суцільна червона
-    final grid = Paint()
-      ..color = muted.withValues(alpha: 0.18)
-      ..strokeWidth = 1;
     final zero = Paint()
       ..color = alert
       ..strokeWidth = 1.8;
-    for (final v in ticks) {
-      final isZero = signed && v.abs() < 1e-9;
-      canvas.drawLine(Offset(_left, y(v)), Offset(w - _right, y(v)), isZero ? zero : grid);
-      _text(canvas, _short(v), Offset(_left - 6, y(v)), axis, centered: false, right: true);
+    if (signed && minY < 0) {
+      canvas.drawLine(Offset(_left, y(0)), Offset(w - _right, y(0)), zero);
     }
 
-    // смуга нормальності
-    canvas.drawRect(
-        Rect.fromLTRB(_left, y(stats.high), w - _right, y(stats.low)),
+    // смуга звичайного діапазону й тонка пунктирна лінія середнього
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(_left, y(stats.high), w - _right, y(stats.low)),
+            const Radius.circular(6)),
         Paint()..color = color.withValues(alpha: 0.14));
-    final lim = Paint()
-      ..color = color
-      ..strokeWidth = 1.5;
-    _dashed(canvas, _left, w - _right, y(stats.high), lim, 6, 4);
-    _dashed(canvas, _left, w - _right, y(stats.low), lim, 6, 4);
-
-    // середнє й медіана
-    canvas.drawLine(Offset(_left, y(stats.mean)), Offset(w - _right, y(stats.mean)),
+    _dashed(canvas, _left, w - _right, y(stats.mean),
         Paint()
-          ..color = textColor
-          ..strokeWidth = 2);
-    _dashed(canvas, _left, w - _right, y(stats.median),
-        Paint()
-          ..color = textColor
-          ..strokeWidth = 1.5, 2, 3);
+          ..color = textColor.withValues(alpha: 0.75)
+          ..strokeWidth = 1.2, 4, 3);
 
-    // лінія процесу
-    final line = Paint()
-      ..color = color
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
-    if (!signed) {
-      final path = Path();
-      for (var i = 0; i < values.length; i++) {
-        final o = Offset(_x(i, w), y(values[i]));
-        i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
-      }
-      canvas.drawPath(path, line);
-    } else {
-      // нижче нуля лінія червона: відрізок, що перетинає нуль, ділимо в точці перетину
-      void seg(Offset a, Offset b, Color c) => canvas.drawLine(
-          a,
-          b,
-          Paint()
-            ..color = c
-            ..strokeWidth = 2.5
-            ..strokeCap = StrokeCap.round);
-      for (var i = 0; i + 1 < values.length; i++) {
-        final v1 = values[i], v2 = values[i + 1];
-        final p1 = Offset(_x(i, w), y(v1)), p2 = Offset(_x(i + 1, w), y(v2));
-        if (v1 >= 0 && v2 >= 0) {
-          seg(p1, p2, color);
-        } else if (v1 <= 0 && v2 <= 0) {
-          seg(p1, p2, alert);
-        } else {
-          final xc = p1.dx + (p2.dx - p1.dx) * (v1 / (v1 - v2));
-          final pc = Offset(xc, y(0));
-          seg(p1, pc, v1 > 0 ? color : alert);
-          seg(pc, p2, v2 > 0 ? color : alert);
-        }
-      }
+    // підписи місяців, тижнів чи років: не налазять один на одного - рідшають
+    // за кроком, що залежить від найширшого підпису; вибраний видно завжди
+    final slotW = (w - _left - _right) / labels.length;
+    double widthOf(String t, bool bold) => (TextPainter(
+            text: TextSpan(
+                text: t,
+                style: TextStyle(fontSize: 12, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+            textDirection: TextDirection.ltr)
+          ..layout())
+        .width;
+    var maxW = 0.0;
+    for (var i = 0; i < labels.length; i++) {
+      final wi = widthOf(labels[i], selected.contains(i));
+      if (wi > maxW) maxW = wi;
     }
-
-    // підписи місяців
-    final step = labels.length > 12 ? (labels.length / 6).ceil() : 1;
+    const gap = 6.0;
+    final step = math.max(1, ((maxW + gap) / slotW).ceil());
+    final sel = selected.isEmpty ? -1 : selected.first;
     for (var i = 0; i < labels.length; i++) {
       final on = selected.contains(i);
-      if (step > 1 && i % step != 0 && !on) continue;
+      if (!on) {
+        if (step > 1 && i % step != 0) continue;
+        // поруч із вибраним підписом свій не показуємо, якщо вони зіткнуться
+        if (sel >= 0) {
+          final need = (widthOf(labels[sel], true) + widthOf(labels[i], false)) / 2 + gap;
+          if ((i - sel).abs() * slotW < need) continue;
+        }
+      }
       _text(
           canvas,
           labels[i],
@@ -239,21 +194,36 @@ class _ChartPainter extends CustomPainter {
               fontWeight: on ? FontWeight.w700 : FontWeight.w400));
     }
 
-    // точки
+    // стовпчики: один на місяць (тиждень, рік); нижче нуля - червоні, поза межами
+    // нормальності - зі світлою обводкою, невибрані тьмяніють
+    final slot = (w - _left - _right) / labels.length;
+    final bw = (slot * 0.62).clamp(4.0, 30.0);
     for (var i = 0; i < values.length; i++) {
-      final o = Offset(_x(i, w), y(values[i]));
-      final out = stats.outside.contains(i);
+      final v = values[i];
       final on = selected.contains(i);
-      final c = out || (signed && values[i] < 0) ? alert : color;
-      if (on) canvas.drawCircle(o, 11, Paint()..color = c.withValues(alpha: 0.3));
-      canvas.drawCircle(o, on ? 7 : 5, Paint()..color = bg);
-      canvas.drawCircle(o, on ? 5.5 : 3.8, Paint()..color = c);
+      final dim = selected.isNotEmpty && !on;
+      final c = (signed && v < 0 ? alert : color).withValues(alpha: dim ? 0.5 : 1);
+      final y0 = y(0), y1 = y(v);
+      final rect = Rect.fromLTRB(
+          _x(i, w) - bw / 2, y0 < y1 ? y0 : y1, _x(i, w) + bw / 2, (y0 < y1 ? y1 : y0).clamp(0.0, h));
+      final r = RRect.fromRectAndRadius(
+          Rect.fromLTRB(rect.left, rect.top, rect.right, rect.bottom < rect.top + 2 ? rect.top + 2 : rect.bottom),
+          const Radius.circular(3));
+      canvas.drawRRect(r, Paint()..color = c);
+      if (on || stats.outside.contains(i)) {
+        canvas.drawRRect(
+            r,
+            Paint()
+              ..color = textColor
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = on ? 1.8 : 1.2);
+      }
     }
 
     // плашки із сумою над обраними точками
     for (final i in selected) {
       if (i >= values.length) continue;
-      final o = Offset(_x(i, w), y(values[i]));
+      final o = Offset(_x(i, w), y(values[i] > 0 ? values[i] : 0));
       final tp = TextPainter(
           text: TextSpan(
               text: uah(values[i]),
@@ -269,17 +239,6 @@ class _ChartPainter extends CustomPainter {
           Paint()..color = textColor);
       tp.paint(canvas, Offset(left + 8, top + 4));
     }
-  }
-
-  /// Підпис осі: 1500 -> «1,5т», 800 -> «800».
-  static String _short(double v) {
-    if (v < 0) return '−${_short(-v)}';
-    if (v >= 1000) {
-      final k = v / 1000;
-      final s = k == k.roundToDouble() ? k.toInt().toString() : k.toStringAsFixed(1).replaceAll('.', ',');
-      return '$s${tr.languageCode == 'uk' ? 'т' : 'k'}';
-    }
-    return v.round().toString();
   }
 
   @override

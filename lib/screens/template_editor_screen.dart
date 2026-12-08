@@ -664,6 +664,22 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     _applyToSelected((v) => v.copyWith(color: r.$1));
   }
 
+  /// «Вигляд»: назва шаблону, значок і колір обраних клітинок - одним вікном.
+  Future<void> _panelAppearance() async {
+    final targets = _selectedCells;
+    if (targets.isEmpty) return;
+    final v = cells[targets.first]!;
+    final r = await showAppearanceSheet(context,
+        type: v.type, variant: v.variant, icon: v.icon, color: v.color, name: title);
+    if (r == null) return;
+    if (r.name != title) setState(() => title = r.name);
+    if (r.icon != v.icon || r.color != v.color) {
+      _applyToSelected((c) => c.copyWith(icon: r.icon, color: r.color));
+    } else {
+      _afterChange();
+    }
+  }
+
   Future<void> _panelParams() async {
     final targets = _selectedCells;
     if (targets.isEmpty) return;
@@ -1005,11 +1021,12 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
             AnimatedPositioned(
               duration: const Duration(milliseconds: 220),
               curve: panelOpen ? Curves.easeOutCubic : Curves.easeInCubic,
-              top: 52,
-              bottom: 100,
-              right: panelOpen ? 0 : -(CharacteristicsPanel.width + 12),
+              top: 0,
+              bottom: 0,
+              left: panelOpen ? 0 : MediaQuery.sizeOf(context).width,
+              right: panelOpen ? 0 : -MediaQuery.sizeOf(context).width,
               child: _panelData == null
-                  ? const SizedBox(width: CharacteristicsPanel.width)
+                  ? const SizedBox.shrink()
                   : CharacteristicsPanel(
                       data: _panelData!,
                       onClose: () {
@@ -1019,6 +1036,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
                       onRename: _renameTemplate,
                       onIcon: _panelIcon,
                       onColor: _panelColor,
+                      onAppearance: _panelAppearance,
                       onEditParams: _panelParams,
                     ),
             ),

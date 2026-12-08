@@ -10,6 +10,7 @@ import '../logic/fz2/frag_text.dart';
 import '../logic/fz2/fz2.dart';
 import '../logic/fz2/receipt_rows.dart';
 import '../logic/fz2/recover.dart';
+import '../logic/fz2/wrapped_sums.dart';
 import '../logic/receipt_parser.dart';
 
 /// Розмічений чек: класи фрагментів (нечітка розмітка fz2), позиції й підсумок,
@@ -98,6 +99,8 @@ class PaddleReceiptOcr implements ReceiptOcr {
       // правила дочитування - тут (Dart), модель і зображення - у плагіні;
       // збій кроку дочитування не зупиняє розмітку
       skipped = await recoverAll(frags, backend);
+      // «449» + «.00 Д», перенесені касою на два рядки, - одна сума
+      joinWrappedSums(frags);
       // розмітка - кілька тисяч нечітких висновків: в окремому ізоляті, щоб не гальмував інтерфейс
       fz = await Isolate.run(() => markReceipt(frags));
       // позиції не дають підсумок: загублений старший розряд суми перечитується ширшою рамкою

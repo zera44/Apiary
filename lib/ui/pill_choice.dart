@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'common.dart';
 import 'guide_bubble.dart';
+import 'theme.dart';
+import 'whole_words.dart';
 import '../l10n/l10n.dart';
 
 /// Кнопка-пігулка: капсула з двома півкулями кольору та бликом.
@@ -44,12 +46,19 @@ class PillChoice extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(text,
+              // «Червона» на великому шрифті - менша, а не обрізана
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(text,
                   style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       shadows: [Shadow(color: Colors.black54, blurRadius: 3)])),
+                ),
+              ),
             ]),
           ),
         ),
@@ -114,8 +123,12 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
                   reverseTransitionDuration: Duration.zero,
                   pageBuilder: (c, _, __) => onLearn(c)),
               result: true);
+      // системне «назад» - як стрілка вгорі: на попередній екран знайомства
       return PopScope(
       canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(ctx).pop();
+      },
       child: Scaffold(
         body: SafeArea(
           child: Stack(children: [
@@ -124,16 +137,13 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
             ]),
             ...lessonScene(
               pose: LessonPose.pills,
-              text: pillChoiceSpans(tr.pillLead,
-                  blue: tr.pillNoTutorial,
-                  red: tr.pillTakeTutorial,
-                  onBlue: chooseBlue,
-                  onRed: chooseRed),
-              below: Row(children: [
-                Expanded(child: PillChoice(text: tr.pillBlue, color: kPillBlue, onPressed: chooseBlue)),
-                const SizedBox(width: 8),
-                Expanded(child: PillChoice(text: tr.pillRed, color: kPillRed, onPressed: chooseRed)),
-              ]),
+              below: PillCards(
+                lead: tr.pillLead.trim(),
+                blueAction: tr.pillNoTutorial,
+                redAction: tr.pillTakeTutorial,
+                onBlue: chooseBlue,
+                onRed: chooseRed,
+              ),
             ),
           ]),
         ),
@@ -141,4 +151,82 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
     );
     },
   ));
+}
+
+
+/// Вибір пігулок двома картками: у кожній - кнопка-пігулка, назва (натискна)
+/// й що вона означає (золотим жирним - сама дія).
+class PillCards extends StatelessWidget {
+  final String lead;
+  final String blueAction;
+  final String redAction;
+  final VoidCallback? onBlue;
+  final VoidCallback? onRed;
+  const PillCards(
+      {super.key,
+      required this.lead,
+      required this.blueAction,
+      required this.redAction,
+      this.onBlue,
+      this.onRed});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card(String keyName, String button, Color color, Color word, String title,
+        String desc, String action, VoidCallback? onTap) {
+      // уся картка - одна кнопка (пігулка, заголовок, опис)
+      return Material(
+        color: color.withValues(alpha: 0.18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: color, width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+        key: ValueKey(keyName),
+        onTap: onTap,
+        splashColor: color.withValues(alpha: 0.3),
+        child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          SizedBox(width: 108, child: PillChoice(text: button, color: color, onPressed: onTap)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // заголовок завжди в один рядок: за браку місця стискається
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(action.isEmpty ? title : action[0].toUpperCase() + action.substring(1),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                          color: word,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(height: 2),
+              WholeWordsText(
+                  TextSpan(text: desc.replaceFirst(RegExp(r'[\s,\-]+$'), '')),
+                  style: TextStyle(color: AppColors.text, fontSize: 14.5, height: 1.3)),
+            ]),
+          ),
+        ]),
+        ),
+        ),
+      );
+    }
+
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: Text(lead, style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.3)),
+      ),
+      card('pill-word-blue', tr.pillBlue, kPillBlue, const Color(0xFF6F9BFF), tr.pillBlueLabel,
+          tr.pillBlueDesc, blueAction, onBlue),
+      const SizedBox(height: 10),
+      card('pill-word-red', tr.pillRed, kPillRed, const Color(0xFFFF6B6B), tr.pillRedTitle,
+          tr.pillRedDesc, redAction, onRed),
+    ]);
+  }
 }

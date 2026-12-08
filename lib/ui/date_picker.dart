@@ -59,42 +59,16 @@ class _DatePickerDialog extends StatefulWidget {
 }
 
 class _DatePickerDialogState extends State<_DatePickerDialog> {
-  late int year;
-  late int month;
   DateTime? selected;
 
   @override
   void initState() {
     super.initState();
-    final start = widget.initial ?? DateTime.now();
-    year = start.year;
-    month = start.month;
     selected = widget.initial;
   }
 
-  void _shift(int delta) {
-    setState(() {
-      var m = month + delta, y = year;
-      if (m == 0) {
-        m = 12;
-        y--;
-      } else if (m == 13) {
-        m = 1;
-        y++;
-      }
-      month = m;
-      year = y;
-    });
-  }
-
-  bool _same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
-
   @override
   Widget build(BuildContext context) {
-    final gridStart = calendarGridStart(year, month);
-    final today = DateTime.now();
-    final days = [for (var i = 0; i < 42; i++) DateTime(gridStart.year, gridStart.month, gridStart.day + i)];
-
     return AlertDialog(
       title: Text(tr.chooseDateTitle),
       // прокручується, щоб на низькому екрані/малому вікні не було
@@ -102,48 +76,10 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
       content: SizedBox(
         width: 320,
         child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            CircleIconButton(
-                icon: 'arrow_left',
-                bg: AppColors.roundBtn,
-                iconColor: AppColors.text,
-                size: 34,
-                onPressed: () => _shift(-1)),
-            Expanded(
-              child: Text('${_monthNames[month]} $year',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.text, fontWeight: FontWeight.bold, fontSize: 15)),
-            ),
-            CircleIconButton(
-                icon: 'arrow_right',
-                bg: AppColors.roundBtn,
-                iconColor: AppColors.text,
-                size: 34,
-                onPressed: () => _shift(1)),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            for (final w in _weekdays)
-              Expanded(
-                child: Text(w,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
-              ),
-          ]),
-          const SizedBox(height: 4),
-          GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 3,
-            crossAxisSpacing: 3,
-            childAspectRatio: 1.15,
-            children: [
-              for (final d in days) _dayCell(d, today),
-            ],
-          ),
-        ])),
+            child: AppCalendar(
+          selected: selected,
+          onSelect: (d) => setState(() => selected = d),
+        )),
       ),
       // три кнопки, кожна закриває календар: скасувати / сьогодні / обрана дата
       actions: [
@@ -181,10 +117,101 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
       ],
     );
   }
+}
+
+
+/// Місячна сітка календаря (стрілки місяця, дні з понеділка) - у вікні вибору
+/// дати й просто на екрані (редагування однієї дати).
+class AppCalendar extends StatefulWidget {
+  final DateTime? selected;
+  final ValueChanged<DateTime> onSelect;
+  const AppCalendar({super.key, required this.selected, required this.onSelect});
+
+  @override
+  State<AppCalendar> createState() => _AppCalendarState();
+}
+
+class _AppCalendarState extends State<AppCalendar> {
+  late int year;
+  late int month;
+
+  @override
+  void initState() {
+    super.initState();
+    final start = widget.selected ?? DateTime.now();
+    year = start.year;
+    month = start.month;
+  }
+
+  void _shift(int delta) {
+    setState(() {
+      var m = month + delta, y = year;
+      if (m == 0) {
+        m = 12;
+        y--;
+      } else if (m == 13) {
+        m = 1;
+        y++;
+      }
+      month = m;
+      year = y;
+    });
+  }
+
+  bool _same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final gridStart = calendarGridStart(year, month);
+    final today = DateTime.now();
+    final days = [for (var i = 0; i < 42; i++) DateTime(gridStart.year, gridStart.month, gridStart.day + i)];
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        CircleIconButton(
+            icon: 'arrow_left',
+            bg: AppColors.roundBtn,
+            iconColor: AppColors.text,
+            size: 34,
+            onPressed: () => _shift(-1)),
+        Expanded(
+          child: Text('${_monthNames[month]} $year',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.text, fontWeight: FontWeight.bold, fontSize: 15)),
+        ),
+        CircleIconButton(
+            icon: 'arrow_right',
+            bg: AppColors.roundBtn,
+            iconColor: AppColors.text,
+            size: 34,
+            onPressed: () => _shift(1)),
+      ]),
+      const SizedBox(height: 8),
+      Row(children: [
+        for (final w in _weekdays)
+          Expanded(
+            child: Text(w,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+          ),
+      ]),
+      const SizedBox(height: 4),
+      GridView.count(
+        crossAxisCount: 7,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 3,
+        crossAxisSpacing: 3,
+        childAspectRatio: 1.15,
+        children: [
+          for (final d in days) _dayCell(d, today),
+        ],
+      ),
+    ]);
+  }
 
   Widget _dayCell(DateTime d, DateTime today) {
     final inMonth = d.month == month;
-    final isSel = selected != null && _same(selected!, d);
+    final isSel = widget.selected != null && _same(widget.selected!, d);
     final isToday = _same(d, today);
     Color bg = Colors.transparent;
     Color fg = inMonth ? AppColors.text : AppColors.textMuted;
@@ -199,11 +226,13 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
-        onTap: () => setState(() {
-          selected = d;
-          year = d.year;
-          month = d.month;
-        }),
+        onTap: () {
+          setState(() {
+            year = d.year;
+            month = d.month;
+          });
+          widget.onSelect(d);
+        },
         child: Center(child: Text('${d.day}', style: TextStyle(color: fg, fontSize: 12))),
       ),
     );

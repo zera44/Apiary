@@ -342,3 +342,14 @@ Widget lessonDialog(LessonController? lesson, String screen, Widget dialog,
 
 /// Місце внизу екрана під пасічника з хмаркою (щоб його кнопки не ховались).
 const kLessonReserve = 300.0;
+
+/// Уроки, перевірені вручну на телефоні від початку до кінця (зелена галочка
+/// на плитці в «Навчанні»). 'basics' - знайомство «Базові поняття»; решта - id
+/// уроків розділів.
+const kVerifiedLessons = <String>{'basics'};
+
+/// Що відкрити, коли знайомство скінчиться (напр., 'params' - урок «Групи й параметри»
+/// з кроку 12 знайомства). Читає й очищає [TutorialScreen].
+class TutorialRequests {
+  static String? afterIntro;
+}

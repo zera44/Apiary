@@ -54,25 +54,31 @@ Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = fals
   // (червона - навчання, синя - без нього); показується один раз
   if (await introPending(repo)) {
     if (!nav.mounted) return;
+    // знайомство показується один раз (після встановлення чи скидання навчання):
+    // позначка - одразу на старті; вийшли посеред - уроки лишаються в «Навчанні».
+    // Позначку повтору (intro_replay) знімає кінець уроку: за нею пасіка з уроку
+    // вдруге не переноситься
+    await repo.setMeta('intro_done', '1');
     // знайомство йде з найбільшим шрифтом (див. AppTextScale.intro)
     AppTextScale.startIntro();
-    // спершу - що це за застосунок (один екран, «Далі»), потім вибір
-    await showAppIntro(nav);
-    if (!nav.mounted) return;
-    // червона: урок одразу стає на місце сторінки вибору (без проміжних екранів)
-    final learn = await showPillChoice(nav,
-        onLearn: (_) => TutorialScreen(realRepo: repo, autoStart: true));
-    if (learn == null || !nav.mounted) {
-      AppTextScale.endIntro();
-      return; // передумали - лишились на головному
+    // спершу - що це за застосунок (один екран, «Далі»), потім вибір;
+    // «назад» на виборі - знову екран про застосунок, а не вихід зі знайомства
+    bool? learn;
+    while (learn == null) {
+      await showAppIntro(nav);
+      if (!nav.mounted) return;
+      // червона: урок одразу стає на місце сторінки вибору (без проміжних екранів)
+      learn = await showPillChoice(nav,
+          onLearn: (_) => TutorialScreen(realRepo: repo, autoStart: true));
+      if (!nav.mounted) {
+        AppTextScale.endIntro();
+        return;
+      }
     }
     // режим «навчання по розділах»: червона - ввімкнено, синя - вимкнено
     await setTutorialMode(repo, learn);
-    // червона: позначка ставиться лише в кінці навчання (TutorialScreen) —
-    // вийшли посеред уроку, і наступне «Почати» знову пропонує вибір
     if (!learn) {
       AppTextScale.endIntro();
-      await repo.setMeta('intro_done', '1');
       await repo.setMeta(kIntroReplayKey, null);
     }
     if (learn) return; // урок уже відкрито замість сторінки вибору

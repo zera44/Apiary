@@ -22,8 +22,8 @@ class FinStatsScreen extends StatefulWidget {
 
 class _FinStatsScreenState extends State<FinStatsScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  final _sel = FinPeriodSel(
-      period: FinPeriod.month, anchor: DateTime(DateTime.now().year, DateTime.now().month, 1));
+  // період спільний з «Фінансами» й «Операціями» на весь сеанс
+  final _sel = finSessionSelNoDay();
 
   /// Вкладка: 0 категорії, 1 рахунки.
   int _tab = 0;

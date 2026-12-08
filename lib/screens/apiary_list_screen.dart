@@ -10,6 +10,7 @@ import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/grid_view.dart';
 import '../ui/guide_bubble.dart';
+import '../ui/whole_words.dart';
 import '../ui/theme.dart';
 import 'helpers_screen.dart';
 import 'map_screen.dart';
@@ -27,8 +28,9 @@ class ApiaryListScreen extends StatefulWidget {
 
   /// Урок: що робити наприкінці (див. [MapScreen.onLessonDone]).
   final Future<void> Function(bool magic, String apiaryId)? onLessonDone;
+  final void Function(int percent)? onLessonProgress;
   const ApiaryListScreen(
-      {super.key, required this.repo, this.tutorial = false, this.onLessonDone});
+      {super.key, required this.repo, this.tutorial = false, this.onLessonDone, this.onLessonProgress});
 
   /// Перша підказка уроку «Базові поняття».
   static List<InlineSpan> get tutorialHello => [
@@ -90,7 +92,8 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
           repo: widget.repo,
           apiary: a,
           tutorial: widget.tutorial,
-          onLessonDone: widget.onLessonDone),
+          onLessonDone: widget.onLessonDone,
+          onLessonProgress: widget.onLessonProgress),
     ));
     await _reload();
   }
@@ -175,11 +178,47 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
               child: list == null
                   ? const Center(child: CircularProgressIndicator())
                   : list.isEmpty && widget.tutorial
-                      ? Align(
-                          alignment: Alignment.bottomCenter,
-                          child: SingleChildScrollView(
-                            child: GuideBubble(text: ApiaryListScreen.tutorialHello),
-                          ),
+                      // привітання: репліка згори, пасічник (beekeeper.webp; «укуси мене
+                      // бджола») на зріст займає решту екрана над «+ Карта»
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                          child: LayoutBuilder(builder: (context, box) => Column(
+                              // репліка згори, пасічник - прямо над «+ Карта»
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            // тісний екран і найбільший шрифт: репліка зменшується, а не
+                            // вилазить за край (до 3/5 висоти, решта - пасічнику)
+                            Flexible(
+                              flex: 3,
+                              child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topCenter,
+                              child: SizedBox(
+                              width: box.maxWidth,
+                              child: Container(
+                              key: const ValueKey('lesson-bubble'),
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                              decoration: BoxDecoration(
+                                color: AppColors.popupBg,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: AppColors.create, width: 2),
+                              ),
+                              child: WholeWordsText(TextSpan(children: ApiaryListScreen.tutorialHello),
+                                  style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.35)),
+                            ),
+                            ),
+                            ),
+                            ),
+                            const SizedBox(height: 8),
+                            Expanded(
+                              flex: 2,
+                              child: Image.asset('assets/guide/beekeeper.webp',
+                                  key: const ValueKey('hello-beekeeper'),
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.bottomCenter,
+                                  filterQuality: FilterQuality.medium),
+                            ),
+                          ])),
                         )
                   : list.isEmpty
                       ? Center(

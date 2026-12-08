@@ -319,6 +319,9 @@ abstract class AppStrings {
   String get pillRedText;
   String get pillBlueDefault;
   String get pillRedDefault;
+  String get pillBlueDesc;
+  String get pillRedDesc;
+  String get pillRedTitle;
   String get myApiaries;
   String get pillLead;
   String get pillNoTutorial;
@@ -338,6 +341,13 @@ abstract class AppStrings {
   String get characteristics;
   String get notes;
   String get qrCode;
+  String get panelOther;
+  String get panelNextVisit;
+  String get panelLastVisit;
+  String get panelQueen;
+  String get panelFrames;
+  String get panelAddParams;
+  String panelInDays(int n);
 
   // ---- Голосовий ввід у полях ----
   String voiceModelOnce(int mb);
@@ -389,10 +399,22 @@ abstract class AppStrings {
   String get tourChoosePrompt;
   String tourChosen(String section);
   String get introAppTagline;
-  String get introAppText;
+  String get introAppQuestion;
+  String get introChipStockText;
+  String get introChipFinanceText;
+  String get introChipAiText;
+  String get introChipQrText;
+  String get introTileMap;
+  String get introTileMapText;
+  String get introTileVisits;
+  String get introTileVisitsText;
+  String get introTileModules;
+  String get introChipStock;
+  String get introChipFinance;
+  String get introChipAi;
+  String get introChipQr;
   String get introAppSlogan;
   String get introAppModulesLead;
-  String get introAppModulesList;
   String get navMenu;
   String get navOtherFunctions;
   String get scan;
@@ -728,6 +750,8 @@ abstract class AppStrings {
   String get finOps;
   String get finBackToApiary;
   String get finAccounts;
+  String get finPickAccountHint;
+  String get finChooseAccountHint;
   String get finAccount;
   String get finAccountNew;
   String get finAccountsTotal;
@@ -781,6 +805,7 @@ abstract class AppStrings {
   String get finVerdictLessExp;
   String get finTypicalHelp;
   String get finBackToResult;
+  String get finTrendYear;
   String get finPickRangeEnd;
   String finOpsCountLine(int n);
   String finDayHeader(int day, int month);
@@ -1099,6 +1124,7 @@ abstract class AppStrings {
   String get fromStart;
   String get lessonSoon;
   String get lessonBasics;
+  String get lessonModulesOverview;
   String get soon;
 
   // ---- Захист входу (налаштування) ----
@@ -1427,6 +1453,20 @@ abstract class AppStrings {
   String modulesRemoveTitle(String a);
   String get modulesRemoveText;
   String modulesDownloading(String a, String b);
+  String get fillLessonIntroA;
+  String get fillLessonIntroB;
+  String get fillLessonIntroC;
+  String get fillLessonIntroD;
+  String get fillLessonSaveA;
+  String get fillLessonSaveB;
+  String get saveInspection;
+  String get fillDateLabel;
+  String get fillQueenLabel;
+  String get queenNoMark;
+  String get notChosen;
+  String get fillOtherDate;
+  String get basicsParamsA;
+  String get openLesson;
   String get basicsCoreA;
   String get basicsCoreB;
   String get basicsCoreC;
