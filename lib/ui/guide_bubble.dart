@@ -208,7 +208,8 @@ List<Widget> lessonScene({
   ];
   // «Завершити» - не в хмарці, а внизу праворуч поруч із перемикачем: хмарка
   // нижча, кнопка завжди на одному місці
-  final exit = !done && finish != null && (onContinue != null || below == null);
+  // на всіх кроках уроку (крім фіналу, де вже є жовта «Завершити» з галочкою)
+  final exit = !done && finish != null;
   final interactive = onTap != null || below != null || buttons.isNotEmpty;
   return [
     // решта екрана притемнена, крім цілей у медовому ободку
