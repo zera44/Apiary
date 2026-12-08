@@ -143,7 +143,7 @@ class MapScreen extends StatefulWidget {
 const kLessonPanelBottom = 290.0;
 
 /// Висота прикріплених кнопок картки вулика («Оглянути / Без змін»).
-const kCardActionsHeight = 68.0;
+const kCardActionsHeight = 70.0;
 
 /// Кроки уроку «Базові поняття» на карті.
 enum _Lesson { place, congrats, openHive, inspect, magic, params, core, ask, choose, chooseDrawer, menu, drawer, gear }
@@ -388,7 +388,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     const up = 0.0;
     // картка вулика на весь екран: хмарка над її кнопками «Оглянути / Без змін»
     final double? over = panelOpen && panelData != null
-        ? kCardActionsHeight + MediaQuery.paddingOf(context).bottom
+        ? kCardActionsHeight
         : null;
     // «Завершити» - під кнопкою «Продовжити» (без кнопки - без неї)
     final VoidCallback? finish = _lesson == _Lesson.congrats ? null : _finishLesson;
