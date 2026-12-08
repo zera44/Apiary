@@ -5,6 +5,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../l10n/l10n.dart';
 import 'guide_bubble.dart';
+import 'whole_words.dart';
 import 'app_logo.dart';
 import 'theme.dart';
 
@@ -188,23 +189,30 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
           onTap: () => setState(() => _module = on ? -1 : c),
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Center(
+            // відкрита плашка - лише опис (без назви), цілими словами на всю плашку
+            child: on
+                // не влазить по висоті (найбільший шрифт) - рівномірно зменшується
+                ? LayoutBuilder(
+                    builder: (context, box) => Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: box.maxWidth,
+                          child: WholeWordsText(TextSpan(text: text),
+                              key: ValueKey('intro-chip-text-$c'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  color: AppColors.text, fontSize: 16, height: 1.3, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ),
+                  )
+                : Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: SizedBox(
                   width: 130,
-                  child: on
-                      ? Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(label,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.create, fontSize: 15, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 4),
-                          Text(text,
-                              key: ValueKey('intro-chip-text-$c'),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.text, fontSize: 14, height: 1.3)),
-                        ])
-                      : Column(mainAxisSize: MainAxisSize.min, children: [
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
                           Icon(icon, size: 30, color: AppColors.create),
                           const SizedBox(height: 6),
                           Text(label,
