@@ -63,10 +63,14 @@ Future<FillResult?> showFillValuesDialog(
           Material(type: MaterialType.transparency, child: SafeArea(child: host())),
     );
   }
-  return showDialog<FillResult>(
+  // форма огляду - на весь екран, як картка вулика
+  return showGeneralDialog<FillResult>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => host(),
+    barrierColor: Colors.black54,
+    barrierLabel: '',
+    transitionDuration: const Duration(milliseconds: 150),
+    pageBuilder: (_, __, ___) => host(),
   );
 }
 
@@ -1067,17 +1071,21 @@ class _FillDialogState extends State<_FillDialog> {
   // поки «Зберегти й далі» працює, форма не реагує на дотики
   Widget _dialog() => AbsorbPointer(absorbing: _saving, child: _dialogBody());
 
+  /// Форма на весь екран (як картка вулика): угорі назва й хрестик, посередині
+  /// плитки й поля (прокрутка), кнопки прикріплені до низу.
   Widget _dialogBody() {
-    return AlertDialog(
-      // назва вулика — видно, що «Зберегти й далі» перейшло до наступного
-      title: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final head = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (widget.title != null) Text(widget.title!),
+            if (widget.title != null)
+              Text(widget.title!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold)),
             Text(widget.subtitle ?? tr.fillParams,
                 style: widget.title == null
-                    ? null
-                    : TextStyle(color: AppColors.textMuted, fontSize: 13, fontWeight: FontWeight.w400)),
+                    ? TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold)
+                    : TextStyle(color: AppColors.textMuted, fontSize: 14, fontWeight: FontWeight.w400)),
           ]),
         ),
         // швидка правка: історія цього параметра — іконкою вгорі праворуч
@@ -1087,17 +1095,19 @@ class _FillDialogState extends State<_FillDialog> {
             icon: Icon(TablerIcons.history, color: AppColors.text),
             onPressed: widget.onHistory,
           ),
-        // обхід: вийти з огляду (кнопки внизу ведуть до наступного вулика)
-        if (widget.offerNext)
-          IconButton(
+        // вийти з форми (в уроці - не можна, поки огляд не завершено)
+        if (_lesson == null)
+          CircleIconButton(
+            icon: 'close',
+            bg: AppColors.roundBtn,
+            iconColor: AppColors.text,
+            size: 40,
             tooltip: tr.close,
-            icon: Icon(TablerIcons.x, color: AppColors.text),
             onPressed: _saving ? null : () => Navigator.pop(context),
           ),
-      ]),
-      content: SizedBox(
-        width: 340,
-        child: SingleChildScrollView(
+      ]);
+    final content = SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -1120,10 +1130,8 @@ class _FillDialogState extends State<_FillDialog> {
               ),
             ],
           ],
-        )),
-      ),
-      actions: [
-        Column(mainAxisSize: MainAxisSize.min, children: [
+        ));
+    final actions = Column(mainAxisSize: MainAxisSize.min, children: [
           // помилка — біля кнопок, щоб її було видно при будь-якій кількості полів
           if (_error != null)
             Padding(
@@ -1194,8 +1202,17 @@ class _FillDialogState extends State<_FillDialog> {
                           // урок: зберегти — лише коли комірки заповнено
                           onPressed: _saving || (_lesson != null && _step < 5) ? null : _save))),
             ]),
+        ]);
+    return Material(
+      key: const ValueKey('fill-form'),
+      color: AppColors.panel,
+      child: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(16, 10, 12, 12), child: head),
+          Expanded(child: content),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 12), child: actions),
         ]),
-      ],
+      ),
     );
   }
 }

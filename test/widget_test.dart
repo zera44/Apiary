@@ -515,8 +515,8 @@ void main() {
     }
     // та сама форма — вже з даними наступного вулика (вікно не закривалось)
     expect(find.text('Заповнити параметри'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Вулик 2')),
+    expect(find.byKey(const ValueKey('fill-form')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('fill-form')), matching: find.text('Вулик 2')),
         findsOneWidget);
     await tester.tap(find.byTooltip('Закрити'));
     await settle(tester);
@@ -552,7 +552,7 @@ void main() {
     // огляд відмінено: вулик знову не оглянутий, форма - знову на ньому
     expect(await visited(), isFalse);
     expect(find.byKey(const ValueKey('fill-notice')), findsNothing);
-    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Вулик 2')),
+    expect(find.descendant(of: find.byKey(const ValueKey('fill-form')), matching: find.text('Вулик 2')),
         findsNothing);
     await tester.tap(find.byTooltip('Закрити'));
     await settle(tester);
@@ -1011,7 +1011,7 @@ void main() {
       await settle(tester);
     }
     expect(find.textContaining('Я нагадаю'), findsOneWidget);
-    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Без змін')),
+    expect(find.descendant(of: find.byKey(const ValueKey('fill-form')), matching: find.text('Без змін')),
         findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('fill-save-inspection')));
     for (var i = 0; i < 3; i++) {
