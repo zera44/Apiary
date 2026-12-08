@@ -341,12 +341,27 @@ class LessonCard extends StatelessWidget {
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-          constraints: BoxConstraints(minHeight: mascotHeight + 20 + (onBack != null ? 46 : 0)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            IgnorePointer(
-              child: Image.asset(avatar,
-                  key: const ValueKey('lesson-mascot'), height: mascotHeight, filterQuality: FilterQuality.medium),
-            ),
+          constraints: BoxConstraints(minHeight: mascotHeight + 20),
+          // «Назад» - над маскотом; з ним текст - посередині висоти, без нього - внизу
+          child: Row(crossAxisAlignment: onBack != null ? CrossAxisAlignment.center : CrossAxisAlignment.end, children: [
+            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (onBack != null) ...[
+                CircleIconButton(
+                  key: const ValueKey('lesson-back'),
+                  icon: 'back_arrow',
+                  bg: AppColors.roundBtn,
+                  iconColor: AppColors.text,
+                  size: 40,
+                  tooltip: tr.back,
+                  onPressed: onBack,
+                ),
+                const SizedBox(height: 6),
+              ],
+              IgnorePointer(
+                child: Image.asset(avatar,
+                    key: const ValueKey('lesson-mascot'), height: mascotHeight, filterQuality: FilterQuality.medium),
+              ),
+            ]),
             const SizedBox(width: 10),
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -364,20 +379,6 @@ class LessonCard extends StatelessWidget {
             ),
           ]),
         ),
-        if (onBack != null)
-          Positioned(
-            left: 8,
-            top: 8,
-            child: CircleIconButton(
-              key: const ValueKey('lesson-back'),
-              icon: 'back_arrow',
-              bg: AppColors.roundBtn,
-              iconColor: AppColors.text,
-              size: 40,
-              tooltip: tr.back,
-              onPressed: onBack,
-            ),
-          ),
       ]);
       return ignore ? IgnorePointer(child: card) : card;
     }
