@@ -176,7 +176,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
               child: list == null
                   ? const Center(child: CircularProgressIndicator())
                   : list.isEmpty && widget.tutorial
-                      // привітання: репліка згори, пасічник (покусаний - «укуси мене
+                      // привітання: репліка згори, пасічник (beekeeper.webp; «укуси мене
                       // бджола») на зріст займає решту екрана над «+ Карта»
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
@@ -207,7 +207,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                             const SizedBox(height: 8),
                             Expanded(
                               flex: 2,
-                              child: Image.asset(kLessonBeekeeperStung,
+                              child: Image.asset('assets/guide/beekeeper.webp',
                                   key: const ValueKey('hello-beekeeper'),
                                   fit: BoxFit.contain,
                                   alignment: Alignment.bottomCenter,
