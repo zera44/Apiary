@@ -596,8 +596,8 @@ class _FillDialogState extends State<_FillDialog> {
             : tr.notChosen;
 
     Widget circle(Widget icon, Color bg) => Container(
-          width: 56,
-          height: 56,
+          width: 40,
+          height: 40,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
           child: icon,
@@ -609,18 +609,19 @@ class _FillDialogState extends State<_FillDialog> {
           child: HoneyRing(
             on: ring,
             radius: 16,
+            // той самий вигляд, що й плитки картки вулика
             child: Material(
-              color: AppColors.card,
+              color: AppColors.bgLight,
               borderRadius: BorderRadius.circular(16),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 key: key,
                 onTap: onTap,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+                  padding: const EdgeInsets.fromLTRB(8, 20, 8, 20),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     c,
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(label,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
@@ -635,8 +636,8 @@ class _FillDialogState extends State<_FillDialog> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: AppColors.text,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
                               height: 1.2)),
                     ),
                   ]),
@@ -653,18 +654,17 @@ class _FillDialogState extends State<_FillDialog> {
         ? const Color(0xFF241C17)
         : (present && markColor != null ? Colors.white : AppColors.text);
     final crown = Stack(alignment: Alignment.center, children: [
-      Icon(TablerIcons.crown, size: 30, color: present || absent ? crownFg : AppColors.textMuted),
+      Icon(TablerIcons.crown, size: 22, color: present || absent ? crownFg : AppColors.create),
       if (absent)
         Transform.rotate(
           angle: -0.785,
-          child: Container(width: 40, height: 3, color: AppColors.danger),
+          child: Container(width: 30, height: 3, color: AppColors.danger),
         ),
     ]);
 
     final dateTile = tile(
       const ValueKey('tile-date'),
-      circle(Icon(TablerIcons.calendar, size: 28, color: AppColors.accent),
-          AppColors.accent.withValues(alpha: 0.18)),
+      circle(Icon(TablerIcons.calendar, size: 22, color: AppColors.create), AppColors.darkBtn),
       tr.fillDateLabel,
       dateValue,
       locked ? null : () => _pickDate(d, today, yesterday, dateText),
@@ -699,7 +699,7 @@ class _FillDialogState extends State<_FillDialog> {
               key: const ValueKey('tile-frames'),
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
               decoration:
-                  BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
+                  BoxDecoration(color: AppColors.bgLight, borderRadius: BorderRadius.circular(16)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 WholeWordsText(TextSpan(text: frames.nameWithUnit),
                     textAlign: TextAlign.center,
