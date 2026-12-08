@@ -2923,7 +2923,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             // редагування: «Додати» — поруч із перемикачем, під пальцем
             if (selectMode)
               Positioned(
-                left: kToggleLeft + kToggleW + 12,
+                left: kToggleLeft + kToggleW + 8,
                 bottom: _toggleBottom + (kToggleH - 52) / 2,
                 child: KeyedSubtree(
                   key: _actionBarKey,
