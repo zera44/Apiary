@@ -1558,6 +1558,10 @@ class AppStringsEn extends AppStrings {
   @override
   String get finAccounts => 'Accounts';
   @override
+  String get finPickAccountHint => 'Choose an account';
+  @override
+  String get finChooseAccountHint => 'Choose the account for this entry.';
+  @override
   String get finAccount => 'Account';
   @override
   String get finAccountNew => 'New account';

@@ -1561,6 +1561,10 @@ class AppStringsUk extends AppStrings {
   @override
   String get finAccounts => 'Рахунки';
   @override
+  String get finPickAccountHint => 'Оберіть рахунок';
+  @override
+  String get finChooseAccountHint => 'Оберіть рахунок для цього запису.';
+  @override
   String get finAccount => 'Рахунок';
   @override
   String get finAccountNew => 'Новий рахунок';

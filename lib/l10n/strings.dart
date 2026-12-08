@@ -749,6 +749,8 @@ abstract class AppStrings {
   String get finOps;
   String get finBackToApiary;
   String get finAccounts;
+  String get finPickAccountHint;
+  String get finChooseAccountHint;
   String get finAccount;
   String get finAccountNew;
   String get finAccountsTotal;
