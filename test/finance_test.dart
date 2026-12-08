@@ -753,7 +753,7 @@ void main() {
       expect((await tester.runAsync(() => repo.listStockItems()))!, isEmpty);
     });
 
-    testWidgets('вручну: клавіатура сама не відкривається (лише за тапом по сумі), категорія - як минулого разу', (tester) async {
+    testWidgets('вручну: клавіатура сама не відкривається (лише за тапом по сумі), категорія не обрана наперед', (tester) async {
       bool sumFocused() {
         final f = tester.widget<EditableText>(
             find.descendant(of: find.byKey(const ValueKey('fin-sum')), matching: find.byType(EditableText)));
@@ -775,10 +775,12 @@ void main() {
       await settle(tester);
       await settle(tester);
 
-      // наступна витрата: лише сума і «Додати»
+      // наступна витрата: категорія не обрана наперед - щоразу вручну
       await tester.tap(find.text('open'));
       await settle(tester);
       expect(sumFocused(), isFalse);
+      await tester.tap(find.text('Дорога'));
+      await tester.pump();
       await tester.enterText(find.byKey(const ValueKey('fin-sum')), '90');
       // поле суми в фокусі: дати списку докрутити до курсора, інакше він повертає
       // список угору вже після нашої прокрутки до «Додати» (під таблицею тепер коментар)
