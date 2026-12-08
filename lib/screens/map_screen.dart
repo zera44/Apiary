@@ -647,6 +647,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       ..addListener(() => setState(() {}));
     repo.notesChanges.addListener(_loadNotesCount);
     widget.lesson?.addListener(_onLessonStep);
+    if (widget.lesson != null) lessonBubbleTop.addListener(_keepHivesAboveBubble);
     _init();
   }
 
@@ -698,6 +699,28 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     }
   }
 
+  /// В уроці карта сама зсувається вгору, щоб вулики не ховались під хмаркою
+  /// пасічника (і над її «Завершити»).
+  void _keepHivesAboveBubble() {
+    if (!mounted || widget.lesson == null || panelOpen || _drag != null) return;
+    final bubble = lessonBubbleTop.value;
+    if (bubble <= 0 || elements.isEmpty || grid.viewSize.isEmpty) return;
+    final box = context.findRenderObject();
+    final originY = box is RenderBox && box.attached ? box.localToGlobal(Offset.zero).dy : 0.0;
+    final limit = bubble - originY - 64;
+    var low = double.negativeInfinity, high = double.infinity;
+    for (final e in elements) {
+      final r = grid.cellRect(e.x, e.y);
+      if (r.bottom > low) low = r.bottom;
+      if (r.top < high) high = r.top;
+    }
+    var shift = low - limit;
+    if (shift <= 0.5) return;
+    // не вище за шапку
+    shift = math.min(shift, high - (MediaQuery.paddingOf(context).top + 90));
+    if (shift > 0.5) grid.panBy(Offset(0, -shift));
+  }
+
   /// Вулики посередині екрана.
   void _centerOnElements() {
     if (elements.isEmpty) return;
@@ -726,6 +749,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   void dispose() {
     repo.notesChanges.removeListener(_loadNotesCount);
     widget.lesson?.removeListener(_onLessonStep);
+    if (widget.lesson != null) lessonBubbleTop.removeListener(_keepHivesAboveBubble);
     // огляд меню закрито (знайомство скінчилось) - шрифт знову користувацький
     if (widget.menuTour) AppTextScale.endIntro();
     _shake.dispose();
@@ -1077,6 +1101,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           ? ''
           : tr.mapDueHives(n);
     }
+    // в уроці сірої підказки немає: за неї говорить хмарка пасічника
+    if (_guided) return '';
     if (pendingTemplate != null) {
       return tr.mapPlaceTemplate(pendingTemplate!.name);
     }
@@ -2578,6 +2604,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    if (widget.lesson != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _keepHivesAboveBubble());
+    }
     final status = _warning ?? _statusText;
     final isWarn = _warning != null;
     // звичайний режим: плашка «≡ назва ✎ ⌄», як в усіх розділах (урок, огляд і

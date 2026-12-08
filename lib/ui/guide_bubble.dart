@@ -266,21 +266,19 @@ List<Widget> lessonScene({
           ),
         ),
       ),
+    // «Завершити» - над хмаркою праворуч (не впритул до хрестика редагування)
     if (exit)
       Builder(
-        builder: (context) => Positioned(
-          right: 12,
-          bottom: kToggleLessonBottom + bottomInset,
-          height: kToggleH,
-          width: math.max(0.0, MediaQuery.sizeOf(context).width - kToggleLeft - kToggleW - 76),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              // золота, з чорним написом - як «Завершити» наприкінці уроку
-              child: LessonBubbleButton(
-                  key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true),
-            ),
+        builder: (context) => ValueListenableBuilder<double>(
+          valueListenable: lessonBubbleTop,
+          builder: (context, top, _) => Positioned(
+            right: 12,
+            bottom: top > 0
+                ? math.max(0.0, MediaQuery.sizeOf(context).height - top + 8)
+                : kLessonBubbleBottom + bottomInset + 120,
+            // золота, з чорним написом - як «Завершити» наприкінці уроку
+            child: LessonBubbleButton(
+                key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true),
           ),
         ),
       ),
