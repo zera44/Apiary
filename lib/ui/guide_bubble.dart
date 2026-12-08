@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'whole_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -202,14 +203,12 @@ List<Widget> lessonScene({
   final buttons = <Widget>[
     if (onContinue != null && done)
       LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: onContinue, yellow: true)
-    else if (onContinue != null) ...[
-      if (finish != null) LessonBubbleButton(
-          key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, quiet: true),
+    else if (onContinue != null)
       LessonBubbleButton(label: tr.nextAction, icon: TablerIcons.chevron_right, onPressed: onContinue),
-    ] else if (below == null && finish != null)
-      LessonBubbleButton(
-          key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, quiet: true),
   ];
+  // «Завершити» - не в хмарці, а внизу праворуч поруч із перемикачем: хмарка
+  // нижча, кнопка завжди на одному місці
+  final exit = !done && finish != null && (onContinue != null || below == null);
   final interactive = onTap != null || below != null || buttons.isNotEmpty;
   return [
     // решта екрана притемнена, крім цілей у медовому ободку
@@ -251,6 +250,23 @@ List<Widget> lessonScene({
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    if (exit)
+      Builder(
+        builder: (context) => Positioned(
+          right: 12,
+          bottom: kToggleLessonBottom + bottomInset,
+          height: kToggleH,
+          width: math.max(0.0, MediaQuery.sizeOf(context).width - kToggleLeft - kToggleW - 76),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: LessonBubbleButton(
+                  key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, quiet: true),
             ),
           ),
         ),
