@@ -417,6 +417,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               key: const ValueKey('lesson-open-params'),
               label: tr.openLesson,
               icon: TablerIcons.chevron_right,
+              yellow: true,
               onPressed: () {
                 TutorialRequests.afterIntro = 'params';
                 widget.onLessonDone?.call(true, widget.apiary.id);
