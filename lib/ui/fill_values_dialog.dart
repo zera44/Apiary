@@ -1022,6 +1022,8 @@ class _FillDialogState extends State<_FillDialog> {
         onTap: line.tapNext ? () => setState(() => _step = _step == 0 ? 2 : _step + 1) : null,
         onContinue: line.tapNext ? () => setState(() => _step = _step == 0 ? 2 : _step + 1) : null,
         bottomInset: MediaQuery.of(context).padding.bottom,
+        // «Назад» - закрити форму без збереження: знову картка вулика з «Оглянути»
+        onBack: _saving ? null : () => Navigator.of(context).pop(),
         // «Завершити» - у хмарці
         onFinish: () => Navigator.of(context).popUntil((r) => r.isFirst),
       ),
