@@ -16,7 +16,6 @@ import '../logic/hive_objects.dart';
 import '../logic/merge_layout.dart';
 import '../logic/visit_reminders.dart';
 import '../services/reminders.dart';
-import '../ui/modules_intro.dart';
 import '../ui/apiary_settings.dart';
 import '../tutorial/auto_lessons.dart';
 import '../ui/app_drawer.dart';
@@ -97,6 +96,9 @@ class MapScreen extends StatefulWidget {
   /// «синя пігулка» (меню ще покаже справжня карта).
   final Future<void> Function(bool magic, String apiaryId)? onLessonDone;
 
+  /// «Базові поняття»: відсоток проходження (0..99) на кожному кроці.
+  final void Function(int percent)? onLessonProgress;
+
   /// Після «Я сам собі маг пасіки»: на справжній карті пасічник востаннє
   /// просить відкрити меню навігації (кнопка в медовому ободку).
   final bool menuTour;
@@ -125,6 +127,7 @@ class MapScreen extends StatefulWidget {
       this.menuTour = false,
       this.lesson,
       this.onLessonDone,
+      this.onLessonProgress,
       this.backdrop = false,
       this.refresh = 0});
 
@@ -315,8 +318,38 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       '${_lesson.index}|$selectMode|${pendingTemplate?.name}|$_lessonPlaced|$_lessonMoved|$panelOpen|$_fillSaved';
 
   /// Новий крок уроку (змінилась хмарка) - зберегти знімок його початку.
+  int _lessonPercent() {
+    switch (_lesson) {
+      case _Lesson.place:
+        if (!selectMode) return 0;
+        if (pendingTemplate == null) return 8;
+        return !_lessonPlaced ? 15 : (_lessonMoved ? 30 : 22);
+      case _Lesson.congrats:
+        return 38;
+      case _Lesson.openHive:
+        return 45;
+      case _Lesson.inspect:
+        return panelOpen ? 55 : 50;
+      case _Lesson.magic:
+      case _Lesson.params:
+        return 75;
+      case _Lesson.core:
+        return 90;
+      default:
+        return 95;
+    }
+  }
+
+  int _reportedPercent = -1;
+
   void _trackLessonStep() {
-    if (!mounted || !widget.tutorial || _restoring || !repo.db.isOpen) return;
+    if (!mounted || !widget.tutorial) return;
+    final pct = _lessonPercent();
+    if (pct > _reportedPercent) {
+      _reportedPercent = pct;
+      widget.onLessonProgress?.call(pct);
+    }
+    if (_restoring || !repo.db.isOpen) return;
     if (!_backable.contains(_lesson)) {
       _snaps.clear();
       _snapKey = null;
@@ -425,18 +458,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Навчання необов'язкове: «завершити навчання» під хмаркою — на головний.
   void _finishLesson() => Navigator.of(context).popUntil((r) => r.isFirst);
 
-  /// Після основи: огляд модулів і вибір, потім - «Продовжимо навчання?».
-  Future<void> _openModulesIntro() async {
-    final nav = Navigator.of(context);
-    final r = await showModulesIntro(nav, repo);
-    if (!mounted) return;
-    if (r == ModulesIntroResult.finish) {
-      _finishLesson();
-      return;
-    }
-    setState(() => _lesson = _Lesson.ask);
-  }
-
   /// Урок: кроки, на яких відкривається меню навігації.
   bool get _lessonMenuOpenable => const {
         _Lesson.menu,
@@ -526,8 +547,16 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         pose: pose,
         bottomInset: up,
         text: text,
-        onContinue: _openModulesIntro,
-        onFinish: finish,
+        // основа пройдена: лише золота «Завершити» - пасіка з уроку стає справжньою
+        done: true,
+        onContinue: () {
+          final done = widget.onLessonDone;
+          if (done == null) {
+            _finishLesson();
+          } else {
+            done(true, widget.apiary.id);
+          }
+        },
       );
     }
     if (_lesson == _Lesson.ask && !selectMode) {

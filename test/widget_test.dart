@@ -1037,31 +1037,8 @@ void main() {
     // базові поняття пройдено - спершу «основа Vulyk», без вибору пігулок
     expect(find.textContaining('Синя пігулка'), findsNothing);
     expect(find.textContaining('основа Vulyk'), findsOneWidget);
-    // далі огляд модулів
-    await tester.tap(find.text('Далі'));
-    await settle(tester);
-    expect(find.byKey(const ValueKey('intro-module-stock')), findsOneWidget);
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.byKey(const ValueKey('intro-modules-next')));
-      await settle(tester);
-    }
-    await tester.tap(find.byKey(const ValueKey('intro-modules-secondary'))); // «Пізніше»
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.textContaining('Продовжимо навчання'), findsOneWidget);
-    // «Завершити» - без огляду меню, одразу порада про шаблони
-    await tester.tap(find.byKey(const ValueKey('lesson-finish')));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    // порада про шаблони й параметри, далі «Продовжити»
-    expect(find.textContaining('у «Конструкторі»'), findsOneWidget);
-    await tester.tap(find.text('Далі'));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.textContaining('З легким стартом'), findsOneWidget);
+    // основа - кінець уроку: лише «Завершити», без «Далі»
+    expect(find.text('Далі'), findsNothing);
     await tester.tap(find.text('Завершити'));
     for (var i = 0; i < 5; i++) {
       await settle(tester);

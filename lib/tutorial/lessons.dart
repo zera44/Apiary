@@ -26,6 +26,9 @@ class LessonDef {
   /// робити, - а не посеред відкритого вікна).
   final int Function(int step) checkpoint;
 
+  /// Скільки кроків в уроці (для відсотка проходження).
+  final int steps;
+
   const LessonDef({
     required this.id,
     required this.title,
@@ -34,6 +37,7 @@ class LessonDef {
     this.script,
     this.setup,
     this.checkpoint = _same,
+    this.steps = 1,
   });
 
   static int _same(int s) => s;
@@ -360,6 +364,7 @@ List<LessonDef> get kLessons => [
     script: paramsLessonScript,
     setup: _paramsSetup,
     checkpoint: _paramsCheckpoint,
+    steps: 14,
   ),
   LessonDef(
     id: 'templates',
@@ -368,6 +373,7 @@ List<LessonDef> get kLessons => [
     script: templatesLessonScript,
     setup: _templatesSetup,
     checkpoint: _templatesCheckpoint,
+    steps: 15,
   ),
   // QR-код, Склад, Фінанси - уроки-екскурсії (guided_lessons.dart)
 ];

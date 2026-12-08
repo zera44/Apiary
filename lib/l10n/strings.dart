@@ -1123,6 +1123,7 @@ abstract class AppStrings {
   String get fromStart;
   String get lessonSoon;
   String get lessonBasics;
+  String get lessonModulesOverview;
   String get soon;
 
   // ---- Захист входу (налаштування) ----

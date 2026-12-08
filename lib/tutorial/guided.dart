@@ -152,12 +152,16 @@ class GuideHost extends StatefulWidget {
   final Widget first;
   final VoidCallback onExit;
   final VoidCallback onDone;
+
+  /// Перейшли на крок [i] із [total] (для відсотка проходження).
+  final void Function(int i, int total)? onStep;
   const GuideHost({
     super.key,
     required this.steps,
     required this.first,
     required this.onExit,
     required this.onDone,
+    this.onStep,
   });
 
   @override
@@ -215,6 +219,7 @@ class GuideHostState extends State<GuideHost>
       _step = i;
       _target = null;
     });
+    widget.onStep?.call(i, widget.steps.length);
   }
 
   void _done() {

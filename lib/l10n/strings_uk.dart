@@ -2340,6 +2340,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonBasics => 'Базові поняття';
   @override
+  String get lessonModulesOverview => 'Огляд модулів';
+  @override
   String get soon => 'скоро';
 
   // ---- Захист входу (налаштування) ----

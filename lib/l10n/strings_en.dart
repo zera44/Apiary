@@ -2340,6 +2340,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonBasics => 'The basics';
   @override
+  String get lessonModulesOverview => 'Modules overview';
+  @override
   String get soon => 'soon';
 
   // ---- Захист входу (налаштування) ----

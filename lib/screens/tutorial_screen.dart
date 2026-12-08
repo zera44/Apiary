@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +15,7 @@ import '../tutorial/guided.dart';
 import '../tutorial/guided_lessons.dart';
 import '../tutorial/lessons.dart';
 import '../ui/common.dart';
+import '../ui/modules_intro.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/text_scale.dart';
 import '../ui/theme.dart';
@@ -67,10 +70,28 @@ class _TutorialScreenState extends State<TutorialScreen> {
   /// Режим «навчання по розділах» (null - ще читається).
   bool? _mode;
 
+  /// Відсотки проходження уроків (id -> 0..100).
+  final Map<String, int> _progress = {};
+
+  Future<void> _loadProgress() async {
+    final real = widget.realRepo;
+    if (real == null) return;
+    final ids = ['basics', for (final d in kLessons) d.id, for (final g in kGuidedLessons) g.id];
+    final out = <String, int>{};
+    for (final id in ids) {
+      out[id] = await lessonProgress(real, id);
+    }
+    if (!mounted) return;
+    setState(() => _progress
+      ..clear()
+      ..addAll(out));
+  }
+
   @override
   void initState() {
     super.initState();
     final real = widget.realRepo;
+    _loadProgress();
     if (real != null) {
       tutorialModeOn(real).then((v) {
         if (mounted) setState(() => _mode = v);
@@ -110,6 +131,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
       Widget lessonPage(BuildContext _) => ApiaryListScreen(
           repo: repo,
           tutorial: true,
+          onLessonProgress: (p) => saveLessonProgress(widget.realRepo, 'basics', p),
           onLessonDone: (magic, apiaryId) async {
             if (finishing) return;
             // Кінець уроку: пасіка з уроку стає справжньою, далі —
@@ -120,6 +142,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
               return;
             }
             finishing = true;
+            await real.setMeta(lessonDoneKey('basics'), '1');
             // після повного огляду меню знайомство скінчилось; «синя» ще покаже меню
             if (magic) AppTextScale.endIntro();
             // початкове навчання пройдено — більше не пропонувати з нуля
@@ -174,6 +197,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
     } finally {
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
+      unawaited(_loadProgress());
     }
   }
 
@@ -234,11 +258,15 @@ class _TutorialScreenState extends State<TutorialScreen> {
         script: def.script!,
         step: def.checkpoint(step),
         data: data,
-        onSave: (c) => real?.setMeta(metaKey, jsonEncode({'step': c.step, 'data': c.data})),
+        onSave: (c) {
+          real?.setMeta(metaKey, jsonEncode({'step': c.step, 'data': c.data}));
+          saveLessonProgress(real, def.id, math.min(99, (c.step - 1) * 100 ~/ def.steps));
+        },
         onExit: () => nav.popUntil((r) => r == lessonsRoute),
         onComplete: (c) async {
           // урок пройдено - наступного разу почнеться спочатку
           await real?.setMeta(metaKey, null);
+          await real?.setMeta(lessonDoneKey(def.id), '1');
           if (def.id == 'templates') {
             // створений шаблон лишається у справжніх шаблонах - розміщувати сам
             final name = c.data['template'];
@@ -268,6 +296,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
     } finally {
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
+      unawaited(_loadProgress());
     }
   }
 
@@ -298,6 +327,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
           real: widget.realRepo, openSandbox: widget.openSandbox);
     } finally {
       if (mounted) setState(() => _opening = false);
+      unawaited(_loadProgress());
     }
   }
 
@@ -378,6 +408,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         title: tr.lessonBasics,
                         image: 'assets/guide/beekeeper.webp',
                         verified: kVerifiedLessons.contains('basics'),
+                        progress: _progress['basics'],
                         onTap: _opening ? null : _basics,
                       ),
                       for (final def in kLessons)
@@ -385,6 +416,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           title: def.title,
                           image: def.image,
                           soon: def.soon,
+                          progress: _progress[def.id],
                           onTap: _opening ? null : () => _startLesson(def),
                         ),
                       for (final g in core)
@@ -392,16 +424,28 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           title: g.title(),
                           image: g.image,
                           verified: kVerifiedLessons.contains(g.id),
+                          progress: _progress[g.id],
                           onTap: _opening ? null : () => _startGuided(g),
                         ),
                     ]),
                     header(tr.tutorialGroupModules, key: const ValueKey('lessons-modules')),
                     grid([
+                      // коротко про всі модулі: той самий огляд, що й під час знайомства
+                      if (widget.realRepo != null)
+                        _LessonTile(
+                          key: const ValueKey('lesson-modules-overview'),
+                          title: tr.lessonModulesOverview,
+                          image: 'assets/guide/beekeeper_professor.webp',
+                          onTap: _opening
+                              ? null
+                              : () => showModulesIntro(Navigator.of(context), widget.realRepo!),
+                        ),
                       for (final g in mods)
                         _LessonTile(
                           title: g.title(),
                           image: g.image,
                           verified: kVerifiedLessons.contains(g.id),
+                          progress: _progress[g.id],
                           onTap: _opening ? null : () => _startGuided(g),
                         ),
                       if (widget.realRepo != null) _AddModuleTile(repo: widget.realRepo!),
@@ -448,8 +492,17 @@ class _LessonTile extends StatelessWidget {
 
   /// Урок перевірено на телефоні від початку до кінця - зелена галочка вгорі.
   final bool verified;
+
+  /// Відсоток проходження (null - не показувати).
+  final int? progress;
   const _LessonTile(
-      {required this.title, required this.image, this.onTap, this.soon = false, this.verified = false});
+      {super.key,
+      required this.title,
+      required this.image,
+      this.onTap,
+      this.soon = false,
+      this.verified = false,
+      this.progress});
 
   @override
   Widget build(BuildContext context) {
@@ -501,6 +554,25 @@ class _LessonTile extends StatelessWidget {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: AppColors.text, fontSize: 12, fontWeight: FontWeight.bold)),
+            if (progress != null && !soon) ...[
+              const SizedBox(height: 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  key: ValueKey('lesson-progress-$title'),
+                  value: progress! / 100,
+                  minHeight: 4,
+                  backgroundColor: AppColors.darkBtn,
+                  color: progress! >= 100 ? const Color(0xFF2E9E4F) : AppColors.create,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text('$progress%',
+                  style: TextStyle(
+                      color: progress! >= 100 ? const Color(0xFF2E9E4F) : AppColors.textMuted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700)),
+            ],
           ]),
         ),
       ),
