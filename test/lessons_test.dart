@@ -272,7 +272,7 @@ void main() {
 
     // 2. панель вулика, «Параметри» в ободку й не притемнені
     expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
-    final paramsBtn = find.widgetWithText(PillButton, 'Параметри');
+    final paramsBtn = find.widgetWithText(PillButton, 'Додати параметри');
     expect(ringOn(tester, paramsBtn), isTrue);
     expectLit(tester, paramsBtn);
     await tester.tap(paramsBtn);
@@ -382,7 +382,7 @@ void main() {
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     await tester.tapAt(tester.getCenter(glow.first));
     await settle(tester, 8);
-    await tester.tap(find.widgetWithText(PillButton, 'Параметри'));
+    await tester.tap(find.widgetWithText(PillButton, 'Додати параметри'));
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Створити параметр'));
     await settle(tester);
@@ -541,7 +541,7 @@ void main() {
     await tester.tapAt(tester.getCenter(glow.first));
     await settle(tester, 8);
     expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.widgetWithText(PillButton, 'Параметри'));
+    await tester.tap(find.widgetWithText(PillButton, 'Додати параметри'));
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Створити параметр'));
     await settle(tester);

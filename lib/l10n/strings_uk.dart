@@ -692,6 +692,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get panelFrames => 'Вулички';
   @override
+  String get panelAddParams => 'Додати параметри';
+  @override
   String panelInDays(int n) => 'через $n дн.';
 
   // ---- Голосовий ввід у полях ----

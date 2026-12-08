@@ -346,6 +346,7 @@ abstract class AppStrings {
   String get panelLastVisit;
   String get panelQueen;
   String get panelFrames;
+  String get panelAddParams;
   String panelInDays(int n);
 
   // ---- Голосовий ввід у полях ----

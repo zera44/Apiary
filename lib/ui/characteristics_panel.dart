@@ -438,7 +438,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
         name: 'panel-params',
         radius: 14,
         child: PillButton(
-          text: tr.parameters,
+          text: tr.panelAddParams,
           bg: AppColors.accent,
           height: 44,
           fontSize: 14,
