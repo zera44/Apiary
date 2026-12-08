@@ -1545,6 +1545,29 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     await _refreshPanel();
   }
 
+  /// «Вигляд» вулика: назва, значок і колір в одному вікні знизу.
+  Future<void> _panelAppearance() async {
+    final el = panelElement;
+    final d = panelData;
+    if (el == null || d == null) return;
+    final r = await showAppearanceSheet(context,
+        type: d.type, variant: d.variant, icon: d.icon, color: d.color, name: d.title);
+    if (r == null) return;
+    if (r.name != d.title) {
+      if (el.groupId != null) {
+        await repo.renameGroup(el.groupId!, r.name);
+      } else {
+        await repo.updateElement(el.id, {'label': r.name});
+      }
+    }
+    // лише цей об'єкт (усі його злиті клітинки), а не вся група
+    final ids = [for (final e in mergedObjectOf(el, elements)) e.id];
+    if (r.icon != d.icon || r.color != d.color) {
+      await repo.updateElements(ids, {'icon': r.icon, 'color': r.color});
+    }
+    await _refreshPanel();
+  }
+
   Future<void> _panelEditParams() async {
     final el = panelElement;
     if (el == null) return;
@@ -2937,6 +2960,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                       onRename: _panelLocked ? () {} : () => _panelGuard(_panelRename),
                       onIcon: _panelLocked ? () {} : () => _panelGuard(_panelIcon),
                       onColor: _panelLocked ? () {} : () => _panelGuard(_panelColor),
+                      onAppearance: _panelLocked ? () {} : () => _panelGuard(_panelAppearance),
                       // урок із «Навчання»: «Параметри» - лише на своєму кроці
                       onEditParams: _lessonInspect
                           ? () {}

@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../logic/merge_layout.dart';
 import 'cell_style.dart';
 import 'common.dart';
+import '../icons/app_icons.dart';
 import 'icons.dart';
 import '../tutorial/lesson.dart';
 import 'theme.dart';
@@ -73,6 +74,10 @@ class CharacteristicsPanel extends StatefulWidget {
   final VoidCallback? onColor;
   final VoidCallback? onEditParams;
 
+  /// Дотик по плашці вулика в шапці - одне вікно «Вигляд» (назва, значок і
+  /// колір разом). Без нього - окремо [onRename], [onIcon], [onColor].
+  final VoidCallback? onAppearance;
+
   /// «Оглянуто, змін немає» — лише дата огляду (для вуликів).
   final VoidCallback? onVisited;
   final VoidCallback? onFill;
@@ -122,6 +127,7 @@ class CharacteristicsPanel extends StatefulWidget {
     this.onIcon,
     this.onColor,
     this.onEditParams,
+    this.onAppearance,
     this.onVisited,
     this.onFill,
     this.highlightFill = false,
@@ -190,9 +196,9 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
               ),
               Expanded(
                 child: Center(
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  child: _plaque(Row(mainAxisSize: MainAxisSize.min, children: [
                     GestureDetector(
-                      onTap: widget.editable ? widget.onIcon : null,
+                      onTap: widget.editable && widget.onAppearance == null ? widget.onIcon : null,
                       child: SizedBox.square(
                         dimension: 52,
                         child: CustomPaint(
@@ -204,7 +210,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                     Flexible(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                         GestureDetector(
-                          onTap: widget.editable ? widget.onRename : null,
+                          onTap: widget.editable && widget.onAppearance == null ? widget.onRename : null,
                           child: Text(data.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -212,7 +218,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                         ),
                         const SizedBox(height: 2),
                         GestureDetector(
-                          onTap: widget.editable ? widget.onColor : null,
+                          onTap: widget.editable && widget.onAppearance == null ? widget.onColor : null,
                           behavior: HitTestBehavior.opaque,
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Flexible(
@@ -242,7 +248,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                         ),
                       ]),
                     ),
-                  ]),
+                  ])),
                 ),
               ),
               SizedBox(
@@ -310,6 +316,20 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       ),
     );
   }
+
+  /// Плашка вулика - одна кнопка «Вигляд» (якщо є [onAppearance]).
+  Widget _plaque(Widget child) => widget.editable && widget.onAppearance != null
+      ? Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: const ValueKey('panel-appearance'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: widget.onAppearance,
+            child: Padding(padding: const EdgeInsets.all(4), child: child),
+          ),
+        )
+      : child;
 
   Widget _swipe(Widget child) => widget.notes == null
       ? child
@@ -652,4 +672,174 @@ class _IconBoxPainter extends CustomPainter {
   @override
   bool shouldRepaint(_IconBoxPainter o) =>
       o.type != type || o.variant != variant || o.icon != icon || o.color != color || o.editable != editable;
+}
+
+
+/// Вікно знизу «Вигляд»: прев'ю й назва, значки свого типу, кольори;
+/// «Скасувати» / «Зберегти». Повертає (назва, значок, колір) або null.
+/// [withReset] - значок і колір «типові» (редактор шаблону).
+Future<({String name, String? icon, String? color})?> showAppearanceSheet(
+  BuildContext context, {
+  required String type,
+  String? variant,
+  String? icon,
+  String? color,
+  required String name,
+}) {
+  return showModalBottomSheet<({String name, String? icon, String? color})>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.popupBg,
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      side: BorderSide(color: AppColors.create, width: 1.5),
+    ),
+    builder: (_) => _AppearanceSheet(type: type, variant: variant, icon: icon, color: color, name: name),
+  );
+}
+
+class _AppearanceSheet extends StatefulWidget {
+  final String type;
+  final String? variant, icon, color;
+  final String name;
+  const _AppearanceSheet(
+      {required this.type, this.variant, this.icon, this.color, required this.name});
+
+  @override
+  State<_AppearanceSheet> createState() => _AppearanceSheetState();
+}
+
+class _AppearanceSheetState extends State<_AppearanceSheet> {
+  late final _name = TextEditingController(text: widget.name);
+  late String? _icon = widget.icon;
+  late String? _color = widget.color;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = AppIcons.pickableIn(widget.type == 'obstacle' ? 'obstacles' : 'objects');
+    final curIcon = iconNameFor(widget.type, widget.variant, _icon);
+    final col = fillColor(widget.type, _color);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: AppColors.textMuted, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // прев'ю й назва
+            Row(children: [
+              SizedBox.square(
+                key: const ValueKey('appearance-preview'),
+                dimension: 60,
+                child: CustomPaint(painter: _IconBoxPainter(widget.type, widget.variant, _icon, col, false)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('appearance-name'),
+                  controller: _name,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: TextStyle(color: AppColors.text, fontSize: 17),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            Text(tr.iconChoose, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final (key, label) in icons)
+                Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: key == curIcon ? AppColors.create : Colors.transparent, width: 2),
+                  ),
+                  child: CircleIconButton(
+                    key: ValueKey('appearance-icon-$key'),
+                    icon: key,
+                    bg: AppColors.roundBtn,
+                    iconColor: key == curIcon ? AppColors.create : AppColors.text,
+                    size: 46,
+                    tooltip: label,
+                    onPressed: () => setState(() => _icon = key),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 14),
+            Text('${tr.colorChoose} · ${_colorName(widget.type, _color)}',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final (hex, name) in objectColorChoices)
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: hex.toUpperCase() == (_color ?? '').toUpperCase()
+                            ? AppColors.text
+                            : Colors.transparent,
+                        width: 2),
+                  ),
+                  child: Tooltip(
+                    message: name,
+                    child: Material(
+                      color: Color(int.parse('FF${hex.substring(1)}', radix: 16)),
+                      shape: const CircleBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        key: ValueKey('appearance-color-$hex'),
+                        onTap: () => setState(() => _color = hex),
+                        child: const SizedBox.square(dimension: 38),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+            // відступ між кольорами й кнопками
+            const SizedBox(height: 28),
+            Row(children: [
+              Expanded(
+                child: PillButton(
+                  text: tr.cancel,
+                  bg: AppColors.neutralBtn,
+                  fg: AppColors.text,
+                  height: 48,
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PillButton(
+                  key: const ValueKey('appearance-save'),
+                  text: tr.save,
+                  bg: AppColors.create,
+                  fg: AppColors.bg,
+                  height: 48,
+                  onPressed: () {
+                    final n = _name.text.trim();
+                    Navigator.pop(context, (name: n.isEmpty ? widget.name : n, icon: _icon, color: _color));
+                  },
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
 }
