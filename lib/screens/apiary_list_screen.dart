@@ -180,8 +180,17 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                       // бджола») на зріст займає решту екрана над «+ Карта»
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            Container(
+                          child: LayoutBuilder(builder: (context, box) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            // тісний екран і найбільший шрифт: репліка зменшується, а не
+                            // вилазить за край (до 3/5 висоти, решта - пасічнику)
+                            Flexible(
+                              flex: 3,
+                              child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topCenter,
+                              child: SizedBox(
+                              width: box.maxWidth,
+                              child: Container(
                               key: const ValueKey('lesson-bubble'),
                               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                               decoration: BoxDecoration(
@@ -192,15 +201,19 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                               child: WholeWordsText(TextSpan(children: ApiaryListScreen.tutorialHello),
                                   style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.35)),
                             ),
+                            ),
+                            ),
+                            ),
                             const SizedBox(height: 8),
                             Expanded(
+                              flex: 2,
                               child: Image.asset(kLessonBeekeeperStung,
                                   key: const ValueKey('hello-beekeeper'),
                                   fit: BoxFit.contain,
                                   alignment: Alignment.bottomCenter,
                                   filterQuality: FilterQuality.medium),
                             ),
-                          ]),
+                          ])),
                         )
                   : list.isEmpty
                       ? Center(
