@@ -166,74 +166,90 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       child: SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 12, 0),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            // ліворуч «назад», по центру плашка вулика (значок, назва, тип і колір),
+            // праворуч QR-код - далеко від «назад», не натиснеш випадково
             child: Row(children: [
-              // закрити - стрілкою ліворуч (як «назад» на інших екранах): далеко
-              // від QR праворуч, не натиснеш випадково
-              CircleIconButton(
-                key: const ValueKey('panel-close'),
-                icon: 'back_arrow',
-                bg: AppColors.roundBtn,
-                iconColor: AppColors.text,
-                size: 40,
-                onPressed: widget.onClose,
-              ),
-              const SizedBox(width: 10),
-              GestureDetector(
-                onTap: widget.editable ? widget.onIcon : null,
-                child: SizedBox.square(
-                  dimension: 56,
-                  child: CustomPaint(
-                    painter: _IconBoxPainter(data.type, data.variant, data.icon, color, widget.editable),
+              SizedBox(
+                width: 64,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: CircleIconButton(
+                    key: const ValueKey('panel-close'),
+                    icon: 'back_arrow',
+                    bg: AppColors.roundBtn,
+                    iconColor: AppColors.text,
+                    size: 40,
+                    onPressed: widget.onClose,
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  GestureDetector(
-                    onTap: widget.editable ? widget.onRename : null,
-                    child: Text(data.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold)),
-                  ),
-                  const SizedBox(height: 2),
-                  GestureDetector(
-                    onTap: widget.editable ? widget.onColor : null,
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(children: [
-                      Flexible(
-                        child: Text('$typeText  ·',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 14,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.textMuted),
+                child: Center(
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    GestureDetector(
+                      onTap: widget.editable ? widget.onIcon : null,
+                      child: SizedBox.square(
+                        dimension: 52,
+                        child: CustomPaint(
+                          painter: _IconBoxPainter(data.type, data.variant, data.icon, color, widget.editable),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(_colorName(data.type, data.color),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
-                      ),
-                    ]),
-                  ),
-                ]),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        GestureDetector(
+                          onTap: widget.editable ? widget.onRename : null,
+                          child: Text(data.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold)),
+                        ),
+                        const SizedBox(height: 2),
+                        GestureDetector(
+                          onTap: widget.editable ? widget.onColor : null,
+                          behavior: HitTestBehavior.opaque,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Flexible(
+                              child: Text('$typeText  ·',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.textMuted),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(_colorName(data.type, data.color),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+                            ),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ]),
+                ),
               ),
-              if (isHive && data.placed && widget.inspect && widget.onQr != null) ...[
-                const SizedBox(width: 8),
-                _qrButton(),
-              ],
+              SizedBox(
+                width: 64,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: isHive && data.placed && widget.inspect && widget.onQr != null
+                      ? _qrButton()
+                      : const SizedBox.shrink(),
+                ),
+              ),
             ]),
           ),
           if (widget.notes != null)
@@ -570,7 +586,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
         ),
         const SizedBox(height: 3),
         SizedBox(
-          width: 76,
+          width: 64,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(label,
