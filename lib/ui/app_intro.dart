@@ -84,7 +84,30 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                 const SizedBox(height: 8),
                 _row(1, tiles[1].$1, tiles[1].$2, tiles[1].$3),
                 const SizedBox(height: 8),
-                _card(
+                // екран завжди міряється за розкритими «Модулями» (невидима копія
+                // задає висоту): масштаб не змінюється, нічого не смикається
+                Stack(children: [
+                  Visibility(
+                    visible: false,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        _head(2, tiles[2].$1, tiles[2].$2),
+                        const SizedBox(height: 8),
+                        Text(tiles[2].$3, style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.3)),
+                        for (var c = 0; c < chips.length; c++)
+                          _module(c, chips[c].$1, chips[c].$2, chips[c].$3, ghost: true),
+                      ]),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: _card(
                     2,
                     Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       _head(2, tiles[2].$1, tiles[2].$2),
@@ -98,7 +121,8 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                           _module(c, chips[c].$1, chips[c].$2, chips[c].$3),
                       ],
                     ]),
-                ),
+                  )),
+                ]),
                 const SizedBox(height: 14),
                 Text(tr.introAppSlogan,
                     style: TextStyle(color: AppColors.create, fontSize: 17, height: 1.4, fontWeight: FontWeight.w800)),
@@ -167,8 +191,8 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
       ]);
 
   /// Рядок модуля у списку: значок, назва й опис.
-  Widget _module(int c, IconData icon, String label, String text) => Padding(
-        key: ValueKey('intro-module-$c'),
+  Widget _module(int c, IconData icon, String label, String text, {bool ghost = false}) => Padding(
+        key: ghost ? null : ValueKey('intro-module-$c'),
         padding: const EdgeInsets.only(top: 10),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
