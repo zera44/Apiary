@@ -145,6 +145,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
       }
     }
     if (!mounted) return;
+    if (stage == null) await restartLessonProgress(real0, 'basics');
+    if (!mounted) return;
     setState(() => _opening = true);
     // повтор уроку з «Навчання» виглядає так само, як при знайомстві: найбільший шрифт
     final startedHere = !widget.autoStart;
@@ -299,6 +301,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
         }
       }
     }
+    if (step <= 1) await restartLessonProgress(real, def.id);
     if (!mounted) return;
     setState(() => _opening = true);
     Repository? sandbox;

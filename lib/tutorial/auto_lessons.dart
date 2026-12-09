@@ -55,6 +55,14 @@ Future<int> lessonProgress(Repository real, String lessonId) async {
   return int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
 }
 
+/// Урок починають спочатку (чи перепроходять): відсоток і «пройдено» скидаються,
+/// далі смужка показує поточне проходження.
+Future<void> restartLessonProgress(Repository? real, String lessonId) async {
+  if (real == null) return;
+  await real.setMeta(lessonProgressKey(lessonId), '0');
+  await real.setMeta(lessonDoneKey(lessonId), null);
+}
+
 Future<void> saveLessonProgress(Repository? real, String lessonId, int percent) async {
   if (real == null) return;
   final p = percent.clamp(0, 100);
@@ -144,6 +152,7 @@ Future<void> runGuidedLesson(
 }) async {
   Repository? sandbox;
   try {
+    await restartLessonProgress(real, def.id);
     sandbox = await (openSandbox ?? defaultSandboxOpener)();
     final first = await def.start(sandbox);
     if (!nav.mounted) return;
