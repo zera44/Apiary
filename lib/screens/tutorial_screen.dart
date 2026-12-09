@@ -420,7 +420,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
         ),
       );
     }
-    return Scaffold(
+    return AppTextScale.pinned(
+      Scaffold(
       drawer: widget.realRepo == null
           ? null
           : NavDrawer(repo: widget.realRepo!, current: NavSection.tutorial),
@@ -548,6 +549,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
           ]),
           const Positioned.fill(child: ScreenFrame()),
         ]),
+      ),
       ),
     );
   }
