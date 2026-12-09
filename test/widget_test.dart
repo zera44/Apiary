@@ -1057,6 +1057,13 @@ void main() {
     // у формі огляду урок записує дату огляду («Сьогодні») і мітку матки
     expect((latest[date] ?? '').isNotEmpty, isTrue);
     expect(latest[mark], 'Білий');
+    // після першого уроку відкривається «Навчання» з усіма уроками
+    expect(find.byType(TutorialScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('lesson-modules-overview')), findsOneWidget);
+    await tester.pageBack();
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.byTooltip('Меню'), findsOneWidget); // уже справжня карта, не урок
     // меню вже показали - більше пасічник не з'являється

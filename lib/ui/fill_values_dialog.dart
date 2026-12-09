@@ -1123,7 +1123,8 @@ class _FillDialogState extends State<_FillDialog> {
         valueListenable: lessonBubbleTop,
         // урок: вміст прокручується з-під хмарки пасічника
         builder: (context, top, child) => SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(16, 0, 16,
+          // зверху запас: підсвітка плитки не обрізається
+          padding: EdgeInsets.fromLTRB(16, 14, 16,
               12 + (_lesson != null && top > 0
                   ? math.max(0.0, MediaQuery.sizeOf(context).height - top - kFillActionsHeight)
                   : 0)),

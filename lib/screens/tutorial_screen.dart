@@ -203,6 +203,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
               nav.push(MaterialPageRoute<void>(
                   builder: (_) => TutorialScreen(
                       realRepo: real, openSandbox: widget.openSandbox, startLessonId: next)));
+            } else if (magic) {
+              // після першого уроку - одразу «Навчання»: усі уроки відкриті
+              nav.push(MaterialPageRoute<void>(
+                  builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox)));
             }
       }
       Widget lessonPage(BuildContext _) => ApiaryListScreen(
