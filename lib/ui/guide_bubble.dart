@@ -461,10 +461,14 @@ class LessonBubbleButton extends StatelessWidget {
             height: 40,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(label, style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800)),
-                if (icon != null) ...[const SizedBox(width: 4), Icon(icon, color: fg, size: 18)],
-              ]),
+              // розмір кнопок хмарки не залежить від розміру шрифту й однаковий скрізь
+              // («Почати», «Пізніше», «Завершити»)
+              child: MediaQuery.withNoTextScaling(
+                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(label, style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800)),
+                  if (icon != null) ...[const SizedBox(width: 4), Icon(icon, color: fg, size: 18)],
+                ]),
+              ),
             ),
           ),
         ),
