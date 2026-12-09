@@ -76,7 +76,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
   Future<void> _loadProgress() async {
     final real = widget.realRepo;
     if (real == null) return;
-    final ids = ['basics', for (final d in kLessons) d.id, for (final g in kGuidedLessons) g.id];
+    final ids = ['basics', 'modules_overview', for (final d in kLessons) d.id, for (final g in kGuidedLessons) g.id];
     final out = <String, int>{};
     for (final id in ids) {
       out[id] = await lessonProgress(real, id);
@@ -256,6 +256,18 @@ class _TutorialScreenState extends State<TutorialScreen> {
       if (mounted) setState(() => _opening = false);
       unawaited(_loadProgress());
     }
+  }
+
+  /// «Огляд модулів»: відсоток іде за кроками, у кінці - 100%.
+  Future<void> _modulesOverview() async {
+    final real = widget.realRepo;
+    if (real == null) return;
+    await restartLessonProgress(real, 'modules_overview');
+    if (!mounted) return;
+    await showModulesIntro(Navigator.of(context), real,
+        onProgress: (p) => saveLessonProgress(real, 'modules_overview', p));
+    await real.setMeta(lessonDoneKey('modules_overview'), '1');
+    unawaited(_loadProgress());
   }
 
   /// Чи продовжити перерваний урок: true - продовжити, false - спочатку,
@@ -497,9 +509,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           key: const ValueKey('lesson-modules-overview'),
                           title: tr.lessonModulesOverview,
                           image: 'assets/guide/beekeeper_professor.webp',
-                          onTap: _opening
-                              ? null
-                              : () => showModulesIntro(Navigator.of(context), widget.realRepo!),
+                          progress: _progress['modules_overview'],
+                          onTap: _opening ? null : _modulesOverview,
                         ),
                       for (final g in mods)
                         _LessonTile(

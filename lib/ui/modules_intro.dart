@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -20,16 +22,20 @@ enum ModulesIntroResult {
 /// Огляд модулів після основи: кожен модуль окремим екраном, потім вибір
 /// галочками. Модулі додаються одразу (дані з них нікуди не качаються);
 /// голос докачується пізніше, у самому модулі.
-Future<ModulesIntroResult> showModulesIntro(NavigatorState nav, Repository repo) async {
+Future<ModulesIntroResult> showModulesIntro(NavigatorState nav, Repository repo,
+    {void Function(int percent)? onProgress}) async {
   final r = await nav.push<ModulesIntroResult>(MaterialPageRoute(
-    builder: (_) => PopScope(canPop: false, child: ModulesIntroScreen(repo: repo)),
+    builder: (_) => PopScope(canPop: false, child: ModulesIntroScreen(repo: repo, onProgress: onProgress)),
   ));
   return r ?? ModulesIntroResult.done;
 }
 
 class ModulesIntroScreen extends StatefulWidget {
   final Repository repo;
-  const ModulesIntroScreen({super.key, required this.repo});
+
+  /// Відсоток проходження (для плитки в «Навчанні»).
+  final void Function(int percent)? onProgress;
+  const ModulesIntroScreen({super.key, required this.repo, this.onProgress});
 
   @override
   State<ModulesIntroScreen> createState() => _ModulesIntroScreenState();
@@ -41,6 +47,14 @@ class _ModulesIntroScreenState extends State<ModulesIntroScreen> {
   late final Set<AppModule> _chosen = {...Modules.installed};
 
   static const _mods = AppModule.values;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onProgress?.call(0);
+  }
+
+  void _report() => widget.onProgress?.call(_picking ? 90 : math.min(80, _step * 100 ~/ _mods.length));
 
   String _moduleText(AppModule m) => switch (m) {
         AppModule.stock => tr.basicsModStock,
@@ -199,16 +213,25 @@ class _ModulesIntroScreenState extends State<ModulesIntroScreen> {
     if (_picking) {
       label = _chosen.isEmpty ? tr.basicsPickNone : tr.basicsPickAdd('${_chosen.length}');
       primary = _apply;
-      secondary = () => setState(() => _picking = false);
+      secondary = () {
+        setState(() => _picking = false);
+        _report();
+      };
       secondaryLabel = tr.back;
     } else if (last) {
       label = tr.basicsPickNow;
-      primary = () => setState(() => _picking = true);
+      primary = () {
+        setState(() => _picking = true);
+        _report();
+      };
       secondary = () => Navigator.of(context).pop(ModulesIntroResult.done);
       secondaryLabel = tr.modulesLater;
     } else {
       label = tr.nextAction;
-      primary = () => setState(() => _step++);
+      primary = () {
+        setState(() => _step++);
+        _report();
+      };
       secondary = _finish;
     }
     return Container(
