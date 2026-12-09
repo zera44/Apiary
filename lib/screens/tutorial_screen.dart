@@ -105,9 +105,14 @@ class _TutorialScreenState extends State<TutorialScreen> {
     final start = widget.startLessonId;
     if (start != null) {
       final def = kLessons.where((d) => d.id == start).firstOrNull;
-      if (def != null) {
+      if (def != null && !def.soon && def.script != null && def.setup != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _startLesson(def);
+        });
+      } else {
+        // уроку немає - порожній екран не лишаємо
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
         });
       }
     }
