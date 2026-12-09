@@ -343,6 +343,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
       lesson.onSave(lesson);
       await nav.push(MaterialPageRoute<void>(
           builder: (_) => MapScreen(repo: sb, apiary: apiary, lesson: lesson)));
+      if (widget.startLessonId != null && mounted && (lessonsRoute?.isActive ?? false)) nav.pop();
     } finally {
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
@@ -385,7 +386,9 @@ class _TutorialScreenState extends State<TutorialScreen> {
   Widget build(BuildContext context) {
     // після червоної пігулки: поки відкривається урок — той самий порожній
     // екран «Мої пасіки», що й під пасічником із пігулками
-    if (widget.autoStart) {
+    // урок відкривають одразу (з картки вулика чи знайомства): список «Навчання»
+    // не показуємо ні до уроку, ні після - повертаємось туди, звідки прийшли
+    if (widget.autoStart || widget.startLessonId != null) {
       return Scaffold(
         body: SafeArea(
           child: Stack(children: [
