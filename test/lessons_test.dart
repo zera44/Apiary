@@ -116,7 +116,7 @@ void main() {
     await phone(tester);
     await openTutorial(tester);
     expect(find.text('Базові поняття'), findsOneWidget);
-    expect(find.text('Групи і параметри обходу'), findsOneWidget);
+    expect(find.text('Обходи'), findsOneWidget);
     expect(find.text('Шаблони'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Фінанси'), 200,
         scrollable: find.byType(Scrollable).first);
@@ -251,10 +251,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('урок «Групи і параметри обходу» - від вулика до ідеальної таблиці', (tester) async {
+  testWidgets('урок «Обходи» - від вулика до ідеальної таблиці', (tester) async {
     await phone(tester);
     await openTutorial(tester);
-    await startLesson(tester, 'Групи і параметри обходу');
+    await startLesson(tester, 'Обходи');
 
     // 1. натисни на вулик
     expect(find.byType(MapScreen), findsOneWidget, reason: said(tester));
@@ -368,7 +368,7 @@ void main() {
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(MapScreen), findsNothing, reason: said(tester));
-    expect(find.text('Групи і параметри обходу'), findsOneWidget);
+    expect(find.text('Обходи'), findsOneWidget);
     // пройдено - наступного разу спочатку, без питання
     expect(await tester.runAsync(() => repo.getMeta('lesson_params')), isNull);
     expect(tester.takeException(), isNull);
@@ -377,7 +377,7 @@ void main() {
   testWidgets('урок перервали - «Продовжити» з того місця або «Спочатку»', (tester) async {
     await phone(tester);
     await openTutorial(tester);
-    await startLesson(tester, 'Групи і параметри обходу');
+    await startLesson(tester, 'Обходи');
     final glow = find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     await tester.tapAt(tester.getCenter(glow.first));
@@ -397,7 +397,7 @@ void main() {
     expect(await tester.runAsync(() => repo.getMeta('lesson_params')), isNotNull);
 
     // знову урок - питання
-    await tester.tap(find.text('Групи і параметри обходу'));
+    await tester.tap(find.text('Обходи'));
     await settle(tester);
     expect(find.text('Продовжити'), findsOneWidget);
     expect(find.text('Спочатку'), findsOneWidget);
@@ -409,7 +409,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
 
-    await tester.tap(find.text('Групи і параметри обходу'));
+    await tester.tap(find.text('Обходи'));
     await settle(tester);
     await tester.tap(find.text('Спочатку'));
     await settle(tester, 12);
@@ -535,7 +535,7 @@ void main() {
   testWidgets('уроки на малому екрані (360×640): без переповнень, вікна вміщуються', (tester) async {
     await phone(tester, const Size(360, 640));
     await openTutorial(tester);
-    await startLesson(tester, 'Групи і параметри обходу');
+    await startLesson(tester, 'Обходи');
     final glow = find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     await tester.tapAt(tester.getCenter(glow.first));

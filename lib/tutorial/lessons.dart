@@ -51,10 +51,10 @@ const kVisitKeys = ['visit_period', 'visit_left', 'visit_start'];
 const kVisitsGroup = 'Обходи';
 
 // ---------------------------------------------------------------------------
-// 1. Групи і параметри обходу
+// 1. Обходи
 // ---------------------------------------------------------------------------
 
-/// Кроки уроку «Групи і параметри обходу» (номери - як сцени в ТЗ).
+/// Кроки уроку «Обходи» (номери - як сцени в ТЗ).
 LessonCue? paramsLessonScript(LessonController c) {
   final param = c.data['param'] ?? tr.lessonParamFallback;
   switch (c.step) {
