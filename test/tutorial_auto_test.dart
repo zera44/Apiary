@@ -357,6 +357,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('intro-tile-0')));
       await settle(tester, 4);
       expect(find.byKey(const ValueKey('intro-tile-text-0')), findsOneWidget);
+      // тісний екран: екран прокручується, тож картку спершу прокручуємо в поле зору
+      await tester.ensureVisible(find.byKey(const ValueKey('intro-tile-2')));
       await tester.tap(find.byKey(const ValueKey('intro-tile-2')));
       await settle(tester, 4);
       expect(find.byKey(const ValueKey('intro-tile-text-0')), findsNothing);

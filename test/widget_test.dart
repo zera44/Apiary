@@ -1060,7 +1060,7 @@ void main() {
     // після першого уроку відкривається «Навчання» з усіма уроками
     expect(find.byType(TutorialScreen), findsOneWidget);
     expect(find.byKey(const ValueKey('lesson-modules-overview')), findsOneWidget);
-    await tester.pageBack();
+    Navigator.of(tester.element(find.byType(TutorialScreen))).pop();
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
