@@ -158,7 +158,7 @@ class ChoiceButton extends StatelessWidget {
           onLongPress: onLongPress,
           // висота 44 - зона дотику перемикача (була 36)
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -227,9 +227,8 @@ class PillButton extends StatelessWidget {
   /// Не нижча за це (перемикачі-вкладки - 44, зона дотику); інакше - [height].
   final double? minHeight;
 
-  /// Єдиний стиль кнопок: лише три розміри - головна дія (48), у вікні чи
-  /// рядку (42), компактна (36); один кут для всіх.
-  static double snapHeight(double h) => h <= 39 ? 36 : (h <= 45 ? 42 : 48);
+  /// Єдиний стиль кнопок: один розмір 48 (зона дотику); один кут для всіх.
+  static double snapHeight(double h) => 48;
   static const kRadius = 14.0;
 
   /// Другорядні кнопки - одного кольору; вимкнений варіант перемикача - теж одного.
@@ -683,7 +682,7 @@ class TopBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(22),
                     onTap: onTitleTap,
                     child: Container(
-                      constraints: const BoxConstraints(minHeight: 44),
+                      constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
                           color: AppColors.roundBtn,

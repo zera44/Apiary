@@ -618,7 +618,7 @@ class FinSegment extends StatelessWidget {
                 onTap: () => onChanged(i),
                 // 44 - зона дотику перемикача (була 38); великий шрифт - росте
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 44),
+                  constraints: const BoxConstraints(minHeight: 48),
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(

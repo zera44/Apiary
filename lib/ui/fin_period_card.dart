@@ -235,7 +235,7 @@ class _CustomPeriodSheetState extends State<_CustomPeriodSheet> {
             Expanded(
               child: () {
                 final n = r * 7 + c - lead + 1;
-                if (n < 1 || n > days) return const SizedBox(height: 42);
+                if (n < 1 || n > days) return const SizedBox(height: 48);
                 return cell(DateTime(_view.year, _view.month, n));
               }(),
             ),

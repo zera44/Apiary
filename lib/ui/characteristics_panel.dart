@@ -362,7 +362,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
           behavior: HitTestBehavior.opaque,
           onTap: () => widget.onTab?.call(i),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: const BoxConstraints(minHeight: 48),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             decoration: BoxDecoration(

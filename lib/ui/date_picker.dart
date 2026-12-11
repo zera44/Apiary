@@ -186,13 +186,15 @@ class _AppCalendarState extends State<AppCalendar> {
           ),
       ]),
       const SizedBox(height: 4),
-      GridView.count(
-        crossAxisCount: 7,
+      GridView(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 7,
+          mainAxisSpacing: 0,
+          crossAxisSpacing: 3,
+          mainAxisExtent: 48, // зона дотику дня: висота 48 (ширина - колонка з 7)
+        ),
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 3,
-        crossAxisSpacing: 3,
-        childAspectRatio: 1.15,
         children: [
           for (final d in days) _dayCell(d, today),
         ],

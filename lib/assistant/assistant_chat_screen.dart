@@ -707,7 +707,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
                 customBorder: const StadiumBorder(),
                 onTap: () => unawaited(_sendText(list[i])),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
+                  constraints: const BoxConstraints(minHeight: 48),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Text(list[i], style: TextStyle(color: AppColors.text, fontSize: 14)),

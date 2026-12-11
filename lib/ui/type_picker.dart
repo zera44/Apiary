@@ -37,7 +37,7 @@ class DataTypePicker extends StatelessWidget {
         for (final (key, label) in DataTypes.all)
           SizedBox(
             width: w,
-            height: 44,
+            height: 48,
             child: _card(key, label, enabled),
           ),
       ]);

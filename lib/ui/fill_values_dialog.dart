@@ -917,13 +917,13 @@ class _FillDialogState extends State<_FillDialog> {
       case DataTypes.color:
         final colorLabel = _picked[p.id] ?? '';
         final queen = p.baseKey == kQueenMarkKey;
-        final swatches = Wrap(spacing: 8, runSpacing: 8, children: [
+        final swatchItems = <Widget>[
           for (final (label, c) in queenTagChoices)
             HoneyRing(
               on: false,
               child: ColorTagSwatch(
               fill: c,
-              size: 34,
+              size: 48, // зона дотику 48
               selected: colorLabel == label,
               tooltip: queen ? queenColorShown(label) : label,
               // повторний тап по обраному кольору — зняти вибір
@@ -937,7 +937,9 @@ class _FillDialogState extends State<_FillDialog> {
                       _lessonCheck();
                     },
             )),
-        ]);
+        ];
+        // один ряд кружечків по 48 з видимою смугою прокрутки вбік
+        final swatches = _SwatchScroller(children: swatchItems);
         if (!queen) return swatches;
         // каскад: спершу «Є матка» / «Немає матки»; кольори - лише коли матка є
         // (в уроці кольори видно одразу - там просять обрати саме колір)
@@ -1282,4 +1284,41 @@ class WholeValueFormatter extends TextInputFormatter {
     }
     return oldValue;
   }
+}
+
+
+/// Ряд кольорів: один рядок, прокручується вбік, смуга прокрутки завжди видна.
+class _SwatchScroller extends StatefulWidget {
+  final List<Widget> children;
+  const _SwatchScroller({required this.children});
+
+  @override
+  State<_SwatchScroller> createState() => _SwatchScrollerState();
+}
+
+class _SwatchScrollerState extends State<_SwatchScroller> {
+  final _ctl = ScrollController();
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+        controller: _ctl,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _ctl,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(children: [
+            for (var i = 0; i < widget.children.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              widget.children[i],
+            ],
+          ]),
+        ),
+      );
 }

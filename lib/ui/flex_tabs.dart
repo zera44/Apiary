@@ -37,7 +37,7 @@ class FlexTabs extends StatelessWidget {
             onTap: () => onTap(i),
             // без alignment: у Wrap вкладка завширшки з підпис, а не на весь ряд
             child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: 48),
               padding: EdgeInsets.symmetric(horizontal: pad, vertical: 10),
               decoration: BoxDecoration(
                 border: Border(

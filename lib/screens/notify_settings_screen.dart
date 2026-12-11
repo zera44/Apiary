@@ -106,7 +106,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
           ),
           const SizedBox(width: 10),
           Container(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: const BoxConstraints(minHeight: 48),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
@@ -135,7 +135,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
             behavior: HitTestBehavior.opaque,
             onTap: () => _setMode(e.key),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: 48),
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
@@ -259,10 +259,13 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                       Expanded(
                           child: Text(tr.notifEnabled,
                               style: TextStyle(color: AppColors.text, fontSize: 15))),
-                      Switch(
-                          key: const ValueKey('notif-enabled'),
-                          value: s.enabled,
-                          onChanged: (v) => setState(() => _s = s.copyWith(enabled: v))),
+                      Semantics(
+                        label: tr.notifEnabled,
+                        child: Switch(
+                            key: const ValueKey('notif-enabled'),
+                            value: s.enabled,
+                            onChanged: (v) => setState(() => _s = s.copyWith(enabled: v))),
+                      ),
                     ]),
                     if (!s.enabled)
                       Text(tr.notifOffNote,
