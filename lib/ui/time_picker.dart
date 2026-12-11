@@ -42,8 +42,8 @@ class _AppTimePickerDialogState extends State<AppTimePickerDialog> {
   @override
   Widget build(BuildContext context) {
     final scaled = MediaQuery.textScalerOf(context).scale(_font);
-    // рядок барабана = висота цифр + запас; видно три рядки
-    final extent = scaled * 1.3;
+    // рядок барабана = висота рядка тексту з запасом (сусіди не торкаються); видно три рядки
+    final extent = scaled * 1.5;
     return AlertDialog(
       title: Text(tr.chooseTimeTitle),
       content: SizedBox(
@@ -92,7 +92,7 @@ class _AppTimePickerDialogState extends State<AppTimePickerDialog> {
       controller: c,
       itemExtent: extent,
       physics: const FixedExtentScrollPhysics(),
-      perspective: 0.002,
+      perspective: 0.001,
       diameterRatio: 2.2,
       onSelectedItemChanged: (i) => onChanged(i % count),
       childDelegate: ListWheelChildLoopingListDelegate(children: [
