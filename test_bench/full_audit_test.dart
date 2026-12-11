@@ -62,6 +62,7 @@ import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -437,6 +438,9 @@ Future<void> _audit(WidgetTester tester, _Ctx c, _Shot s, String lang, Size size
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
+        locale: Locale(lang),
+        supportedLocales: const [Locale('uk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (_, child) => AppTextScale.apply(child!),
         home: screen,
       ),
