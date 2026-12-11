@@ -52,7 +52,11 @@ String lessonProgressKey(String lessonId) => 'lesson_${lessonId}_progress';
 
 Future<int> lessonProgress(Repository real, String lessonId) async {
   if (await real.getMeta(lessonDoneKey(lessonId)) == '1') return 100;
-  return int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
+  final raw = await real.getMeta(lessonProgressKey(lessonId));
+  // «Базові поняття» пройшли ще до відсотків (вступ є, а позначок уроку немає) -
+  // це 100%, а не 0%. Урок, що запускався, завжди лишає позначку (мінімум '0').
+  if (raw == null && lessonId == 'basics' && await real.getMeta('intro_done') != null) return 100;
+  return int.tryParse(raw ?? '') ?? 0;
 }
 
 /// Урок починають спочатку (чи перепроходять): відсоток і «пройдено» скидаються,
