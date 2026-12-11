@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:apiary/ui/time_picker.dart';
@@ -32,7 +34,8 @@ void main() {
     return result;
   }
 
-  /// Видимі числа барабана не налазять одне на одне й не виходять за барабан.
+  /// Видимі числа барабана не налазять одне на одне (ширину цифр тут не
+  /// перевірити: у тестах шрифт Ahem із квадратними цифрами).
   void expectNoOverlap(WidgetTester tester, String wheelKey, String prefix, int count) {
     final wheel = tester.getRect(find.byKey(ValueKey(wheelKey)));
     final rects = <Rect>[];
@@ -42,15 +45,15 @@ void main() {
         final box = e.renderObject! as RenderBox;
         final t = box.localToGlobal(Offset.zero) & box.size;
         if (!wheel.overlaps(t)) continue;
-        expect(t.width, lessThan(wheel.width), reason: '$prefix$v ширше за барабан');
         rects.add(t);
       }
     }
     expect(rects.length, greaterThanOrEqualTo(3));
     for (var i = 0; i < rects.length; i++) {
       for (var j = i + 1; j < rects.length; j++) {
-        final o = rects[i].intersect(rects[j]);
-        expect(o.width > 0.5 && o.height > 0.5, isFalse, reason: 'налазять: ${rects[i]} і ${rects[j]}');
+        final a = rects[i], b = rects[j];
+        final o = math.min(a.bottom, b.bottom) - math.max(a.top, b.top);
+        expect(o > 0.5, isFalse, reason: 'налазять: ${rects[i]} і ${rects[j]}');
       }
     }
   }
