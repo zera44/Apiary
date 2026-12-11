@@ -212,6 +212,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
     return Column(children: [
       Row(children: [
         IconButton(
+            tooltip: tr.earlier,
             onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
             icon: Icon(TablerIcons.chevron_left, color: AppColors.text)),
         Expanded(
@@ -220,6 +221,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
               style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700)),
         ),
         IconButton(
+            tooltip: tr.later,
             onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
             icon: Icon(TablerIcons.chevron_right, color: AppColors.text)),
       ]),

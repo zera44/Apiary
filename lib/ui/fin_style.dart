@@ -384,8 +384,9 @@ class FinStylePicker extends StatelessWidget {
           key: const ValueKey('fin-icons-all'),
           onTap: () => _allIcons(context),
           behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+          // зона дотику 48 заввишки
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: Row(children: [
               Icon(TablerIcons.search, size: 18, color: AppColors.addObject),
               const SizedBox(width: 8),

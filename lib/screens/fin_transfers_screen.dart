@@ -86,11 +86,13 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
               TopBar(title: tr.finTransfers, onBack: () => Navigator.pop(context)),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 IconButton(
+                    tooltip: tr.earlier,
                     onPressed: () => _shift(-1),
                     icon: Icon(TablerIcons.chevron_left, color: AppColors.text, size: 30)),
                 Text(finMonthTitle(_month),
                     style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
                 IconButton(
+                    tooltip: tr.later,
                     onPressed: () => _shift(1),
                     icon: Icon(TablerIcons.chevron_right, color: AppColors.text, size: 30)),
               ]),
@@ -150,6 +152,7 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
                                     ),
                                   ),
                                   IconButton(
+                    tooltip: tr.delete,
                                       onPressed: () => _delete(t),
                                       icon: Icon(TablerIcons.trash, color: AppColors.textMuted)),
                                 ]),

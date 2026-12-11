@@ -978,6 +978,7 @@ abstract class AppStrings {
   String finAllIcons(int n);
   /// Назва кольору категорії чи рахунку (для голосового диктора).
   String finColorName(String key);
+  String get finHideAmounts;
   /// Назва значка категорії чи рахунку (для голосового диктора).
   String finIconName(String key);
   List<String> get finIconGroups;

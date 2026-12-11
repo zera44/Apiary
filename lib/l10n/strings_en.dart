@@ -2032,6 +2032,8 @@ class AppStringsEn extends AppStrings {
   String get icon => 'Icon';
   @override
   @override
+  String get finHideAmounts => 'Hide or show amounts';
+  @override
   String finColorName(String key) => const {'coral': 'Coral', 'sand': 'Sand', 'mint': 'Mint', 'cyan': 'Cyan', 'lavender': 'Lavender', 'blush': 'Blush', 'orange': 'Orange', 'light': 'Light yellow', 'green': 'Green', 'sky': 'Sky', 'indigo': 'Indigo', 'pink': 'Pink', 'terra': 'Terracotta', 'lime': 'Lime', 'aqua': 'Aqua', 'teal': 'Teal', 'violet': 'Violet', 'rose': 'Rose', 'crimson': 'Crimson', 'amber': 'Amber', 'olive': 'Olive', 'blue': 'Blue', 'purple': 'Purple', 'magenta': 'Magenta', 'brown': 'Brown', 'honey': 'Honey', 'moss': 'Moss', 'navy': 'Navy', 'plum': 'Plum', 'wine': 'Wine', 'cloud': 'Cloud', 'stone': 'Stone', 'nut': 'Nut', 'slate': 'Slate', 'graphite': 'Graphite', 'ink': 'Ink'}[key] ?? key;
   @override
   String finIconName(String key) => const {'cart': 'Shopping', 'food': 'Food', 'home': 'Home', 'car': 'Car', 'health': 'Health', 'hive': 'Hive', 'honey': 'Honey', 'sugar': 'Sugar', 'gift': 'Gift', 'school': 'Education', 'phone': 'Phone', 'other': 'Other', 'wallet': 'Wallet', 'card': 'Card', 'bank': 'Bank', 'savings': 'Savings', 'safe': 'Safe', 'coins': 'Coins', 'dollar': 'Dollar', 'euro': 'Euro', 'invest': 'Investments', 'briefcase': 'Briefcase', 'phone_pay': 'Phone payment'}[key] ?? 'Icon';

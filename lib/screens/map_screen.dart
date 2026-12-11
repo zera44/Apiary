@@ -2889,7 +2889,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                         InkWell(
                           onTap: _guided ? null : _renameApiary,
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                             child: Center(
                               widthFactor: 1,
                               child: Tooltip(
@@ -2906,7 +2906,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                                 const BorderRadius.horizontal(right: Radius.circular(24)),
                             onTap: () => Scaffold.of(ctx).openDrawer(),
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                               child: Padding(
                                 padding: const EdgeInsets.only(right: 8),
                                 child: Center(

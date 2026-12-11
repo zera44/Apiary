@@ -254,6 +254,8 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                               ]),
                             ),
                             IconButton(
+                              // приховати / показати суми
+                              tooltip: tr.finHideAmounts,
                               onPressed: () => setState(() => _hidden = !_hidden),
                               icon: Icon(
                                   _hidden ? TablerIcons.eye_off : TablerIcons.eye,

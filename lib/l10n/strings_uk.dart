@@ -2033,6 +2033,8 @@ class AppStringsUk extends AppStrings {
   String get icon => 'Значок';
   @override
   @override
+  String get finHideAmounts => 'Приховати або показати суми';
+  @override
   String finColorName(String key) => const {'coral': 'Кораловий', 'sand': 'Пісочний', 'mint': 'М\'ятний', 'cyan': 'Блакитний', 'lavender': 'Лавандовий', 'blush': 'Ніжно-рожевий', 'orange': 'Помаранчевий', 'light': 'Світло-жовтий', 'green': 'Зелений', 'sky': 'Небесний', 'indigo': 'Індиго', 'pink': 'Рожевий', 'terra': 'Теракотовий', 'lime': 'Лаймовий', 'aqua': 'Бірюзовий', 'teal': 'Морська хвиля', 'violet': 'Фіалковий', 'rose': 'Трояндовий', 'crimson': 'Багряний', 'amber': 'Бурштиновий', 'olive': 'Оливковий', 'blue': 'Синій', 'purple': 'Пурпуровий', 'magenta': 'Маджента', 'brown': 'Коричневий', 'honey': 'Медовий', 'moss': 'Моховий', 'navy': 'Темно-синій', 'plum': 'Сливовий', 'wine': 'Винний', 'cloud': 'Хмарний', 'stone': 'Кам\'яний', 'nut': 'Горіховий', 'slate': 'Сланцевий', 'graphite': 'Графітовий', 'ink': 'Чорнильний'}[key] ?? key;
   @override
   String finIconName(String key) => const {'cart': 'Покупки', 'food': 'Їжа', 'home': 'Дім', 'car': 'Авто', 'health': 'Здоров\'я', 'hive': 'Вулик', 'honey': 'Мед', 'sugar': 'Цукор', 'gift': 'Подарунок', 'school': 'Навчання', 'phone': 'Телефон', 'other': 'Інше', 'wallet': 'Гаманець', 'card': 'Картка', 'bank': 'Банк', 'savings': 'Заощадження', 'safe': 'Сейф', 'coins': 'Монети', 'dollar': 'Долар', 'euro': 'Євро', 'invest': 'Інвестиції', 'briefcase': 'Портфель', 'phone_pay': 'Оплата телефоном'}[key] ?? 'Значок';
