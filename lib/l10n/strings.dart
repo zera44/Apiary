@@ -1307,6 +1307,7 @@ abstract class AppStrings {
   String get roundEveryNote;
   List<String> get weekdaysShort;
   String get chooseDateTitle;
+  String get chooseTimeTitle;
   String get finishTutorialLower;
   String get finish;
   String get postbox;

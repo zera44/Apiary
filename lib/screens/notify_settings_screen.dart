@@ -10,6 +10,7 @@ import '../services/reminders.dart';
 import '../ui/common.dart';
 import '../ui/date_picker.dart';
 import '../ui/theme.dart';
+import '../ui/time_picker.dart';
 
 /// Налаштування → «Сповіщення»: час нагадування про обхід і повторного,
 /// графік днів (щодня, 5/2, 2/2, довільно) з календарем.
@@ -44,13 +45,8 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
       '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
 
   Future<void> _pickTime(int current, void Function(int) set) async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
-      builder: (ctx, child) => MediaQuery(
-          data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true), child: child!),
-    );
-    if (t != null && mounted) setState(() => set(t.hour * 60 + t.minute));
+    final t = await showAppTimePicker(context, current);
+    if (t != null && mounted) setState(() => set(t));
   }
 
   Future<void> _pickStart() async {

@@ -2702,6 +2702,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get chooseDateTitle => 'Choose a date';
   @override
+  String get chooseTimeTitle => 'Choose a time';
+  @override
   String get finishTutorialLower => 'finish the tutorial';
   @override
   String get finish => 'Finish';
