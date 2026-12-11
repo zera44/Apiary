@@ -627,19 +627,27 @@ class _FillDialogState extends State<_FillDialog> {
                         style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
                     // звичайний Text: плитки міряє IntrinsicHeight, а WholeWordsText
                     // (LayoutBuilder) цього не вміє
-                    // значення в один рядок: за браку місця зменшується, слово не рветься
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(value,
-                          maxLines: 1,
-                          softWrap: false,
+                    // кілька слів - переносяться цілими (на великому шрифті не стискаються);
+                    // одне (дата «11.12.2026») - в один рядок, за браку місця зменшується
+                    if (value.trim().contains(' '))
+                      Text(value,
+                          maxLines: 2,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              color: AppColors.text,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              height: 1.2)),
-                    ),
+                              color: AppColors.text, fontSize: 18, fontWeight: FontWeight.bold, height: 1.2))
+                    else
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(value,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: AppColors.text,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                height: 1.2)),
+                      ),
                   ]),
                 ),
               ),
@@ -1165,17 +1173,17 @@ class _FillDialogState extends State<_FillDialog> {
             // обхід: кожна кнопка записує своє й відкриває наступний вулик;
             // усі на сьогодні оглянуті — огляд закривається.
             // Урок показує ті самі кнопки, що й справжня форма: діє лише дискета.
-            Row(children: [
-              // огляд: «Змін немає» і широка «Зберегти огляд»; «Пропустити» - стрілкою
-              Expanded(
+            // На великому шрифті, коли «Змін немає» не вміщується в третину, -
+            // вона зі стрілкою окремим рядком, «Зберегти огляд» на всю ширину під ними.
+            LayoutBuilder(builder: (context, box) {
+              final noChanges = Expanded(
                   child: PillButton(
                       text: tr.noChanges,
                       bg: AppColors.neutralBtn,
                       fg: AppColors.text,
                       height: 50,
-                      onPressed: _saving || _lesson != null ? null : () => _quick(FillAction.noChange))),
-              const SizedBox(width: 8),
-              Expanded(
+                      onPressed: _saving || _lesson != null ? null : () => _quick(FillAction.noChange)));
+              final save = Expanded(
                 flex: 2,
                 child: HoneyRing(
                   on: _ring(5),
@@ -1192,16 +1200,26 @@ class _FillDialogState extends State<_FillDialog> {
                             : () => _save(next: true),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              CircleIconButton(
+              );
+              final arrow = CircleIconButton(
                   icon: 'arrow_right',
                   bg: AppColors.neutralBtn,
                   iconColor: AppColors.text,
                   size: 50,
                   tooltip: tr.skip,
-                  onPressed: _saving || _lesson != null ? null : () => _quick(FillAction.skip)),
-            ])
+                  onPressed: _saving || _lesson != null ? null : () => _quick(FillAction.skip));
+              final third = (box.maxWidth - 16 - 50) / 3;
+              final fits = !box.maxWidth.isFinite ||
+                  textWidthOf(context, tr.noChanges, const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)) + 20 <= third;
+              if (fits) {
+                return Row(children: [noChanges, const SizedBox(width: 8), save, const SizedBox(width: 8), arrow]);
+              }
+              return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [noChanges, const SizedBox(width: 8), arrow]),
+                const SizedBox(height: 8),
+                Row(children: [save]),
+              ]);
+            })
           else
             Row(children: [
               Expanded(

@@ -61,25 +61,20 @@ class _AppTimePickerDialogState extends State<AppTimePickerDialog> {
         ]),
       ),
       actions: [
-        Row(children: [
-          Expanded(
-            child: PillButton(
-                text: tr.cancel,
-                bg: AppColors.neutralBtn,
-                fg: AppColors.text,
-                fontSize: 12,
-                onPressed: () => Navigator.pop(context)),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: PillButton(
-              key: const ValueKey('time-done'),
-              text: tr.done,
-              bg: AppColors.accent,
-              fontSize: 12,
-              onPressed: () => Navigator.pop(context, hour * 60 + minute),
-            ),
-          ),
+        // на великому шрифті - одна під одною, а не стиснутий підпис
+        ButtonRow(buttons: [
+          PillButton(
+            text: tr.cancel,
+            bg: AppColors.neutralBtn,
+            fg: AppColors.text,
+            fontSize: 12,
+            onPressed: () => Navigator.pop(context)),
+          PillButton(
+            key: const ValueKey('time-done'),
+            text: tr.done,
+            bg: AppColors.accent,
+            fontSize: 12,
+            onPressed: () => Navigator.pop(context, hour * 60 + minute)),
         ]),
       ],
     );

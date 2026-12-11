@@ -10,6 +10,7 @@ import '../icons/app_icons.dart';
 import 'icons.dart';
 import '../tutorial/lesson.dart';
 import 'theme.dart';
+import 'whole_words.dart';
 import '../l10n/l10n.dart';
 
 /// Що показує панель "Характеристики".
@@ -170,6 +171,9 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     final isHive = data.type == 'hive';
     final showActions = isHive && data.placed && widget.inspect;
     final notesTab = widget.notes != null && widget.tab == 1;
+    // бічні колонки шапки однакові (плашка по центру); ширші за 64, коли підпис
+    // під QR на великому шрифті не вміщується (а не стискається)
+    final side = math.max(64.0, textWidthOf(context, _qrLabel, _qrLabelStyle) + 4);
 
     return Material(
       color: AppColors.panel,
@@ -181,7 +185,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
             // праворуч QR-код - далеко від «назад», не натиснеш випадково
             child: Row(children: [
               SizedBox(
-                width: 64,
+                width: side,
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: CircleIconButton(
@@ -252,7 +256,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                 ),
               ),
               SizedBox(
-                width: 64,
+                width: side,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: isHive && data.placed && widget.inspect && widget.onQr != null
@@ -335,41 +339,48 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       ? child
       : TabSwipe(index: 0, count: 2, onChanged: (i) => widget.onTab?.call(i), child: child);
 
-  /// Перемикач «Характеристики | Нотатки».
+  /// Перемикач «Характеристики | Нотатки»: навпіл; коли на великому шрифті
+  /// «Характеристики» не вміщується в половину - ширина за довжиною підпису,
+  /// а як і так не вміщуються - одна під одною (текст не стискається).
   Widget _tabs() {
-    Widget half(int i, String text) => Expanded(
-          child: GestureDetector(
-            key: ValueKey('panel-tab-$i'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => widget.onTab?.call(i),
-            child: Container(
-              height: 38,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: i == widget.tab ? AppColors.create : Colors.transparent,
-                borderRadius: BorderRadius.circular(19),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(text,
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: i == widget.tab ? AppColors.bg : AppColors.textMuted,
-                      fontWeight: i == widget.tab ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: 14,
-                    )),
-              ),
+    TextStyle style(int i) => TextStyle(
+          color: i == widget.tab ? AppColors.bg : AppColors.textMuted,
+          fontWeight: i == widget.tab ? FontWeight.w700 : FontWeight.w500,
+          fontSize: 14,
+        );
+    final labels = [tr.characteristics, tr.notes];
+    Widget pill(int i) => GestureDetector(
+          key: ValueKey('panel-tab-$i'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => widget.onTab?.call(i),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 38),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: i == widget.tab ? AppColors.create : Colors.transparent,
+              borderRadius: BorderRadius.circular(19),
             ),
+            child: Text(labels[i], maxLines: 1, softWrap: false, style: style(i)),
           ),
         );
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(22)),
-      child: Row(children: [
-        half(0, tr.characteristics),
-        half(1, tr.notes),
-      ]),
+      child: LayoutBuilder(builder: (context, box) {
+        // підпис жирним (вибраний) + відступи
+        final w = [for (var i = 0; i < 2; i++) textWidthOf(context, labels[i], style(i).copyWith(fontWeight: FontWeight.w700)) + 18];
+        if (!box.maxWidth.isFinite || (w[0] <= box.maxWidth / 2 && w[1] <= box.maxWidth / 2)) {
+          return Row(children: [Expanded(child: pill(0)), Expanded(child: pill(1))]);
+        }
+        if (w[0] + w[1] <= box.maxWidth) {
+          return Row(children: [
+            Expanded(flex: (w[0] * 10).round(), child: pill(0)),
+            Expanded(flex: (w[1] * 10).round(), child: pill(1)),
+          ]);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [pill(0), pill(1)]);
+      }),
     );
   }
 
@@ -474,21 +485,36 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     );
   }
 
-  /// Плитки по дві в ряд (непарна остання лишає порожнє місце).
+  /// Плитки по дві в ряд (непарна остання лишає порожнє місце); на великому
+  /// шрифті, коли значення чи слово назви не вміщується в половину, - по одній.
+  /// Плитки в ряду однакової висоти, висота росте разом із текстом.
   Widget _grid(List<Widget> tiles) {
-    final rows = <Widget>[];
-    for (var i = 0; i < tiles.length; i += 2) {
-      if (i > 0) rows.add(const SizedBox(height: 8));
-      rows.add(Row(children: [
-        Expanded(child: tiles[i]),
-        const SizedBox(width: 8),
-        Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox.shrink()),
-      ]));
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+    // найширше, що треба плиткам (значення в рядок, слово назви цілим)
+    final need = tiles.whereType<_TileBox>().fold(0.0, (a, t) => math.max(a, t.need));
+    return LayoutBuilder(builder: (context, box) {
+      final per = !box.maxWidth.isFinite || (box.maxWidth - 8) / 2 >= need ? 2 : 1;
+      final rows = <Widget>[];
+      for (var i = 0; i < tiles.length; i += per) {
+        if (i > 0) rows.add(const SizedBox(height: 8));
+        rows.add(per == 1
+            ? tiles[i]
+            : IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(child: tiles[i]),
+                  const SizedBox(width: 8),
+                  Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox.shrink()),
+                ]),
+              ));
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+    });
   }
 
-  /// Плитка: кружечок зі значком, назва й значення по центру.
+  static const _tileLabel = TextStyle(fontSize: 13, height: 1.15);
+  static const _tileValue = TextStyle(fontSize: 18, fontWeight: FontWeight.bold);
+
+  /// Плитка: кружечок зі значком, назва й значення по центру. Не нижча за 124;
+  /// на великому шрифті росте, текст не стискається.
   Widget _tile({
     Key? key,
     required String label,
@@ -498,50 +524,43 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     bool muted = false,
     VoidCallback? onTap,
   }) {
-    return SizedBox(
+    final need = math.max(textWidthOf(context, value, _tileValue), widestWordOf(context, label, _tileLabel)) + 20;
+    return _TileBox(need: need, child: ConstrainedBox(
       key: key,
-      height: 124,
+      constraints: const BoxConstraints(minHeight: 124),
       child: Material(
         color: AppColors.bgLight,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SizedBox(
-                width: 150,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: circle ?? AppColors.darkBtn, shape: BoxShape.circle),
-                    child: icon,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(label,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.15)),
-                  const SizedBox(height: 2),
-                  Text(value,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: muted ? AppColors.textMuted : AppColors.text,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold)),
-                ]),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: circle ?? AppColors.darkBtn, shape: BoxShape.circle),
+                child: icon,
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: _tileLabel.copyWith(color: AppColors.textMuted)),
+              const SizedBox(height: 2),
+              Text(value,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _tileValue.copyWith(color: muted ? AppColors.textMuted : AppColors.text)),
+            ]),
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _paramTile((Parameter, String?) e, void Function(String)? tap, {IconData? icon, String? label}) {
@@ -587,10 +606,14 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
   /// QR-код у шапці праворуч: не прив'язано - пунктирна рамка й «Прив'язати»
   /// (тап - прив'язати), прив'язано - медовий квадрат і номер наліпки (тап -
   /// сам код, «Інший» і «Відв'язати»).
+  String get _qrLabel =>
+      data.qrCode == null ? tr.qrBindRow : (data.qrNumber != null ? '№ ${data.qrNumber}' : 'QR');
+  static const _qrLabelStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
+
   Widget _qrButton() {
     final code = data.qrCode;
     final bound = code != null;
-    final label = !bound ? tr.qrBindRow : (data.qrNumber != null ? '№ ${data.qrNumber}' : 'QR');
+    final label = _qrLabel;
     return GestureDetector(
       key: const ValueKey('panel-qr'),
       behavior: HitTestBehavior.opaque,
@@ -610,16 +633,10 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
           ),
         ),
         const SizedBox(height: 3),
-        SizedBox(
-          width: 64,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(label,
-                maxLines: 1,
-                style: TextStyle(
-                    color: bound ? AppColors.text : AppColors.create, fontSize: 12, fontWeight: FontWeight.w600)),
-          ),
-        ),
+        Text(label,
+            maxLines: 1,
+            softWrap: false,
+            style: _qrLabelStyle.copyWith(color: bound ? AppColors.text : AppColors.create)),
       ]),
     );
   }
@@ -843,4 +860,13 @@ class _AppearanceSheetState extends State<_AppearanceSheet> {
       ),
     );
   }
+}
+
+/// Плитка з потрібною їй шириною (див. [_CharacteristicsPanelState._grid]).
+class _TileBox extends StatelessWidget {
+  final double need;
+  final Widget child;
+  const _TileBox({required this.need, required this.child});
+  @override
+  Widget build(BuildContext context) => child;
 }

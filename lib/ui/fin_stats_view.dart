@@ -622,18 +622,19 @@ class _FinStatsViewState extends State<FinStatsView> {
     final pct = total > 0 ? (s.amount / total * 100).round() : 0;
     return _accountRowShell(
         a,
-        Row(children: [
-          Expanded(
-              child: Text(a.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.text, fontSize: 16))),
-          const SizedBox(width: 8),
-          Text('$pct%', style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
-          const SizedBox(width: 12),
-          Text(signedUah(s.amount, plus: !expense),
-              style: TextStyle(color: AppColors.text, fontSize: 16)),
-        ]));
+        () {
+          final nameStyle = TextStyle(color: AppColors.text, fontSize: 16);
+          final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: 14);
+          final sum = signedUah(s.amount, plus: !expense);
+          return NameValueRow(
+            name: Text(a.name, maxLines: 3, overflow: TextOverflow.ellipsis, style: nameStyle),
+            nameText: a.name,
+            nameStyle: nameStyle,
+            trailingTexts: [('$pct%', pctStyle), (sum, nameStyle)],
+            trailingExtra: 12,
+            trailing: [Text('$pct%', style: pctStyle), const SizedBox(width: 12), Text(sum, style: nameStyle)],
+          );
+        }());
   }
 
   /// Рахунки в режимі «Результат»: підсумок кожного, а під ним «+дохід · −витрати».
@@ -672,13 +673,18 @@ class _FinStatsViewState extends State<FinStatsView> {
           badge,
           const SizedBox(width: 10),
           Expanded(
-              child: Text(name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.text, fontSize: 14.5))),
-          const SizedBox(width: 8),
-          Text(netUah(net),
-              style: TextStyle(color: finSignColor(net, finColor('sky'), finColor('terra')), fontSize: 14.5)),
+            child: NameValueRow(
+              name: Text(name,
+                  maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.text, fontSize: 14.5)),
+              nameText: name,
+              nameStyle: const TextStyle(fontSize: 14.5),
+              trailingTexts: [(netUah(net), const TextStyle(fontSize: 14.5))],
+              trailing: [
+                Text(netUah(net),
+                    style: TextStyle(color: finSignColor(net, finColor('sky'), finColor('terra')), fontSize: 14.5)),
+              ],
+            ),
+          ),
         ]),
       );
     }
@@ -756,25 +762,33 @@ class _FinStatsViewState extends State<FinStatsView> {
                           : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 40),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 2),
-                          Text(
-                              '${sm.income > 0 ? '+${uah(sm.income)}' : ''}${sm.income > 0 && sm.expense > 0 ? ' · ' : ''}${sm.expense > 0 ? '−${uah(sm.expense)}' : ''}',
-                              style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-                        ]),
+                        child: NameValueRow(
+                          name: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(name,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 2),
+                            Text(
+                                '${sm.income > 0 ? '+${uah(sm.income)}' : ''}${sm.income > 0 && sm.expense > 0 ? ' · ' : ''}${sm.expense > 0 ? '−${uah(sm.expense)}' : ''}',
+                                style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                          ]),
+                          nameText: name,
+                          nameStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                          trailingTexts: [(netUah(net), const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))],
+                          trailingExtra: 22,
+                          gap: 10,
+                          trailing: [
+                            Text(netUah(net),
+                                style: TextStyle(
+                                    color: finSignColor(net, finColor('sky'), finColor('terra')),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600)),
+                            Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                                color: AppColors.create, size: 22),
+                          ],
+                        ),
                       ),
-                      const SizedBox(width: 10),
-                      Text(netUah(net),
-                          style: TextStyle(
-                              color: finSignColor(net, finColor('sky'), finColor('terra')),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600)),
-                      Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
-                          color: AppColors.create, size: 22),
                     ]),
                   ),
                 ),
@@ -808,24 +822,28 @@ class _FinStatsViewState extends State<FinStatsView> {
             final open = _openRows.contains(a.id);
             final row = _accountRowShell(
                 a,
-                Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(a.name,
-                          style: TextStyle(
-                              color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 2),
-                      Text('${signedUah(s.income, plus: true)} · ${signedUah(s.expense, plus: false)}',
-                          style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-                    ]),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(netUah(net),
-                      style: TextStyle(color: c, fontSize: 15, fontWeight: FontWeight.w600)),
-                  const SizedBox(width: 4),
-                  Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
-                      color: AppColors.create, size: 22),
-                ]),
+                NameValueRow(
+                  name: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(a.name,
+                        style: TextStyle(
+                            color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text('${signedUah(s.income, plus: true)} · ${signedUah(s.expense, plus: false)}',
+                        style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                  ]),
+                  nameText: a.name,
+                  nameStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  trailingTexts: [(netUah(net), const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))],
+                  trailingExtra: 26,
+                  gap: 10,
+                  trailing: [
+                    Text(netUah(net),
+                        style: TextStyle(color: c, fontSize: 15, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 4),
+                    Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                        color: AppColors.create, size: 22),
+                  ],
+                ),
                 onTap: () => _toggleRow(a.id, a.id));
             if (!open) return row;
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

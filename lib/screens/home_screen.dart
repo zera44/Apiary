@@ -27,6 +27,7 @@ import '../ui/hive_postbox.dart';
 import '../ui/invitations_sheet.dart';
 import '../ui/start_screen.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import 'apiary_list_screen.dart';
 import 'feedback_chat_screen.dart';
 import 'map_screen.dart';
@@ -371,8 +372,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     final tiles = ValueListenableBuilder<Set<AppModule>>(
       valueListenable: Modules.notifier,
-      builder: (context, mods, _) => IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      builder: (context, mods, _) => _TileRows(tiles: [
       if (mods.contains(AppModule.fin))
       _Tile(
           icon: Icon(TablerIcons.wallet, size: 30, color: AppColors.text),
@@ -399,7 +399,7 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: AppIcon('feedback', size: 28, color: AppColors.text),
           label: tr.feedbackShort,
           onTap: () => openFeedback(nav)),
-    ])));
+    ]));
     // хто увійшов, «Вийти» і стан синхронізації - у Налаштуваннях → «Головне»
     final guest = <Widget>[
       if (auth.user == null && auth.configured) ...[
@@ -572,9 +572,10 @@ class _Tile extends StatelessWidget {
   /// Утримання - швидка дія розділу (напр., «Фінанси» - одразу нова витрата).
   final VoidCallback? onLongPress;
   const _Tile({required this.icon, required this.label, required this.onTap, this.onLongPress});
+  static const labelStyle = TextStyle(fontSize: 12);
+
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: Padding(
+  Widget build(BuildContext context) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Material(
             color: AppColors.darkBtn,
@@ -595,24 +596,50 @@ class _Tile extends StatelessWidget {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   IconTheme(data: IconThemeData(color: AppColors.text), child: icon),
                   const SizedBox(height: 6),
-                  // в один рядок: на найбільшому шрифті підпис зменшується,
-                  // а не рветься посеред слова («Навча / ння»)
+                  // в один рядок; коли на великому шрифті не вміщується - плитки
+                  // стають два в ряд (_TileRows), а не стискаються й не рвуть слово
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(color: AppColors.text, fontSize: 12)),
-                    ),
+                    child: Text(label,
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.center,
+                        style: labelStyle.copyWith(color: AppColors.text)),
                   ),
                 ]),
               ),
             ),
           ),
-        ),
-      );
+        );
+}
+
+/// Плитки розділів: усі в один ряд; коли підпис якоїсь не вміщується в свою
+/// частку (великий шрифт) - по дві в ряд. Висоту в ряду вирівнює IntrinsicHeight.
+class _TileRows extends StatelessWidget {
+  final List<_Tile> tiles;
+  const _TileRows({required this.tiles});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final n = tiles.length;
+      double need = 0;
+      for (final t in tiles) {
+        need = math.max(need, textWidthOf(context, t.label, _Tile.labelStyle) + 16);
+      }
+      final per = !box.maxWidth.isFinite || box.maxWidth / n >= need ? n : (n > 2 ? 2 : 1);
+      final rows = <Widget>[];
+      for (var r = 0; r < n; r += per) {
+        if (r > 0) rows.add(const SizedBox(height: 8));
+        rows.add(IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var c = r; c < r + per; c++) Expanded(child: c < n ? tiles[c] : const SizedBox()),
+          ]),
+        ));
+      }
+      return Column(mainAxisSize: MainAxisSize.min, children: rows);
+    });
+  }
 }
 
 /// Ледь помітні медові соти на тлі.

@@ -83,36 +83,27 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
       ),
       // три кнопки, кожна закриває календар: скасувати / сьогодні / обрана дата
       actions: [
-        Row(children: [
-          Expanded(
-            child: PillButton(
-                text: tr.cancel,
-                bg: AppColors.neutralBtn,
-                fg: AppColors.text,
-                fontSize: 12,
-                onPressed: () => Navigator.pop(context)),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: PillButton(
-              text: tr.today,
-              bg: AppColors.roundBtn,
-              fg: AppColors.text,
-              fontSize: 12,
-              onPressed: () => Navigator.pop(context, formatDdMmYyyy(DateTime.now())),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: PillButton(
-              text: tr.done,
-              bg: AppColors.accent,
-              fontSize: 12,
-              onPressed: selected == null
-                  ? null
-                  : () => Navigator.pop(context, formatDdMmYyyy(selected!)),
-            ),
-          ),
+        // на великому шрифті - одна під одною, а не стиснутий підпис
+        ButtonRow(buttons: [
+          PillButton(
+            text: tr.cancel,
+            bg: AppColors.neutralBtn,
+            fg: AppColors.text,
+            fontSize: 12,
+            onPressed: () => Navigator.pop(context)),
+          PillButton(
+            text: tr.today,
+            bg: AppColors.roundBtn,
+            fg: AppColors.text,
+            fontSize: 12,
+            onPressed: () => Navigator.pop(context, formatDdMmYyyy(DateTime.now()))),
+          PillButton(
+            text: tr.done,
+            bg: AppColors.accent,
+            fontSize: 12,
+            onPressed: selected == null
+            ? null
+            : () => Navigator.pop(context, formatDdMmYyyy(selected!))),
         ]),
       ],
     );

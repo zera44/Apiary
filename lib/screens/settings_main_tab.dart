@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../logic/modules.dart';
 import 'dart:async';
 
@@ -28,6 +30,7 @@ import '../ui/orientation.dart';
 import '../ui/start_screen.dart';
 import '../ui/settings_part.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import 'backups_screen.dart';
 import 'notify_settings_screen.dart';
 import 'home_screen.dart';
@@ -931,51 +934,63 @@ class _OrientationSection extends StatelessWidget {
             Text(tr.orientationSection,
                 style: TextStyle(color: AppColors.text, fontSize: 15)),
             const SizedBox(height: 8),
-            Row(children: [
-              for (final o in ScreenOrientation.values) ...[
-                if (o.index > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: o == current,
-                    label: tr.orientationLevels[o.index],
-                    child: InkWell(
-                      key: ValueKey('orientation-${o.name}'),
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => AppOrientation.set(repo, o),
-                      child: Container(
-                        // не нижча за 72; найбільший шрифт - росте
-                        constraints: const BoxConstraints(minHeight: 64),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: o == current ? AppColors.create : AppColors.darkBtn,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          _icons[o.index] == null
-                              ? AppIcon('autorotate',
-                                  color: o == current ? AppColors.bg : AppColors.text, size: 26)
-                              : Icon(_icons[o.index],
-                                  color: o == current ? AppColors.bg : AppColors.text, size: 26),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(tr.orientationLevels[o.index],
-                                maxLines: 1,
-                                softWrap: false,
-                                style: TextStyle(
-                                    color: o == current ? AppColors.bg : AppColors.text,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600)),
-                          ),
-                        ]),
+            // три картки в ряд; на великому шрифті, коли підпис не вміщується, -
+            // рядками один під одним (значок і підпис поруч), текст не стискається
+            LayoutBuilder(builder: (context, box) {
+              const label = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+              var need = 0.0;
+              for (final t in tr.orientationLevels) {
+                need = math.max(need, textWidthOf(context, t, label) + 12);
+              }
+              final row = !box.maxWidth.isFinite || (box.maxWidth - 16) / 3 >= need;
+              Widget option(ScreenOrientation o) {
+                final on = o == current;
+                final fg = on ? AppColors.bg : AppColors.text;
+                final icon = _icons[o.index] == null
+                    ? AppIcon('autorotate', color: fg, size: 26)
+                    : Icon(_icons[o.index], color: fg, size: 26);
+                final text = Text(tr.orientationLevels[o.index],
+                    maxLines: 1, softWrap: false, style: label.copyWith(color: fg));
+                return Semantics(
+                  button: true,
+                  selected: on,
+                  label: tr.orientationLevels[o.index],
+                  child: InkWell(
+                    key: ValueKey('orientation-${o.name}'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => AppOrientation.set(repo, o),
+                    child: Container(
+                      // не нижча за 64; найбільший шрифт - росте
+                      constraints: BoxConstraints(minHeight: row ? 64 : 52),
+                      alignment: row ? Alignment.center : Alignment.centerLeft,
+                      padding: EdgeInsets.symmetric(horizontal: row ? 4 : 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: on ? AppColors.create : AppColors.darkBtn,
+                        borderRadius: BorderRadius.circular(14),
                       ),
+                      child: row
+                          ? Column(mainAxisSize: MainAxisSize.min, children: [icon, const SizedBox(height: 4), text])
+                          : Row(children: [icon, const SizedBox(width: 12), Flexible(child: text)]),
                     ),
                   ),
-                ),
-              ],
-            ]),
+                );
+              }
+
+              if (row) {
+                return Row(children: [
+                  for (final o in ScreenOrientation.values) ...[
+                    if (o.index > 0) const SizedBox(width: 8),
+                    Expanded(child: option(o)),
+                  ],
+                ]);
+              }
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final o in ScreenOrientation.values) ...[
+                  if (o.index > 0) const SizedBox(height: 8),
+                  option(o),
+                ],
+              ]);
+            }),
           ],
         ),
       );
@@ -1215,7 +1230,7 @@ class AccountHubTab extends StatelessWidget {
             key: const ValueKey('account-hub-account'),
             icon: TablerIcons.user,
             title: tr.settingsTabAccount,
-            sub: Text(user != null ? user.email : tr.accountHubAccountHint,
+            sub: Text(user != null ? breakableEmail(user.email) : tr.accountHubAccountHint,
                 style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
             onTap: () => _open(context, AccountPage.account, tr.settingsTabAccount)),
         _card(context,

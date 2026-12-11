@@ -19,6 +19,7 @@ import '../ui/modules_intro.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/text_scale.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import 'apiary_list_screen.dart';
 import 'map_screen.dart';
 import '../l10n/l10n.dart';
@@ -458,14 +459,24 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   // висота плитки - за шрифтом: малюнок + 3 рядки назви + відсоток
                   // (з фіксованим співвідношенням на великому шрифті назва
                   // витісняла малюнок і плитка переповнювалась)
+                  // три в ряд; на великому шрифті, коли найдовше слово назви не
+                  // вміщується, - по дві (а не розрив слова «Налашту|вання»)
                   Widget grid(List<Widget> tiles) => LayoutBuilder(builder: (context, box) {
-                        final w = (box.maxWidth - 20) / 3;
+                        var need = 0.0;
+                        for (final t in tiles.whereType<_LessonTile>()) {
+                          need = math.max(need, widestWordOf(context, t.title, _LessonTile.titleStyle) + 20);
+                        }
+                        var cols = 3;
+                        while (cols > 1 && (box.maxWidth - 10 * (cols - 1)) / cols < need) {
+                          cols--;
+                        }
+                        final w = (box.maxWidth - 10 * (cols - 1)) / cols;
                         final h = w * 0.62 + _LessonTile.textHeight(context) + 20;
                         return GridView.count(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           padding: EdgeInsets.zero,
-                          crossAxisCount: 3,
+                          crossAxisCount: cols,
                           mainAxisSpacing: 10,
                           crossAxisSpacing: 10,
                           childAspectRatio: w / h,
@@ -577,6 +588,8 @@ class _LessonTile extends StatelessWidget {
       this.onTap,
       this.soon = false,
       this.progress});
+
+  static const titleStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.bold);
 
   static double _titleHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(12) * 1.3 * 3;
 

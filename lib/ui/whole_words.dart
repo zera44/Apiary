@@ -156,3 +156,27 @@ class WrapAroundText extends StatelessWidget {
     });
   }
 }
+
+/// Ширина [text] в один рядок з урахуванням шрифту людини (масштаб тексту
+/// з MediaQuery). Для розкладок, що за браку місця перебудовуються
+/// (два ряди, кнопки одна під одною), а не стискають текст.
+double textWidthOf(BuildContext context, String text, TextStyle style) {
+  final base = DefaultTextStyle.of(context).style.merge(style);
+  final tp = TextPainter(
+      text: TextSpan(text: text, style: base),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1)
+    ..layout();
+  final w = tp.width;
+  tp.dispose();
+  return w;
+}
+
+/// Ширина найдовшого слова [text] (див. [WholeWordsText.widestWord]).
+double widestWordOf(BuildContext context, String text, TextStyle style) => WholeWordsText.widestWord(
+    TextSpan(text: text), DefaultTextStyle.of(context).style.merge(style), MediaQuery.textScalerOf(context));
+
+/// Адреса пошти, яку можна переносити після «@» і крапок (а не посеред слова
+/// «exam|ple»): невидимий пробіл нульової ширини після них.
+String breakableEmail(String email) => email.replaceAllMapped(RegExp(r'[@.]'), (m) => '${m[0]}\u200B');

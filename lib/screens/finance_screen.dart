@@ -18,6 +18,7 @@ import '../services/fin_export.dart';
 import '../ui/fin_export_sheet.dart';
 import '../ui/fin_period_card.dart';
 import '../ui/fin_style.dart';
+import '../ui/flex_tabs.dart';
 import '../ui/fin_summary_card.dart';
 import '../ui/theme.dart';
 import 'fin_add_screen.dart';
@@ -585,32 +586,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
     await _reload();
   }
 
-  // усі п'ять вкладок завжди видно: на великому шрифті ряд трохи
-  // зменшується, а не ховає «Період» за край
+  // усі п'ять вкладок завжди видно; за браку місця - менші відступи чи другий ряд
   Widget _periodTabs() => TourTarget('fin-period', child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(children: [
-          for (final p in FinPeriod.values)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _setPeriod(p),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  border: Border(
-                      bottom: BorderSide(
-                          color: p == _period ? AppColors.create : Colors.transparent, width: 3)),
-                ),
-                child: Text(_periodNames[p]!,
-                    style: TextStyle(
-                        color: p == _period ? AppColors.create : AppColors.textMuted,
-                        fontSize: 15,
-                        fontWeight: p == _period ? FontWeight.w700 : FontWeight.w500)),
-              ),
-            ),
-        ]),
+        child: FlexTabs(
+          labels: [for (final p in FinPeriod.values) _periodNames[p]!],
+          selected: FinPeriod.values.indexOf(_period),
+          onTap: (i) => _setPeriod(FinPeriod.values[i]),
         ),
       ));
 

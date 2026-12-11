@@ -118,9 +118,11 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
                                   Icon(TablerIcons.arrows_left_right, color: AppColors.create, size: 28),
                                   const SizedBox(width: 12),
                                   Expanded(
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    // на великому шрифті сума під назвами рахунків (назва не рветься)
+                                    child: NameValueRow(
+                                      name: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                       Text('${_name(t.fromId)} → ${_name(t.toId)}',
-                                          maxLines: 2,
+                                          maxLines: 3,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(color: AppColors.text, fontSize: 16)),
                                       Text(
@@ -129,8 +131,13 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
                                     ]),
-                                  ),
-                                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                      nameText: '${_name(t.fromId)} → ${_name(t.toId)}',
+                                      nameStyle: const TextStyle(fontSize: 16),
+                                      trailingTexts: [
+                                        (money(t.amount, _accounts[t.fromId]?.currency ?? kFinUah),
+                                            const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                                      ],
+                                      trailing: [Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                                     Text(money(t.amount, _accounts[t.fromId]?.currency ?? kFinUah),
                                         style: TextStyle(
                                             color: AppColors.text,
@@ -139,7 +146,9 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
                                     if (t.toAmount != null)
                                       Text('→ ${money(t.toAmount!, _accounts[t.toId]?.currency ?? kFinUah)}',
                                           style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                                  ]),
+                                  ])],
+                                    ),
+                                  ),
                                   IconButton(
                                       onPressed: () => _delete(t),
                                       icon: Icon(TablerIcons.trash, color: AppColors.textMuted)),

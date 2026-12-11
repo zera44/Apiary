@@ -290,7 +290,9 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                   FinBadge(icon: a.icon, color: a.color, size: 44),
                                   const SizedBox(width: 14),
                                   Expanded(
-                                      child: Text.rich(
+                                    // на великому шрифті сума під назвою (назва не рветься)
+                                    child: NameValueRow(
+                                      name: Text.rich(
                                           TextSpan(children: [
                                             TextSpan(text: a.name),
                                             // не враховується в загальній сумі
@@ -304,8 +306,14 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                           ]),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: AppColors.text, fontSize: 16))),
-                                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                          style: TextStyle(color: AppColors.text, fontSize: 16)),
+                                      nameText: a.name,
+                                      nameStyle: const TextStyle(fontSize: 16),
+                                      trailingTexts: [
+                                        (_money(_balances[a.id] ?? 0, a.currency),
+                                            const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                                      ],
+                                      trailing: [Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                                     Text(_money(_balances[a.id] ?? 0, a.currency),
                                         style: TextStyle(
                                             color: cents(_balances[a.id] ?? 0) < 0
@@ -316,7 +324,9 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                     if (a.foreign && _rates[a.currency] != null)
                                       Text('≈ ${_money((_balances[a.id] ?? 0) * _rates[a.currency]!)}',
                                           style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                                  ]),
+                                  ])],
+                                    ),
+                                  ),
                                 ]),
                               ),
                             ),

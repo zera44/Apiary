@@ -13,6 +13,18 @@ class PillChoice extends StatelessWidget {
   final VoidCallback? onPressed;
   const PillChoice({required this.text, required this.color, this.onPressed});
 
+  static const labelStyle = TextStyle(
+      color: Colors.white,
+      fontSize: 14,
+      fontWeight: FontWeight.w800,
+      shadows: [Shadow(color: Colors.black54, blurRadius: 3)]);
+
+  /// Ширина пігулки, щоб підпис вмістився цілим: не менша за [min].
+  static double widthFor(BuildContext context, String text, {double min = 108}) {
+    final w = textWidthOf(context, text, labelStyle) + 24;
+    return w > min ? w : min;
+  }
+
   @override
   Widget build(BuildContext context) {
     final light = Color.lerp(color, Colors.white, 0.35)!;
@@ -46,18 +58,10 @@ class PillChoice extends StatelessWidget {
                   ),
                 ),
               ),
-              // «Червона» на великому шрифті - менша, а не обрізана
+              // ширину пігулки під підпис дає той, хто її ставить ([PillChoice.widthFor])
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(text,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      shadows: [Shadow(color: Colors.black54, blurRadius: 3)])),
-                ),
+                child: Text(text, maxLines: 1, softWrap: false, style: labelStyle),
               ),
             ]),
           ),
@@ -189,22 +193,16 @@ class PillCards extends StatelessWidget {
         child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(children: [
-          SizedBox(width: 108, child: PillChoice(text: button, color: color, onPressed: onTap)),
+          SizedBox(
+              width: PillChoice.widthFor(context, button),
+              child: PillChoice(text: button, color: color, onPressed: onTap)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // заголовок завжди в один рядок: за браку місця стискається
-              FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(action.isEmpty ? title : action[0].toUpperCase() + action.substring(1),
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                          color: word,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800)),
-              ),
+              // заголовок: за браку місця - на другий рядок (цілими словами)
+              WholeWordsText(
+                  TextSpan(text: action.isEmpty ? title : action[0].toUpperCase() + action.substring(1)),
+                  style: TextStyle(color: word, fontSize: 16, fontWeight: FontWeight.w800)),
               const SizedBox(height: 2),
               WholeWordsText(
                   TextSpan(text: desc.replaceFirst(RegExp(r'[\s,\-]+$'), '')),

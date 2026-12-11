@@ -20,6 +20,7 @@ import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'history_hub_screen.dart' show StockHistoryScreen;
 import '../ui/thousands_input.dart';
+import '../ui/whole_words.dart';
 import '../tutorial/auto_lessons.dart';
 
 /// Склад: три вкладки.
@@ -475,8 +476,8 @@ class _StockScreenState extends State<StockScreen> {
                                   crossAxisSpacing: 12,
                                   mainAxisExtent: 200,
                                 )
-                              : const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 170,
+                              : SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: _tileExtent(list),
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
                                   childAspectRatio: 0.62,
@@ -511,6 +512,21 @@ class _StockScreenState extends State<StockScreen> {
         ]),
       ),
     );
+  }
+
+  /// Ширина плитки: зазвичай до 170, але щоб найдовше слово назви й підпис
+  /// кнопки вмістились цілими (великий шрифт) - ширша, тобто менше колонок.
+  double _tileExtent(List<StockItem> list) {
+    const name = TextStyle(fontSize: 13, fontWeight: FontWeight.bold);
+    const btn = TextStyle(fontSize: 13, fontWeight: FontWeight.w500);
+    var need = 0.0;
+    for (final it in list) {
+      need = math.max(need, widestWordOf(context, it.name, name));
+    }
+    for (final t in [tr.stockIn, tr.writeOff, tr.recount]) {
+      need = math.max(need, textWidthOf(context, t, btn) + 20);
+    }
+    return math.max(170, need + 8);
   }
 
   /// Плитка: назва, фото (тап — змінити), залишок і кнопка дії вкладки.
@@ -600,21 +616,21 @@ class _StockScreenState extends State<StockScreen> {
       ),
       const SizedBox(height: 6),
       if (_op == StockOp.receive)
-        // «Прихід» і «Списати» поруч — не треба шукати вкладку
-        Row(children: [
-          Expanded(
-            child: TourTarget('stock-in-$i', child: PillButton(
+        // «Прихід» і «Списати» поруч — не треба шукати вкладку; на великому
+        // шрифті, коли не вміщуються, - одна під одною (текст не стискається)
+        ButtonRow(
+          gap: 6,
+          wrap: (k, b) => TourTarget(k == 0 ? 'stock-in-$i' : 'stock-out-$i', child: b),
+          buttons: [
+            PillButton(
               text: text,
               bg: color,
               height: 36,
               radius: 12,
               fontSize: 13,
               onPressed: () => _move(it, _op),
-            )),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: TourTarget('stock-out-$i', child: PillButton(
+            ),
+            PillButton(
               text: tr.writeOff,
               bg: AppColors.danger,
               height: 36,
@@ -622,9 +638,9 @@ class _StockScreenState extends State<StockScreen> {
               fontSize: 13,
               // списати можна лише те, що є на складі
               onPressed: (it.quantity ?? 0) > 0 ? () => _move(it, StockOp.writeOff) : null,
-            )),
-          ),
-        ])
+            ),
+          ],
+        )
       else
         PillButton(
           text: text,

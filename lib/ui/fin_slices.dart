@@ -4,6 +4,7 @@ import '../data/finance.dart';
 import '../l10n/l10n.dart';
 import '../logic/fin_analytics.dart';
 import 'fin_style.dart';
+import 'common.dart';
 import 'theme.dart';
 
 /// Колір шматка: колір категорії, для «Інше» - сірий.
@@ -81,20 +82,28 @@ class FinSliceRow extends StatelessWidget {
             : (slice.key == null
                 ? const FinBadge(icon: 'home', color: 'olive', size: 40)
                 : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 40));
+    final name = finSliceName(slice, cats);
+    final nameStyle = TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16);
+    final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: dense ? 13 : 14);
+    final sumText = signedUah(slice.amount, plus: !expense);
+    final sumStyle = TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16);
     final row = Row(children: [
       badge,
       SizedBox(width: dense ? 10 : 12),
       Expanded(
-        child: Text(finSliceName(slice, cats),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16)),
+        child: NameValueRow(
+          name: Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, style: nameStyle),
+          nameText: name,
+          nameStyle: nameStyle,
+          trailingTexts: [('$pct%', pctStyle), (sumText, sumStyle)],
+          trailingExtra: 12,
+          trailing: [
+            Text('$pct%', style: pctStyle),
+            const SizedBox(width: 12),
+            Text(sumText, style: sumStyle),
+          ],
+        ),
       ),
-      const SizedBox(width: 8),
-      Text('$pct%', style: TextStyle(color: AppColors.textMuted, fontSize: dense ? 13 : 14)),
-      const SizedBox(width: 12),
-      Text(signedUah(slice.amount, plus: !expense),
-          style: TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16)),
     ]);
     if (dense) {
       return Padding(

@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import '../icons/app_icons.dart';
 import 'icons.dart';
 import 'theme.dart';
+import 'whole_words.dart';
 import '../l10n/l10n.dart';
 
 /// Кругла кнопка з іконкою, намальованою лініями.
@@ -176,18 +177,22 @@ class PillButton extends StatelessWidget {
     final h = snapHeight(height);
     final fontSize = h >= 48 ? 15.0 : (h >= 42 ? 14.0 : 13.0);
     final bg = snapColor(this.bg);
+    // висота - не менша за h: підпис у два рядки (великий шрифт) не обрізається
     return SizedBox(
-      height: h,
       width: width,
+      child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: h),
       child: Material(
         color: onPressed == null ? bg.withValues(alpha: 0.45) : bg,
         borderRadius: BorderRadius.circular(kRadius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,
+          // heightFactor: 1 - висота за підписом (не розтягується на весь вільний простір)
           child: Center(
+            heightFactor: 1,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               child: icon != null
                   ? Tooltip(message: text, child: Icon(icon, color: fg, size: 26))
                   // вузька кнопка: кілька слів - переноситься на другий рядок, одне
@@ -218,7 +223,95 @@ class PillButton extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
+  }
+}
+
+/// Кнопки [PillButton] в один ряд порівну; коли підпис якоїсь не вміщується в
+/// свою частку (великий шрифт, вузьке вікно) - одна під одною на всю ширину,
+/// а не стиснутий текст.
+class ButtonRow extends StatelessWidget {
+  final List<PillButton> buttons;
+  final double gap;
+
+  /// Обгортка кожної кнопки (напр. ціль уроку), [i] - її номер.
+  final Widget Function(int i, Widget button)? wrap;
+  const ButtonRow({super.key, required this.buttons, this.gap = 6, this.wrap});
+
+  Widget _b(int i) => wrap == null ? buttons[i] : wrap!(i, buttons[i]);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final n = buttons.length;
+      final cell = (box.maxWidth - gap * (n - 1)) / n;
+      final fits = !box.maxWidth.isFinite ||
+          buttons.every((b) {
+            if (b.icon != null) return true;
+            final h = PillButton.snapHeight(b.height);
+            final fs = h >= 48 ? 15.0 : (h >= 42 ? 14.0 : 13.0);
+            return textWidthOf(context, b.text, TextStyle(fontSize: fs, fontWeight: FontWeight.w500)) + 20 <= cell;
+          });
+      if (fits) {
+        return Row(children: [
+          for (var i = 0; i < n; i++) ...[
+            if (i > 0) SizedBox(width: gap),
+            Expanded(child: _b(i)),
+          ],
+        ]);
+      }
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (var i = 0; i < n; i++) ...[
+          if (i > 0) SizedBox(height: gap),
+          _b(i),
+        ],
+      ]);
+    });
+  }
+}
+
+/// Рядок «назва … значення» (сума, відсоток, стрілка). Поруч, коли найдовше
+/// слово назви й значення вміщуються разом; інакше (великий шрифт, вузький
+/// екран) - значення під назвою праворуч, щоб назва не рвалась посеред слова.
+class NameValueRow extends StatelessWidget {
+  final Widget name;
+  final String nameText;
+  final TextStyle nameStyle;
+  final List<Widget> trailing;
+
+  /// Тексти праворуч (для обміру) і ширина решти (значки, проміжки).
+  final List<(String, TextStyle)> trailingTexts;
+  final double trailingExtra;
+  final double gap;
+  const NameValueRow({
+    super.key,
+    required this.name,
+    required this.nameText,
+    required this.nameStyle,
+    required this.trailing,
+    required this.trailingTexts,
+    this.trailingExtra = 0,
+    this.gap = 8,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      var tw = trailingExtra;
+      for (final (t, st) in trailingTexts) {
+        tw += textWidthOf(context, t, st);
+      }
+      final fits = !box.maxWidth.isFinite || widestWordOf(context, nameText, nameStyle) + gap + tw <= box.maxWidth;
+      if (fits) {
+        return Row(children: [Expanded(child: name), SizedBox(width: gap), ...trailing]);
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        name,
+        const SizedBox(height: 4),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: trailing),
+      ]);
+    });
   }
 }
 
@@ -623,15 +716,18 @@ class _SwatchPainter extends CustomPainter {
 // Діалоги
 // ---------------------------------------------------------------------------
 
-/// Кнопки діалогу в один ряд, порівну: однаково в усіх вікнах додатка.
-Widget dialogButtons(List<Widget> buttons) => Row(
-      children: [
-        for (var i = 0; i < buttons.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(child: buttons[i]),
-        ]
-      ],
-    );
+/// Кнопки діалогу в один ряд, порівну: однаково в усіх вікнах додатка. На
+/// великому шрифті, коли підпис не вміщується, - одна під одною ([ButtonRow]).
+Widget dialogButtons(List<Widget> buttons) => buttons.every((b) => b is PillButton)
+    ? ButtonRow(buttons: buttons.cast<PillButton>(), gap: 8)
+    : Row(
+        children: [
+          for (var i = 0; i < buttons.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: buttons[i]),
+          ]
+        ],
+      );
 
 /// Підтвердження дії з третім станом: null - вікно закрили повз кнопки.
 Future<bool?> showConfirmOrDismiss(
