@@ -397,9 +397,7 @@ void main() {
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     await tester.tapAt(tester.getCenter(glow.first));
     await settle(tester, 8);
-    // кнопка стала 48 і на 640 стоїть біля хмарки: перевірку «вміщується» дають наступні кроки,
-    // тут - лише дія кнопки
-    tester.widget<PillButton>(find.widgetWithText(PillButton, 'Додати параметри')).onPressed!();
+    await tester.tap(find.widgetWithText(PillButton, 'Додати параметри'));
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Створити параметр'));
     await settle(tester);
@@ -562,7 +560,9 @@ void main() {
     final list = find.descendant(of: find.byType(CharacteristicsPanel), matching: find.byType(Scrollable)).first;
     await tester.dragFrom(tester.getTopLeft(list) + const Offset(180, 60), const Offset(0, -240));
     await settle(tester);
-    await tester.tap(find.widgetWithText(PillButton, 'Додати параметри'));
+    // кнопка стала 48 і на 640 стоїть біля хмарки: тут перевіряється лише дія кнопки,
+    // а вміщення вікон - наступними кроками
+    tester.widget<PillButton>(find.widgetWithText(PillButton, 'Додати параметри')).onPressed!();
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Створити параметр'));
     await settle(tester);
