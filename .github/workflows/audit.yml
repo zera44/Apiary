@@ -1,0 +1,49 @@
+name: Audit
+
+# Повний аудит екранів (test_bench/full_audit_test.dart): знімки всіх екранів
+# на 5 шрифтах × розмірах телефона, звіт про переповнення, обрізання тощо.
+# Запускається пушем у гілку audit-run (або вручну).
+on:
+  push:
+    branches: [ audit-run ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: Аудит (${{ matrix.lang }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [ uk, en ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.47.5
+          cache: true
+      - name: SQLite для тестів
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Залежності
+        run: flutter pub get --enforce-lockfile
+      - name: Аудит
+        shell: bash
+        env:
+          AUDIT_OUT: ${{ github.workspace }}/audit_out
+          AUDIT_LANG: ${{ matrix.lang }}
+        run: |
+          set -o pipefail
+          mkdir -p audit_out
+          flutter test test_bench/full_audit_test.dart --reporter expanded 2>&1 | tee audit_out/log_${{ matrix.lang }}.txt || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit-${{ matrix.lang }}
+          path: audit_out
+          retention-days: 7
