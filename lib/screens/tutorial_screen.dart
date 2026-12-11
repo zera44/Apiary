@@ -470,6 +470,17 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         while (cols > 1 && (box.maxWidth - 10 * (cols - 1)) / cols < need) {
                           cols--;
                         }
+                        // одна колонка (найбільший шрифт): плитки рядками - малюнок
+                        // ліворуч, назва праворуч, а не малюнок на всю ширину
+                        if (cols == 1) {
+                          return Column(children: [
+                            for (final t in tiles) ...[
+                              Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: t is _LessonTile ? t.asRow() : t),
+                            ],
+                          ]);
+                        }
                         final w = (box.maxWidth - 10 * (cols - 1)) / cols;
                         final h = w * 0.62 + _LessonTile.textHeight(context) + 20;
                         return GridView.count(
@@ -581,13 +592,19 @@ class _LessonTile extends StatelessWidget {
 
   /// Відсоток проходження (null - не показувати).
   final int? progress;
+  /// Рядком: малюнок ліворуч, назва й відсоток праворуч (одна колонка).
+  final bool row;
   const _LessonTile(
       {super.key,
       required this.title,
       required this.image,
       this.onTap,
       this.soon = false,
-      this.progress});
+      this.progress,
+      this.row = false});
+
+  _LessonTile asRow() =>
+      _LessonTile(key: key, title: title, image: image, onTap: onTap, soon: soon, progress: progress, row: true);
 
   static const titleStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.bold);
 
@@ -597,8 +614,60 @@ class _LessonTile extends StatelessWidget {
   static double textHeight(BuildContext context) =>
       4 + _titleHeight(context) + 4 + 4 + 2 + MediaQuery.textScalerOf(context).scale(11) * 1.3;
 
+  Widget _progressBar({required bool start}) =>
+      Column(crossAxisAlignment: start ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
+        SizedBox(
+          width: double.infinity,
+          child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: LinearProgressIndicator(
+            key: ValueKey('lesson-progress-$title'),
+            value: progress! / 100,
+            minHeight: 4,
+            backgroundColor: AppColors.darkBtn,
+            color: progress! >= 100 ? const Color(0xFF2E9E4F) : AppColors.create,
+          ),
+        )),
+        const SizedBox(height: 2),
+        Text('$progress%',
+            style: TextStyle(
+                color: progress! >= 100 ? const Color(0xFF2E9E4F) : AppColors.textMuted,
+                fontSize: 11,
+                fontWeight: FontWeight.w700)),
+      ]);
+
+  Widget _rowBody(BuildContext context) => Row(children: [
+        SizedBox.square(
+          dimension: 72,
+          child: Opacity(
+            opacity: soon ? 0.4 : 1,
+            child: Image.asset(image, filterQuality: FilterQuality.medium),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(title, style: titleStyle.copyWith(color: AppColors.text)),
+            if (soon)
+              Text(tr.soon, style: TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.bold)),
+            if (progress != null && !soon) ...[const SizedBox(height: 6), _progressBar(start: true)],
+          ]),
+        ),
+      ]);
+
   @override
   Widget build(BuildContext context) {
+    if (row) {
+      return Material(
+        color: AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: AppColors.darkBtn, width: 3),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.all(8), child: _rowBody(context))),
+      );
+    }
     return Material(
       color: AppColors.card,
       shape: RoundedRectangleBorder(
@@ -642,22 +711,7 @@ class _LessonTile extends StatelessWidget {
             ),
             if (progress != null && !soon) ...[
               const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                  key: ValueKey('lesson-progress-$title'),
-                  value: progress! / 100,
-                  minHeight: 4,
-                  backgroundColor: AppColors.darkBtn,
-                  color: progress! >= 100 ? const Color(0xFF2E9E4F) : AppColors.create,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text('$progress%',
-                  style: TextStyle(
-                      color: progress! >= 100 ? const Color(0xFF2E9E4F) : AppColors.textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700)),
+              _progressBar(start: false),
             ],
           ]),
         ),

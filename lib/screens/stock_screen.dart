@@ -528,6 +528,8 @@ class _StockScreenState extends State<StockScreen> {
   double _tileRatio(BuildContext context, List<StockItem> list, double width) {
     final cols = _tileColumns(context, list, width);
     final w = (width - 12 * (cols - 1)) / cols;
+    // одна колонка (великий шрифт): фото не на весь екран - трохи більше за мінімум
+    if (cols == 1) return w / (_tileMinHeight(context) + w * 0.35);
     return math.min(0.62, w / _tileMinHeight(context));
   }
 
