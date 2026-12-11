@@ -16,6 +16,9 @@ import 'package:apiary/ui/common.dart' show PillButton;
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:apiary/ui/text_scale.dart';
+import 'package:flutter/rendering.dart';
+import 'package:apiary/tutorial/guided.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -926,6 +929,38 @@ void main() {
           await settle(tester);
           expect(forwardEnabled(tester), isFalse, reason: '$kind / $period: знову на сьогодні');
         }
+      }
+    });
+
+    testWidgets('сума в кільці: звичайний шрифт - всередині, найбільший - над кільцем, не стиснута',
+        (tester) async {
+      await tester.runAsync(() async {
+        final cat = (await repo.listFinCategories()).firstWhere((c) => c.kind == kFinExpense);
+        await repo.addFinOp(kind: kFinExpense, categoryId: cat.id, amount: 12, date: DateTime.now()); // «12 ₴»: у тестовому шрифті вміщується лише на звичайному
+      });
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final scale in [1.0, AppTextScale.levels.last]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(),
+          builder: (c, child) =>
+              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+          home: FinanceScreen(repo: repo),
+        ));
+        await settle(tester);
+        final sum = find.byKey(const ValueKey('fin-total'));
+        expect(sum, findsOneWidget);
+        final ring = tester.getRect(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'fin-donut').first);
+        final r = tester.getRect(sum);
+        // текст не стиснутий: розмір як у стилі (28 × масштаб)
+        expect(tester.renderObject<RenderParagraph>(find.descendant(of: sum, matching: find.byType(RichText)).first)
+                .textScaler.scale(28), closeTo(28 * scale, 0.01));
+        if (scale == 1.0) {
+          expect(ring.contains(r.center), isTrue, reason: 'звичайний шрифт - сума в кільці');
+        } else {
+          expect(r.bottom, lessThanOrEqualTo(ring.top + 1), reason: 'найбільший шрифт - сума над кільцем');
+        }
+        expect(tester.takeException(), isNull);
       }
     });
   });

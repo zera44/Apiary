@@ -21,6 +21,7 @@ import '../ui/fin_style.dart';
 import '../ui/flex_tabs.dart';
 import '../ui/fin_summary_card.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import 'fin_add_screen.dart';
 import 'fin_category_screen.dart';
 import 'qr_scan_screen.dart' show shootReceipt;
@@ -643,38 +644,41 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 icon: Icon(TablerIcons.chevron_right,
                     color: _canGoForward ? AppColors.text : AppColors.textMuted.withValues(alpha: 0.35))),
         ]),
-        TourTarget('fin-donut', child: SizedBox(
-          width: donut,
-          height: donut,
-          child: Stack(alignment: Alignment.center, children: [
-            CustomPaint(
-              size: Size(donut, donut),
-              painter: _DonutPainter(
-                  [for (final e in items) (e.value, colorOf(e.key))],
-                  AppColors.darkBtn),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 52),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(uah(total),
-                      style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w600)),
-                ),
-                const SizedBox(height: 2),
-                Text(tr.finBalance(uah(s.balance)),
-                    style: TextStyle(
-                        color: s.balance < 0
-                            ? AppColors.danger
-                            : AppColors.textMuted,
-                        fontSize: 12)),
-              ]),
-            ),
-          ]),
-        )),
+        // сума в кільці; коли не вміщується (великий шрифт) - над кільцем повного
+        // розміру, а кільце порожнє (сума не стискається)
+        Builder(builder: (context) {
+          const sumStyle = TextStyle(fontSize: 28, fontWeight: FontWeight.w600);
+          final inside = textWidthOf(context, uah(total), sumStyle) <= donut - 104;
+          final info = Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(uah(total),
+                key: const ValueKey('fin-total'),
+                textAlign: TextAlign.center,
+                style: sumStyle.copyWith(color: AppColors.text)),
+            const SizedBox(height: 2),
+            Text(tr.finBalance(uah(s.balance)),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: s.balance < 0 ? AppColors.danger : AppColors.textMuted, fontSize: 12)),
+          ]);
+          final ring = TourTarget('fin-donut', child: SizedBox(
+            width: donut,
+            height: donut,
+            child: Stack(alignment: Alignment.center, children: [
+              CustomPaint(
+                size: Size(donut, donut),
+                painter: _DonutPainter(
+                    [for (final e in items) (e.value, colorOf(e.key))],
+                    AppColors.darkBtn),
+              ),
+              if (inside) Padding(padding: const EdgeInsets.symmetric(horizontal: 52), child: info),
+            ]),
+          ));
+          if (inside) return ring;
+          return Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 10), child: info),
+            ring,
+          ]);
+        }),
       ]),
     );
     final rows = <Widget>[
