@@ -13,14 +13,35 @@ void main() {
   });
   tearDown(() async => repo.db.close());
 
-  test('«Базові поняття»: вступ пройдено раніше, позначок уроку немає - 100%', () async {
+  test('міграція: вступ є й пасіка є (пройшли до відсотків) - 100%', () async {
     await repo.setMeta('intro_done', '1');
+    await repo.addApiary('Моя');
+    await migrateBasicsMarks(repo);
     expect(await lessonProgress(repo, 'basics'), 100);
   });
 
-  test('«Базові поняття»: свіжа установка - 0%, інші уроки без вступу не 100%', () async {
-    expect(await lessonProgress(repo, 'basics'), 0);
+  test('міграція: вступ є, пасіки немає (кинули посередині) - 0% і позначка запуску', () async {
     await repo.setMeta('intro_done', '1');
+    await migrateBasicsMarks(repo);
+    expect(await lessonProgress(repo, 'basics'), 0);
+    expect(await repo.getMeta(lessonProgressKey('basics')), '0');
+    expect(await repo.getMeta(lessonDoneKey('basics')), isNull);
+  });
+
+  test('міграція: свіжа установка і вже відмічений урок не чіпаються', () async {
+    await migrateBasicsMarks(repo);
+    expect(await repo.getMeta(lessonProgressKey('basics')), isNull);
+    await repo.setMeta('intro_done', '1');
+    await repo.addApiary('Моя');
+    await saveLessonProgress(repo, 'basics', 45);
+    await migrateBasicsMarks(repo);
+    expect(await lessonProgress(repo, 'basics'), 45);
+  });
+
+  test('«Інші уроки» без позначок - 0%', () async {
+    await repo.setMeta('intro_done', '1');
+    await repo.addApiary('Моя');
+    await migrateBasicsMarks(repo);
     expect(await lessonProgress(repo, 'stock'), 0);
   });
 

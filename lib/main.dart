@@ -26,6 +26,7 @@ import 'services/feedback_chat.dart';
 import 'services/reminders.dart';
 import 'services/server.dart';
 import 'services/stock_photos.dart';
+import 'tutorial/auto_lessons.dart' show migrateBasicsMarks;
 import 'ui/app_drawer.dart';
 import 'ui/common.dart';
 import 'ui/theme.dart';
@@ -82,6 +83,8 @@ Future<void> _start() async {
   unawaited(Server.start(repo, auth).catchError((Object _) {}));
   // нагадування про обхід; збій не повинен заважати запуску
   unawaited(ReminderService.instance.start(repo).catchError((Object _) {}));
+  // позначки уроку «Базові поняття» для тих, хто пройшов його до відсотків
+  await migrateBasicsMarks(repo).catchError((Object e) => debugPrint('Навчання: $e'));
   runApp(ApiaryApp(repo: repo, auth: auth, sync: sync));
   unawaited(_startJobs(repo));
 }
