@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -230,45 +233,131 @@ class PillButton extends StatelessWidget {
 
 /// Кнопки [PillButton] в один ряд порівну; коли підпис якоїсь не вміщується в
 /// свою частку (великий шрифт, вузьке вікно) - одна під одною на всю ширину,
-/// а не стиснутий текст.
-class ButtonRow extends StatelessWidget {
-  final List<PillButton> buttons;
+/// а не стиснутий текст. Власна розкладка (а не LayoutBuilder): вікна
+/// (AlertDialog) міряють ширину кнопок заздалегідь.
+class ButtonRow extends MultiChildRenderObjectWidget {
   final double gap;
-
-  /// Обгортка кожної кнопки (напр. ціль уроку), [i] - її номер.
-  final Widget Function(int i, Widget button)? wrap;
-  const ButtonRow({super.key, required this.buttons, this.gap = 6, this.wrap});
-
-  Widget _b(int i) => wrap == null ? buttons[i] : wrap!(i, buttons[i]);
+  ButtonRow({super.key, required List<PillButton> buttons, this.gap = 6, Widget Function(int i, Widget button)? wrap})
+      : super(children: [for (var i = 0; i < buttons.length; i++) wrap == null ? buttons[i] : wrap(i, buttons[i])]);
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, box) {
-      final n = buttons.length;
-      final cell = (box.maxWidth - gap * (n - 1)) / n;
-      final fits = !box.maxWidth.isFinite ||
-          buttons.every((b) {
-            if (b.icon != null) return true;
-            final h = PillButton.snapHeight(b.height);
-            final fs = h >= 48 ? 15.0 : (h >= 42 ? 14.0 : 13.0);
-            return textWidthOf(context, b.text, TextStyle(fontSize: fs, fontWeight: FontWeight.w500)) + 20 <= cell;
-          });
-      if (fits) {
-        return Row(children: [
-          for (var i = 0; i < n; i++) ...[
-            if (i > 0) SizedBox(width: gap),
-            Expanded(child: _b(i)),
-          ],
-        ]);
-      }
-      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var i = 0; i < n; i++) ...[
-          if (i > 0) SizedBox(height: gap),
-          _b(i),
-        ],
-      ]);
-    });
+  RenderObject createRenderObject(BuildContext context) => _RenderButtonRow(gap);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderButtonRow renderObject) => renderObject.gap = gap;
+}
+
+class _ButtonRowData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderButtonRow extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _ButtonRowData>, RenderBoxContainerDefaultsMixin<RenderBox, _ButtonRowData> {
+  _RenderButtonRow(this._gap);
+  double _gap;
+  set gap(double v) {
+    if (v == _gap) return;
+    _gap = v;
+    markNeedsLayout();
   }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _ButtonRowData) child.parentData = _ButtonRowData();
+  }
+
+  List<RenderBox> get _kids {
+    final out = <RenderBox>[];
+    var c = firstChild;
+    while (c != null) {
+      out.add(c);
+      c = childAfter(c);
+    }
+    return out;
+  }
+
+  double _cell(double w, int n) => (w - _gap * (n - 1)) / n;
+
+  /// Усі підписи вміщуються в рівні частки ширини [w].
+  bool _row(double w) {
+    final kids = _kids;
+    if (kids.isEmpty || !w.isFinite) return true;
+    final cell = _cell(w, kids.length);
+    return kids.every((k) => k.getMaxIntrinsicWidth(double.infinity) <= cell + 0.5);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _kids.fold(0.0, (a, k) => math.max(a, k.getMinIntrinsicWidth(height)));
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final kids = _kids;
+    if (kids.isEmpty) return 0;
+    final widest = kids.fold(0.0, (a, k) => math.max(a, k.getMaxIntrinsicWidth(height)));
+    return widest * kids.length + _gap * (kids.length - 1);
+  }
+
+  double _height(double w) {
+    final kids = _kids;
+    if (kids.isEmpty) return 0;
+    if (_row(w)) {
+      final cell = w.isFinite ? _cell(w, kids.length) : double.infinity;
+      return kids.fold(0.0, (a, k) => math.max(a, k.getMaxIntrinsicHeight(cell)));
+    }
+    return kids.fold(0.0, (a, k) => a + k.getMaxIntrinsicHeight(w)) + _gap * (kids.length - 1);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _height(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _height(width);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final w = constraints.maxWidth.isFinite ? constraints.maxWidth : computeMaxIntrinsicWidth(double.infinity);
+    return constraints.constrain(Size(w, _height(w)));
+  }
+
+  @override
+  void performLayout() {
+    final kids = _kids;
+    final w = constraints.maxWidth.isFinite ? constraints.maxWidth : computeMaxIntrinsicWidth(double.infinity);
+    if (kids.isEmpty) {
+      size = constraints.constrain(Size(w, 0));
+      return;
+    }
+    if (_row(w)) {
+      final cell = _cell(w, kids.length);
+      var h = 0.0;
+      for (final k in kids) {
+        k.layout(BoxConstraints.tightFor(width: cell), parentUsesSize: true);
+        h = math.max(h, k.size.height);
+      }
+      // однакова висота в ряду
+      var x = 0.0;
+      for (final k in kids) {
+        if (k.size.height != h) k.layout(BoxConstraints.tightFor(width: cell, height: h), parentUsesSize: true);
+        (k.parentData! as _ButtonRowData).offset = Offset(x, 0);
+        x += cell + _gap;
+      }
+      size = constraints.constrain(Size(w, h));
+    } else {
+      var y = 0.0;
+      for (final k in kids) {
+        k.layout(BoxConstraints.tightFor(width: w), parentUsesSize: true);
+        (k.parentData! as _ButtonRowData).offset = Offset(0, y);
+        y += k.size.height + _gap;
+      }
+      size = constraints.constrain(Size(w, y - _gap));
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// Рядок «назва … значення» (сума, відсоток, стрілка). Поруч, коли найдовше

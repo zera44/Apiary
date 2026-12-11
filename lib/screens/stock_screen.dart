@@ -620,7 +620,7 @@ class _StockScreenState extends State<StockScreen> {
         // шрифті, коли не вміщуються, - одна під одною (текст не стискається)
         ButtonRow(
           gap: 6,
-          wrap: (k, b) => TourTarget(k == 0 ? 'stock-in-$i' : 'stock-out-$i', child: b),
+          wrap: (k, b) => k == 0 ? TourTarget('stock-in-$i', child: b) : TourTarget('stock-out-$i', child: b),
           buttons: [
             PillButton(
               text: text,
