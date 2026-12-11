@@ -644,11 +644,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 icon: Icon(TablerIcons.chevron_right,
                     color: _canGoForward ? AppColors.text : AppColors.textMuted.withValues(alpha: 0.35))),
         ]),
-        // сума в кільці; коли не вміщується (великий шрифт) - над кільцем повного
-        // розміру, а кільце порожнє (сума не стискається)
+        // сума в кільці; на великих шрифтах (від 1.3) або коли не вміщується - над смугою
+        // розподілу замість кільця (сума не стискається)
         Builder(builder: (context) {
           const sumStyle = TextStyle(fontSize: 28, fontWeight: FontWeight.w600);
-          final inside = textWidthOf(context, uah(total), sumStyle) <= donut - 104;
+          // великі рівні шрифту (1.3 і вище): смуга замість кільця
+          final big = MediaQuery.textScalerOf(context).scale(10) / 10 >= 1.3;
+          final inside = !big && textWidthOf(context, uah(total), sumStyle) <= donut - 104;
           final info = Column(mainAxisSize: MainAxisSize.min, children: [
             Text(uah(total),
                 key: const ValueKey('fin-total'),
