@@ -625,7 +625,7 @@ class _TileRows extends StatelessWidget {
       final n = tiles.length;
       double need = 0;
       for (final t in tiles) {
-        need = math.max(need, textWidthOf(context, t.label, _Tile.labelStyle) + 16);
+        need = math.max(need, textWidthOf(context, t.label, _Tile.labelStyle) + 24);
       }
       final per = !box.maxWidth.isFinite || box.maxWidth / n >= need ? n : (n > 2 ? 2 : 1);
       final rows = <Widget>[];
