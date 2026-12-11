@@ -67,7 +67,10 @@ class _BackupsScreenState extends State<BackupsScreen> {
     debugPrint('Резервні копії: $e');
     final s = '$e'.toLowerCase();
     if (s.contains('no space') || s.contains('errno = 28') || s.contains('enospc')) return tr.backupErrNoSpace;
-    if (s.contains('permission') || s.contains('errno = 13') || s.contains('eacces')) return tr.backupErrNoAccess;
+    // файлова помилка (тека копій не читається/не пишеться) - немає доступу
+    if (e is FileSystemException || s.contains('permission') || s.contains('errno = 13')) {
+      return tr.backupErrNoAccess;
+    }
     return tr.backupErrOther;
   }
 

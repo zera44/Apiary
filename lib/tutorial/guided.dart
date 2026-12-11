@@ -188,13 +188,17 @@ class GuideHostState extends State<GuideHost>
   /// Форму вільного кроку вже показано (див. [GuideStep.form]).
   bool _formSeen = false;
 
+  /// Коли форма зникла (час тікера): після «Зберегти» нова ціль з'являється
+  /// не одразу, тож назад - лише якщо її так і нема.
+  Duration? _formGone;
+
   int get step => _step;
   GuideStep get _cur => widget.steps[_step];
 
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker((_) => _tick())..start();
+    _ticker = createTicker(_tick)..start();
   }
 
   @override
@@ -212,7 +216,7 @@ class GuideHostState extends State<GuideHost>
     return self.globalToLocal(g.topLeft) & g.size;
   }
 
-  void _tick() {
+  void _tick(Duration now) {
     if (_finished) return;
     final s = _cur;
     if (s.free && s.waitFor != null && _local(s.waitFor) != null) {
@@ -222,10 +226,14 @@ class GuideHostState extends State<GuideHost>
     if (s.free && s.form != null) {
       if (_local(s.form) != null) {
         _formSeen = true;
+        _formGone = null;
       } else if (_formSeen) {
-        // форму закрили без збереження - крок назад, а не глухий кут
-        _go(_prevStep());
-        return;
+        _formGone ??= now;
+        if (now - _formGone! > const Duration(milliseconds: 1500)) {
+          // форму закрили без збереження - крок назад, а не глухий кут
+          _go(_prevStep());
+          return;
+        }
       }
     }
     final r = _local(s.target);
@@ -239,6 +247,7 @@ class GuideHostState extends State<GuideHost>
       _step = i;
       _target = null;
       _formSeen = false;
+      _formGone = null;
     });
     widget.onStep?.call(i, widget.steps.length);
   }

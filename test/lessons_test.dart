@@ -162,6 +162,15 @@ void main() {
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester, 8);
     expect(find.textContaining('мінімальний залишок'), findsOneWidget, reason: said(tester));
+    // «Скасувати» - не глухий кут: урок повертається на «+ Номенклатура»
+    await tester.tap(find.text('Скасувати'));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester, 8);
+    }
+    expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('+ Номенклатура'));
+    await settle(tester, 8);
+    expect(find.textContaining('мінімальний залишок'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Вощина');
     await tester.tap(find.text('кг').last);
     await settle(tester);
@@ -293,9 +302,14 @@ void main() {
     expect(find.textContaining('Тут ти можеш назвати'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    // 5. заповнити: «Скасувати» не працює
+    // 5. заповнити; «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Скасувати'), warnIfMissed: false);
+    await tester.tap(find.text('Скасувати'));
+    await settle(tester);
+    expect(find.textContaining('В цьому меню'), findsOneWidget, reason: said(tester));
+    await tester.tap(create);
+    await settle(tester);
+    await tester.tap(find.text('Далі'));
     await settle(tester);
     expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
