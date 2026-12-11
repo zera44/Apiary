@@ -476,8 +476,8 @@ class _StockScreenState extends State<StockScreen> {
                                   crossAxisSpacing: 12,
                                   mainAxisExtent: 200,
                                 )
-                              : SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: _tileExtent(list),
+                              : SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: _tileColumns(list),
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
                                   childAspectRatio: 0.62,
@@ -514,9 +514,9 @@ class _StockScreenState extends State<StockScreen> {
     );
   }
 
-  /// Ширина плитки: зазвичай до 170, але щоб найдовше слово назви й підпис
-  /// кнопки вмістились цілими (великий шрифт) - ширша, тобто менше колонок.
-  double _tileExtent(List<StockItem> list) {
+  /// Колонок плиток: як і було - плитка до 170 завширшки; на великому шрифті
+  /// менше колонок, щоб найдовше слово назви й підпис кнопки вмістились цілими.
+  int _tileColumns(List<StockItem> list) {
     const name = TextStyle(fontSize: 13, fontWeight: FontWeight.bold);
     const btn = TextStyle(fontSize: 13, fontWeight: FontWeight.w500);
     var need = 0.0;
@@ -526,7 +526,11 @@ class _StockScreenState extends State<StockScreen> {
     for (final t in [tr.stockIn, tr.writeOff, tr.recount]) {
       need = math.max(need, textWidthOf(context, t, btn) + 20);
     }
-    return math.max(170, need + 8);
+    need += 4;
+    final w = MediaQuery.sizeOf(context).width - 24; // відступи сітки 12 + 12
+    final usual = (w / (170 + 12)).ceil();
+    final fit = ((w + 12) / (need + 12)).floor();
+    return math.max(1, math.min(usual, fit));
   }
 
   /// Плитка: назва, фото (тап — змінити), залишок і кнопка дії вкладки.

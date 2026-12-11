@@ -72,7 +72,7 @@ class FinDateRow extends StatelessWidget {
           if (a > need) need = a;
           if (b > need) need = b;
         }
-        need += 12; // відступи й рамка чипа
+        need += 11; // відступи 4+4 і рамка 1.5+1.5
         int per = 4;
         while (per > 1 && (box.maxWidth - 8 * (per - 1)) / per < need) {
           per = per == 4 ? 2 : 1;
