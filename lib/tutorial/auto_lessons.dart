@@ -56,15 +56,20 @@ Future<int> lessonProgress(Repository real, String lessonId) async {
 }
 
 /// Одноразово, на запуску: «Базові поняття», пройдені ще до відсотків (вступ є,
-/// позначок уроку немає). Є справжня пасіка - її дає лише кінець уроку, тож урок
-/// пройдено (100%). Пасіки немає - урок кинули посередині: пісочниця жила лише в
-/// пам'яті й зникла, тож скільки пройдено, вже не відновити; лишається 0%, а
-/// позначка '0' каже, що урок запускали (далі відсоток росте як завжди).
+/// позначок уроку немає).
+///  * обрали «синю» (режим навчання вимкнено) - урок не проходили: 0%;
+///  * «червона» і є справжня пасіка - її дає кінець уроку: пройдено (100%);
+///  * пасіки немає - урок кинули посередині: пісочниця жила лише в пам'яті й
+///    зникла, тож скільки пройдено, вже не відновити - 0%.
+/// Позначка '0' каже, що урок запускали (далі відсоток росте як завжди).
+/// Не відрізнити лише «кинули посередині й завели свою пасіку» від «пройшли»:
+/// у справжній базі від уроку нічого не лишається.
 Future<void> migrateBasicsMarks(Repository real) async {
   if (await real.getMeta('intro_done') == null) return;
   if (await real.getMeta(lessonDoneKey('basics')) != null) return;
   if (await real.getMeta(lessonProgressKey('basics')) != null) return;
-  if ((await real.listApiaries()).isNotEmpty) {
+  final blue = await real.getMeta(kTutorialModeKey) == 'off';
+  if (!blue && (await real.listApiaries()).isNotEmpty) {
     await real.setMeta(lessonDoneKey('basics'), '1');
   } else {
     await real.setMeta(lessonProgressKey('basics'), '0');

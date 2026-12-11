@@ -20,6 +20,23 @@ void main() {
     expect(await lessonProgress(repo, 'basics'), 100);
   });
 
+  test('міграція: обрали «синю» (режим навчання вимкнено), пасіка є - 0%', () async {
+    await repo.setMeta('intro_done', '1');
+    await repo.setMeta(kTutorialModeKey, 'off');
+    await repo.addApiary('Моя');
+    await migrateBasicsMarks(repo);
+    expect(await lessonProgress(repo, 'basics'), 0);
+    expect(await repo.getMeta(lessonProgressKey('basics')), '0');
+  });
+
+  test('міграція: «червона» і пасіка є - 100%', () async {
+    await repo.setMeta('intro_done', '1');
+    await repo.setMeta(kTutorialModeKey, 'on');
+    await repo.addApiary('Моя');
+    await migrateBasicsMarks(repo);
+    expect(await lessonProgress(repo, 'basics'), 100);
+  });
+
   test('міграція: вступ є, пасіки немає (кинули посередині) - 0% і позначка запуску', () async {
     await repo.setMeta('intro_done', '1');
     await migrateBasicsMarks(repo);
