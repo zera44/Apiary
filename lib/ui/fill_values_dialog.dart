@@ -774,12 +774,13 @@ class _FillDialogState extends State<_FillDialog> {
             const SizedBox(height: 4),
             Text(tr.queenPresent, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
             const SizedBox(height: 10),
-            Wrap(spacing: 10, runSpacing: 10, children: [
+            // 48 - зона дотику (було 46), проміжок менший - ряд той самий
+            Wrap(spacing: 8, runSpacing: 8, children: [
               for (final (label, c) in queenTagChoices)
                 ColorTagSwatch(
                   key: ValueKey('queen-color-$label'),
                   fill: c,
-                  size: 46,
+                  size: 48,
                   selected: cur == label,
                   tooltip: c == null ? tr.queenNoMark : queenColorShown(label),
                   onTap: () => Navigator.pop(ctx, label),
@@ -980,13 +981,18 @@ class _FillDialogState extends State<_FillDialog> {
           setState(() => _error = null);
           _lessonCheck();
         }
-        Widget step(IconData icon, int d) => Material(
-              color: AppColors.darkBtn,
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: readOnly ? null : () => bump(d),
-                child: SizedBox.square(dimension: 44, child: Icon(icon, color: AppColors.text, size: 22)),
+        // кнопка 44, зона дотику 48; підпис для диктора
+        Widget step(IconData icon, int d) => TapZone(
+              label: d < 0 ? '−1' : '+1',
+              onTap: readOnly ? null : () => bump(d),
+              child: Material(
+                color: AppColors.darkBtn,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: readOnly ? null : () => bump(d),
+                  child: SizedBox.square(dimension: 44, child: Icon(icon, color: AppColors.text, size: 22)),
+                ),
               ),
             );
         return Row(children: [

@@ -2843,12 +2843,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   alignment: Alignment.centerLeft,
                   child: Builder(
                     builder: (ctx) => Container(
-                      constraints: const BoxConstraints(minHeight: 44),
+                      constraints: const BoxConstraints(minHeight: 48),
                       decoration: BoxDecoration(
                           color: AppColors.popupBg,
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(color: AppColors.create, width: 1.5)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      // зони дотику на всю висоту плашки (48)
+                      child: IntrinsicHeight(child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         // ≡ і назва відкривають меню навігації
                         Flexible(
                           child: InkWell(
@@ -2878,27 +2879,39 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                             ),
                           ),
                         ),
-                        // олівець - перейменувати пасіку
+                        // олівець - перейменувати пасіку (зона дотику 44×48)
                         InkWell(
                           onTap: _guided ? null : _renameApiary,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                            child: Tooltip(
-                                message: tr.apiarySettings,
-                                child: AppIcon('pencil', size: 20, color: AppColors.textMuted)),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+                            child: Center(
+                              widthFactor: 1,
+                              child: Tooltip(
+                                  message: tr.apiarySettings,
+                                  child: AppIcon('pencil', size: 20, color: AppColors.textMuted)),
+                            ),
                           ),
                         ),
-                        InkWell(
-                          borderRadius:
-                              const BorderRadius.horizontal(right: Radius.circular(24)),
-                          onTap: () => Scaffold.of(ctx).openDrawer(),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
-                            child: Icon(TablerIcons.chevron_down,
-                                size: 20, color: AppColors.create),
+                        Semantics(
+                          label: tr.menu,
+                          button: true,
+                          child: InkWell(
+                            borderRadius:
+                                const BorderRadius.horizontal(right: Radius.circular(24)),
+                            onTap: () => Scaffold.of(ctx).openDrawer(),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: Center(
+                                  widthFactor: 1,
+                                  child: Icon(TablerIcons.chevron_down, size: 20, color: AppColors.create),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ]),
+                      ])),
                     ),
                   ),
                 ),

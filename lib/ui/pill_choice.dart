@@ -34,13 +34,13 @@ class PillChoice extends StatelessWidget {
       child: GestureDetector(
         onTap: onPressed,
         child: Container(
-          height: 40,
+          height: 44, // зона дотику (була 40)
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(color: Colors.black.withValues(alpha: 0.55), width: 2),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             child: Stack(alignment: Alignment.center, children: [
               Row(children: [
                 Expanded(child: ColoredBox(color: color, child: const SizedBox.expand())),

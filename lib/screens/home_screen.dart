@@ -545,14 +545,15 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
+        // шестірня 40 із зоною дотику 48 - тому відступ 1 (висота стрічки та сама)
+        padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 8),
         decoration: BoxDecoration(
           color: AppColors.hive,
           borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
         ),
         // текст - по центру, шестірня налаштувань - праворуч у стрічці
         child: Row(children: [
-          const SizedBox(width: 40),
+          const SizedBox(width: 48),
           Expanded(
               child: Text(text,
                   textAlign: TextAlign.center,

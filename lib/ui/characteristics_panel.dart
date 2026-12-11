@@ -356,19 +356,19 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
           behavior: HitTestBehavior.opaque,
           onTap: () => widget.onTab?.call(i),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 38),
+            constraints: const BoxConstraints(minHeight: 44),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             decoration: BoxDecoration(
               color: i == widget.tab ? AppColors.create : Colors.transparent,
-              borderRadius: BorderRadius.circular(19),
+              borderRadius: BorderRadius.circular(22),
             ),
             child: Text(labels[i], maxLines: 1, softWrap: false, style: style(i)),
           ),
         );
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(25)),
       child: LayoutBuilder(builder: (context, box) {
         // підпис жирним (вибраний) + відступи
         final w = [for (var i = 0; i < 2; i++) textWidthOf(context, labels[i], style(i).copyWith(fontWeight: FontWeight.w700)) + 10];

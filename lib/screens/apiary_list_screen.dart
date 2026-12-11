@@ -161,15 +161,20 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                   ? null
                   : TourTarget('apiaries-helper', child: Tooltip(
                       message: tr.addHelper,
-                      child: Material(
-                        color: AppColors.roundBtn,
-                        shape: const CircleBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => HelpersScreen.open(context, widget.repo),
-                          child: SizedBox.square(
-                              dimension: 34,
-                              child: Icon(TablerIcons.user_plus, size: 20, color: AppColors.text)),
+                      // кружечок 34, зона дотику 48
+                      child: TapZone(
+                        label: tr.addHelper,
+                        onTap: () => HelpersScreen.open(context, widget.repo),
+                        child: Material(
+                          color: AppColors.roundBtn,
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => HelpersScreen.open(context, widget.repo),
+                            child: SizedBox.square(
+                                dimension: 34,
+                                child: Icon(TablerIcons.user_plus, size: 20, color: AppColors.text)),
+                          ),
                         ),
                       ),
                     )),

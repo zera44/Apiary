@@ -754,16 +754,21 @@ class _FinanceScreenState extends State<FinanceScreen> {
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               trailing: TourTarget('fin-receipt', child: Tooltip(
                 message: tr.scanReceipt,
-                child: Material(
-                  color: AppColors.roundBtn,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: _scanReceipt,
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(TablerIcons.camera, size: 24, color: AppColors.create),
+                // кружечок 44, зона дотику 48
+                child: TapZone(
+                  label: tr.scanReceipt,
+                  onTap: _scanReceipt,
+                  child: Material(
+                    color: AppColors.roundBtn,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _scanReceipt,
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(TablerIcons.camera, size: 24, color: AppColors.create),
+                      ),
                     ),
                   ),
                 ),

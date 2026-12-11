@@ -64,6 +64,7 @@ class _HistoryHubScreenState extends State<HistoryHubScreen> {
         bg: _stock == stock ? AppColors.accent : AppColors.darkBtn,
         fg: _stock == stock ? Colors.white : AppColors.text,
         height: 40,
+        minHeight: 44,
         onPressed: () => setState(() => _stock = stock),
       );
 

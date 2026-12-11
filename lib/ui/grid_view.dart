@@ -776,25 +776,21 @@ class ZoomButtons extends StatelessWidget {
   const ZoomButtons({super.key, required this.controller});
 
   @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
-        PillButton(
-            text: '+',
-            bg: AppColors.roundBtn,
-            fg: AppColors.text,
-            width: 42,
-            height: 42,
-            radius: 21,
-            fontSize: 20,
-            onPressed: () => controller.zoomBy(4)),
-        const SizedBox(height: 8),
-        PillButton(
-            text: '−',
-            bg: AppColors.roundBtn,
-            fg: AppColors.text,
-            width: 42,
-            height: 42,
-            radius: 21,
-            fontSize: 20,
-            onPressed: () => controller.zoomBy(-4)),
-      ]);
+  Widget build(BuildContext context) {
+    // кнопка 42, зона дотику 48 (невидимо)
+    Widget b(String t, double by) => TapZone(
+          label: t,
+          onTap: () => controller.zoomBy(by),
+          child: PillButton(
+              text: t,
+              bg: AppColors.roundBtn,
+              fg: AppColors.text,
+              width: 42,
+              height: 42,
+              radius: 21,
+              fontSize: 20,
+              onPressed: () => controller.zoomBy(by)),
+        );
+    return Column(mainAxisSize: MainAxisSize.min, children: [b('+', 4), const SizedBox(height: 2), b('−', -4)]);
+  }
 }

@@ -32,25 +32,55 @@ class CircleIconButton extends StatelessWidget {
     this.tooltip,
   });
 
+  /// Підпис для голосового диктора, коли [tooltip] не задано.
+  static String? defaultLabel(String icon) => switch (icon) {
+        'back_arrow' => tr.back,
+        'close' => tr.close,
+        'menu' => tr.menu,
+        'trash' => tr.delete,
+        'pencil' => tr.edit,
+        'history' => tr.history,
+        'qr' => tr.qrCode,
+        'plus_circle' => tr.add,
+        'rotate' => tr.rotate,
+        'move' => tr.move,
+        'arrow_left' => tr.earlier,
+        'arrow_right' => tr.later,
+        _ => null,
+      };
+
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final color = enabled ? bg : (disabledBg ?? bg.withValues(alpha: 0.45));
+    // зона дотику не менша за 48×48, а кружечок - свого розміру (вигляд той самий)
+    final box = size < 48 ? 48.0 : size;
     Widget btn = Material(
-      color: color,
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      type: MaterialType.transparency,
+      child: InkResponse(
         onTap: onPressed,
+        radius: size / 2 + 4,
         child: SizedBox.square(
-          dimension: size,
-          child: CustomPaint(
-            painter: _IconPainter(icon, enabled ? iconColor : iconColor.withValues(alpha: 0.5)),
+          dimension: box,
+          child: Center(
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              child: CustomPaint(
+                painter: _IconPainter(icon, enabled ? iconColor : iconColor.withValues(alpha: 0.5)),
+              ),
+            ),
           ),
         ),
       ),
     );
-    if (tooltip != null) btn = Tooltip(message: tooltip!, child: btn);
+    if (tooltip != null) {
+      btn = Tooltip(message: tooltip!, child: btn);
+    } else {
+      final label = defaultLabel(icon);
+      if (label != null) btn = Semantics(button: true, label: label, child: btn);
+    }
     return btn;
   }
 }
@@ -66,9 +96,38 @@ class _IconPainter extends CustomPainter {
   bool shouldRepaint(_IconPainter o) => o.icon != icon || o.color != color;
 }
 
+/// Невидима зона дотику навколо дрібної кнопки: не менша за [min]×[min]
+/// (норма Android 48), а сама кнопка - свого розміру, вигляд не змінюється.
+/// Підпис [label] - для голосового диктора (TalkBack).
+class TapZone extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? label;
+  final double min;
+  const TapZone({super.key, required this.child, required this.onTap, this.label, this.min = 48});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        button: true,
+        enabled: onTap != null,
+        label: label,
+        onTap: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          excludeFromSemantics: true,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: min, minHeight: min),
+            child: Center(widthFactor: 1, heightFactor: 1, child: ExcludeSemantics(child: child)),
+          ),
+        ),
+      );
+}
+
 /// Заокруглена кнопка-пігулка з текстом.
 /// Вибір одного з кількох (режим, вкладка, категорія, мітка, фільтр): один
-/// вигляд у всьому додатку - обране медове, решта темні; висота 36, кут як у кнопок.
+/// вигляд у всьому додатку - обране медове, решта темні; висота 44, кут як у кнопок.
 class ChoiceButton extends StatelessWidget {
   final String text;
   final bool selected;
@@ -97,8 +156,9 @@ class ChoiceButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,
+          // висота 44 - зона дотику перемикача (була 36)
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
+            constraints: const BoxConstraints(minHeight: 44),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -161,7 +221,11 @@ class PillButton extends StatelessWidget {
     this.radius = 14,
     this.fontSize = 14,
     this.width,
+    this.minHeight,
   });
+
+  /// Не нижча за це (перемикачі-вкладки - 44, зона дотику); інакше - [height].
+  final double? minHeight;
 
   /// Єдиний стиль кнопок: лише три розміри - головна дія (48), у вікні чи
   /// рядку (42), компактна (36); один кут для всіх.
@@ -177,8 +241,9 @@ class PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final h = snapHeight(height);
-    final fontSize = h >= 48 ? 15.0 : (h >= 42 ? 14.0 : 13.0);
+    final snapped = snapHeight(height);
+    final fontSize = snapped >= 48 ? 15.0 : (snapped >= 42 ? 14.0 : 13.0);
+    final h = minHeight != null && minHeight! > snapped ? minHeight! : snapped;
     final bg = snapColor(this.bg);
     // висота - не менша за h: підпис у два рядки (великий шрифт) не обрізається
     return SizedBox(
@@ -1054,7 +1119,7 @@ Future<(String?,)?> pickObjectColor(BuildContext context, {bool withReset = fals
             ),
             const SizedBox(height: 12),
           ],
-          Wrap(spacing: 10, runSpacing: 10, children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (hex, name) in objectColorChoices)
               Tooltip(
                 message: name,
@@ -1064,7 +1129,7 @@ Future<(String?,)?> pickObjectColor(BuildContext context, {bool withReset = fals
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () => Navigator.pop(ctx, (hex,)),
-                    child: const SizedBox.square(dimension: 46),
+                    child: const SizedBox.square(dimension: 48),
                   ),
                 ),
               ),

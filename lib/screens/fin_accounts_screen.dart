@@ -195,16 +195,21 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                 // імпорт з Excel - рідкісна дія: іконка у верхньому правому куті
                 trailing: Tooltip(
                   message: tr.finImport,
-                  child: Material(
-                    color: AppColors.roundBtn,
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      key: const ValueKey('fin-import'),
-                      onTap: _import,
-                      child: SizedBox.square(
-                          dimension: 44,
-                          child: Icon(TablerIcons.file_upload, color: AppColors.create, size: 24)),
+                  // кружечок 44, зона дотику 48
+                  child: TapZone(
+                    label: tr.finImport,
+                    onTap: _import,
+                    child: Material(
+                      color: AppColors.roundBtn,
+                      shape: const CircleBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        key: const ValueKey('fin-import'),
+                        onTap: _import,
+                        child: SizedBox.square(
+                            dimension: 44,
+                            child: Icon(TablerIcons.file_upload, color: AppColors.create, size: 24)),
+                      ),
                     ),
                   ),
                 ),

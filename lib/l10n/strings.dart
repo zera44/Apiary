@@ -976,6 +976,10 @@ abstract class AppStrings {
   String get catFromStockHint;
   String get icon;
   String finAllIcons(int n);
+  /// Назва кольору категорії чи рахунку (для голосового диктора).
+  String finColorName(String key);
+  /// Назва значка категорії чи рахунку (для голосового диктора).
+  String finIconName(String key);
   List<String> get finIconGroups;
   String get categoryDelete;
   String get create;

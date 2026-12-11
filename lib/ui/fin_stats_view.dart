@@ -251,7 +251,6 @@ class _FinStatsViewState extends State<FinStatsView> {
         IconButton(
           key: const ValueKey('stat-limits-info'),
           tooltip: tr.finNormalLimits,
-          visualDensity: VisualDensity.compact,
           onPressed: () => showInfo(context, tr.finTypicalHelp, title: tr.finNormalLimits),
           icon: Icon(TablerIcons.info_circle, color: AppColors.create, size: 22),
         ),

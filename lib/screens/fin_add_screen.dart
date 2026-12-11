@@ -945,22 +945,27 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   /// Камера й галерея - у верхньому правому куті (і для нового запису, і щоб перезняти чек).
   Widget _headerActions() {
+    // кружечок 44, зона дотику 48 (невидимо)
     Widget btn(Key key, IconData icon, String tip, VoidCallback onTap) => Tooltip(
           message: tip,
-          child: Material(
-            color: AppColors.roundBtn,
-            shape: const CircleBorder(),
-            child: InkWell(
-              key: key,
-              customBorder: const CircleBorder(),
-              onTap: _reading || _saving ? null : onTap,
-              child: SizedBox.square(dimension: 44, child: Icon(icon, size: 24, color: AppColors.create)),
+          child: TapZone(
+            label: tip,
+            onTap: _reading || _saving ? null : onTap,
+            child: Material(
+              color: AppColors.roundBtn,
+              shape: const CircleBorder(),
+              child: InkWell(
+                key: key,
+                customBorder: const CircleBorder(),
+                onTap: _reading || _saving ? null : onTap,
+                child: SizedBox.square(dimension: 44, child: Icon(icon, size: 24, color: AppColors.create)),
+              ),
             ),
           ),
         );
     return TourTarget('fin-add-scan', child: Row(mainAxisSize: MainAxisSize.min, children: [
       btn(const Key('fin-scan-receipt'), TablerIcons.camera, tr.receiptPhoto, () => _pickReceipt(camera: true)),
-      const SizedBox(width: 6),
+      const SizedBox(width: 2),
       btn(const Key('fin-scan-gallery'), TablerIcons.photo, tr.fromGallery, () => _pickReceipt(camera: false)),
     ]));
   }

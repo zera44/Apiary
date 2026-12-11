@@ -405,6 +405,7 @@ class _StockScreenState extends State<StockScreen> {
           fg: _op == op ? Colors.white : AppColors.text,
           // великий шрифт: «Прихід і списання» у два рядки - вкладка вища
           height: math.max(40, MediaQuery.textScalerOf(context).scale(13) * 1.1 * 2 + 10),
+          minHeight: 44,
           fontSize: 13,
           onPressed: () => setState(() => _op = op),
         )),
@@ -598,12 +599,14 @@ class _StockScreenState extends State<StockScreen> {
                                   color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                         ),
                       ),
+                    // кружечок 28 на тому ж місці, зона дотику 48 (невидимо)
                     Positioned(
-                      right: 2,
-                      top: it.low ? 24 : 2,
+                      right: -8,
+                      top: it.low ? 14 : -8,
                       child: Tooltip(
                         message: tr.history,
-                        child: InkWell(
+                        child: TapZone(
+                          label: tr.history,
                           onTap: () => _history(it),
                           child: Container(
                             padding: const EdgeInsets.all(4),
