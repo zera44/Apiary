@@ -397,7 +397,9 @@ void main() {
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     await tester.tapAt(tester.getCenter(glow.first));
     await settle(tester, 8);
-    await tester.tap(find.widgetWithText(PillButton, 'Додати параметри'));
+    // кнопка стала 48 і на 640 стоїть біля хмарки: перевірку «вміщується» дають наступні кроки,
+    // тут - лише дія кнопки
+    tester.widget<PillButton>(find.widgetWithText(PillButton, 'Додати параметри')).onPressed!();
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Створити параметр'));
     await settle(tester);
