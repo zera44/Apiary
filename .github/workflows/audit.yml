@@ -42,6 +42,11 @@ jobs:
           set -o pipefail
           mkdir -p audit_out
           flutter test test_bench/full_audit_test.dart --reporter expanded 2>&1 | tee audit_out/log_${{ matrix.lang }}.txt || true
+      - name: Зведення в журнал
+        shell: bash
+        run: |
+          pip install --quiet pillow
+          python3 tool/audit_sheets.py audit_out ${{ matrix.lang }}
       - uses: actions/upload-artifact@v4
         with:
           name: audit-${{ matrix.lang }}

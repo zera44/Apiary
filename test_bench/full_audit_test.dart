@@ -205,7 +205,7 @@ class _Ctx {
     for (var i = 1; i < 3; i++) {
       await repo.addFinOp(kind: kFinIncome, categoryId: inc[i % inc.length].id, amount: 5000.0 + i * 700, date: DateTime.now());
     }
-    final cash = (await repo.listFinAccounts()).first;
+    final cash = (await repo.listFinAccounts()).firstWhere((a) => a.id != card && a.id != charity);
     await repo.addFinTransfer(fromId: cash.id, toId: card, amount: 500, date: DateTime.now());
     await repo.addFinTransfer(fromId: card, toId: charity, amount: 12027.95, date: DateTime.now());
     c.accounts = await repo.listFinAccounts();
