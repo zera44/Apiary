@@ -707,7 +707,6 @@ class _FinAddScreenState extends State<FinAddScreen> {
         color: labelColor ?? AppColors.text, fontSize: 13, fontWeight: selected ? FontWeight.w700 : FontWeight.w600);
     // назва - до двох рядків цілими словами; слово, що саме не вміщується, - «…»
     // (а не розрив посеред); повна назва - утриманням
-    final lines = widestWordOf(context, label, style) <= width ? 2 : 1;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -725,11 +724,14 @@ class _FinAddScreenState extends State<FinAddScreen> {
         Tooltip(
           message: label,
           excludeFromSemantics: true,
-          child: Text(label,
-              maxLines: lines,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: style.copyWith(height: 1.15)),
+          child: LayoutBuilder(builder: (context, box) {
+            final w = box.maxWidth.isFinite ? box.maxWidth : width;
+            return Text(label,
+                maxLines: widestWordOf(context, label, style) <= w ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: style.copyWith(height: 1.15));
+          }),
         ),
       ]),
     );
