@@ -956,9 +956,11 @@ void main() {
         expect(tester.renderObject<RenderParagraph>(find.descendant(of: sum, matching: find.byType(RichText)).first)
                 .textScaler.scale(28), closeTo(28 * scale, 0.01));
         if (scale == 1.0) {
+          expect(find.byKey(const ValueKey('fin-bar')), findsNothing);
           expect(ring.contains(r.center), isTrue, reason: 'звичайний шрифт - сума в кільці');
         } else {
-          expect(r.bottom, lessThanOrEqualTo(ring.top + 1), reason: 'найбільший шрифт - сума над кільцем');
+          expect(r.bottom, lessThanOrEqualTo(ring.top + 1), reason: 'найбільший шрифт - сума над смугою');
+          expect(find.byKey(const ValueKey('fin-bar')), findsOneWidget, reason: 'найбільший шрифт - смуга замість кільця');
         }
         expect(tester.takeException(), isNull);
       }

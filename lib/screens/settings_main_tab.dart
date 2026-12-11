@@ -109,7 +109,9 @@ class _SettingRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(children: [
-            SizedBox(width: 32, child: Center(child: leading)),
+            ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 32),
+                child: Center(widthFactor: 1, child: leading)),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

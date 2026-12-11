@@ -674,9 +674,26 @@ class _FinanceScreenState extends State<FinanceScreen> {
             ]),
           ));
           if (inside) return ring;
+          // великий шрифт: замість кільця - одна смуга розподілу під сумою
+          final bar = TourTarget('fin-donut', child: ClipRRect(
+            key: const ValueKey('fin-bar'),
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              height: 30,
+              child: Row(children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 2),
+                  Expanded(
+                    flex: (items[i].value * 100).round().clamp(1, 1 << 30),
+                    child: Container(color: colorOf(items[i].key)),
+                  ),
+                ],
+              ]),
+            ),
+          ));
           return Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 10), child: info),
-            ring,
+            Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 14), child: info),
+            if (items.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: bar),
           ]);
         }),
       ]),
