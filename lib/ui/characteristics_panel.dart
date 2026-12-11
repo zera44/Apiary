@@ -221,11 +221,15 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                         GestureDetector(
                           onTap: widget.editable && widget.onAppearance == null ? widget.onRename : null,
-                          child: Text(data.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold, height: 1.15)),
+                          // два рядки цілими словами; слово, що саме не вміщується, - «…»
+                          child: LayoutBuilder(builder: (context, box) {
+                            const st = TextStyle(fontSize: 20, fontWeight: FontWeight.bold, height: 1.15);
+                            final lines = widestWordOf(context, data.title, st) <= box.maxWidth ? 2 : 1;
+                            return Text(data.title,
+                                maxLines: lines,
+                                overflow: TextOverflow.ellipsis,
+                                style: st.copyWith(color: AppColors.text));
+                          }),
                         ),
                         const SizedBox(height: 2),
                         GestureDetector(
