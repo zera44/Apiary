@@ -160,8 +160,19 @@ class WrapAroundText extends StatelessWidget {
 /// Ширина [text] в один рядок з урахуванням шрифту людини (масштаб тексту
 /// з MediaQuery). Для розкладок, що за браку місця перебудовуються
 /// (два ряди, кнопки одна під одною), а не стискають текст.
+/// Базовий стиль для обміру: стиль тексту цього місця; вище за Material
+/// (контекст екрана) там аварійний стиль WidgetsApp (моноширинний, w900) -
+/// тоді стиль тексту теми, яким текст насправді й намалюється.
+TextStyle _measureBase(BuildContext context) {
+  final d = DefaultTextStyle.of(context).style;
+  if (d.fontFamily == 'monospace' || d.decoration == TextDecoration.underline) {
+    return Theme.of(context).textTheme.bodyMedium ?? const TextStyle();
+  }
+  return d;
+}
+
 double textWidthOf(BuildContext context, String text, TextStyle style) {
-  final base = DefaultTextStyle.of(context).style.merge(style);
+  final base = _measureBase(context).merge(style);
   final tp = TextPainter(
       text: TextSpan(text: text, style: base),
       textDirection: TextDirection.ltr,
@@ -175,7 +186,7 @@ double textWidthOf(BuildContext context, String text, TextStyle style) {
 
 /// Ширина найдовшого слова [text] (див. [WholeWordsText.widestWord]).
 double widestWordOf(BuildContext context, String text, TextStyle style) => WholeWordsText.widestWord(
-    TextSpan(text: text), DefaultTextStyle.of(context).style.merge(style), MediaQuery.textScalerOf(context));
+    TextSpan(text: text), _measureBase(context).merge(style), MediaQuery.textScalerOf(context));
 
 /// Адреса пошти, яку можна переносити після «@» і крапок (а не посеред слова
 /// «exam|ple»): невидимий пробіл нульової ширини після них.
