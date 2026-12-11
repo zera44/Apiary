@@ -358,7 +358,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
           child: Container(
             constraints: const BoxConstraints(minHeight: 38),
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             decoration: BoxDecoration(
               color: i == widget.tab ? AppColors.create : Colors.transparent,
               borderRadius: BorderRadius.circular(19),
@@ -371,7 +371,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(22)),
       child: LayoutBuilder(builder: (context, box) {
         // підпис жирним (вибраний) + відступи
-        final w = [for (var i = 0; i < 2; i++) textWidthOf(context, labels[i], style(i).copyWith(fontWeight: FontWeight.w700)) + 18];
+        final w = [for (var i = 0; i < 2; i++) textWidthOf(context, labels[i], style(i).copyWith(fontWeight: FontWeight.w700)) + 10];
         if (!box.maxWidth.isFinite || (w[0] <= box.maxWidth / 2 && w[1] <= box.maxWidth / 2)) {
           return Row(children: [Expanded(child: pill(0)), Expanded(child: pill(1))]);
         }

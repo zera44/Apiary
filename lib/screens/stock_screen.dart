@@ -470,17 +470,18 @@ class _StockScreenState extends State<StockScreen> {
                           // телефон боком: плитки нижчі за ширину, щоб «Прихід» і
                           // «Списати» було видно без прокрутки
                           gridDelegate: MediaQuery.sizeOf(context).height < 500
-                              ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                              ? SliverGridDelegateWithMaxCrossAxisExtent(
                                   maxCrossAxisExtent: 190,
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
-                                  mainAxisExtent: 200,
+                                  // висота росте з шрифтом: назва й кнопки не налазять
+                                  mainAxisExtent: math.max(200, _tileMinHeight()),
                                 )
                               : SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: _tileColumns(list),
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
-                                  childAspectRatio: 0.62,
+                                  childAspectRatio: _tileRatio(list),
                                 ),
                           itemCount: list.length,
                           itemBuilder: (_, i) => TourTarget('stock-tile-$i', child: _tile(list[i], i)),
@@ -512,6 +513,22 @@ class _StockScreenState extends State<StockScreen> {
         ]),
       ),
     );
+  }
+
+  /// Найменша висота плитки: назва у два рядки, фото не менше 70, кнопки
+  /// (на великому шрифті - одна під одною, підпис може бути у два рядки).
+  double _tileMinHeight() {
+    final sc = MediaQuery.textScalerOf(context);
+    final name = sc.scale(13) * 1.3 * 2;
+    final btn = math.max(36.0, sc.scale(13) * 1.2 * 2 + 6);
+    return name + 5 + 70 + 6 + btn * 2 + 6;
+  }
+
+  /// Співвідношення сторін плитки: 0.62, але не нижча за [_tileMinHeight].
+  double _tileRatio(List<StockItem> list) {
+    final cols = _tileColumns(list);
+    final w = (MediaQuery.sizeOf(context).width - 24 - 12 * (cols - 1)) / cols;
+    return math.min(0.62, w / _tileMinHeight());
   }
 
   /// Колонок плиток: як і було - плитка до 170 завширшки; на великому шрифті

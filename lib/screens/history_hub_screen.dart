@@ -59,14 +59,12 @@ class _HistoryHubScreenState extends State<HistoryHubScreen> {
     });
   }
 
-  Widget _tab(String text, bool stock) => Expanded(
-        child: TourTarget(stock ? 'history-tab-stock' : 'history-tab-char', child: PillButton(
-          text: text,
-          bg: _stock == stock ? AppColors.accent : AppColors.darkBtn,
-          fg: _stock == stock ? Colors.white : AppColors.text,
-          height: 40,
-          onPressed: () => setState(() => _stock = stock),
-        )),
+  PillButton _tab(String text, bool stock) => PillButton(
+        text: text,
+        bg: _stock == stock ? AppColors.accent : AppColors.darkBtn,
+        fg: _stock == stock ? Colors.white : AppColors.text,
+        height: 40,
+        onPressed: () => setState(() => _stock = stock),
       );
 
   @override
@@ -79,11 +77,14 @@ class _HistoryHubScreenState extends State<HistoryHubScreen> {
             NavTopBar(title: tr.history),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-              child: Row(children: [
-                _tab(tr.characteristics, false),
-                const SizedBox(width: 8),
-                _tab(tr.stock, true),
-              ]),
+              // на великому шрифті, коли «Характеристики» не вміщується, - одна під одною
+              child: ButtonRow(
+                gap: 8,
+                wrap: (i, b) => i == 0
+                    ? TourTarget('history-tab-char', child: b)
+                    : TourTarget('history-tab-stock', child: b),
+                buttons: [_tab(tr.characteristics, false), _tab(tr.stock, true)],
+              ),
             ),
             if (!_stock && widget.apiary != null)
               Padding(
