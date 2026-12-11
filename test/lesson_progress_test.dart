@@ -71,4 +71,25 @@ void main() {
     await repo.setMeta(lessonDoneKey('basics'), '1');
     expect(await lessonProgress(repo, 'basics'), 100);
   });
+
+  test('«Базові поняття»: відсоток = пройдені екрани до всіх (11)', () {
+    expect([for (var i = 0; i < kBasicsScreens; i++) basicsPercent(i)],
+        [0, 9, 18, 27, 36, 45, 55, 64, 73, 82, 91]);
+    // ніколи не 100: це лише «Завершити» в кінці
+    expect(basicsPercent(kBasicsScreens), 99);
+    // кожен наступний екран - більший відсоток
+    for (var i = 1; i < kBasicsScreens; i++) {
+      expect(basicsPercent(i), greaterThan(basicsPercent(i - 1)));
+    }
+  });
+
+  test('«Продовжити з того місця»: блок за відсотком', () {
+    expect(basicsResumeStage(0), isNull);
+    expect(basicsResumeStage(basicsPercent(5)), isNull); // вітання - ще нема з чого
+    expect(basicsResumeStage(basicsPercent(6)), 'openHive');
+    expect(basicsResumeStage(basicsPercent(8)), 'openHive');
+    expect(basicsResumeStage(basicsPercent(9)), 'params');
+    expect(basicsResumeStage(basicsPercent(10)), 'core');
+    expect(basicsResumeStage(100), isNull);
+  });
 }

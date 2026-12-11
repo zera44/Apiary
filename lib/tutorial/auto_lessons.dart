@@ -55,6 +55,21 @@ Future<int> lessonProgress(Repository real, String lessonId) async {
   return int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
 }
 
+/// «Базові поняття»: 11 екранів уроку (поставити вулик - 5, вітання, відкрити
+/// вулик, огляд - 2, параметри, «основа Vulyk»). Відсоток = пройдені екрани
+/// до всіх: на екрані з номером [passed] (з нуля) пройдено [passed] із 11.
+const kBasicsScreens = 11;
+
+int basicsPercent(int passed) => (passed * 100 / kBasicsScreens).round().clamp(0, 99);
+
+/// З якого блоку «Продовжити» (за відсотком): вулик поставлено (екран 6) -
+/// 'openHive', огляд зроблено (9) - 'params', параметри (10) - 'core'.
+/// null - продовжувати нема з чого (урок на початку чи пройдений).
+String? basicsResumeStage(int pct) {
+  if (pct < basicsPercent(6) || pct >= 100) return null;
+  return pct < basicsPercent(9) ? 'openHive' : (pct < basicsPercent(10) ? 'params' : 'core');
+}
+
 /// Одноразово, на запуску: «Базові поняття», пройдені ще до відсотків (вступ є,
 /// позначок уроку немає).
 ///  * обрали «синю» (режим навчання вимкнено) - урок не проходили: 0%;

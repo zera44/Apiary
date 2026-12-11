@@ -325,25 +325,24 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       '${_lesson.index}|$selectMode|${pendingTemplate?.name}|$_lessonPlaced|$_lessonMoved|$panelOpen|$_fillSaved';
 
   /// Новий крок уроку (змінилась хмарка) - зберегти знімок його початку.
+  /// Відсоток «Базових понять»: пройдені екрани до всіх (див. [basicsPercent]).
   int _lessonPercent() {
     switch (_lesson) {
       case _Lesson.place:
-        if (!selectMode) return 0;
-        if (pendingTemplate == null) return 8;
-        return !_lessonPlaced ? 15 : (_lessonMoved ? 30 : 22);
+        if (!selectMode) return basicsPercent(0);
+        if (pendingTemplate == null) return basicsPercent(1);
+        return basicsPercent(!_lessonPlaced ? 2 : (_lessonMoved ? 4 : 3));
       case _Lesson.congrats:
-        return 38;
+        return basicsPercent(5);
       case _Lesson.openHive:
-        return 45;
+        return basicsPercent(6);
       case _Lesson.inspect:
-        return panelOpen ? 55 : 50;
+        return basicsPercent(panelOpen ? 8 : 7);
       case _Lesson.magic:
       case _Lesson.params:
-        return 75;
-      case _Lesson.core:
-        return 90;
+        return basicsPercent(9);
       default:
-        return 95;
+        return basicsPercent(10);
     }
   }
 

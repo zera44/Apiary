@@ -127,7 +127,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
     final real0 = widget.realRepo;
     if (real0 != null && !widget.autoStart) {
       final pct = await lessonProgress(real0, 'basics');
-      if (pct >= 45 && pct < 100) {
+      if (basicsResumeStage(pct) != null) {
         if (!mounted) return;
         final cont = await showConfirmOrDismiss(context,
             title: tr.lessonBasics,
@@ -137,7 +137,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
             danger: false);
         if (cont == null) return;
         if (cont) {
-          stage = pct < 75 ? 'openHive' : (pct < 90 ? 'params' : 'core');
+          stage = basicsResumeStage(pct);
         } else {
           await real0.setMeta(lessonProgressKey('basics'), '0');
           unawaited(_loadProgress());
