@@ -30,7 +30,7 @@ class FinDateRow extends StatelessWidget {
           child: Container(
             constraints: const BoxConstraints(minHeight: 54),
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
             decoration: BoxDecoration(
               color: on ? AppColors.card : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
@@ -72,7 +72,7 @@ class FinDateRow extends StatelessWidget {
           if (a > need) need = a;
           if (b > need) need = b;
         }
-        need += 11; // відступи 4+4 і рамка 1.5+1.5
+        need += 7; // відступи 2+2 і рамка 1.5+1.5
         int per = 4;
         while (per > 1 && (box.maxWidth - 8 * (per - 1)) / per < need) {
           per = per == 4 ? 2 : 1;
