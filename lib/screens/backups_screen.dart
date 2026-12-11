@@ -43,7 +43,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
       // без теки копій - порожній список і пояснення, а не вічне завантаження
       if (!mounted) return;
       setState(() => _list = const []);
-      _say(tr.backupFailed('$e'));
+      _say(tr.backupFailed(_why(e)));
       return;
     }
     await _reload();
@@ -56,10 +56,19 @@ class _BackupsScreenState extends State<BackupsScreen> {
       try {
         l = await s.list();
       } catch (e) {
-        if (mounted) _say(tr.backupFailed('$e'));
+        if (mounted) _say(tr.backupFailed(_why(e)));
       }
     }
     if (mounted) setState(() => _list = l);
+  }
+
+  /// Причина людською мовою; сам виняток - лише в журнал.
+  String _why(Object e) {
+    debugPrint('Резервні копії: $e');
+    final s = '$e'.toLowerCase();
+    if (s.contains('no space') || s.contains('errno = 28') || s.contains('enospc')) return tr.backupErrNoSpace;
+    if (s.contains('permission') || s.contains('errno = 13') || s.contains('eacces')) return tr.backupErrNoAccess;
+    return tr.backupErrOther;
   }
 
   void _say(String text, {SnackBarAction? action}) {
@@ -83,7 +92,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
           await (_service ??= await BackupService.of(widget.repo)).create();
           _say(tr.backupMade);
         } catch (e) {
-          _say(tr.backupFailed('$e'));
+          _say(tr.backupFailed(_why(e)));
         }
         await _reload();
       });
@@ -115,13 +124,13 @@ class _BackupsScreenState extends State<BackupsScreen> {
                     messenger.showSnackBar(SnackBar(content: SnackText(tr.backupUndone, kind: SnackKind.done)));
                   } catch (e) {
                     messenger.showSnackBar(
-                        SnackBar(content: SnackText(tr.backupRestoreFailed('$e'), kind: SnackKind.error)));
+                        SnackBar(content: SnackText(tr.backupRestoreFailed(_why(e)), kind: SnackKind.error)));
                   }
                 },
               ),
             ));
         } catch (e) {
-          _say(tr.backupRestoreFailed('$e'));
+          _say(tr.backupRestoreFailed(_why(e)));
           await _reload();
         }
       });

@@ -295,6 +295,13 @@ List<Widget> lessonPicScene(LessonCue cue,
   } else if (cue.onDone != null) {
     below = LessonDoneButton(onPressed: cue.onDone!);
     gap = 0;
+  } else if (onFinish != null) {
+    // крок, де треба щось натиснути чи заповнити: вийти з уроку можна завжди
+    below = Padding(
+      padding: const EdgeInsets.only(left: 10, top: 10),
+      child: Center(child: LessonFinishLink(onPressed: onFinish)),
+    );
+    gap = 0;
   }
   final bubble = GuideBubble(
     text: cue.text,

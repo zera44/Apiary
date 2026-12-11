@@ -61,7 +61,7 @@ Future<String?> pickFinAccount(
                         const SizedBox(width: 8),
                         Text(money(balances[a.id] ?? a.startBalance, a.currency),
                             style: TextStyle(
-                                color: (balances[a.id] ?? 0) < 0 ? AppColors.danger : AppColors.textMuted,
+                                color: cents(balances[a.id] ?? 0) < 0 ? AppColors.danger : AppColors.textMuted,
                                 fontSize: 15)),
                       ]),
                     ),
@@ -115,7 +115,7 @@ class FinAccountField extends StatelessWidget {
                     if (a != null && balance != null)
                       Text(money(balance!, a.currency),
                           style: TextStyle(
-                              color: balance! < 0 ? AppColors.danger : AppColors.textMuted, fontSize: 12)),
+                              color: cents(balance!) < 0 ? AppColors.danger : AppColors.textMuted, fontSize: 12)),
                   ]),
                 ),
                 Icon(TablerIcons.chevron_down, color: AppColors.textMuted),

@@ -423,7 +423,7 @@ class _FinStatsViewState extends State<FinStatsView> {
               ),
           ]),
           const SizedBox(height: 2),
-          Text('${expense ? '−' : '+'}${uah(total)}',
+          Text(signedUah(total, plus: !expense),
               key: const ValueKey('cats-total'),
               style: TextStyle(
                   color: expense ? AppColors.text : finColor('olive'),
@@ -631,7 +631,7 @@ class _FinStatsViewState extends State<FinStatsView> {
           const SizedBox(width: 8),
           Text('$pct%', style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
           const SizedBox(width: 12),
-          Text('${expense ? '−' : '+'}${uah(s.amount)}',
+          Text(signedUah(s.amount, plus: !expense),
               style: TextStyle(color: AppColors.text, fontSize: 16)),
         ]));
   }
@@ -677,8 +677,8 @@ class _FinStatsViewState extends State<FinStatsView> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: AppColors.text, fontSize: 14.5))),
           const SizedBox(width: 8),
-          Text('${net > 0 ? '+' : ''}${uah(net)}',
-              style: TextStyle(color: net >= 0 ? finColor('sky') : finColor('terra'), fontSize: 14.5)),
+          Text(netUah(net),
+              style: TextStyle(color: finSignColor(net, finColor('sky'), finColor('terra')), fontSize: 14.5)),
         ]),
       );
     }
@@ -768,9 +768,9 @@ class _FinStatsViewState extends State<FinStatsView> {
                         ]),
                       ),
                       const SizedBox(width: 10),
-                      Text('${net > 0 ? '+' : ''}${uah(net)}',
+                      Text(netUah(net),
                           style: TextStyle(
-                              color: net >= 0 ? finColor('sky') : finColor('terra'),
+                              color: finSignColor(net, finColor('sky'), finColor('terra')),
                               fontSize: 15,
                               fontWeight: FontWeight.w600)),
                       Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
@@ -804,7 +804,7 @@ class _FinStatsViewState extends State<FinStatsView> {
           () {
             final s = FinSummary.of(byAcc[a.id]!);
             final net = s.balance;
-            final c = net >= 0 ? finColor('sky') : finColor('terra');
+            final c = finSignColor(net, finColor('sky'), finColor('terra'));
             final open = _openRows.contains(a.id);
             final row = _accountRowShell(
                 a,
@@ -815,12 +815,12 @@ class _FinStatsViewState extends State<FinStatsView> {
                           style: TextStyle(
                               color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
-                      Text('+${uah(s.income)} · −${uah(s.expense)}',
+                      Text('${signedUah(s.income, plus: true)} · ${signedUah(s.expense, plus: false)}',
                           style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
                     ]),
                   ),
                   const SizedBox(width: 10),
-                  Text('${net > 0 ? '+' : ''}${uah(net)}',
+                  Text(netUah(net),
                       style: TextStyle(color: c, fontSize: 15, fontWeight: FontWeight.w600)),
                   const SizedBox(width: 4),
                   Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,

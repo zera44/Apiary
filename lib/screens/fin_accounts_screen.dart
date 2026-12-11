@@ -25,7 +25,8 @@ double? parseSignedAmount(String text) {
 }
 
 /// Сума для поля вводу: «1 250,5» (з розрядами, зі знаком).
-String amountFieldText(double v) {
+String amountFieldText(double value) {
+  final v = cents(value);
   final s = formatMoney(v.abs()).split(',');
   final whole = ThousandsFormatter.group(s[0]);
   return '${v < 0 ? '-' : ''}$whole${s.length > 1 ? ',${s[1]}' : ''}';
@@ -307,7 +308,7 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                                     Text(_money(_balances[a.id] ?? 0, a.currency),
                                         style: TextStyle(
-                                            color: (_balances[a.id] ?? 0) < 0
+                                            color: cents(_balances[a.id] ?? 0) < 0
                                                 ? finColor('terra')
                                                 : AppColors.text,
                                             fontSize: 16,

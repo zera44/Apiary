@@ -288,6 +288,12 @@ class AppStringsEn extends AppStrings {
   @override
   String backupRestoreFailed(String details) => 'Could not restore: $details';
   @override
+  String get backupErrNoSpace => 'the phone is out of storage.';
+  @override
+  String get backupErrNoAccess => 'no access to the phone storage.';
+  @override
+  String get backupErrOther => 'please try again. If it happens again, write to Feedback.';
+  @override
   String get backupSaveToFile => 'Save to file';
   @override
   String get backupSaveDialog => 'Save backup';
@@ -2495,7 +2501,7 @@ class AppStringsEn extends AppStrings {
   @override
   String whatsNewVersion(String v) => 'What\'s new · $v';
   @override
-  String whatsNewMore(int n) => 'Also: $n changes and bug fixes';
+  String whatsNewMore(int n) => 'Also: $n ${n == 1 ? 'change' : 'changes'} and bug fixes';
   @override
   String get fixed => 'Fixed';
   @override

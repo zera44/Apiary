@@ -509,8 +509,29 @@ Color finColor(String key) => kFinColors[key] ?? kFinColors['honey']!;
 /// Назва для запису без категорії - прихід, внесений прямо на складі.
 String get kFinStockCategoryName => tr.finFromStock;
 
+/// Сума до копійок; залишок дробової похибки (−0,0001) - рівно 0, щоб не
+/// показувати «−0 ₴» чи «+0 ₴».
+double cents(double v) {
+  final r = (v * 100).round() / 100;
+  return r == 0 ? 0.0 : r;
+}
+
+/// Колір суми зі знаком: нуль - звичайний (ні добре, ні погано).
+Color finSignColor(double v, Color plus, Color minus) {
+  final c = cents(v);
+  return c == 0 ? AppColors.text : (c > 0 ? plus : minus);
+}
+
+/// «+12 ₴» / «−12 ₴»; нуль - просто «0 ₴», без знака.
+String signedUah(double v, {required bool plus}) =>
+    cents(v) == 0 ? uah(0) : '${plus ? '+' : '−'}${uah(v.abs())}';
+
+/// Сума зі своїм знаком: «+12 ₴», «−12 ₴», «0 ₴».
+String netUah(double v) => '${cents(v) > 0 ? '+' : ''}${uah(v)}';
+
 /// Гроші з пропусками між тисячами: 12500 -> «12 500 ₴».
-String uah(double v) {
+String uah(double value) {
+  final v = cents(value);
   final s = formatMoney(v.abs());
   final parts = s.split(',');
   final whole = parts[0];

@@ -3,6 +3,7 @@ import 'assistant/assistant_context.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'assistant/assistant_model.dart';
 import 'assistant/assistant_persona.dart';
@@ -158,6 +159,8 @@ class _ApiaryAppState extends State<ApiaryApp> {
     }
 
     (context as Element).visitChildren(mark);
+    // мова системних текстів Flutter (вибір часу, меню вставки, підказки)
+    if (mounted) setState(() {});
   }
 
   /// Натиснули «Графік дійшов до кінця» - відкрити налаштування сповіщень.
@@ -234,6 +237,11 @@ class _ApiaryAppState extends State<ApiaryApp> {
       title: 'Vulyk',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      // системні тексти Flutter (вибір часу, «Вставити», підказки кнопок) -
+      // мовою застосунку, а не англійською
+      locale: Locale(L10n.language.value),
+      supportedLocales: const [Locale('uk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // голосовий ввід (Vosk) над клавіатурою для всіх текстових полів
       // розмір шрифту з налаштувань - для всіх екранів
       navigatorObservers: [AssistantContext.observer],

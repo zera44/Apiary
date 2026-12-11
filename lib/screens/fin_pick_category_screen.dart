@@ -23,6 +23,12 @@ class FinPickCategoryScreen extends StatefulWidget {
 class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
   String _q = '';
 
+  double _cellRatio(BuildContext context, double width) {
+    final w = (width - 28 - 18) / 4;
+    final h = 64 + 4 + MediaQuery.textScalerOf(context).scale(12) * 1.3 * 2 + 6;
+    return w / h;
+  }
+
   @override
   Widget build(BuildContext context) {
     final q = _q.trim().toLowerCase();
@@ -48,11 +54,13 @@ class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
               ),
             ),
             Expanded(
-              child: GridView.count(
+              // висота клітинки - за розміром шрифту: значок 64 + два рядки назви
+              // (з фіксованим співвідношенням назва на великому шрифті вилазила)
+              child: LayoutBuilder(builder: (context, box) => GridView.count(
                 crossAxisCount: 4,
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 6,
-                childAspectRatio: 0.78,
+                childAspectRatio: _cellRatio(context, box.maxWidth),
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
                 children: [
                   for (final c in list)
@@ -82,7 +90,7 @@ class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
                       ]),
                     ),
                 ],
-              ),
+              )),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),

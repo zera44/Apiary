@@ -93,7 +93,8 @@ class _StockScreenState extends State<StockScreen> {
   Future<void> _add() => _guard(() async {
         final res = await showDialog<_ItemResult>(
           context: context,
-          builder: (_) => const _ItemDialog(),
+          // ціль уроку «Склад»: форму закрили - урок на крок назад
+          builder: (_) => const TourTarget('stock-item-form', child: _ItemDialog()),
         );
         if (res == null || res.delete) return;
         final id = await repo.addStockItem(res.name, res.unit);

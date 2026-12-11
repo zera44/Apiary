@@ -288,6 +288,12 @@ class AppStringsUk extends AppStrings {
   @override
   String backupRestoreFailed(String details) => 'Не вдалося відновити: $details';
   @override
+  String get backupErrNoSpace => 'на телефоні закінчилось місце.';
+  @override
+  String get backupErrNoAccess => 'немає доступу до пам\'яті телефона.';
+  @override
+  String get backupErrOther => 'спробуйте ще раз. Якщо повториться - напишіть у «Зворотний зв\'язок».';
+  @override
   String get backupSaveToFile => 'Зберегти у файл';
   @override
   String get backupSaveDialog => 'Зберегти резервну копію';
@@ -2495,7 +2501,8 @@ class AppStringsUk extends AppStrings {
   @override
   String whatsNewVersion(String v) => 'Що нового · $v';
   @override
-  String whatsNewMore(int n) => 'Ще: $n змін і виправлення помилок';
+  String whatsNewMore(int n) =>
+      'Ще: $n ${plural(n, one: 'зміна', few: 'зміни', many: 'змін')} і виправлення помилок';
   @override
   String get fixed => 'Виправлено';
   @override

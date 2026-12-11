@@ -270,12 +270,14 @@ class _FinCategoryTrendScreenState extends State<FinCategoryTrendScreen> {
   Widget _dot(Color c, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 12, height: 12, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+        // довгий підпис на великому шрифті переноситься, а не вилазить за край
+        Flexible(child: Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 13))),
       ]);
 
   Widget _line(String label) => Row(mainAxisSize: MainAxisSize.min, children: [
         Text('┈', style: TextStyle(color: AppColors.text, fontSize: 14)),
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+        // довгий підпис на великому шрифті переноситься, а не вилазить за край
+        Flexible(child: Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 13))),
       ]);
 }

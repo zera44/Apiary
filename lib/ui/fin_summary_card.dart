@@ -39,7 +39,7 @@ class FinSummaryCard extends StatelessWidget {
     final green = finColor('olive'), yellow = finColor('honey');
     final profit = finColor('sky'), loss = finColor('terra');
     final bal = inc - exp;
-    final c = bal >= 0 ? profit : loss;
+    final c = finSignColor(bal, profit, loss);
     final share = inc > 0 ? (bal / inc * 100).round() : null;
     Widget col(String label, String value, Color dot, CrossAxisAlignment a) => Column(
           crossAxisAlignment: a,
@@ -75,7 +75,7 @@ class FinSummaryCard extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text('${bal > 0 ? '+' : ''}${uah(bal)}',
+                child: Text(netUah(bal),
                     key: const ValueKey('stat-balance'),
                     style: TextStyle(color: c, fontSize: 30, fontWeight: FontWeight.w700, height: 1.15)),
               ),
@@ -147,7 +147,7 @@ class FinSplitBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bal = income - expense;
-    final c = bal >= 0 ? finColor('sky') : finColor('terra');
+    final c = finSignColor(bal, finColor('sky'), finColor('terra'));
     final first = bal >= 0 ? expense : income;
     final firstColor = bal >= 0 ? finColor('honey') : finColor('olive');
     final second = bal.abs();
@@ -178,7 +178,7 @@ class FinPeriodRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bal = income - expense;
-    final c = bal >= 0 ? finColor('sky') : finColor('terra');
+    final c = finSignColor(bal, finColor('sky'), finColor('terra'));
     final small = TextStyle(color: AppColors.textMuted, fontSize: 12.5);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -187,13 +187,13 @@ class FinPeriodRow extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           Expanded(child: Text(label, style: TextStyle(color: AppColors.text, fontSize: 17))),
-          Text('${bal > 0 ? '+' : ''}${uah(bal)}',
+          Text(netUah(bal),
               style: TextStyle(color: c, fontSize: 18, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 2),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text(uah(income), style: small),
-          Text('−${uah(expense)}', style: small),
+          Text(signedUah(expense, plus: false), style: small),
         ]),
         if (income > 0 || expense > 0) ...[
           const SizedBox(height: 8),

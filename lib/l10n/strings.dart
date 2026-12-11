@@ -146,6 +146,10 @@ abstract class AppStrings {
   String get backupRestored;
   String get backupUndone;
   String backupRestoreFailed(String details);
+  /// Причина помилки копії людською мовою (не текст винятку).
+  String get backupErrNoSpace;
+  String get backupErrNoAccess;
+  String get backupErrOther;
   String get backupSaveToFile;
   String get backupSaveDialog;
   String get backupShare;

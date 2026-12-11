@@ -313,8 +313,8 @@ class _CustomPeriodSheetState extends State<_CustomPeriodSheet> {
             _calendar(),
             if (!_picking) ...[
               const SizedBox(height: 8),
-              line(tr.expenses, '−${uah(s.expense)}'),
-              line(tr.incomes, '+${uah(s.income)}'),
+              line(tr.expenses, signedUah(s.expense, plus: false)),
+              line(tr.incomes, signedUah(s.income, plus: true)),
             ],
             const SizedBox(height: 12),
             Row(children: [

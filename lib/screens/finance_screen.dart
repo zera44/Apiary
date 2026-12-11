@@ -1047,7 +1047,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
       e.categoryId != null &&
       _cats[e.categoryId]?.name == kFinAdjustName;
 
-  String _signed(double v) => '${v < 0 ? '−' : (v > 0 ? '+' : '')}${uah(v.abs())}';
+  String _signed(double v) => netUah(v);
 
   /// Підсумок періоду, заголовки днів із сумою дня, коригування рахунків за день
   /// згорнуті в один рядок (їх бувають десятки по кілька копійок).
@@ -1064,13 +1064,13 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
           Text.rich(TextSpan(children: [
             TextSpan(text: '${tr.income} ', style: TextStyle(color: AppColors.textMuted)),
             TextSpan(
-                text: '+${uah(sum.income)}',
+                text: signedUah(sum.income, plus: true),
                 style: TextStyle(color: finColor('olive'), fontWeight: FontWeight.w600)),
           ]), style: const TextStyle(fontSize: 14)),
           Text.rich(TextSpan(children: [
             TextSpan(text: '${tr.expenses} ', style: TextStyle(color: AppColors.textMuted)),
             TextSpan(
-                text: '−${uah(sum.expense)}',
+                text: signedUah(sum.expense, plus: false),
                 style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600)),
           ]), style: const TextStyle(fontSize: 14)),
         ]),
@@ -1168,7 +1168,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
                 Expanded(
                     child: Text(expense ? tr.expenses : tr.incomes,
                         style: TextStyle(color: AppColors.text, fontSize: 16))),
-                Text(expense ? '−${uah(amount)}' : '+${uah(amount)}',
+                Text(signedUah(amount, plus: !expense),
                     style: TextStyle(
                         color: expense ? finColor('terra') : finColor('olive'),
                         fontSize: 16,

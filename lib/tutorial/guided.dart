@@ -30,6 +30,10 @@ class GuideStep {
   final bool free;
   final String? waitFor;
 
+  /// Вільний крок у формі (вікні) з цією ціллю: форму закрили, не дійшовши
+  /// до [waitFor] («Скасувати»), - урок повертається на крок назад.
+  final String? form;
+
   /// Останній крок: «Завершити ✓».
   final bool done;
 
@@ -37,6 +41,7 @@ class GuideStep {
     : tap = true,
       free = false,
       waitFor = null,
+      form = null,
       done = false;
 
   /// Пасічник розповідає (ціль, якщо є, - лише підсвічена), «Продовжити».
@@ -44,6 +49,7 @@ class GuideStep {
     : tap = false,
       free = false,
       waitFor = null,
+      form = null,
       done = false;
 
   /// Вільний крок: натискати можна все, далі - коли на екрані з'явиться [waitFor].
@@ -51,6 +57,7 @@ class GuideStep {
     this.text, {
     required String this.waitFor,
     this.target,
+    this.form,
     this.pic = LessonPic.smile,
   }) : tap = false,
        free = true,
@@ -60,6 +67,7 @@ class GuideStep {
     : tap = false,
       free = false,
       waitFor = null,
+      form = null,
       done = true;
 }
 
@@ -177,6 +185,9 @@ class GuideHostState extends State<GuideHost>
   Rect? _target;
   bool _finished = false;
 
+  /// Форму вільного кроку вже показано (див. [GuideStep.form]).
+  bool _formSeen = false;
+
   int get step => _step;
   GuideStep get _cur => widget.steps[_step];
 
@@ -208,6 +219,15 @@ class GuideHostState extends State<GuideHost>
       _go(_step + 1);
       return;
     }
+    if (s.free && s.form != null) {
+      if (_local(s.form) != null) {
+        _formSeen = true;
+      } else if (_formSeen) {
+        // форму закрили без збереження - крок назад, а не глухий кут
+        _go(_prevStep());
+        return;
+      }
+    }
     final r = _local(s.target);
     if (r != _target) setState(() => _target = r);
   }
@@ -218,6 +238,7 @@ class GuideHostState extends State<GuideHost>
     setState(() {
       _step = i;
       _target = null;
+      _formSeen = false;
     });
     widget.onStep?.call(i, widget.steps.length);
   }

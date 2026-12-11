@@ -93,7 +93,7 @@ class FinSliceRow extends StatelessWidget {
       const SizedBox(width: 8),
       Text('$pct%', style: TextStyle(color: AppColors.textMuted, fontSize: dense ? 13 : 14)),
       const SizedBox(width: 12),
-      Text('${expense ? '−' : '+'}${uah(slice.amount)}',
+      Text(signedUah(slice.amount, plus: !expense),
           style: TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16)),
     ]);
     if (dense) {
