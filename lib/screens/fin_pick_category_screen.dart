@@ -25,7 +25,7 @@ class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
 
   double _cellRatio(BuildContext context, double width) {
     final w = (width - 28 - 18) / 4;
-    final h = 64 + 4 + MediaQuery.textScalerOf(context).scale(12) * 1.3 * 2 + 6;
+    final h = 64 + 4 + MediaQuery.textScalerOf(context).scale(12) * 1.45 * 2 + 6;
     return w / h;
   }
 
@@ -79,14 +79,17 @@ class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
                           child: FinBadge(icon: c.icon, color: c.color, size: 52),
                         ),
                         const SizedBox(height: 4),
-                        Text(c.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                color: AppColors.text,
-                                fontSize: 12,
-                                fontWeight: c.id == widget.selected ? FontWeight.w700 : FontWeight.w400)),
+                        // назва займає лише місце, що лишилось у клітинці: не вилазить
+                        Flexible(
+                          child: Text(c.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  color: AppColors.text,
+                                  fontSize: 12,
+                                  fontWeight: c.id == widget.selected ? FontWeight.w700 : FontWeight.w400)),
+                        ),
                       ]),
                     ),
                 ],
