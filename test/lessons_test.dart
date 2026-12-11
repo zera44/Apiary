@@ -557,9 +557,8 @@ void main() {
     await settle(tester, 8);
     expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
     // картка прокручується з-під хмарки (як і людина, прокручуємо вміст угору)
-    await tester.drag(
-        find.descendant(of: find.byType(CharacteristicsPanel), matching: find.byType(Scrollable)).first,
-        const Offset(0, -160));
+    final list = find.descendant(of: find.byType(CharacteristicsPanel), matching: find.byType(Scrollable)).first;
+    await tester.dragFrom(tester.getTopLeft(list) + const Offset(180, 60), const Offset(0, -160));
     await settle(tester);
     await tester.tap(find.widgetWithText(PillButton, 'Додати параметри'));
     await settle(tester, 8);
