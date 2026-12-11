@@ -17,6 +17,7 @@ import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/grid_view.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:apiary/ui/characteristics_panel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -555,8 +556,10 @@ void main() {
     await tester.tapAt(tester.getCenter(glow.first));
     await settle(tester, 8);
     expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
-    // картка прокручується з-під хмарки (плитки ростуть разом із текстом)
-    await tester.ensureVisible(find.widgetWithText(PillButton, 'Додати параметри'));
+    // картка прокручується з-під хмарки (як і людина, прокручуємо вміст угору)
+    await tester.drag(
+        find.descendant(of: find.byType(CharacteristicsPanel), matching: find.byType(Scrollable)).first,
+        const Offset(0, -160));
     await settle(tester);
     await tester.tap(find.widgetWithText(PillButton, 'Додати параметри'));
     await settle(tester, 8);
