@@ -15,6 +15,7 @@ import '../ui/date_picker.dart';
 import '../ui/fin_date_row.dart';
 import '../ui/fin_style.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import 'fin_category_screen.dart';
 import 'fin_pick_category_screen.dart';
 import '../ui/thousands_input.dart';
@@ -698,9 +699,15 @@ class _FinAddScreenState extends State<FinAddScreen> {
       {required Widget badge,
       required String label,
       required VoidCallback onTap,
+      required double width,
       VoidCallback? onLongPress,
       bool selected = false,
       Color? labelColor}) {
+    final style = TextStyle(
+        color: labelColor ?? AppColors.text, fontSize: 13, fontWeight: selected ? FontWeight.w700 : FontWeight.w600);
+    // назва - до двох рядків цілими словами; слово, що саме не вміщується, - «…»
+    // (а не розрив посеред); повна назва - утриманням
+    final lines = widestWordOf(context, label, style) <= width ? 2 : 1;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -715,14 +722,15 @@ class _FinAddScreenState extends State<FinAddScreen> {
           child: badge,
         ),
         const SizedBox(height: 4),
-        Text(label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                color: labelColor ?? AppColors.text,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600)),
+        Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          child: Text(label,
+              maxLines: lines,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: style.copyWith(height: 1.15)),
+        ),
       ]),
     );
   }
@@ -741,6 +749,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
               SizedBox(
                 width: w,
                 child: _catCircle(
+                  width: w,
                   badge: FinBadge(icon: c.icon, color: c.color, size: 56),
                   label: c.name,
                   selected: c.id == _catId,
@@ -755,6 +764,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
             SizedBox(
               width: w,
               child: _catCircle(
+                width: w,
                 badge: Container(
                   width: 56,
                   height: 56,
@@ -817,7 +827,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
                   if (caption != null)
                     Text(caption, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                   Text(text,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600)),
@@ -1294,6 +1304,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
               maxLines: 1,
               decoration: InputDecoration(
                 hintText: tr.commentOptional,
+                // довга підказка - у два рядки, а не обрізана
+                hintMaxLines: 2,
                 counterText: '',
                 filled: true,
                 fillColor: AppColors.card,

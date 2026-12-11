@@ -562,10 +562,15 @@ class _StockScreenState extends State<StockScreen> {
       StockOp.inventory => (tr.recount, AppColors.rename),
     };
     return Column(children: [
-      Text(it.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
+      // довга назва - два рядки, повна - утриманням
+      Tooltip(
+        message: it.name,
+        excludeFromSemantics: true,
+        child: Text(it.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
+      ),
       const SizedBox(height: 5),
       Expanded(
         child: Tooltip(

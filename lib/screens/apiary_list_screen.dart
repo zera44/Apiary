@@ -268,10 +268,15 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
   Widget _tile(Apiary a) {
     final cells = _cells[a.id] ?? const <SceneCell>[];
     return Column(children: [
-      Text(a.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
+      // довга назва - два рядки, повна - утриманням
+      Tooltip(
+        message: a.name,
+        excludeFromSemantics: true,
+        child: Text(a.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
+      ),
       const SizedBox(height: 5),
       Expanded(
         child: Tooltip(

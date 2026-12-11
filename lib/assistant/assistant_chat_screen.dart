@@ -697,13 +697,23 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
         spacing: 8,
         runSpacing: 6,
         children: [
+          // приклад-питання: довгий переноситься (а не обрізається), висота від 44
           for (var i = 0; i < list.length; i++)
-            ActionChip(
-              key: ValueKey('assistant-faq-$i'),
-              backgroundColor: AppColors.card,
-              side: BorderSide(color: AppColors.hive),
-              label: Text(list[i], style: TextStyle(color: AppColors.text)),
-              onPressed: () => unawaited(_sendText(list[i])),
+            Material(
+              color: AppColors.card,
+              shape: StadiumBorder(side: BorderSide(color: AppColors.hive)),
+              child: InkWell(
+                key: ValueKey('assistant-faq-$i'),
+                customBorder: const StadiumBorder(),
+                onTap: () => unawaited(_sendText(list[i])),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    child: Text(list[i], style: TextStyle(color: AppColors.text, fontSize: 14)),
+                  ),
+                ),
+              ),
             ),
         ],
       ),
@@ -1206,7 +1216,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
                 decoration: InputDecoration(
                   hintText: tr.assistantHint,
                   hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
-                  hintMaxLines: 2,
+                  hintMaxLines: 3,
                   suffixIcon: ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _input,
                     builder: (_, v, _) => v.text.trim().isEmpty || _listening

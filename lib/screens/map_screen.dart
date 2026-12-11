@@ -2866,14 +2866,20 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                                     child: Icon(TablerIcons.menu_2,
                                         size: 20, color: AppColors.create)),
                                 const SizedBox(width: 8),
+                                // довга назва - два рядки, повна - утриманням
                                 Flexible(
-                                  child: Text(_apiaryName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          color: AppColors.text,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold)),
+                                  child: Tooltip(
+                                    message: _apiaryName,
+                                    excludeFromSemantics: true,
+                                    child: Text(_apiaryName,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            color: AppColors.text,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            height: 1.15)),
+                                  ),
                                 ),
                               ]),
                             ),
@@ -2935,14 +2941,19 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                     onTap: _guided ? null : _renameApiary,
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Flexible(
-                        child: Text(_apiaryName,
-                            // великий шрифт - в один рядок (козирьок невисокий)
-                            maxLines: MediaQuery.textScalerOf(context).scale(18) > 22 ? 1 : 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                color: AppColors.text,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18)),
+                        // повна назва - утриманням
+                        child: Tooltip(
+                          message: _apiaryName,
+                          excludeFromSemantics: true,
+                          child: Text(_apiaryName,
+                              // великий шрифт - в один рядок (козирьок невисокий)
+                              maxLines: MediaQuery.textScalerOf(context).scale(18) > 22 ? 1 : 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: AppColors.text,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 18)),
+                        ),
                       ),
                       if (!_guided) ...[
                         const SizedBox(width: 6),

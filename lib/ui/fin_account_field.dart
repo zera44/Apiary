@@ -108,8 +108,9 @@ class FinAccountField extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    // довга назва рахунку - два рядки
                     Text(a == null ? '—' : (a.foreign ? '${a.name} · ${a.currency}' : a.name),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600)),
                     if (a != null && balance != null)

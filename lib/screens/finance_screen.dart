@@ -711,29 +711,24 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       : FinBadge(
                           icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 44),
                   const SizedBox(width: 14),
+                  // сума над відсотком; на великому шрифті, коли поруч з назвою не
+                  // вміщується, - під назвою (а не стиснута)
                   Expanded(
-                    child: Text(name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: AppColors.text, fontSize: 16)),
-                  ),
-                  const SizedBox(width: 10),
-                  // сума над відсотком; найбільший шрифт на вузькому
-                  // телефоні - зменшується, а не вилазить за край
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(uah(e.value),
-                                style: TextStyle(color: AppColors.text, fontSize: 16)),
-                            Text('$pct%',
-                                style: TextStyle(
-                                    color: AppColors.textMuted, fontSize: 13.5)),
-                          ]),
+                    child: NameValueRow(
+                      name: Text(name,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: AppColors.text, fontSize: 16)),
+                      nameText: name,
+                      nameStyle: const TextStyle(fontSize: 16),
+                      gap: 10,
+                      trailingTexts: [(uah(e.value), const TextStyle(fontSize: 16))],
+                      trailing: [
+                        Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                          Text(uah(e.value), style: TextStyle(color: AppColors.text, fontSize: 16)),
+                          Text('$pct%', style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
+                        ]),
+                      ],
                     ),
                   ),
                 ]),

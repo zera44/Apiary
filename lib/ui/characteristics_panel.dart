@@ -213,46 +213,48 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                       ),
                     ),
                     const SizedBox(width: 10),
+                    // назва й «тип · колір» - до двох рядків, повністю - утриманням
                     Flexible(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      child: Tooltip(
+                        message: '${data.title}\n$typeText · ${_colorName(data.type, data.color)}',
+                        excludeFromSemantics: true,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                         GestureDetector(
                           onTap: widget.editable && widget.onAppearance == null ? widget.onRename : null,
                           child: Text(data.title,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold)),
+                              style: TextStyle(
+                                  color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold, height: 1.15)),
                         ),
                         const SizedBox(height: 2),
                         GestureDetector(
                           onTap: widget.editable && widget.onAppearance == null ? widget.onColor : null,
                           behavior: HitTestBehavior.opaque,
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Flexible(
-                              child: Text('$typeText  ·',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              width: 14,
-                              height: 14,
-                              decoration: BoxDecoration(
-                                color: color,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: AppColors.textMuted),
+                          child: Text.rich(
+                            TextSpan(children: [
+                              TextSpan(text: '$typeText  · '),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Container(
+                                  width: 14,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: color,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppColors.textMuted),
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(_colorName(data.type, data.color),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
-                            ),
-                          ]),
+                              TextSpan(text: ' ${_colorName(data.type, data.color)}'),
+                            ]),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+                          ),
                         ),
                       ]),
+                      ),
                     ),
                   ])),
                 ),

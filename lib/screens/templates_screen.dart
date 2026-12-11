@@ -176,10 +176,15 @@ class TemplateTile extends StatelessWidget {
     final t = template;
     final scene = cells ?? templateSceneCells(t);
     return Column(children: [
-      Text(t.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
+      // довга назва - два рядки, повна - утриманням
+      Tooltip(
+        message: t.name,
+        excludeFromSemantics: true,
+        child: Text(t.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
+      ),
       const SizedBox(height: 5),
       Expanded(
         child: Tooltip(
