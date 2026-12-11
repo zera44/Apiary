@@ -35,15 +35,18 @@ class FlexTabs extends StatelessWidget {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => onTap(i),
+            // без alignment: у Wrap вкладка завширшки з підпис, а не на весь ряд
             child: Container(
               constraints: const BoxConstraints(minHeight: 44),
-              alignment: Alignment.center,
               padding: EdgeInsets.symmetric(horizontal: pad, vertical: 10),
               decoration: BoxDecoration(
                 border: Border(
                     bottom: BorderSide(color: i == selected ? AppColors.create : Colors.transparent, width: 3)),
               ),
-              child: Text(labels[i], maxLines: 1, softWrap: false, style: _style(i == selected)),
+              child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(labels[i], maxLines: 1, softWrap: false, style: _style(i == selected))),
             ),
           ),
       ];

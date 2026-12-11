@@ -520,14 +520,19 @@ void main() {
 
     testWidgets('нечітка розмітка: позиції з неї, «Корегування» і перегляд розмітки', (tester) async {
       await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _MarkOcr(_marked('770,00'))));
+      expect(find.widgetWithText(TextField, '770'), findsOneWidget);
+      expect(find.textContaining('Сума не зійшлась'), findsOneWidget);
+      // таблиця товарів - нижче за чеком (у тестовому шрифті дати стають двома рядами)
+      await tester.scrollUntilVisible(find.widgetWithText(TextField, 'Корегування'), 200,
+          scrollable: find.byType(Scrollable).first);
       expect(find.widgetWithText(TextField, 'Вощина пасічна'), findsOneWidget);
       expect(find.widgetWithText(TextField, '120'), findsOneWidget); // ціна за одиницю, 5 x 120 = 600
       expect(find.widgetWithText(TextField, 'Мед липовий 0.5кг'), findsOneWidget);
-      expect(find.textContaining('Сума не зійшлась'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Корегування'), findsOneWidget);
       expect(find.widgetWithText(TextField, '20'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '770'), findsOneWidget);
 
+      await tester.ensureVisible(find.byKey(const Key('receipt-markup')));
+      await settle(tester);
       await tester.tap(find.byKey(const Key('receipt-markup')));
       await settle(tester);
       expect(find.byType(ReceiptMarkupScreen), findsOneWidget);

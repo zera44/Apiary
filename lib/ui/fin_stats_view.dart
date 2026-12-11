@@ -551,13 +551,23 @@ class _FinStatsViewState extends State<FinStatsView> {
               Container(width: 14, height: 14, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
               const SizedBox(width: 12),
               Expanded(
-                  child: Text(expense ? tr.expenses : tr.income,
-                      style: TextStyle(color: AppColors.text, fontSize: 16))),
-              Text(amount > 0 ? '${expense ? '−' : '+'}${uah(amount)}' : uah(0),
-                  style: TextStyle(
-                      color: expense ? AppColors.text : finColor('olive'),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600)),
+                child: NameValueRow(
+                  name: Text(expense ? tr.expenses : tr.income, style: TextStyle(color: AppColors.text, fontSize: 16)),
+                  nameText: expense ? tr.expenses : tr.income,
+                  nameStyle: const TextStyle(fontSize: 16),
+                  trailingTexts: [
+                    (amount > 0 ? '${expense ? '−' : '+'}${uah(amount)}' : uah(0),
+                        const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  ],
+                  trailing: [
+                    Text(amount > 0 ? '${expense ? '−' : '+'}${uah(amount)}' : uah(0),
+                        style: TextStyle(
+                            color: expense ? AppColors.text : finColor('olive'),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
             ]),
           ),
         ),
@@ -775,6 +785,10 @@ class _FinStatsViewState extends State<FinStatsView> {
                           ]),
                           nameText: name,
                           nameStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                          nameKeep: [
+                            if (sm.income > 0) ('+${uah(sm.income)}', const TextStyle(fontSize: 12.5)),
+                            if (sm.expense > 0) ('−${uah(sm.expense)}', const TextStyle(fontSize: 12.5)),
+                          ],
                           trailingTexts: [(netUah(net), const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))],
                           trailingExtra: 22,
                           gap: 10,
@@ -833,6 +847,10 @@ class _FinStatsViewState extends State<FinStatsView> {
                   ]),
                   nameText: a.name,
                   nameStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  nameKeep: [
+                    (signedUah(s.income, plus: true), const TextStyle(fontSize: 12.5)),
+                    (signedUah(s.expense, plus: false), const TextStyle(fontSize: 12.5)),
+                  ],
                   trailingTexts: [(netUah(net), const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))],
                   trailingExtra: 26,
                   gap: 10,

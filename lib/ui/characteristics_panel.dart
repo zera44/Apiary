@@ -183,7 +183,10 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
             // ліворуч «назад», по центру плашка вулика (значок, назва, тип і колір),
             // праворуч QR-код - далеко від «назад», не натиснеш випадково
-            child: Row(children: [
+            // звичайно - один ряд; коли підпис під QR не вміщується в 64 (великий
+            // шрифт) - «назад» і QR угорі, плашка під ними на всю ширину
+            child: side <= 64
+                ? Row(children: [
               SizedBox(
                 width: side,
                 child: Align(
@@ -264,7 +267,91 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                       : const SizedBox.shrink(),
                 ),
               ),
-            ]),
+                  ])
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+              SizedBox(
+                width: side,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: CircleIconButton(
+                    key: const ValueKey('panel-close'),
+                    icon: 'back_arrow',
+                    bg: AppColors.roundBtn,
+                    iconColor: AppColors.text,
+                    size: 40,
+                    onPressed: widget.onClose,
+                  ),
+                ),
+              ),
+                      const Spacer(),
+              SizedBox(
+                width: side,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: isHive && data.placed && widget.inspect && widget.onQr != null
+                      ? _qrButton()
+                      : const SizedBox.shrink(),
+                ),
+              ),
+                    ]),
+                    const SizedBox(height: 6),
+                    Center(
+                  child: _plaque(Row(mainAxisSize: MainAxisSize.min, children: [
+                    GestureDetector(
+                      onTap: widget.editable && widget.onAppearance == null ? widget.onIcon : null,
+                      child: SizedBox.square(
+                        dimension: 52,
+                        child: CustomPaint(
+                          painter: _IconBoxPainter(data.type, data.variant, data.icon, color, widget.editable),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        GestureDetector(
+                          onTap: widget.editable && widget.onAppearance == null ? widget.onRename : null,
+                          child: Text(data.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold)),
+                        ),
+                        const SizedBox(height: 2),
+                        GestureDetector(
+                          onTap: widget.editable && widget.onAppearance == null ? widget.onColor : null,
+                          behavior: HitTestBehavior.opaque,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Flexible(
+                              child: Text('$typeText  ·',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.textMuted),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(_colorName(data.type, data.color),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+                            ),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ])),
+                ),
+                  ]),
           ),
           if (widget.notes != null)
             Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _tabs()),

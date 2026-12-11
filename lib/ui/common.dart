@@ -367,6 +367,9 @@ class NameValueRow extends StatelessWidget {
   final Widget name;
   final String nameText;
   final TextStyle nameStyle;
+
+  /// Тексти під назвою, що не мають переноситись (суми) - теж мають уміститись.
+  final List<(String, TextStyle)> nameKeep;
   final List<Widget> trailing;
 
   /// Тексти праворуч (для обміру) і ширина решти (значки, проміжки).
@@ -380,6 +383,7 @@ class NameValueRow extends StatelessWidget {
     required this.nameStyle,
     required this.trailing,
     required this.trailingTexts,
+    this.nameKeep = const [],
     this.trailingExtra = 0,
     this.gap = 8,
   });
@@ -391,7 +395,11 @@ class NameValueRow extends StatelessWidget {
       for (final (t, st) in trailingTexts) {
         tw += textWidthOf(context, t, st);
       }
-      final fits = !box.maxWidth.isFinite || widestWordOf(context, nameText, nameStyle) + gap + tw <= box.maxWidth;
+      var nw = widestWordOf(context, nameText, nameStyle);
+      for (final (t, st) in nameKeep) {
+        nw = math.max(nw, textWidthOf(context, t, st));
+      }
+      final fits = !box.maxWidth.isFinite || nw + gap + tw <= box.maxWidth;
       if (fits) {
         return Row(children: [Expanded(child: name), SizedBox(width: gap), ...trailing]);
       }
