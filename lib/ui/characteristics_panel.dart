@@ -537,7 +537,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
               Container(
                 width: 40,
@@ -546,7 +546,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                 decoration: BoxDecoration(color: circle ?? AppColors.darkBtn, shape: BoxShape.circle),
                 child: icon,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(label,
                   textAlign: TextAlign.center,
                   maxLines: 3,
