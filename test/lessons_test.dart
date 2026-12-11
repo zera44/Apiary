@@ -555,6 +555,9 @@ void main() {
     await tester.tapAt(tester.getCenter(glow.first));
     await settle(tester, 8);
     expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
+    // картка прокручується з-під хмарки (плитки ростуть разом із текстом)
+    await tester.ensureVisible(find.widgetWithText(PillButton, 'Додати параметри'));
+    await settle(tester);
     await tester.tap(find.widgetWithText(PillButton, 'Додати параметри'));
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Створити параметр'));

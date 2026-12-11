@@ -465,7 +465,7 @@ class _StockScreenState extends State<StockScreen> {
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
                               itemBuilder: (_, i) => _stockRow(list[i], i),
                             )
-                          : GridView.builder(
+                          : LayoutBuilder(builder: (context, box) => GridView.builder(
                           padding: const EdgeInsets.all(12),
                           // телефон боком: плитки нижчі за ширину, щоб «Прихід» і
                           // «Списати» було видно без прокрутки
@@ -475,17 +475,17 @@ class _StockScreenState extends State<StockScreen> {
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
                                   // висота росте з шрифтом: назва й кнопки не налазять
-                                  mainAxisExtent: math.max(200, _tileMinHeight()),
+                                  mainAxisExtent: math.max(200, _tileMinHeight(context)),
                                 )
                               : SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: _tileColumns(list),
+                                  crossAxisCount: _tileColumns(context, list, box.maxWidth - 24),
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
-                                  childAspectRatio: _tileRatio(list),
+                                  childAspectRatio: _tileRatio(context, list, box.maxWidth - 24),
                                 ),
                           itemCount: list.length,
                           itemBuilder: (_, i) => TourTarget('stock-tile-$i', child: _tile(list[i], i)),
-                        ),
+                        )),
               ),
             ),
             if (_op == StockOp.inventory && _invList && (list?.isNotEmpty ?? false))
@@ -517,7 +517,7 @@ class _StockScreenState extends State<StockScreen> {
 
   /// Найменша висота плитки: назва у два рядки, фото не менше 70, кнопки
   /// (на великому шрифті - одна під одною, підпис може бути у два рядки).
-  double _tileMinHeight() {
+  double _tileMinHeight(BuildContext context) {
     final sc = MediaQuery.textScalerOf(context);
     final name = sc.scale(13) * 1.3 * 2;
     final btn = math.max(36.0, sc.scale(13) * 1.2 * 2 + 6);
@@ -525,15 +525,15 @@ class _StockScreenState extends State<StockScreen> {
   }
 
   /// Співвідношення сторін плитки: 0.62, але не нижча за [_tileMinHeight].
-  double _tileRatio(List<StockItem> list) {
-    final cols = _tileColumns(list);
-    final w = (MediaQuery.sizeOf(context).width - 24 - 12 * (cols - 1)) / cols;
-    return math.min(0.62, w / _tileMinHeight());
+  double _tileRatio(BuildContext context, List<StockItem> list, double width) {
+    final cols = _tileColumns(context, list, width);
+    final w = (width - 12 * (cols - 1)) / cols;
+    return math.min(0.62, w / _tileMinHeight(context));
   }
 
   /// Колонок плиток: як і було - плитка до 170 завширшки; на великому шрифті
   /// менше колонок, щоб найдовше слово назви й підпис кнопки вмістились цілими.
-  int _tileColumns(List<StockItem> list) {
+  int _tileColumns(BuildContext context, List<StockItem> list, double width) {
     const name = TextStyle(fontSize: 13, fontWeight: FontWeight.bold);
     const btn = TextStyle(fontSize: 13, fontWeight: FontWeight.w500);
     var need = 0.0;
@@ -544,7 +544,7 @@ class _StockScreenState extends State<StockScreen> {
       need = math.max(need, textWidthOf(context, t, btn) + 20);
     }
     need += 4;
-    final w = MediaQuery.sizeOf(context).width - 24; // відступи сітки 12 + 12
+    final w = width; // без відступів сітки
     final usual = (w / (170 + 12)).ceil();
     final fit = ((w + 12) / (need + 12)).floor();
     return math.max(1, math.min(usual, fit));
