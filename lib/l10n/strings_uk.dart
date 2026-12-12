@@ -2650,7 +2650,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt15b => ' вже у твоїх шаблонах - розміщуй його на карті сам.';
   @override
-  String get lessonParamsTitle => 'Обходи';
+  String get lessonParamsTitle => 'Групи показників';
 
   // ---- Типи даних і дані ----
   @override

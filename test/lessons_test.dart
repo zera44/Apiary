@@ -84,7 +84,7 @@ void main() {
 
   Future<void> startLesson(WidgetTester tester, String title) async {
     await openSectionWith(tester, title);
-    // «Обходи» є й заголовком розділу, і плиткою: плитка йде після заголовка
+    // назва може збігатися із заголовком розділу: плитка йде після нього
     await tester.ensureVisible(find.text(title).last);
     await settle(tester, 2);
     await tester.tap(find.text(title).last);
@@ -142,7 +142,7 @@ void main() {
     for (final t in ['Базові поняття', 'Мої пасіки']) {
       expect(inSection('rounds', t), findsOneWidget, reason: t);
     }
-    expect(inSection('rounds', 'Обходи'), findsNWidgets(2)); // заголовок і плитка
+    expect(inSection('rounds', 'Групи показників'), findsOneWidget);
     expect(find.text('Шаблони'), findsNothing);
     expect(find.text('Склад'), findsNothing);
     await toggle('settings');
@@ -293,10 +293,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('урок «Обходи» - від вулика до ідеальної таблиці', (tester) async {
+  testWidgets('урок «Групи показників» - від вулика до ідеальної таблиці', (tester) async {
     await phone(tester);
     await openTutorial(tester);
-    await startLesson(tester, 'Обходи');
+    await startLesson(tester, 'Групи показників');
 
     // 1. натисни на вулик
     expect(find.byType(MapScreen), findsOneWidget, reason: said(tester));
@@ -424,7 +424,7 @@ void main() {
   testWidgets('урок перервали - «Продовжити» з того місця або «Спочатку»', (tester) async {
     await phone(tester);
     await openTutorial(tester);
-    await startLesson(tester, 'Обходи');
+    await startLesson(tester, 'Групи показників');
     final glow = find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     await tester.tapAt(tester.getCenter(glow.first));
@@ -582,7 +582,7 @@ void main() {
   testWidgets('уроки на малому екрані (360×640): без переповнень, вікна вміщуються', (tester) async {
     await phone(tester, const Size(360, 640));
     await openTutorial(tester);
-    await startLesson(tester, 'Обходи');
+    await startLesson(tester, 'Групи показників');
     final glow = find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     await tester.tapAt(tester.getCenter(glow.first));

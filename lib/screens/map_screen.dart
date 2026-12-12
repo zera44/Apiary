@@ -514,7 +514,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     }
     final (text, onTap) = msg;
     if (_lesson == _Lesson.params && !selectMode) {
-      // не вистачає параметрів - урок «Групи й параметри» одразу або згодом
+      // не вистачає параметрів - урок «Групи показників» одразу або згодом
       return lessonScene(
         onBack: _canLessonBack ? _lessonBack : null,
         overBottom: over,

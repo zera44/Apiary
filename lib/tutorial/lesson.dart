@@ -355,7 +355,7 @@ const kLessonReserve = 300.0;
 /// уроків розділів.
 const kVerifiedLessons = <String>{'basics'};
 
-/// Що відкрити, коли знайомство скінчиться (напр., 'params' - урок «Групи й параметри»
+/// Що відкрити, коли знайомство скінчиться (напр., 'params' - урок «Групи показників»
 /// з кроку 12 знайомства). Читає й очищає [TutorialScreen].
 class TutorialRequests {
   static String? afterIntro;

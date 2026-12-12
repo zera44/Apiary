@@ -49,7 +49,7 @@ class ParametersScreen extends StatefulWidget {
   /// Вкладка в «Налаштуваннях»: без власної верхньої панелі й рамки.
   final bool embedded;
 
-  /// Урок «Обходи».
+  /// Урок «Групи показників».
   final LessonController? lesson;
 
   const ParametersScreen.forElement(

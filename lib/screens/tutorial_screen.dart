@@ -206,7 +206,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
             // огляду меню (magic=true) - одразу справжня карта зі своїм вуликом
             nav.push(MaterialPageRoute(
                 builder: (_) => MapScreen(repo: real, apiary: apiary, menuTour: !magic)));
-            // крок 12 знайомства: «Почати» урок «Групи й параметри» - одразу поверх карти
+            // крок 12 знайомства: «Почати» урок «Групи показників» - одразу поверх карти
             final next = TutorialRequests.afterIntro;
             TutorialRequests.afterIntro = null;
             if (next != null) {

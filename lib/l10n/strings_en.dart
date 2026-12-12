@@ -2648,7 +2648,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt15b => ' is already in your templates - place it on the map yourself.';
   @override
-  String get lessonParamsTitle => 'Inspections';
+  String get lessonParamsTitle => 'Indicator groups';
 
   // ---- Типи даних і дані ----
   @override

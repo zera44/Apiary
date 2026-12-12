@@ -54,7 +54,7 @@ const kVisitsGroup = 'Обходи';
 // 1. Обходи
 // ---------------------------------------------------------------------------
 
-/// Кроки уроку «Обходи» (номери - як сцени в ТЗ).
+/// Кроки уроку «Групи показників» (номери - як сцени в ТЗ).
 LessonCue? paramsLessonScript(LessonController c) {
   final param = c.data['param'] ?? tr.lessonParamFallback;
   switch (c.step) {
