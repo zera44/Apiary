@@ -951,6 +951,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get templateRename => 'Rename template';
   @override
+  String get apiaryRename => 'Rename apiary';
+  @override
   String templateDeleted(String name) => 'Template "$name" deleted';
   @override
   String get templates => 'Templates';
@@ -1141,7 +1143,7 @@ class AppStringsEn extends AppStrings {
   String get tutorialResetDone => 'Tutorial reset. The app will close. Open it again and everything starts as for the first time.';
   @override
   List<String> get guideApiaries => const [
-        'All your apiaries are here. Tap a map to open an apiary: hives, groups and inspections.',
+        'All your apiaries are here. Tap a map to open an apiary: hives, groups and inspections. Under each map: a pencil (rename) and a trash can (delete).',
         'A new apiary is [“+ Map”]. Draw it: hives, groups, obstacles.',
         'Not working alone? [“Add a helper”] at the top gives access to someone you trust.',
         'This is the [“≡ My apiaries”] menu: settings and the modules you added (stock, finances, QR code, the AI assistant) are here.',

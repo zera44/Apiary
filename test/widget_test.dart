@@ -1247,6 +1247,11 @@ void main() {
     expect(find.byType(SceneThumbnail), findsOneWidget);
     expect(find.text('2×2'), findsOneWidget);
     expect(find.text('Створити шаблон'), findsOneWidget);
+    // кнопки «Змінити» й «Видалити» - під плиткою, а не на ній (стандарт плиток)
+    final thumb = tester.getRect(find.byType(SceneThumbnail));
+    for (final tip in ['Перейменувати', 'Видалити']) {
+      expect(tester.getTopLeft(find.byTooltip(tip)).dy, greaterThanOrEqualTo(thumb.bottom - 1), reason: tip);
+    }
     final t = (await tester.runAsync(() => repo.getTemplate(templateId)))!;
     expect(templateSceneCells(t).length, 3);
     expect(tester.takeException(), isNull);

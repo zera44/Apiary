@@ -461,6 +461,7 @@ abstract class AppStrings {
 
   // ---- Шаблони ----
   String get templateRename;
+  String get apiaryRename;
   String templateDeleted(String name);
   String get templates;
   String get noTemplatesYet;
