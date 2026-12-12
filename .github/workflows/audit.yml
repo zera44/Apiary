@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   shots:
@@ -47,6 +47,34 @@ jobs:
         run: |
           pip install --quiet pillow
           python3 tool/audit_sheets.py audit_out ${{ matrix.lang }}
+      - name: Знімки у гілку audit-shots-${{ matrix.lang }}
+        shell: bash
+        run: |
+          pip install --quiet pillow
+          python3 - <<'PY'
+          import os, json, shutil
+          from PIL import Image
+          src='audit_out'; dst='shots_out'; lang='${{ matrix.lang }}'
+          os.makedirs(dst, exist_ok=True)
+          recs=[json.loads(l) for l in open(f'{src}/report_{lang}.jsonl', encoding='utf-8')]
+          out=[]
+          for r in recs:
+              new=[]
+              for sname in (r.get('shots') or []):
+                  p=os.path.join(src,sname)
+                  if not os.path.exists(p): continue
+                  q=os.path.splitext(sname)[0].replace('/','_')+'.jpg'
+                  Image.open(p).convert('RGB').save(os.path.join(dst,q),'JPEG',quality=74)
+                  new.append(q)
+              r['shots']=new; r.pop('findings',None); out.append(r)
+          json.dump(out, open(os.path.join(dst,'index.json'),'w',encoding='utf-8'), ensure_ascii=False)
+          print('shots', sum(len(r['shots']) for r in out))
+          PY
+          cd shots_out
+          git init -q -b audit-shots-${{ matrix.lang }}
+          git config user.email ci@example.com; git config user.name ci
+          git add -A; git commit -qm "audit shots ${{ matrix.lang }}"
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git audit-shots-${{ matrix.lang }}
       - uses: actions/upload-artifact@v4
         with:
           name: audit-${{ matrix.lang }}
