@@ -15,7 +15,6 @@ import '../tutorial/guided.dart';
 import '../tutorial/guided_lessons.dart';
 import '../tutorial/lessons.dart';
 import '../ui/common.dart';
-import '../ui/modules_intro.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/text_scale.dart';
 import '../ui/theme.dart';
@@ -71,13 +70,16 @@ class _TutorialScreenState extends State<TutorialScreen> {
   /// Режим «навчання по розділах» (null - ще читається).
   bool? _mode;
 
+  /// Розгорнутий розділ «Навчання» (rounds / settings / modules); null - усі згорнуті.
+  String? _openSection = 'rounds';
+
   /// Відсотки проходження уроків (id -> 0..100).
   final Map<String, int> _progress = {};
 
   Future<void> _loadProgress() async {
     final real = widget.realRepo;
     if (real == null) return;
-    final ids = ['basics', 'modules_overview', for (final d in kLessons) d.id, for (final g in kGuidedLessons) g.id];
+    final ids = ['basics', for (final d in kLessons) d.id, for (final g in kGuidedLessons) g.id];
     final out = <String, int>{};
     for (final id in ids) {
       out[id] = await lessonProgress(real, id);
@@ -257,18 +259,6 @@ class _TutorialScreenState extends State<TutorialScreen> {
       if (mounted) setState(() => _opening = false);
       unawaited(_loadProgress());
     }
-  }
-
-  /// «Огляд модулів»: відсоток іде за кроками, у кінці - 100%.
-  Future<void> _modulesOverview() async {
-    final real = widget.realRepo;
-    if (real == null) return;
-    await restartLessonProgress(real, 'modules_overview');
-    if (!mounted) return;
-    await showModulesIntro(Navigator.of(context), real,
-        onProgress: (p) => saveLessonProgress(real, 'modules_overview', p));
-    await real.setMeta(lessonDoneKey('modules_overview'), '1');
-    unawaited(_loadProgress());
   }
 
   /// Чи продовжити перерваний урок: true - продовжити, false - спочатку,
@@ -494,66 +484,99 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           children: tiles,
                         );
                       });
-                  Widget header(String t, {Key? key}) => Padding(
-                        key: key,
-                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-                        child: Text(t,
-                            style: TextStyle(
-                                color: AppColors.create, fontSize: 16, fontWeight: FontWeight.w800)),
+                  // розділ: заголовок (назва, «N з M», стрілка) і плитки; розгорнутий
+                  // лише один, решта згорнуті
+                  Widget section(String id, String title, List<String> lessonIds, Widget Function() body) {
+                    final open = _openSection == id;
+                    final done = lessonIds.where((l) => (_progress[l] ?? 0) >= 100).length;
+                    return Padding(
+                      key: ValueKey('lessons-section-$id'),
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.card,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Semantics(
+                            button: true,
+                            expanded: open,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => setState(() => _openSection = open ? null : id),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(minHeight: 48),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  child: Row(children: [
+                                    Expanded(
+                                      child: Text(title,
+                                          style: TextStyle(
+                                              color: AppColors.create,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w800)),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(tr.tutorialSectionCount(done, lessonIds.length),
+                                        style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                                    const SizedBox(width: 4),
+                                    Icon(open ? Icons.expand_less : Icons.expand_more,
+                                        color: AppColors.create),
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (open)
+                            Padding(padding: const EdgeInsets.fromLTRB(10, 2, 10, 12), child: body()),
+                        ]),
+                      ),
+                    );
+                  }
+
+                  _LessonTile guided(GuidedLesson g) => _LessonTile(
+                        title: g.title(),
+                        image: g.image,
+                        progress: _progress[g.id],
+                        onTap: _opening ? null : () => _startGuided(g),
                       );
-                  // уроки ядра - завжди; уроки модулів - лише встановлених
-                  final core = [for (final g in kGuidedLessons) if (lessonModule(g.id) == null) g];
+                  _LessonTile plain(LessonDef def) => _LessonTile(
+                        title: def.title,
+                        image: def.image,
+                        soon: def.soon,
+                        progress: _progress[def.id],
+                        onTap: _opening ? null : () => _startLesson(def),
+                      );
+                  LessonDef lessonDef(String id) => kLessons.firstWhere((d) => d.id == id);
+                  // уроки модулів - лише встановлених
                   final mods = [for (final g in kGuidedLessons) if (lessonModule(g.id) != null && lessonAvailable(g.id)) g];
                   return ListView(padding: const EdgeInsets.all(12), children: [
-                    header(tr.tutorialGroupBasics, key: const ValueKey('lessons-core')),
-                    grid([
-                      _LessonTile(
-                        title: tr.lessonBasics,
-                        image: 'assets/guide/beekeeper.webp',
-                        progress: _progress['basics'],
-                        onTap: _opening ? null : _basics,
-                      ),
-                      for (final def in kLessons)
-                        _LessonTile(
-                          title: def.title,
-                          image: def.image,
-                          soon: def.soon,
-                          progress: _progress[def.id],
-                          onTap: _opening ? null : () => _startLesson(def),
-                        ),
-                      for (final g in core)
-                        _LessonTile(
-                          title: g.title(),
-                          image: g.image,
-                          progress: _progress[g.id],
-                          onTap: _opening ? null : () => _startGuided(g),
-                        ),
-                    ]),
-                    header(tr.tutorialGroupModules, key: const ValueKey('lessons-modules')),
-                    grid([
-                      // коротко про всі модулі: той самий огляд, що й під час знайомства
-                      if (widget.realRepo != null)
-                        _LessonTile(
-                          key: const ValueKey('lesson-modules-overview'),
-                          title: tr.lessonModulesOverview,
-                          image: 'assets/guide/beekeeper_professor.webp',
-                          progress: _progress['modules_overview'],
-                          onTap: _opening ? null : _modulesOverview,
-                        ),
-                      for (final g in mods)
-                        _LessonTile(
-                          title: g.title(),
-                          image: g.image,
-                          progress: _progress[g.id],
-                          onTap: _opening ? null : () => _startGuided(g),
-                        ),
-                      if (widget.realRepo != null) _AddModuleTile(repo: widget.realRepo!),
-                    ]),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-                      child: Text(tr.tutorialModulesNote,
-                          style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.35)),
-                    ),
+                    section('rounds', tr.tutorialGroupBasics, ['basics', 'params', 'apiaries'], () => grid([
+                          _LessonTile(
+                            title: tr.lessonBasics,
+                            image: 'assets/guide/beekeeper.webp',
+                            progress: _progress['basics'],
+                            onTap: _opening ? null : _basics,
+                          ),
+                          plain(lessonDef('params')),
+                          guided(guidedLessonById('apiaries')!),
+                        ])),
+                    section('settings', tr.tutorialGroupSettings, ['settings', 'templates', 'feedback'], () => grid([
+                          guided(guidedLessonById('settings')!),
+                          plain(lessonDef('templates')),
+                          guided(guidedLessonById('feedback')!),
+                        ])),
+                    section('modules', tr.tutorialGroupModules, [for (final g in mods) g.id], () => Column(children: [
+                          grid([
+                            for (final g in mods) guided(g),
+                            if (widget.realRepo != null) _AddModuleTile(repo: widget.realRepo!),
+                          ]),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+                            child: Text(tr.tutorialModulesNote,
+                                style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.35)),
+                          ),
+                        ])),
                     // навчання з початку: дані лишаються
                     if (widget.realRepo != null)
                       Padding(

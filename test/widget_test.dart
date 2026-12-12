@@ -1059,7 +1059,9 @@ void main() {
     expect(latest[mark], 'Білий');
     // після першого уроку відкривається «Навчання» з усіма уроками
     expect(find.byType(TutorialScreen), findsOneWidget);
-    expect(find.byKey(const ValueKey('lesson-modules-overview')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lessons-section-rounds')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lessons-section-settings')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lessons-section-modules')), findsOneWidget);
     Navigator.of(tester.element(find.byType(TutorialScreen))).pop();
     for (var i = 0; i < 3; i++) {
       await settle(tester);

@@ -3105,7 +3105,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get basicsSizeVoice => 'instantly; voice - 133 MB more';
   @override
-  String get tutorialGroupBasics => 'Basics';
+  String get tutorialGroupBasics => 'Inspections';
+  @override
+  String get tutorialGroupSettings => 'Settings';
+  @override
+  String tutorialSectionCount(int done, int total) => '$done of $total';
   @override
   String get tutorialGroupModules => 'Modules';
   @override

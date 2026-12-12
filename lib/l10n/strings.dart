@@ -1497,6 +1497,8 @@ abstract class AppStrings {
   String get basicsSizeNow;
   String get basicsSizeVoice;
   String get tutorialGroupBasics;
+  String get tutorialGroupSettings;
+  String tutorialSectionCount(int done, int total);
   String get tutorialGroupModules;
   String get tutorialAddModule;
   String get tutorialModulesNote;

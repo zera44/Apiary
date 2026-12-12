@@ -3106,7 +3106,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get basicsSizeVoice => 'одразу; голос - ще 133 МБ';
   @override
-  String get tutorialGroupBasics => 'Основи';
+  String get tutorialGroupBasics => 'Обходи';
+  @override
+  String get tutorialGroupSettings => 'Налаштування';
+  @override
+  String tutorialSectionCount(int done, int total) => '$done з $total';
   @override
   String get tutorialGroupModules => 'Модулі';
   @override
