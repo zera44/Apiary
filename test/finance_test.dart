@@ -950,7 +950,7 @@ void main() {
       }
     });
 
-    testWidgets('сума в кільці: звичайний шрифт - всередині, найбільший - над кільцем (кільце є завжди), не стиснута',
+    testWidgets('сума в кільці: звичайний шрифт - всередині, найбільший - над кільцем, не стиснута',
         (tester) async {
       await tester.runAsync(() async {
         final cat = (await repo.listFinCategories()).firstWhere((c) => c.kind == kFinExpense);
@@ -974,12 +974,12 @@ void main() {
         expect(tester.renderObject<RenderParagraph>(find.descendant(of: sum, matching: find.byType(RichText)).first)
                 .textScaler.scale(28), closeTo(28 * scale, 0.01));
         if (scale == 1.0) {
+          expect(find.byKey(const ValueKey('fin-bar')), findsNothing);
           expect(ring.contains(r.center), isTrue, reason: 'звичайний шрифт - сума в кільці');
         } else {
-          expect(r.bottom, lessThanOrEqualTo(ring.top + 1), reason: 'найбільший шрифт - сума над кільцем');
-          expect(ring.width, 250, reason: 'кільце повного розміру на кожному шрифті');
+          expect(r.bottom, lessThanOrEqualTo(ring.top + 1), reason: 'найбільший шрифт - сума над смугою');
+          expect(find.byKey(const ValueKey('fin-bar')), findsOneWidget, reason: 'найбільший шрифт - смуга замість кільця');
         }
-        expect(find.byKey(const ValueKey('fin-bar')), findsNothing, reason: 'смуги замість кільця немає');
         expect(tester.takeException(), isNull);
       }
     });
