@@ -231,6 +231,8 @@ void main() {
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
     // повернулись до «Навчання»: розгорнутий розділ «Модулі», «Обходи» треба розгорнути
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await settle(tester, 2);
     await openSectionWith(tester, 'Базові поняття');
     expect(find.text('Базові поняття'), findsOneWidget);
     // справжній склад не змінився
@@ -456,7 +458,8 @@ void main() {
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
 
-    await tester.tap(find.text('Обходи'));
+    await openSectionWith(tester, 'Групи показників');
+    await tester.tap(find.text('Групи показників').last);
     await settle(tester);
     await tester.tap(find.text('Спочатку'));
     await settle(tester, 12);
