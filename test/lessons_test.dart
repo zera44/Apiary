@@ -230,9 +230,8 @@ void main() {
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
-    // повернулись до плиток «Навчання» (на початок списку - плиток уже багато)
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
-    await settle(tester, 2);
+    // повернулись до «Навчання»: розгорнутий розділ «Модулі», «Обходи» треба розгорнути
+    await openSectionWith(tester, 'Базові поняття');
     expect(find.text('Базові поняття'), findsOneWidget);
     // справжній склад не змінився
     expect((await tester.runAsync(() => repo.listStockItems()))!, isEmpty);
@@ -444,7 +443,8 @@ void main() {
     expect(await tester.runAsync(() => repo.getMeta('lesson_params')), isNotNull);
 
     // знову урок - питання
-    await tester.tap(find.text('Обходи'));
+    await openSectionWith(tester, 'Групи показників');
+    await tester.tap(find.text('Групи показників').last);
     await settle(tester);
     expect(find.text('Продовжити'), findsOneWidget);
     expect(find.text('Спочатку'), findsOneWidget);
