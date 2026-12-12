@@ -132,7 +132,19 @@ class TemplatesScreenState extends State<TemplatesScreen> {
     );
   }
 
-  /// Плитка шаблону - [MapTile] з розміром на мініатюрі. Одна на весь застосунок:
+  /// Плитка шаблону. Тап - відкрити, олівець - перейменувати, кошик - видалити.
+  Widget _tile(ApiaryTemplate t) => TemplateTile(
+        template: t,
+        cells: _thumbs[t.id] ??= templateSceneCells(t),
+        tooltip: tr.open,
+        onTap: () => _open(t.id),
+        onLongPress: () => _rename(t),
+        onRename: () => _rename(t),
+        onDelete: () => _delete(t),
+      );
+}
+
+/// Плитка шаблону - [MapTile] з розміром на мініатюрі. Одна на весь застосунок:
 /// список шаблонів і вибір «Оберіть шаблон».
 class TemplateTile extends StatelessWidget {
   final ApiaryTemplate template;
