@@ -644,13 +644,11 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 icon: Icon(TablerIcons.chevron_right,
                     color: _canGoForward ? AppColors.text : AppColors.textMuted.withValues(alpha: 0.35))),
         ]),
-        // сума в кільці; на великих шрифтах (від 1.3) або коли не вміщується - над смугою
-        // розподілу замість кільця (сума не стискається)
+        // сума в кільці; коли не вміщується (великий шрифт) - над кільцем повного
+        // розміру, а кільце порожнє (сума не стискається; кільце є на кожному шрифті)
         Builder(builder: (context) {
           const sumStyle = TextStyle(fontSize: 28, fontWeight: FontWeight.w600);
-          // великі рівні шрифту (1.3 і вище): смуга замість кільця
-          final big = MediaQuery.textScalerOf(context).scale(10) / 10 >= 1.3;
-          final inside = !big && textWidthOf(context, uah(total), sumStyle) <= donut - 104;
+          final inside = textWidthOf(context, uah(total), sumStyle) <= donut - 104;
           final info = Column(mainAxisSize: MainAxisSize.min, children: [
             Text(uah(total),
                 key: const ValueKey('fin-total'),
@@ -676,26 +674,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
             ]),
           ));
           if (inside) return ring;
-          // великий шрифт: замість кільця - одна смуга розподілу під сумою
-          final bar = TourTarget('fin-donut', child: ClipRRect(
-            key: const ValueKey('fin-bar'),
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              height: 30,
-              child: Row(children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 2),
-                  Expanded(
-                    flex: (items[i].value * 100).round().clamp(1, 1 << 30),
-                    child: Container(color: colorOf(items[i].key)),
-                  ),
-                ],
-              ]),
-            ),
-          ));
           return Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 14), child: info),
-            if (items.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: bar),
+            Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 10), child: info),
+            ring,
           ]);
         }),
       ]),
