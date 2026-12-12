@@ -2711,6 +2711,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get chooseDateTitle => 'Оберіть дату';
   @override
+  String get pickDate => 'Обрати дату';
+  @override
   String get chooseTimeTitle => 'Оберіть час';
   @override
   String get finishTutorialLower => 'завершити навчання';

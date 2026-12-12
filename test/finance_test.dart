@@ -823,7 +823,7 @@ void main() {
       expect(cam.dx, lessThan(gal.dx));
       expect(find.text('Сфотографувати чек'), findsNothing);
       expect(find.text('або обрати з галереї'), findsNothing);
-      expect(find.text('Позавчора'), findsOneWidget);
+      expect(find.text('Вчора'), findsOneWidget);
       // після розпізнаного чека кнопки лишаються: можна перезняти
       await tester.pumpWidget(const SizedBox());
       await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _FakeOcr(_receipt)));
@@ -870,17 +870,35 @@ void main() {
       expect(find.text('+ Рядок'), findsNothing);
     });
 
-    testWidgets('категорій на екрані вісім у два ряди по чотири: сім і «Більше»', (tester) async {
+    testWidgets('категорій на екрані шість у два ряди по три: п\'ять і «Більше»', (tester) async {
       await open(tester, FinAddScreen(repo: repo));
       final cats = (await tester.runAsync(() => repo.listFinCategories(kind: kFinExpense)))!;
-      if (cats.length > 7) {
+      if (cats.length > 5) {
         expect(find.text('Більше'), findsOneWidget);
         final first = tester.getTopLeft(find.text(cats.first.name)).dy;
-        final fifth = tester.getTopLeft(find.text(cats[4].name)).dy;
-        expect(fifth, greaterThan(first), reason: 'п\'ята категорія - у другому ряду');
         final fourth = tester.getTopLeft(find.text(cats[3].name)).dy;
-        expect(fourth, first, reason: 'у ряду чотири категорії');
+        expect(fourth, greaterThan(first), reason: 'четверта категорія - у другому ряду');
+        final third = tester.getTopLeft(find.text(cats[2].name)).dy;
+        expect(third, first, reason: 'у ряду три категорії');
+        expect(find.text(cats[5].name), findsNothing, reason: 'шоста - за «Більше»');
       }
+    });
+
+    testWidgets('дата: «Сьогодні», «Вчора» і «Обрати дату», без «Позавчора»', (tester) async {
+      await open(tester, FinAddScreen(repo: repo));
+      expect(find.text('Сьогодні'), findsOneWidget);
+      expect(find.text('Вчора'), findsOneWidget);
+      expect(find.text('Обрати дату'), findsOneWidget);
+      expect(find.text('Позавчора'), findsNothing);
+      // календар - вікно знизу: тап по дню одразу ставить дату
+      await tester.tap(find.text('Обрати дату'));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('date-sheet-calendar')), findsOneWidget);
+      expect(find.text('Готово'), findsNothing);
+      expect(find.text('Скасувати'), findsOneWidget);
+      await tester.tap(find.text('Скасувати'));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('date-sheet-calendar')), findsNothing);
     });
 
     testWidgets('категорія обрана - у чеку вона стає компактним рядком', (tester) async {

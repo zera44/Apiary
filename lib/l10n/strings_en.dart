@@ -2708,6 +2708,8 @@ class AppStringsEn extends AppStrings {
   @override
   List<String> get weekdaysShort => const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
   @override
+  String get pickDate => 'Pick a date';
+  @override
   String get chooseDateTitle => 'Choose a date';
   @override
   String get chooseTimeTitle => 'Choose a time';

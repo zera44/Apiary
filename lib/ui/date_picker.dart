@@ -4,8 +4,8 @@ import 'common.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
 
-/// Календар для типу даних "Дата" (порт date_picker.py): місяць/рік зі
-/// стрілками, сітка днів з понеділка, «Скасувати» / «Сьогодні» / «Готово».
+/// Календар для типу даних "Дата": місяць/рік (дотик - вибір місяця), сітка днів
+/// з понеділка, вікно знизу з «Скасувати» / «Сьогодні».
 /// Значення — текст "ДД.ММ.РРРР".
 
 List<String> get _monthNames => tr.monthNames;
@@ -43,73 +43,47 @@ String formatDateTime(double unixSeconds) {
   return '${formatDdMmYyyy(d)} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 }
 
-/// Повертає "ДД.ММ.РРРР", "" (очистити) або null (скасовано).
+/// Календар - вікно знизу: тап по дню одразу ставить дату й закриває вікно;
+/// унизу «Скасувати» і «Сьогодні». Повертає "ДД.ММ.РРРР" або null (скасовано).
 Future<String?> showAppDatePicker(BuildContext context, String? initial) {
-  return showDialog<String>(
+  final sel = parseDdMmYyyy(initial);
+  return showModalBottomSheet<String>(
     context: context,
-    builder: (_) => _DatePickerDialog(initial: parseDdMmYyyy(initial)),
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AppColors.card,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(2))),
+          AppCalendar(
+            key: const ValueKey('date-sheet-calendar'),
+            selected: sel,
+            onSelect: (d) => Navigator.pop(ctx, formatDdMmYyyy(d)),
+          ),
+          const SizedBox(height: 10),
+          ButtonRow(buttons: [
+            PillButton(
+                text: tr.cancel,
+                bg: AppColors.neutralBtn,
+                fg: AppColors.text,
+                onPressed: () => Navigator.pop(ctx)),
+            PillButton(
+                text: tr.today,
+                bg: AppColors.accent,
+                onPressed: () => Navigator.pop(ctx, formatDdMmYyyy(DateTime.now()))),
+          ]),
+        ]),
+      ),
+    ),
   );
 }
-
-class _DatePickerDialog extends StatefulWidget {
-  final DateTime? initial;
-  const _DatePickerDialog({this.initial});
-  @override
-  State<_DatePickerDialog> createState() => _DatePickerDialogState();
-}
-
-class _DatePickerDialogState extends State<_DatePickerDialog> {
-  DateTime? selected;
-
-  @override
-  void initState() {
-    super.initState();
-    selected = widget.initial;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(tr.chooseDateTitle),
-      // прокручується, щоб на низькому екрані/малому вікні не було
-      // переповнення (календар із 6 рядків доволі високий)
-      content: SizedBox(
-        width: 320,
-        child: SingleChildScrollView(
-            child: AppCalendar(
-          selected: selected,
-          onSelect: (d) => setState(() => selected = d),
-        )),
-      ),
-      // три кнопки, кожна закриває календар: скасувати / сьогодні / обрана дата
-      actions: [
-        // на великому шрифті - одна під одною, а не стиснутий підпис
-        ButtonRow(buttons: [
-          PillButton(
-            text: tr.cancel,
-            bg: AppColors.neutralBtn,
-            fg: AppColors.text,
-            fontSize: 12,
-            onPressed: () => Navigator.pop(context)),
-          PillButton(
-            text: tr.today,
-            bg: AppColors.roundBtn,
-            fg: AppColors.text,
-            fontSize: 12,
-            onPressed: () => Navigator.pop(context, formatDdMmYyyy(DateTime.now()))),
-          PillButton(
-            text: tr.done,
-            bg: AppColors.accent,
-            fontSize: 12,
-            onPressed: selected == null
-            ? null
-            : () => Navigator.pop(context, formatDdMmYyyy(selected!))),
-        ]),
-      ],
-    );
-  }
-}
-
 
 /// Місячна сітка календаря (стрілки місяця, дні з понеділка) - у вікні вибору
 /// дати й просто на екрані (редагування однієї дати).
@@ -125,6 +99,9 @@ class AppCalendar extends StatefulWidget {
 class _AppCalendarState extends State<AppCalendar> {
   late int year;
   late int month;
+
+  /// Показано вибір місяця й року (дотик по назві місяця).
+  bool _months = false;
 
   @override
   void initState() {
@@ -155,34 +132,49 @@ class _AppCalendarState extends State<AppCalendar> {
   Widget build(BuildContext context) {
     final gridStart = calendarGridStart(year, month);
     final today = DateTime.now();
-    final days = [for (var i = 0; i < 42; i++) DateTime(gridStart.year, gridStart.month, gridStart.day + i)];
+    // п'ять рядків, а шостий - лише коли місяць без нього не вміщується
+    final lead = DateTime(year, month, 1).weekday - 1;
+    final inMonthDays = DateTime(year, month + 1, 0).day;
+    final rows = (lead + inMonthDays) > 35 ? 6 : 5;
+    final days = [for (var i = 0; i < rows * 7; i++) DateTime(gridStart.year, gridStart.month, gridStart.day + i)];
+    if (_months) return _monthPicker();
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
         CircleIconButton(
             icon: 'arrow_left',
             bg: AppColors.roundBtn,
             iconColor: AppColors.text,
-            size: 34,
+            size: 40,
             onPressed: () => _shift(-1)),
         Expanded(
-          child: Text('${_monthNames[month]} $year',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.text, fontWeight: FontWeight.bold, fontSize: 15)),
+          child: InkWell(
+            key: const ValueKey('calendar-month'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => _months = true),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(
+                child: Text('${_monthNames[month]} $year \u25BE',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.text, fontWeight: FontWeight.bold, fontSize: 15)),
+              ),
+            ),
+          ),
         ),
         CircleIconButton(
             icon: 'arrow_right',
             bg: AppColors.roundBtn,
             iconColor: AppColors.text,
-            size: 34,
+            size: 40,
             onPressed: () => _shift(1)),
       ]),
       const SizedBox(height: 8),
       Row(children: [
-        for (final w in _weekdays)
+        for (var i = 0; i < _weekdays.length; i++)
           Expanded(
-            child: Text(w,
+            child: Text(_weekdays[i],
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                style: TextStyle(color: i >= 5 ? AppColors.danger : AppColors.textMuted, fontSize: 11)),
           ),
       ]),
       const SizedBox(height: 4),
@@ -207,18 +199,16 @@ class _AppCalendarState extends State<AppCalendar> {
     final isSel = widget.selected != null && _same(widget.selected!, d);
     final isToday = _same(d, today);
     Color bg = Colors.transparent;
-    Color fg = inMonth ? AppColors.text : AppColors.textMuted;
+    final weekend = d.weekday >= 6;
+    Color fg = !inMonth ? AppColors.textMuted : (weekend ? AppColors.danger : AppColors.text);
     if (isSel) {
       bg = AppColors.accent;
       fg = Colors.white;
-    } else if (isToday) {
-      bg = AppColors.roundBtn;
     }
     return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(10),
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        customBorder: const CircleBorder(),
         onTap: () {
           setState(() {
             year = d.year;
@@ -226,8 +216,75 @@ class _AppCalendarState extends State<AppCalendar> {
           });
           widget.onSelect(d);
         },
-        child: Center(child: Text('${d.day}', style: TextStyle(color: fg, fontSize: 12))),
+        child: Center(
+          child: Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: bg,
+              shape: BoxShape.circle,
+              border: isToday && !isSel ? Border.all(color: AppColors.create, width: 1.5) : null,
+            ),
+            child: Text('${d.day}',
+                style: TextStyle(color: fg, fontSize: 14, fontWeight: isSel ? FontWeight.bold : FontWeight.normal)),
+          ),
+        ),
       ),
     );
+  }
+
+  /// Вибір місяця й року: стрілки року, 12 місяців по 3 в ряд.
+  Widget _monthPicker() {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        CircleIconButton(
+            icon: 'arrow_left',
+            bg: AppColors.roundBtn,
+            iconColor: AppColors.text,
+            size: 40,
+            onPressed: () => setState(() => year--)),
+        Expanded(
+          child: Text('$year',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.text, fontWeight: FontWeight.bold, fontSize: 15)),
+        ),
+        CircleIconButton(
+            icon: 'arrow_right',
+            bg: AppColors.roundBtn,
+            iconColor: AppColors.text,
+            size: 40,
+            onPressed: () => setState(() => year++)),
+      ]),
+      const SizedBox(height: 8),
+      GridView.count(
+        crossAxisCount: 3,
+        mainAxisSpacing: 6,
+        crossAxisSpacing: 6,
+        childAspectRatio: 2.2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          for (var m = 1; m <= 12; m++)
+            Material(
+              color: m == month ? AppColors.accent : AppColors.roundBtn,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() {
+                  month = m;
+                  _months = false;
+                }),
+                child: Center(
+                  child: Text(_monthNames[m],
+                      maxLines: 1,
+                      style: TextStyle(
+                          color: m == month ? Colors.white : AppColors.text, fontSize: 13)),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ]);
   }
 }

@@ -683,10 +683,10 @@ class _FinAddScreenState extends State<FinAddScreen> {
     );
   }
 
-  /// Категорій на екрані: 4 колонки у два ряди - сім і кнопка «Більше» (чи «+»).
-  static const _shownCount = 7;
+  /// Категорій на екрані: 3 колонки у два ряди - п'ять і кнопка «Більше» (чи «+»).
+  static const _shownCount = 5;
 
-  /// Перші сім категорій; обрана з-за межі семи підміняє останню.
+  /// Перші п'ять категорій; обрана з-за межі семи підміняє останню.
   List<FinCategory> get _shownCats {
     if (_cats.length <= _shownCount) return _cats;
     final top = _cats.take(_shownCount).toList();
@@ -745,7 +745,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
         Text(tr.category, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
         const SizedBox(height: 6),
         LayoutBuilder(builder: (context, box) {
-          final w = (box.maxWidth - 3 * 6) / 4;
+          final w = (box.maxWidth - 2 * 6) / 3;
           return Wrap(spacing: 6, runSpacing: 8, children: [
             for (final c in _shownCats)
               SizedBox(

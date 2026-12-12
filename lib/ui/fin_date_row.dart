@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -9,7 +11,7 @@ import 'whole_words.dart';
 
 bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// Швидкий вибір дати: сьогодні, вчора, позавчора і календар.
+/// Швидкий вибір дати: сьогодні, вчора і «Обрати дату» (календар).
 class FinDateRow extends StatelessWidget {
   final DateTime date;
   final ValueChanged<DateTime> onChanged;
@@ -19,8 +21,8 @@ class FinDateRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final days = [for (var i = 0; i < 3; i++) now.subtract(Duration(days: i))];
-    final words = [tr.today, tr.yesterday, tr.dayBeforeYesterday];
+    final days = [for (var i = 0; i < 2; i++) now.subtract(Duration(days: i))];
+    final words = [tr.today, tr.yesterday];
     final custom = !days.any((d) => _sameDay(date, d));
     final dayStyle = TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w700);
     final wordStyle = TextStyle(color: AppColors.textMuted, fontSize: 12.5);
@@ -40,7 +42,7 @@ class FinDateRow extends StatelessWidget {
           ),
         );
     final chips = <Widget>[
-      for (var i = 0; i < 3; i++)
+      for (var i = 0; i < 2; i++)
         chip(
           Column(mainAxisSize: MainAxisSize.min, children: [
             Text(finDay(days[i]), maxLines: 1, softWrap: false, style: dayStyle),
@@ -51,10 +53,12 @@ class FinDateRow extends StatelessWidget {
         ),
       chip(
         Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(TablerIcons.calendar, size: 24, color: AppColors.create),
-          if (custom)
-            Text(formatDdMmYyyy(date), maxLines: 1, softWrap: false,
-                style: TextStyle(color: AppColors.text, fontSize: 11.5)),
+          Icon(TablerIcons.calendar, size: 22, color: AppColors.create),
+          // обрана інша дата - вона, інакше підпис кнопки
+          Text(custom ? formatDdMmYyyy(date) : tr.pickDate,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(color: custom ? AppColors.text : AppColors.create, fontSize: 11.5)),
         ]),
         custom,
         onPickCalendar,
@@ -62,20 +66,21 @@ class FinDateRow extends StatelessWidget {
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      // чотири в ряд; на великому шрифті, коли «Позавчора» не вміщується, -
-      // два ряди по два (текст не стискається)
+      // три в ряд; на великому шрифті, коли підписи не вміщуються, - два,
+      // а далі по одному (текст не стискається)
       child: LayoutBuilder(builder: (context, box) {
-        var need = textWidthOf(context, formatDdMmYyyy(date), const TextStyle(fontSize: 11.5));
-        for (var i = 0; i < 3; i++) {
+        var need = math.max(textWidthOf(context, formatDdMmYyyy(date), const TextStyle(fontSize: 11.5)),
+            textWidthOf(context, tr.pickDate, const TextStyle(fontSize: 11.5)));
+        for (var i = 0; i < 2; i++) {
           final a = textWidthOf(context, finDay(days[i]), dayStyle);
           final b = textWidthOf(context, words[i], wordStyle);
           if (a > need) need = a;
           if (b > need) need = b;
         }
         need += 7; // відступи 2+2 і рамка 1.5+1.5
-        int per = 4;
+        int per = 3;
         while (per > 1 && (box.maxWidth - 8 * (per - 1)) / per < need) {
-          per = per == 4 ? 2 : 1;
+          per--;
         }
         final rows = <Widget>[];
         for (var r = 0; r < chips.length; r += per) {
