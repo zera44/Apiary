@@ -435,6 +435,8 @@ void main() {
     expect(find.byType(MapScreen), findsOneWidget);
     await listViaMenu(tester);
     expect(find.text('Тестова пасіка'), findsOneWidget);
+    // угорі праворуч - значок і підпис «Додати помічника»
+    expect(find.text('Додати помічника'), findsOneWidget);
     // сканування — на головному екрані, у списку пасік його немає
     expect(find.descendant(of: find.byType(ApiaryListScreen), matching: find.text('Сканувати QR-код')),
         findsNothing);

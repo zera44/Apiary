@@ -158,25 +158,36 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
               // помічники: запросити, хто вже має доступ (в уроці - ні)
               trailing: widget.tutorial
                   ? null
-                  : TourTarget('apiaries-helper', child: Tooltip(
-                      message: tr.addHelper,
-                      // кружечок 34, зона дотику 48
-                      child: TapZone(
-                        label: tr.addHelper,
-                        onTap: () => HelpersScreen.open(context, widget.repo),
-                        child: Material(
-                          color: AppColors.roundBtn,
-                          shape: const CircleBorder(),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () => HelpersScreen.open(context, widget.repo),
-                            child: SizedBox.square(
-                                dimension: 34,
-                                child: Icon(TablerIcons.user_plus, size: 20, color: AppColors.text)),
+                  : TourTarget('apiaries-helper', child: Builder(builder: (bc) {
+                      // значок і підпис «Додати помічника» під ним (до двох рядків
+                      // цілими словами); уся пара - одна зона дотику
+                      const cap = TextStyle(fontSize: 11, height: 1.15);
+                      final w = widestWordOf(bc, tr.addHelper, cap) + 4;
+                      return Tooltip(
+                        message: tr.addHelper,
+                        child: TapZone(
+                          label: tr.addHelper,
+                          onTap: () => HelpersScreen.open(context, widget.repo),
+                          child: SizedBox(
+                            width: w < 56 ? 56 : w,
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              Material(
+                                color: AppColors.roundBtn,
+                                shape: const CircleBorder(),
+                                child: SizedBox.square(
+                                    dimension: 34,
+                                    child: Icon(TablerIcons.user_plus, size: 20, color: AppColors.text)),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(tr.addHelper,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  style: cap.copyWith(color: AppColors.text)),
+                            ]),
                           ),
                         ),
-                      ),
-                    )),
+                      );
+                    })),
             ))),
             Expanded(
               child: list == null
