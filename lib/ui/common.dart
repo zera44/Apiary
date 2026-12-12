@@ -644,10 +644,11 @@ class TopBar extends StatelessWidget {
         ),
       ]);
     }
-    return SizedBox(
-      height: height,
+    // висота шапки - мінімум: на великому шрифті плашка вища й росте, а не обрізається
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(14, 0, right, 0),
+        padding: EdgeInsets.fromLTRB(14, 4, right, 4),
         child: Row(children: [
           if (onTitleTap != null)
             const SizedBox.shrink()
