@@ -1,4 +1,3 @@
-import '../logic/modules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -14,7 +13,6 @@ import '../ui/whole_words.dart';
 import '../ui/theme.dart';
 import 'helpers_screen.dart';
 import 'map_screen.dart';
-import 'qr_generate_screen.dart';
 import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart';
 
@@ -307,23 +305,6 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                           tooltip: tr.delete,
                           onPressed: () => _delete(a)),
                     ),
-                    // QR-наліпки цієї пасіки — без відкриття карти
-                    if (!widget.tutorial && Modules.has(AppModule.qr))
-                      Positioned(
-                        left: 3,
-                        bottom: 3,
-                        child: CircleIconButton(
-                            icon: 'qr',
-                            bg: AppColors.darkBtn,
-                            size: 28,
-                            tooltip: tr.qrLabels,
-                            onPressed: () async {
-                              await Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => QrGenerateScreen(repo: widget.repo, apiary: a),
-                              ));
-                              await _reload();
-                            }),
-                      ),
                   ]),
                 ),
               ),
