@@ -480,18 +480,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('карта: квадрат днів до обходу пасіки - прочерк без періодичності, число з нею', (tester) async {
+  testWidgets('карта: квадрат днів до обходу пасіки внизу праворуч - прочерк без періодичності, число з нею', (tester) async {
     final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
     final sq = find.byKey(const ValueKey('map-round-days'));
     expect(sq, findsOneWidget);
     expect(find.descendant(of: sq, matching: find.text('–')), findsOneWidget);
-    // квадрат угорі праворуч
+    // квадрат унизу праворуч
     final r = tester.getRect(sq);
     final screen = tester.getRect(find.byType(InfiniteGrid));
     expect(r.right, greaterThan(screen.center.dx));
-    expect(r.top, lessThan(screen.center.dy));
+    expect(r.top, greaterThan(screen.center.dy));
     await tester.runAsync(() => repo.updateApiary(apiaryId, visitPeriod: (10,)));
     final b = (await tester.runAsync<Apiary?>(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(const SizedBox());

@@ -2799,7 +2799,47 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     await _refreshOverdue(); // періодичність пасіки - квадрат і кружечки
   }
 
-  /// Квадрат угорі праворуч: днів до загального обходу пасіки (зелене 7+,
+  /// «Сканувати» - як кнопка QR у картці вулика: квадрат 52 з пунктирною медовою
+  /// рамкою й підпис під ним; є вулики, яким пора огляд, - квадрат залитий медом.
+  Widget _scanButton() {
+    final due = _dueHere > 0;
+    return Semantics(
+      button: true,
+      label: tr.scan,
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const ValueKey('map-scan-hive'),
+        behavior: HitTestBehavior.opaque,
+        onTap: _scanHive,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          CustomPaint(
+            painter: due ? null : _DashedRect(AppColors.create),
+            child: Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: due ? AppColors.create : AppColors.popupBg,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(TablerIcons.scan, size: 30, color: due ? AppColors.bg : AppColors.create),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            decoration: BoxDecoration(color: AppColors.popupBg, borderRadius: BorderRadius.circular(6)),
+            child: Text(tr.scan,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(color: AppColors.create, fontSize: 12, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// Квадрат унизу праворуч: днів до загального обходу пасіки (зелене 7+,
   /// жовте 2-6, червоне 1 і менше); не задано - червоний прочерк. Тап -
   /// налаштування пасіки (періодичність обходу).
   Widget _roundSquare() {
@@ -3145,15 +3185,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               top: box.maxHeight / 2 - 46,
               child: ZoomButtons(key: _zoomKey, controller: grid),
             ),
-            // днів до загального обходу - угорі праворуч (під помічником, якщо він є)
-            if (pill && !_bindPick)
-              ValueListenableBuilder<bool>(
-                valueListenable: AssistantSlot.shown,
-                builder: (context, asst, child) => Positioned(
-                  right: 14,
-                  top: asst ? AssistantSlot.top + AssistantSlot.size + 10 : 8,
-                  child: child!,
-                ),
+            // днів до загального обходу - унизу праворуч, навпроти перемикача
+            if (pill && !_bindPick && !selectMode)
+              Positioned(
+                right: 14,
+                bottom: _toggleBottom + (kToggleH - 62) / 2,
                 child: _roundSquare(),
               ),
             // перемикач режимів: унизу ліворуч (у редагуванні — над панеллю дій;
@@ -3167,34 +3203,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 child: _modeToggle(),
               ),
             if (_bindPick) _bindBar(),
-            // обхід: підійшов до вулика - сканує наліпку
+            // обхід: підійшов до вулика - сканує наліпку; угорі праворуч (під
+            // помічником, якщо він є), як кнопка QR у картці вулика
             if (!selectMode && !panelOpen && !_guided && !_bindPick && Modules.has(AppModule.qr))
-              Positioned(
-                right: 14,
-                bottom: _toggleBottom + (kToggleH - 52) / 2,
-                child: Material(
-                  color: _dueHere > 0 ? AppColors.accent : AppColors.roundBtn,
-                  borderRadius: BorderRadius.circular(26),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: const ValueKey('map-scan-hive'),
-                    onTap: _scanHive,
-                    child: Container(
-                      height: 52,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(TablerIcons.scan,
-                            size: 24, color: _dueHere > 0 ? Colors.white : AppColors.text),
-                        const SizedBox(width: 8),
-                        Text(tr.scan,
-                            style: TextStyle(
-                                color: _dueHere > 0 ? Colors.white : AppColors.text,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600)),
-                      ]),
-                    ),
-                  ),
+              ValueListenableBuilder<bool>(
+                valueListenable: AssistantSlot.shown,
+                builder: (context, asst, child) => Positioned(
+                  right: 14,
+                  top: asst ? AssistantSlot.top + AssistantSlot.size + 10 : 8,
+                  child: child!,
                 ),
+                child: _scanButton(),
               ),
             ],
             // редагування: «Додати» — поруч із перемикачем, під пальцем
@@ -3425,4 +3444,27 @@ class _FillUndo {
   final String? noteId;
   final String? moveId;
   const _FillUndo({required this.entity, required this.restore, this.noteId, this.moveId});
+}
+
+/// Пунктирна рамка з заокругленням 14 (кнопка «Сканувати», як «Прив'язати» в картці).
+class _DashedRect extends CustomPainter {
+  final Color color;
+  _DashedRect(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14)));
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 9) {
+        canvas.drawPath(m.extractPath(d, math.min(d + 5, m.length)), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRect old) => old.color != color;
 }
