@@ -518,7 +518,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
     return Scaffold(
       body: SafeArea(
-        child: Stack(children: [
+        // на весь екран: усі шари - Positioned (інакше Stack стискається до нуля)
+        child: Stack(fit: StackFit.expand, children: [
           if (_backdrop == null)
             const Positioned.fill(child: _HoneycombBackdrop())
           else ...[
