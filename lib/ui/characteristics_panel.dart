@@ -213,10 +213,10 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    // назва й «тип · колір» - до двох рядків, повністю - утриманням
+                    // назва й тип - до двох рядків, повністю - утриманням
                     Flexible(
                       child: Tooltip(
-                        message: '${data.title}\n$typeText · ${_colorName(data.type, data.color)}',
+                        message: '${data.title}\n$typeText',
                         excludeFromSemantics: true,
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                         GestureDetector(
@@ -235,23 +235,8 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                         GestureDetector(
                           onTap: widget.editable && widget.onAppearance == null ? widget.onColor : null,
                           behavior: HitTestBehavior.opaque,
-                          child: Text.rich(
-                            TextSpan(children: [
-                              TextSpan(text: '$typeText  · '),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: Container(
-                                  width: 14,
-                                  height: 14,
-                                  decoration: BoxDecoration(
-                                    color: color,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: AppColors.textMuted),
-                                  ),
-                                ),
-                              ),
-                              TextSpan(text: ' ${_colorName(data.type, data.color)}'),
-                            ]),
+                          // лише тип (вулик / перешкода); колір видно на значку
+                          child: Text(typeText,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: AppColors.textMuted, fontSize: 14),
