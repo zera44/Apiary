@@ -132,6 +132,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Пасіці під меню пора огляд - «Сканувати» залита медом.
   bool _scanDue = false;
 
+  /// Поштомат на низу панелі (компактний головний).
+  final _postbox = _PostboxLink();
+
   /// Чи головний екран зараз нагорі (не під іншою сторінкою чи вікном).
   bool _onTop = true;
   late final AppLifecycleListener _lifecycle;
@@ -296,6 +299,7 @@ class _HomeScreenState extends State<HomeScreen> {
     InviteLink.pending.removeListener(_joinPending);
     repo.mapChanges.removeListener(_onMapChanged);
     _lifecycle.dispose();
+    _postbox.dispose();
     super.dispose();
   }
 
@@ -356,6 +360,10 @@ class _HomeScreenState extends State<HomeScreen> {
     void push(Widget w) => nav.push(MaterialPageRoute(builder: (_) => w));
     final size = MediaQuery.sizeOf(context);
     final landscape = size.width > size.height && size.height < 600;
+    // великий шрифт (від 1.3) у портреті: без прокрутки - логотип, «Vulyk» і
+    // «Сканувати» в одному рядку, без пасічника, поштомат на низу панелі,
+    // плитки нижчі (значок поруч із назвою)
+    final compact = !landscape && MediaQuery.textScalerOf(context).scale(10) / 10 >= 1.3;
     // ландшафт: лого маленьке, порадник - нижча бульбашка
     final logo = Column(mainAxisSize: MainAxisSize.min, children: [
       // логотип - теж «Що нового»: на дотик трохи пульсує й відкриває
@@ -381,9 +389,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     final tiles = ValueListenableBuilder<Set<AppModule>>(
       valueListenable: Modules.notifier,
-      builder: (context, mods, _) => _TileRows(tiles: [
+      builder: (context, mods, _) => _TileRows(compact: compact, tiles: [
       if (mods.contains(AppModule.fin))
       _Tile(
+          row: compact,
           icon: Icon(TablerIcons.wallet, size: 30, color: AppColors.text),
           label: tr.finances,
           onTap: () => push(FinanceScreen(repo: repo)),
@@ -397,14 +406,17 @@ class _HomeScreenState extends State<HomeScreen> {
           }),
       if (mods.contains(AppModule.stock))
       _Tile(
+          row: compact,
           icon: AppIcon('box', size: 28, color: AppColors.text),
           label: tr.stock,
           onTap: () => push(StockScreen(repo: repo))),
       _Tile(
+          row: compact,
           icon: Icon(TablerIcons.school, size: 30, color: AppColors.text),
           label: tr.tutorial,
           onTap: () => push(TutorialScreen(realRepo: repo))),
       _Tile(
+          row: compact,
           icon: AppIcon('feedback', size: 28, color: AppColors.text),
           label: tr.feedbackShort,
           onTap: () => openFeedback(nav)),
@@ -441,6 +453,36 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(children: children),
         );
     final panel = Column(mainAxisSize: MainAxisSize.min, children: [
+      if (compact)
+        // поштомат стоїть на нижньому краї панелі, у правому куті
+        Stack(clipBehavior: Clip.none, children: [
+          hivePanel([
+            _Banner(text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
+            const SizedBox(height: 10),
+            _Advisor(repo: repo, postbox: _postbox),
+            const SizedBox(height: 12),
+            start,
+            const SizedBox(height: 12),
+            tiles,
+            const SizedBox(height: 52), // місце для поштомата
+          ]),
+          Positioned(
+            right: 18,
+            bottom: 2.5,
+            child: ListenableBuilder(
+              listenable: _postbox,
+              builder: (context, _) => Tooltip(
+                message: tr.mail,
+                child: HivePostbox(
+                    key: const ValueKey('home-postbox-bottom'),
+                    count: _postbox.count,
+                    height: 72,
+                    onTap: () => _postbox.onTap?.call()),
+              ),
+            ),
+          ),
+        ])
+      else
       hivePanel([
         _Banner(
             text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
@@ -503,13 +545,39 @@ class _HomeScreenState extends State<HomeScreen> {
                       : ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 420),
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            logo,
-                            const SizedBox(height: 16),
+                            if (compact)
+                              // місце під рядок логотипа (він угорі, на рівні «Сканувати»)
+                              SizedBox(height: ScanHiveButton.topFor(AssistantSlot.shown.value) + 52 + 14)
+                            else ...[
+                              logo,
+                              const SizedBox(height: 16),
+                            ],
                             panel,
                           ])),
                 ),
               ),
           ),
+          // компактно: логотип (як квадрат «Сканувати», 52) і «Vulyk» - на одній лінії з ним
+          if (compact)
+            ValueListenableBuilder<bool>(
+              valueListenable: AssistantSlot.shown,
+              builder: (context, asst, child) => Positioned(
+                left: 14,
+                top: ScanHiveButton.topFor(asst),
+                child: child!,
+              ),
+              child: Row(key: const ValueKey('home-logo-row'), mainAxisSize: MainAxisSize.min, children: [
+                _PulseTap(
+                  key: const ValueKey('logo-whats-new'),
+                  label: tr.whatsNew,
+                  onTap: () => WhatsNewScreen.open(nav),
+                  child: const AppLogo(size: 52),
+                ),
+                const SizedBox(width: 10),
+                Text('Vulyk',
+                    style: TextStyle(color: AppColors.text, fontSize: 28, fontWeight: FontWeight.w800, height: 1)),
+              ]),
+            ),
           // «Сканувати» - там само, що й на карті, до пікселя (кружечка QR ліворуч немає)
           if (Modules.has(AppModule.qr))
             ValueListenableBuilder<bool>(
@@ -572,7 +640,9 @@ class _Tile extends StatelessWidget {
 
   /// Утримання - швидка дія розділу (напр., «Фінанси» - одразу нова витрата).
   final VoidCallback? onLongPress;
-  const _Tile({required this.icon, required this.label, required this.onTap, this.onLongPress});
+  /// Компактно (головний без прокрутки на великому шрифті): значок поруч із назвою.
+  final bool row;
+  const _Tile({required this.icon, required this.label, required this.onTap, this.onLongPress, this.row = false});
   static const labelStyle = TextStyle(fontSize: 12);
 
   @override
@@ -585,7 +655,27 @@ class _Tile extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               onTap: onTap,
               onLongPress: onLongPress,
-              child: Container(
+              child: row
+                  ? Container(
+                      constraints: const BoxConstraints(minHeight: 54),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.hive.withValues(alpha: 0.35)),
+                      ),
+                      child: Row(children: [
+                        IconTheme(data: IconThemeData(color: AppColors.text, size: 24), child: icon),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(label,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.fade,
+                              style: labelStyle.copyWith(color: AppColors.text)),
+                        ),
+                      ]),
+                    )
+                  : Container(
                 // не нижча за 78; більший шрифт - росте (сусідні плитки
                 // вирівнює IntrinsicHeight)
                 constraints: const BoxConstraints(minHeight: 78),
@@ -618,7 +708,10 @@ class _Tile extends StatelessWidget {
 /// частку (великий шрифт) - по дві в ряд. Висоту в ряду вирівнює IntrinsicHeight.
 class _TileRows extends StatelessWidget {
   final List<_Tile> tiles;
-  const _TileRows({required this.tiles});
+
+  /// Компактно: по два в ряд, значок поруч із назвою.
+  final bool compact;
+  const _TileRows({required this.tiles, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -628,7 +721,9 @@ class _TileRows extends StatelessWidget {
       for (final t in tiles) {
         need = math.max(need, textWidthOf(context, t.label, _Tile.labelStyle) + 24);
       }
-      final per = !box.maxWidth.isFinite || box.maxWidth / n >= need ? n : (n > 2 ? 2 : 1);
+      final per = compact
+          ? (n > 1 ? 2 : 1)
+          : !box.maxWidth.isFinite || box.maxWidth / n >= need ? n : (n > 2 ? 2 : 1);
       final rows = <Widget>[];
       for (var r = 0; r < n; r += per) {
         if (r > 0) rows.add(const SizedBox(height: 8));
@@ -687,7 +782,11 @@ class _Advisor extends StatefulWidget {
 
   /// Ландшафт: нижча бульбашка й менший пасічник (усе вміщається по висоті).
   final bool compact;
-  const _Advisor({required this.repo, this.compact = false});
+
+  /// Без пасічника й поштомата (головний без прокрутки на великому шрифті):
+  /// поштомат стоїть на низу панелі, сюди - його кількість і дія.
+  final _PostboxLink? postbox;
+  const _Advisor({required this.repo, this.compact = false, this.postbox});
   @override
   State<_Advisor> createState() => _AdvisorState();
 }
@@ -847,12 +946,29 @@ class _AdvisorState extends State<_Advisor> {
       _due.length +
       _low.length;
 
+  void _postboxTap() {
+    final list = _messages;
+    final action = list[_i % list.length].action;
+    if (action != null) {
+      action();
+    } else {
+      setState(() => _i = _mail > 0 ? 0 : _i + 1);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = _messages;
     final m = list[_i % list.length];
     final action = m.action;
+    final link = widget.postbox;
+    if (link != null) {
+      // поштомат - окремо, на низу панелі
+      WidgetsBinding.instance.addPostFrameCallback((_) => link.set(_mail, _postboxTap));
+    }
+    final bare = link != null;
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      if (!bare) ...[
       // пасічник - він же помічник: торкнутися - поговорити
       Semantics(
         button: AssistantQueue.current != null,
@@ -869,12 +985,13 @@ class _AdvisorState extends State<_Advisor> {
         ),
       ),
       const SizedBox(width: 4),
+      ],
       Expanded(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: action ?? () => setState(() => _i++),
           child: Container(
-            margin: const EdgeInsets.only(bottom: 14),
+            margin: EdgeInsets.only(bottom: bare ? 0 : 14),
             // висота за текстом, у межах: найдовші поради (до шести рядків)
             // вміщаються повністю, а коротке «Сьогодні оглянути: 15» не лишає
             // великої порожньої хмарки; більший шрифт - і межі вищі
@@ -942,25 +1059,29 @@ class _AdvisorState extends State<_Advisor> {
           ),
         ),
       ),
+      if (!bare) ...[
       const SizedBox(width: 4),
       // вулик-поштомат: значок — скільки важливих повідомлень; натиснули —
-      // пасічник показує першу «пошту»
+      // пасічник показує першу «пошту» («пошта» - одразу дія)
       Tooltip(
         message: tr.mail,
-        child: HivePostbox(
-          count: _mail,
-          height: 104,
-          // «пошта» - одразу дія (відкрити вулик / склад); якщо зараз порада - показати пошту
-          onTap: () {
-            if (action != null) {
-              action();
-            } else {
-              setState(() => _i = _mail > 0 ? 0 : _i + 1);
-            }
-          },
-        ),
+        child: HivePostbox(count: _mail, height: 104, onTap: _postboxTap),
       ),
+      ],
     ]);
+  }
+}
+
+/// Поштомат окремо від порадника (компактний головний): кількість і дія.
+class _PostboxLink extends ChangeNotifier {
+  int count = 0;
+  VoidCallback? onTap;
+  void set(int c, VoidCallback tap) {
+    onTap = tap;
+    if (c != count) {
+      count = c;
+      notifyListeners();
+    }
   }
 }
 

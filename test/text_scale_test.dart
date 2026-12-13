@@ -205,6 +205,25 @@ void main() {
     AppTextScale.value.value = 1.0;
   });
 
+  testWidgets('головний на найбільшому шрифті: усе видно без прокрутки, поштомат на низу панелі', (tester) async {
+    for (final size in const [Size(411, 914), Size(393, 851)]) {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      AppTextScale.value.value = AppTextScale.levels.last;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('home-logo-row')), findsOneWidget, reason: '$size');
+      expect(find.byKey(const ValueKey('home-assistant')), findsNothing, reason: 'без пасічника');
+      final box = tester.getRect(find.byKey(const ValueKey('home-postbox-bottom')));
+      expect(box.bottom, lessThanOrEqualTo(size.height), reason: 'поштомат видно без прокрутки ($size)');
+      expect(tester.getRect(find.widgetWithText(PillButton, 'Почати')).bottom, lessThan(box.top + 1));
+      expect(tester.takeException(), isNull);
+    }
+    AppTextScale.value.value = 1.0;
+  });
+
   // дисплеї: вузький телефон з найбільшим шрифтом, найменший телефон,
   // планшет вертикально й горизонтально; ще й англійською
   final displays = {
