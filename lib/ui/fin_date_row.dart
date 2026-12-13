@@ -11,12 +11,32 @@ import 'whole_words.dart';
 
 bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// Швидкий вибір дати: сьогодні, вчора і «Обрати дату» (календар).
+/// Четверта плитка в ряду дат (нова операція: «Товари» - таблиця позицій).
+class FinDateExtra {
+  final Key key;
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final bool on;
+  final VoidCallback onTap;
+  const FinDateExtra(
+      {required this.key,
+      required this.icon,
+      required this.label,
+      required this.tooltip,
+      required this.on,
+      required this.onTap});
+}
+
+/// Швидкий вибір дати: сьогодні, вчора і «Обрати дату» (календар); за потреби -
+/// четверта плитка [extra]. Три (чи чотири) в ряд, на великому шрифті - по два.
 class FinDateRow extends StatelessWidget {
   final DateTime date;
   final ValueChanged<DateTime> onChanged;
   final VoidCallback onPickCalendar;
-  const FinDateRow({super.key, required this.date, required this.onChanged, required this.onPickCalendar});
+  final FinDateExtra? extra;
+  const FinDateRow(
+      {super.key, required this.date, required this.onChanged, required this.onPickCalendar, this.extra});
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +46,8 @@ class FinDateRow extends StatelessWidget {
     final custom = !days.any((d) => _sameDay(date, d));
     final dayStyle = TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w700);
     final wordStyle = TextStyle(color: AppColors.textMuted, fontSize: 12.5);
-    Widget chip(Widget child, bool on, VoidCallback tap) => GestureDetector(
+    Widget chip(Widget child, bool on, VoidCallback tap, {Key? key}) => GestureDetector(
+          key: key,
           behavior: HitTestBehavior.opaque,
           onTap: tap,
           child: Container(
@@ -63,6 +84,22 @@ class FinDateRow extends StatelessWidget {
         custom,
         onPickCalendar,
       ),
+      if (extra != null)
+        Tooltip(
+          message: extra!.tooltip,
+          child: chip(
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(extra!.icon, size: 22, color: AppColors.create),
+              Text(extra!.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(color: AppColors.create, fontSize: 11.5)),
+            ]),
+            extra!.on,
+            extra!.onTap,
+            key: extra!.key,
+          ),
+        ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -71,6 +108,9 @@ class FinDateRow extends StatelessWidget {
       child: LayoutBuilder(builder: (context, box) {
         var need = math.max(textWidthOf(context, formatDdMmYyyy(date), const TextStyle(fontSize: 11.5)),
             textWidthOf(context, tr.pickDate, const TextStyle(fontSize: 11.5)));
+        if (extra != null) {
+          need = math.max(need, textWidthOf(context, extra!.label, const TextStyle(fontSize: 11.5)));
+        }
         for (var i = 0; i < 2; i++) {
           final a = textWidthOf(context, finDay(days[i]), dayStyle);
           final b = textWidthOf(context, words[i], wordStyle);
@@ -78,9 +118,14 @@ class FinDateRow extends StatelessWidget {
           if (b > need) need = b;
         }
         need += 7; // відступи 2+2 і рамка 1.5+1.5
-        int per = 3;
-        while (per > 1 && (box.maxWidth - 8 * (per - 1)) / per < need) {
-          per--;
+        // три плитки: 3 → 2 → 1; чотири: 4 → 2 (два ряди по два) → 1
+        final steps = chips.length == 4 ? [4, 2, 1] : [3, 2, 1];
+        var per = steps.last;
+        for (final p in steps) {
+          if ((box.maxWidth - 8 * (p - 1)) / p >= need) {
+            per = p;
+            break;
+          }
         }
         final rows = <Widget>[];
         for (var r = 0; r < chips.length; r += per) {

@@ -859,8 +859,13 @@ void main() {
       }
     }
 
-    testWidgets('таблиця товарів схована, доки не торкнутись кнопки біля коментаря', (tester) async {
+    testWidgets('таблиця товарів схована, доки не торкнутись «Товари» (4-та плитка біля дати)', (tester) async {
       await open(tester, FinAddScreen(repo: repo));
+      // «Товари» - у ряду дат, а коментар на всю ширину під ним
+      expect(find.descendant(of: find.byKey(const Key('fin-table-toggle')), matching: find.text('Товари')),
+          findsOneWidget);
+      expect(tester.getTopLeft(find.byKey(const Key('fin-table-toggle'))).dy,
+          lessThan(tester.getTopLeft(find.byKey(const ValueKey('fin-note'))).dy));
       expect(find.text('+ Рядок'), findsNothing);
       await tester.tap(find.byKey(const Key('fin-table-toggle')));
       await tester.pump();

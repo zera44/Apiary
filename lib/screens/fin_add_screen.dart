@@ -1293,8 +1293,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
     );
   }
 
-  /// Коментар до всього запису - одразу під датою. Праворуч (у новому записі) - кнопка
-  /// таблиці товарів: рядки «на склад» стають приходом.
+  /// Коментар до всього запису - одразу під датою, на всю ширину (кнопка таблиці
+  /// товарів - четверта плитка в ряду дат, [_dateRow]).
   Widget _noteRow() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
         child: Row(children: [
@@ -1317,33 +1317,25 @@ class _FinAddScreenState extends State<FinAddScreen> {
               ),
             ),
           ),
-          if (!_editing && !_hasReceipt && !_reading) ...[
-            const SizedBox(width: 8),
-            Tooltip(
-              message: tr.finItemsToggle,
-              child: Material(
-                color: _showTable ? AppColors.card : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  key: const Key('fin-table-toggle'),
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => setState(() => _showTable = !_showTable),
-                  child: Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                          color: _showTable ? AppColors.create : AppColors.darkBtn,
-                          width: _showTable ? 1.5 : 1),
-                    ),
-                    child: Icon(TablerIcons.list, color: AppColors.create),
-                  ),
-                ),
-              ),
-            ),
-          ],
         ]),
+      );
+
+  /// Дата: сьогодні, вчора, «Обрати дату» і (новий запис без чека) «Товари» - таблиця
+  /// позицій, рядки «на склад» стають приходом.
+  Widget _dateRow() => FinDateRow(
+        date: _date,
+        onChanged: (d) => setState(() => _date = d),
+        onPickCalendar: _pickDate,
+        extra: !_editing && !_hasReceipt && !_reading
+            ? FinDateExtra(
+                key: const Key('fin-table-toggle'),
+                icon: TablerIcons.list,
+                label: tr.finItemsShort,
+                tooltip: tr.finItemsToggle,
+                on: _showTable,
+                onTap: () => setState(() => _showTable = !_showTable),
+              )
+            : null,
       );
 
   /// Рядки запису зі складом - лише перегляд (змінити можна категорію, рахунок, дату, коментар).
@@ -1419,14 +1411,14 @@ class _FinAddScreenState extends State<FinAddScreen> {
                   ),
                   if (_hasReceipt || _reading) ...[
                     _compactPickers(),
-                    FinDateRow(date: _date, onChanged: (d) => setState(() => _date = d), onPickCalendar: _pickDate),
+                    _dateRow(),
                     _noteRow(),
                     // розпізнаний чек - між коментарем і таблицею товарів
                     _receiptPanel(),
                   ] else ...[
                     if (_accounts.length > 1) _accountTile(margin: const EdgeInsets.fromLTRB(16, 10, 16, 0)),
                     _categories(),
-                    FinDateRow(date: _date, onChanged: (d) => setState(() => _date = d), onPickCalendar: _pickDate),
+                    _dateRow(),
                     _noteRow(),
                   ],
                   // таблиця товарів: з розпізнаного чека, за кнопкою біля коментаря чи коли в ній уже щось є

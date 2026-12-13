@@ -1124,6 +1124,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get finItemsToggle => 'Items (for stock)';
   @override
+  String get finItemsShort => 'Items';
+  @override
   String get tutorialModeTitle => 'Lessons for each section';
   @override
   String get tutorialModeHint => 'The first time you open a section, its lesson starts by itself';

@@ -1127,6 +1127,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get finItemsToggle => 'Позиції товарів (для складу)';
   @override
+  String get finItemsShort => 'Товари';
+  @override
   String get tutorialModeTitle => 'Навчання по розділах';
   @override
   String get tutorialModeHint => 'Коли відкриваєш розділ уперше, його урок запускається сам';

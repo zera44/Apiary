@@ -545,6 +545,7 @@ abstract class AppStrings {
   String get assistantExportEmpty;
   String get receiptCaptured;
   String get finItemsToggle;
+  String get finItemsShort;
   String get tutorialModeTitle;
   String get tutorialModeHint;
   String get tutorialResetSection;
