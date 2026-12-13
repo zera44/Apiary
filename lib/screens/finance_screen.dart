@@ -1181,7 +1181,8 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
       final key = '${d.year}-${d.month}-${d.day}';
       out.add(Padding(
         padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        // на великому шрифті підсумок дня переходить під дату, а не вилазить за край
+        child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 10, children: [
           Text(tr.finDayHeader(d.day, d.month),
               style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
           Text(_signed(net), style: TextStyle(color: AppColors.textMuted, fontSize: 13)),

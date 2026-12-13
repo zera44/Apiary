@@ -1034,7 +1034,7 @@ void main() {
 
     testWidgets('операції на великому шрифті - категорія зверху, під нею дата й сума; на звичайному як було',
         (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 780));
+      await tester.binding.setSurfaceSize(const Size(412, 915));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.runAsync(() async {
         final cat = (await repo.listFinCategories()).firstWhere((c) => c.kind == kFinExpense);
@@ -1054,6 +1054,9 @@ void main() {
           expect(stack, findsNothing);
           expect(find.byType(FinEntryTile), findsWidgets);
         } else {
+          // список ліниво будується: на великому шрифті запис нижче шапки
+          await tester.dragUntilVisible(stack.first, find.byType(Scrollable).last, const Offset(0, -200));
+          await settle(tester);
           expect(stack, findsWidgets);
           final name = tester.getRect(find.descendant(of: stack.first, matching: find.byType(Tooltip)).first);
           final sum = tester.getRect(find.descendant(of: stack.first, matching: find.textContaining('412')).first);
