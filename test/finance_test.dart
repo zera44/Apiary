@@ -983,7 +983,7 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
-    testWidgets('рядок категорії: найбільший шрифт - назва зверху, під нею сума, смужка частки',
+    testWidgets('рядок категорії: до 1.3 - як було; найбільший - назва зверху, під нею сума, смужка частки',
         (tester) async {
       await tester.runAsync(() async {
         final id = await repo.addFinCategory('Продукти харчування', kFinExpense, icon: 'cart', color: 'teal');
@@ -991,7 +991,7 @@ void main() {
       });
       await tester.binding.setSurfaceSize(const Size(360, 780));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      for (final scale in [1.0, AppTextScale.levels.last]) {
+      for (final scale in [1.15, AppTextScale.levels.last]) {
         await tester.pumpWidget(MaterialApp(
           theme: buildAppTheme(),
           builder: (c, child) =>
@@ -1001,9 +1001,10 @@ void main() {
         await settle(tester);
         final stack = find.byWidgetPredicate(
             (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('fin-cat-stack-'));
-        // у тестовому шрифті (широкі літери) і на звичайному розмірі довга назва з сумою
-        // можуть не вміститись поруч, тож перевіряємо лише найбільший
-        if (scale != 1.0) {
+        // малий шрифт (до 1.3) - як було, без стовпця; великий - стовпцем
+        if (scale < 1.3) {
+          expect(stack, findsNothing, reason: 'малий шрифт - як було');
+        } else {
           // список ліниво будується: на великому шрифті рядок категорії нижче екрана
           await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
           await settle(tester);
@@ -1025,6 +1026,37 @@ void main() {
         await tester.pump(const Duration(milliseconds: 80));
       }
     }
+
+    testWidgets('операції на великому шрифті - категорія зверху, під нею дата й сума; на звичайному як було',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.runAsync(() async {
+        final cat = (await repo.listFinCategories()).firstWhere((c) => c.kind == kFinExpense);
+        await repo.addFinOp(kind: kFinExpense, categoryId: cat.id, amount: 412.5, date: DateTime.now());
+      });
+      for (final scale in [1.0, AppTextScale.levels.last]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(),
+          builder: (c, child) =>
+              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+          home: FinHistoryScreen.thisMonth(repo: repo),
+        ));
+        await settle(tester);
+        final stack = find.byWidgetPredicate(
+            (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('fin-entry-stack-'));
+        if (scale == 1.0) {
+          expect(stack, findsNothing);
+          expect(find.byType(FinEntryTile), findsWidgets);
+        } else {
+          expect(stack, findsWidgets);
+          final name = tester.getRect(find.descendant(of: stack.first, matching: find.byType(Tooltip)).first);
+          final sum = tester.getRect(find.descendant(of: stack.first, matching: find.textContaining('412')).first);
+          expect(sum.top, greaterThanOrEqualTo(name.bottom - 1), reason: 'сума під назвою');
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
 
     testWidgets('коригування рахунків за день згорнуті в один рядок', (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));

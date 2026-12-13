@@ -9,6 +9,7 @@ import '../logic/stock_format.dart';
 import '../ui/common.dart';
 import '../ui/fin_drawer.dart';
 import '../ui/nav_drawer.dart';
+import '../ui/fin_stack_row.dart';
 import '../ui/fin_style.dart';
 import '../ui/theme.dart';
 import '../ui/thousands_input.dart';
@@ -293,7 +294,41 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                               onTap: () => _open(account: a),
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
-                                child: Row(children: [
+                                child: Builder(builder: (context) {
+                                  final bal = _balances[a.id] ?? 0;
+                                  final balText = Text(_money(bal, a.currency),
+                                      style: TextStyle(
+                                          color: cents(bal) < 0 ? finColor('terra') : AppColors.text,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600));
+                                  // великий шрифт: назва зверху, під нею баланс ([FinStackRow])
+                                  if (finBigFont(context)) {
+                                    return FinStackRow(
+                                      key: ValueKey('fin-acc-stack-${a.id}'),
+                                      badge: FinBadge(icon: a.icon, color: a.color, size: 44),
+                                      name: Text.rich(
+                                          TextSpan(children: [
+                                            TextSpan(text: a.name),
+                                            if (!a.inTotal)
+                                              WidgetSpan(
+                                                  alignment: PlaceholderAlignment.middle,
+                                                  child: Padding(
+                                                      padding: const EdgeInsets.only(left: 6),
+                                                      child: Icon(TablerIcons.eye_off,
+                                                          size: 18, color: AppColors.textMuted))),
+                                          ]),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(color: AppColors.text, fontSize: 16)),
+                                      nameText: a.name,
+                                      left: balText,
+                                      right: a.foreign && _rates[a.currency] != null
+                                          ? Text('≈ ${_money(bal * _rates[a.currency]!)}',
+                                              style: TextStyle(color: AppColors.textMuted, fontSize: 12))
+                                          : null,
+                                    );
+                                  }
+                                  return Row(children: [
                                   FinBadge(icon: a.icon, color: a.color, size: 44),
                                   const SizedBox(width: 14),
                                   Expanded(
@@ -334,7 +369,8 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                   ])],
                                     ),
                                   ),
-                                ]),
+                                ]);
+                                }),
                               ),
                             ),
                           ),

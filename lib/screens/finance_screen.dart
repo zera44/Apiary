@@ -17,6 +17,7 @@ import '../ui/date_picker.dart';
 import '../services/fin_export.dart';
 import '../ui/fin_export_sheet.dart';
 import '../ui/fin_period_card.dart';
+import '../ui/fin_stack_row.dart';
 import '../ui/fin_style.dart';
 import '../ui/flex_tabs.dart';
 import '../ui/fin_summary_card.dart';
@@ -61,6 +62,69 @@ class FinEntryTile extends StatelessWidget {
     final sub = TextStyle(color: AppColors.textMuted, fontSize: 12.5);
     final asAcc = byAccount && acc != null;
     final sep = TextSpan(text: ' · ', style: sub);
+    final badge = Opacity(
+      opacity: muted ? 0.4 : 1,
+      child: asAcc
+          ? FinBadge(icon: acc.icon, color: acc.color)
+          : entry.fromStock
+              ? const FinBadge(icon: 'home', color: 'olive')
+              : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut'),
+    );
+    final title = Text(asAcc ? acc.name : name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+            color: muted ? AppColors.textMuted : AppColors.text,
+            fontSize: 15,
+            decoration: muted ? TextDecoration.lineThrough : null));
+    final subLine = Text.rich(
+        TextSpan(style: sub, children: [
+          if (showDate) TextSpan(text: finDay(entry.date)),
+          if (asAcc) ...[
+            if (showDate) sep,
+            TextSpan(text: name, style: sub.copyWith(color: AppColors.text)),
+          ] else if (acc != null) ...[
+            if (showDate) sep,
+            WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: FinBadge(icon: acc.icon, color: acc.color, size: 16)),
+            TextSpan(text: ' ${acc.name}', style: sub.copyWith(color: AppColors.text)),
+          ],
+          if (entry.title.isNotEmpty) ...[sep, TextSpan(text: entry.title)],
+          if (muted) ...[sep, TextSpan(text: tr.cancelledMark)],
+        ]),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis);
+    final amount = Text('$sign${uah(entry.amount)}',
+        style: TextStyle(
+            color: finAmountColor(entry),
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            decoration: muted ? TextDecoration.lineThrough : null));
+    final foreign = acc != null && acc.foreign && entry.accountAmount != null
+        ? Text(money(entry.accountAmount!, acc.currency),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12))
+        : null;
+    // великий шрифт: категорія зверху, під нею дата… і сума ([FinStackRow])
+    if (finBigFont(context)) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: FinStackRow(
+            key: ValueKey('fin-entry-stack-${entry.id}'),
+            badge: badge,
+            name: title,
+            nameText: asAcc ? acc.name : name,
+            left: subLine,
+            leftFlexible: true,
+            right: amount,
+            below: foreign,
+          ),
+        ),
+      );
+    }
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
@@ -733,78 +797,45 @@ class _FinanceScreenState extends State<FinanceScreen> {
               onLongPress: c == null ? null : () => _editCategory(c),
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: LayoutBuilder(builder: (context, box) {
+                child: Builder(builder: (context) {
                   final badge = e.key == null
                       ? const FinBadge(icon: 'home', color: 'olive', size: 44)
                       : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 44);
                   final sumStyle = TextStyle(color: AppColors.text, fontSize: 16);
                   final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: 13.5);
-                  // поруч: найдовше слово назви + сума (або відсоток) вміщуються
-                  final avail = box.maxWidth - 44 - 14;
-                  final sideBySide = !avail.isFinite ||
-                      widestWordOf(context, name, sumStyle) +
-                              10 +
-                              math.max(textWidthOf(context, uah(e.value), sumStyle),
-                                  textWidthOf(context, '$pct%', pctStyle)) <=
-                          avail;
-                  if (sideBySide) {
-                    return Row(children: [
-                      badge,
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Row(children: [
-                          Expanded(
-                            child: Text(name,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: AppColors.text, fontSize: 16)),
-                          ),
-                          const SizedBox(width: 10),
+                  // великий шрифт: стовпцем, як у всіх розділах «Фінансів» ([FinStackRow])
+                  if (finBigFont(context)) {
+                    return FinStackRow(
+                      key: ValueKey('fin-cat-stack-${e.key}'),
+                      badge: badge,
+                      name: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: sumStyle),
+                      nameText: name,
+                      left: Text(uah(e.value), style: sumStyle),
+                      right: Text('$pct%', style: pctStyle),
+                      share: total > 0 ? e.value / total : 0,
+                      shareColor: colorOf(e.key),
+                    );
+                  }
+                  return Row(children: [
+                    badge,
+                    const SizedBox(width: 14),
+                    // сума над відсотком; коли поруч з назвою не вміщується - під назвою
+                    Expanded(
+                      child: NameValueRow(
+                        name: Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, style: sumStyle),
+                        nameText: name,
+                        nameStyle: const TextStyle(fontSize: 16),
+                        gap: 10,
+                        trailingTexts: [(uah(e.value), const TextStyle(fontSize: 16))],
+                        trailing: [
                           Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
                             Text(uah(e.value), style: sumStyle),
                             Text('$pct%', style: pctStyle),
                           ]),
-                        ]),
-                      ),
-                    ]);
-                  }
-                  // великий шрифт: назва на всю ширину (до двох рядків), під нею
-                  // сума й відсоток, ще нижче смужка частки в кольорі категорії
-                  return Column(
-                    key: ValueKey('fin-cat-stack-${e.key}'),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(children: [
-                        badge,
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Tooltip(
-                            message: name,
-                            child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: sumStyle),
-                          ),
-                        ),
-                      ]),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.end,
-                        children: [
-                          Text(uah(e.value), style: sumStyle),
-                          Text('$pct%', style: pctStyle),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: LinearProgressIndicator(
-                          value: total > 0 ? (e.value / total).clamp(0.0, 1.0) : 0,
-                          minHeight: 6,
-                          backgroundColor: AppColors.darkBtn,
-                          valueColor: AlwaysStoppedAnimation(colorOf(e.key)),
-                        ),
-                      ),
-                    ],
-                  );
+                    ),
+                  ]);
                 }),
               ),
             ),

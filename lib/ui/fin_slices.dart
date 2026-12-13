@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/finance.dart';
 import '../l10n/l10n.dart';
 import '../logic/fin_analytics.dart';
+import 'fin_stack_row.dart';
 import 'fin_style.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -87,7 +88,19 @@ class FinSliceRow extends StatelessWidget {
     final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: dense ? 13 : 14);
     final sumText = signedUah(slice.amount, plus: !expense);
     final sumStyle = TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16);
-    final row = Row(children: [
+    // великий шрифт (не в стислому списку): стовпцем зі смужкою частки ([FinStackRow])
+    final row = !dense && finBigFont(context)
+        ? FinStackRow(
+            key: ValueKey('fin-slice-stack-${slice.key}'),
+            badge: badge,
+            name: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle),
+            nameText: name,
+            left: Text(sumText, style: sumStyle),
+            right: Text('$pct%', style: pctStyle),
+            share: total > 0 ? slice.amount / total : 0,
+            shareColor: color,
+          )
+        : Row(children: [
       badge,
       SizedBox(width: dense ? 10 : 12),
       Expanded(
