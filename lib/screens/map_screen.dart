@@ -64,6 +64,13 @@ enum NextHive {
 /// Ключ власника значень: група вуликів чи окремий вулик (як у VisitTarget).
 String ownerKeyOf(MapElement e) => e.groupId != null ? 'g:${e.groupId}' : 'e:${e.id}';
 
+/// Колір днів до огляду: 7 і більше - зелений, 2-6 - жовтий, 1 і менше - червоний.
+Color visitDaysColor(int days) => days >= 7
+    ? const Color(0xFF4B8A3A)
+    : days >= 2
+        ? const Color(0xFFD9A21B)
+        : AppColors.danger;
+
 class MapScreen extends StatefulWidget {
   final Repository repo;
   final Apiary apiary;
@@ -923,11 +930,49 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Вулики (ключі власників) із простроченим оглядом — червоний ободок.
   Set<String> _overdue = const {};
 
+  /// Обхід цієї пасіки: вулики з власною періодичністю (кружечок з днями) і
+  /// періодичність усієї пасіки (квадрат угорі праворуч).
+  List<VisitTarget> _visitHere = const [];
+  int? _apiaryPeriod;
+
   Future<Set<String>> _loadOverdue() async {
     final now = DateTime.now();
+    final all = await repo.visitTargets();
+    _visitHere = [for (final t in all) if (t.apiaryId == widget.apiary.id) t];
+    _apiaryPeriod = (await repo.getApiary(widget.apiary.id))?.visitPeriod;
     return {
-      for (final t in await repo.visitTargets())
+      for (final t in all)
         if (dueReminder(t, now: now) != null) t.key
+    };
+  }
+
+  /// Днів до загального обходу пасіки: найменше серед вуликів, що йдуть за
+  /// періодичністю пасіки; null - періодичність пасіки не задано.
+  int? get _apiaryDaysLeft {
+    final p = _apiaryPeriod;
+    if (p == null || p <= 0) return null;
+    final now = DateTime.now();
+    int? best;
+    for (final t in _visitHere) {
+      if (t.ownPeriod) continue;
+      final d = visitDaysLeft(t, now);
+      if (d != null && (best == null || d < best)) best = d;
+    }
+    return best ?? p;
+  }
+
+  /// Кружечки на вуликах із власною періодичністю: {id клітинки: (днів, колір)}.
+  Map<String, (String, Color)> get _visitBadges {
+    final now = DateTime.now();
+    final left = <String, int>{
+      for (final t in _visitHere)
+        if (t.ownPeriod && visitDaysLeft(t, now) != null) t.key: visitDaysLeft(t, now)!
+    };
+    if (left.isEmpty) return const {};
+    return {
+      for (final e in elements)
+        if (e.isHive && left.containsKey(ownerKeyOf(e)))
+          e.id: ('${left[ownerKeyOf(e)]}', visitDaysColor(left[ownerKeyOf(e)]!))
     };
   }
 
@@ -2659,6 +2704,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       outlined: _lessonOutlined ??
           {for (final e in elements) if (e.isHive && _overdue.contains(ownerKeyOf(e))) e.id},
       outlineColor: _lessonOutlined != null ? AppColors.create : AppColors.danger,
+      badges: _lessonOutlined != null ? const {} : _visitBadges,
     );
   }
 
@@ -2753,6 +2799,46 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (!changed || !mounted) return;
     final fresh = await repo.getApiary(widget.apiary.id);
     if (fresh != null && mounted) setState(() => _apiaryName = fresh.name);
+    await _refreshOverdue(); // періодичність пасіки - квадрат і кружечки
+  }
+
+  /// Квадрат угорі праворуч: днів до загального обходу пасіки (зелене 7+,
+  /// жовте 2-6, червоне 1 і менше); не задано - червоний прочерк. Тап -
+  /// налаштування пасіки (періодичність обходу).
+  Widget _roundSquare() {
+    final d = _apiaryDaysLeft;
+    final color = d == null ? AppColors.danger : visitDaysColor(d);
+    final label = d == null ? tr.roundNotSet : tr.roundDaysLeft(d);
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          color: AppColors.popupBg,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: const ValueKey('map-round-days'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: _renameApiary,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 62, minHeight: 62),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: color, width: 2),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(d == null ? '–' : '$d',
+                    style: TextStyle(color: color, fontSize: 26, fontWeight: FontWeight.w700, height: 1.1)),
+                Text(tr.daysShort, style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -3062,6 +3148,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               top: box.maxHeight / 2 - 46,
               child: ZoomButtons(key: _zoomKey, controller: grid),
             ),
+            // днів до загального обходу - угорі праворуч (під помічником, якщо він є)
+            if (pill && !_bindPick)
+              ValueListenableBuilder<bool>(
+                valueListenable: AssistantSlot.shown,
+                builder: (context, asst, child) => Positioned(
+                  right: 14,
+                  top: asst ? AssistantSlot.top + AssistantSlot.size + 10 : 8,
+                  child: child!,
+                ),
+                child: _roundSquare(),
+              ),
             // перемикач режимів: унизу ліворуч (у редагуванні — над панеллю дій;
             // в уроці — завжди на одному місці, на ньому спирається пасічник)
             if (!_bindPick)

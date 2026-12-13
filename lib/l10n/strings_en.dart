@@ -699,6 +699,12 @@ class AppStringsEn extends AppStrings {
   String get panelAddParams => 'Add parameters';
   @override
   String panelInDays(int n) => 'in $n d';
+  @override
+  String get daysShort => 'days';
+  @override
+  String get roundNotSet => 'Apiary round interval not set. Tap to set it';
+  @override
+  String roundDaysLeft(int n) => 'Apiary round in $n d';
 
   // ---- Голосовий ввід у полях ----
   @override
@@ -903,7 +909,7 @@ class AppStringsEn extends AppStrings {
       'Stick QR labels on - and a hive opens from the camera in a second.',
       'Set a minimum stock level - I will remind you when it is time to buy more.',
       'The apiary report in Excel is in the apiary settings: tap the apiary name on the map.',
-      'The round interval is set once for the whole apiary - tap the apiary name on the map.',
+      'The square at the top right of the map shows days until the apiary round. Tap it to set the interval.',
       'If a hive needs a different round interval, tap "Next inspection" on its card.',
       ];
   @override

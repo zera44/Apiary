@@ -150,7 +150,13 @@ class SceneCell {
         outlined: outlined,
         outlineOpen: outlineOpen,
         outlineColor: outlineColor,
+        badge: badge,
+        badgeColor: badgeColor,
       );
+
+  /// Кружечок у правому верхньому куті (днів до огляду вулика) і його колір.
+  final String? badge;
+  final Color? badgeColor;
 
   const SceneCell({
     required this.id,
@@ -169,6 +175,8 @@ class SceneCell {
     this.outlined = false,
     this.outlineOpen = Merge.none,
     this.outlineColor = AppColors.qrLinked,
+    this.badge,
+    this.badgeColor,
   });
 }
 
@@ -183,6 +191,9 @@ List<SceneCell> buildScene<K extends Object>({
 
   /// Колір ободка окремих клітинок (інакше [outlineColor]).
   Map<K, Color> outlineColors = const {},
+
+  /// Кружечок з числом (на клітинці, де малюється значок).
+  Map<K, (String, Color)> badges = const {},
 }) {
   final res = mergeLayout(items);
   final selKeys = <(int, int, String)>{
@@ -223,6 +234,8 @@ List<SceneCell> buildScene<K extends Object>({
       outlined: isOut,
       outlineOpen: isOut ? openAmong(it, m, outKeys) : Merge.none,
       outlineColor: outlineColors[it.id] ?? outlineColor,
+      badge: (res.iconDraw[it.id] ?? true) ? badges[it.id]?.$1 : null,
+      badgeColor: badges[it.id]?.$2,
     ));
   }
   return out;
@@ -621,6 +634,23 @@ class _ScenePainter extends CustomPainter {
         if (!o.left) canvas.drawLine(r.topLeft, r.bottomLeft, ring);
         if (!o.right) canvas.drawLine(r.topRight, r.bottomRight, ring);
       }
+    }
+    // 2в) кружечок у правому верхньому куті: днів до огляду вулика
+    for (var i = 0; i < vis.length; i++) {
+      final c = vis[i];
+      if (c.badge == null) continue;
+      final b = bodyRect(rects[i], c.merge);
+      final rad = math.max(9.0, cs * 0.2);
+      final center = Offset(b.right - rad * 0.3, b.top + rad * 0.3);
+      canvas.drawCircle(center, rad + 1.5, Paint()..color = const Color(0xFF1B1512));
+      canvas.drawCircle(center, rad, Paint()..color = c.badgeColor ?? AppColors.danger);
+      final tp = TextPainter(
+        text: TextSpan(
+            text: c.badge,
+            style: TextStyle(color: Colors.white, fontSize: rad * 1.05, fontWeight: FontWeight.w700)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
     }
     // 3) рамка виділення — одна по зовнішньому контуру обраної фігури
     final sel = cells.where((c) => c.selected).toList();

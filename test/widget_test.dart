@@ -480,6 +480,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('карта: квадрат днів до обходу пасіки - прочерк без періодичності, число з нею', (tester) async {
+    var a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
+    await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
+    await settle(tester);
+    final sq = find.byKey(const ValueKey('map-round-days'));
+    expect(sq, findsOneWidget);
+    expect(find.descendant(of: sq, matching: find.text('–')), findsOneWidget);
+    // квадрат угорі праворуч
+    final r = tester.getRect(sq);
+    final screen = tester.getRect(find.byType(InfiniteGrid));
+    expect(r.right, greaterThan(screen.center.dx));
+    expect(r.top, lessThan(screen.center.dy));
+    await tester.runAsync(() => repo.updateApiary(apiaryId, visitPeriod: (10,)));
+    a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
+    await settle(tester);
+    expect(find.descendant(of: sq, matching: find.text('–')), findsNothing);
+    expect(find.descendant(of: sq, matching: find.text('10')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('панель: «Оглянуто, змін немає» - дата огляду сьогодні', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));

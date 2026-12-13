@@ -352,6 +352,9 @@ abstract class AppStrings {
   String get panelFrames;
   String get panelAddParams;
   String panelInDays(int n);
+  String get daysShort;
+  String get roundNotSet;
+  String roundDaysLeft(int n);
 
   // ---- Голосовий ввід у полях ----
   String voiceModelOnce(int mb);
