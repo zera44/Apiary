@@ -733,33 +733,79 @@ class _FinanceScreenState extends State<FinanceScreen> {
               onLongPress: c == null ? null : () => _editCategory(c),
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Row(children: [
-                  e.key == null
+                child: LayoutBuilder(builder: (context, box) {
+                  final badge = e.key == null
                       ? const FinBadge(icon: 'home', color: 'olive', size: 44)
-                      : FinBadge(
-                          icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 44),
-                  const SizedBox(width: 14),
-                  // сума над відсотком; на великому шрифті, коли поруч з назвою не
-                  // вміщується, - під назвою (а не стиснута)
-                  Expanded(
-                    child: NameValueRow(
-                      name: Text(name,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: AppColors.text, fontSize: 16)),
-                      nameText: name,
-                      nameStyle: const TextStyle(fontSize: 16),
-                      gap: 10,
-                      trailingTexts: [(uah(e.value), const TextStyle(fontSize: 16))],
-                      trailing: [
-                        Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-                          Text(uah(e.value), style: TextStyle(color: AppColors.text, fontSize: 16)),
-                          Text('$pct%', style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
+                      : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 44);
+                  final sumStyle = TextStyle(color: AppColors.text, fontSize: 16);
+                  final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: 13.5);
+                  // поруч: найдовше слово назви + сума (або відсоток) вміщуються
+                  final avail = box.maxWidth - 44 - 14;
+                  final sideBySide = !avail.isFinite ||
+                      widestWordOf(context, name, sumStyle) +
+                              10 +
+                              math.max(textWidthOf(context, uah(e.value), sumStyle),
+                                  textWidthOf(context, '$pct%', pctStyle)) <=
+                          avail;
+                  if (sideBySide) {
+                    return Row(children: [
+                      badge,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Row(children: [
+                          Expanded(
+                            child: Text(name,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: AppColors.text, fontSize: 16)),
+                          ),
+                          const SizedBox(width: 10),
+                          Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                            Text(uah(e.value), style: sumStyle),
+                            Text('$pct%', style: pctStyle),
+                          ]),
                         ]),
-                      ],
-                    ),
-                  ),
-                ]),
+                      ),
+                    ]);
+                  }
+                  // великий шрифт: назва на всю ширину (до двох рядків), під нею
+                  // сума й відсоток, ще нижче смужка частки в кольорі категорії
+                  return Column(
+                    key: ValueKey('fin-cat-stack-${e.key}'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(children: [
+                        badge,
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Tooltip(
+                            message: name,
+                            child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: sumStyle),
+                          ),
+                        ),
+                      ]),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        children: [
+                          Text(uah(e.value), style: sumStyle),
+                          Text('$pct%', style: pctStyle),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: total > 0 ? (e.value / total).clamp(0.0, 1.0) : 0,
+                          minHeight: 6,
+                          backgroundColor: AppColors.darkBtn,
+                          valueColor: AlwaysStoppedAnimation(colorOf(e.key)),
+                        ),
+                      ),
+                    ],
+                  );
+                }),
               ),
             ),
           );

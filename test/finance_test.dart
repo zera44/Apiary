@@ -983,6 +983,36 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
+    testWidgets('рядок категорії: звичайний шрифт - поруч, найбільший - назва зверху, під нею сума, смужка частки',
+        (tester) async {
+      await tester.runAsync(() async {
+        final id = await repo.addFinCategory('Продукти харчування', kFinExpense, icon: 'cart', color: 'teal');
+        await repo.addFinOp(kind: kFinExpense, categoryId: id, amount: 82704.56, date: DateTime.now());
+      });
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final scale in [1.0, AppTextScale.levels.last]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(),
+          builder: (c, child) =>
+              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+          home: FinanceScreen(repo: repo),
+        ));
+        await settle(tester);
+        final stack = find.byWidgetPredicate(
+            (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('fin-cat-stack-'));
+        if (scale == 1.0) {
+          expect(stack, findsNothing, reason: 'звичайний шрифт - сума поруч з назвою');
+        } else {
+          expect(stack, findsWidgets, reason: 'найбільший шрифт - розкладка стовпцем');
+          expect(find.descendant(of: stack.first, matching: find.byType(LinearProgressIndicator)), findsOneWidget);
+          final name = tester.getRect(find.descendant(of: stack.first, matching: find.byType(Tooltip)).first);
+          final sum = tester.getRect(find.descendant(of: stack.first, matching: find.textContaining('₴')).first);
+          expect(sum.top, greaterThanOrEqualTo(name.bottom - 1), reason: 'сума під назвою');
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
   });
 
   group('екран «Операції»: період і експорт', () {

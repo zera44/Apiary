@@ -648,7 +648,8 @@ class TopBar extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: height),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(14, 4, right, 4),
+        // плашка меню: запас зверху, щоб її ободок не впирався в край екрана
+        padding: EdgeInsets.fromLTRB(14, onTitleTap != null ? 10 : 4, right, onTitleTap != null ? 6 : 4),
         child: Row(children: [
           if (onTitleTap != null)
             const SizedBox.shrink()
