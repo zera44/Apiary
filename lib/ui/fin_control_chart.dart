@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../logic/fin_analytics.dart';
+import 'fin_stack_row.dart' show finBigFont;
 import 'fin_style.dart';
 import 'theme.dart';
 
@@ -52,8 +53,27 @@ class FinControlChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = labels.length;
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
     return LayoutBuilder(builder: (context, box) {
+      // великий шрифт: кожен підпис видно - стовпчики ширші, графік гортається
+      // вбік (спершу видно останні); на звичайному - усе в ширину екрана
+      var width = box.maxWidth;
+      if (finBigFont(context) && n > 0) {
+        var maxW = 0.0;
+        for (final l in labels) {
+          final tp = TextPainter(
+              text: TextSpan(text: l, style: TextStyle(fontSize: 12 * scale, fontWeight: FontWeight.w700)),
+              textDirection: TextDirection.ltr)
+            ..layout();
+          if (tp.width > maxW) maxW = tp.width;
+        }
+        final slot = math.max(44.0, maxW + 14);
+        final need = slot * n + _ChartPainter._left + _ChartPainter._right;
+        if (need > width) width = need;
+      }
+      final scroll = width > box.maxWidth;
       final painter = _ChartPainter(
+          labelScale: scroll ? scale : 1,
           values: values,
           labels: labels,
           stats: stats,
@@ -64,16 +84,39 @@ class FinControlChart extends StatelessWidget {
           bg: AppColors.bg,
           alert: finColor('terra'),
           signed: signed);
-      return GestureDetector(
+      final chart = GestureDetector(
         key: const ValueKey('fin-control-chart'),
         behavior: HitTestBehavior.opaque,
         onTapUp: (d) {
           if (n == 0) return;
-          final i = painter.indexAt(d.localPosition.dx, box.maxWidth);
+          final i = painter.indexAt(d.localPosition.dx, width);
           if (i >= 0 && i < values.length) onTap(i);
         },
-        child: CustomPaint(size: Size(box.maxWidth, height), painter: painter),
+        child: CustomPaint(size: Size(width, height), painter: painter),
       );
+      if (!scroll) return chart;
+      return Stack(children: [
+        SingleChildScrollView(
+          key: const ValueKey('fin-control-scroll'),
+          scrollDirection: Axis.horizontal,
+          reverse: true, // спершу - останні місяці
+          child: chart,
+        ),
+        // затінення ліворуч: там ще є стовпчики
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 26,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [AppColors.card, AppColors.card.withValues(alpha: 0)]),
+              ),
+            ),
+          ),
+        ),
+      ]);
     });
   }
 }
@@ -85,7 +128,11 @@ class _ChartPainter extends CustomPainter {
   final Color color, textColor, muted, bg, alert;
   final Set<int> selected;
   final bool signed;
+
+  /// Множник розміру підписів (великий шрифт - як текст застосунку).
+  final double labelScale;
   _ChartPainter({
+    this.labelScale = 1,
     required this.values,
     required this.labels,
     required this.stats,
@@ -98,7 +145,9 @@ class _ChartPainter extends CustomPainter {
     this.signed = false,
   });
 
-  static const _left = 8.0, _right = 8.0, _top = 44.0, _bottom = 26.0;
+  static const _left = 8.0, _right = 8.0, _top = 44.0;
+  // місце під підписи росте разом із ними (на звичайному - 26)
+  double get _bottom => 14 + 12 * labelScale;
 
   double _x(int i, double w) {
     final n = labels.length;
@@ -162,7 +211,7 @@ class _ChartPainter extends CustomPainter {
     double widthOf(String t, bool bold) => (TextPainter(
             text: TextSpan(
                 text: t,
-                style: TextStyle(fontSize: 12, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+                style: TextStyle(fontSize: 12 * labelScale, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
             textDirection: TextDirection.ltr)
           ..layout())
         .width;
@@ -190,7 +239,7 @@ class _ChartPainter extends CustomPainter {
           Offset(_x(i, w), h - _bottom / 2),
           TextStyle(
               color: on || selected.isEmpty ? muted : muted.withValues(alpha: 0.55),
-              fontSize: 12,
+              fontSize: 12 * labelScale,
               fontWeight: on ? FontWeight.w700 : FontWeight.w400));
     }
 
@@ -248,5 +297,6 @@ class _ChartPainter extends CustomPainter {
       o.color != color ||
       o.stats != stats ||
       o.signed != signed ||
+      o.labelScale != labelScale ||
       o.textColor != textColor;
 }
