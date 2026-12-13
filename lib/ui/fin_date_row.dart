@@ -87,10 +87,10 @@ class FinDateRow extends StatelessWidget {
           if (r > 0) rows.add(const SizedBox(height: 8));
           rows.add(IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (var c = r; c < r + per; c++) ...[
+              // останній неповний ряд («Обрати дату» сама) - на всю ширину
+              for (var c = r; c < r + per && c < chips.length; c++) ...[
                 if (c > r) const SizedBox(width: 8),
-                // останній неповний ряд: порожнє місце, щоб плитки були однакової ширини
-                Expanded(child: c < chips.length ? chips[c] : const SizedBox.shrink()),
+                Expanded(child: chips[c]),
               ],
             ]),
           ));
