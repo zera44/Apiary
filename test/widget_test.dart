@@ -378,7 +378,8 @@ void main() {
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.text('Заповнити параметри'), findsNothing); // форма - лише після скану
     expect(find.text('Оглянути: 1 вулик (червоні)'), findsNothing); // сірої підказки немає
-    expect(find.text('Сканувати'), findsOneWidget);
+    expect(find.text('Сканувати'), findsNothing); // напису під квадратом немає
+    expect(find.byKey(const ValueKey('map-scan-hive')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

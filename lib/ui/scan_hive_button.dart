@@ -8,7 +8,7 @@ import 'common.dart';
 import 'theme.dart';
 
 /// «Сканувати» - як кнопка QR у картці вулика: квадрат 52 з пунктирною медовою
-/// рамкою й підпис під ним; є вулики, яким пора огляд, - квадрат залитий медом.
+/// рамкою (без напису під нею; для диктора є підпис); є вулики, яким пора огляд, - квадрат залитий медом.
 /// Одна на карті й на головному: те саме місце до пікселя ([right], [topFor]) -
 /// обидва екрани кладуть її в Stack усередині SafeArea.
 class ScanHiveButton extends StatelessWidget {
@@ -43,15 +43,6 @@ class ScanHiveButton extends StatelessWidget {
                 ),
                 child: Icon(TablerIcons.scan, size: 30, color: due ? AppColors.bg : AppColors.create),
               ),
-            ),
-            const SizedBox(height: 3),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(color: AppColors.popupBg, borderRadius: BorderRadius.circular(6)),
-              child: Text(tr.scan,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(color: AppColors.create, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
           ]),
         ),
