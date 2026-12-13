@@ -28,15 +28,28 @@ class FinDateExtra {
       required this.onTap});
 }
 
-/// Швидкий вибір дати: сьогодні, вчора і «Обрати дату» (календар); за потреби -
+/// Швидкий вибір дати (нова операція, переказ, нотатка): сьогодні, вчора і «Обрати дату»
+/// (календар); за потреби -
 /// четверта плитка [extra]. Три (чи чотири) в ряд, на великому шрифті - по два.
 class FinDateRow extends StatelessWidget {
   final DateTime date;
   final ValueChanged<DateTime> onChanged;
   final VoidCallback onPickCalendar;
   final FinDateExtra? extra;
+
+  /// Відступи навколо ряду (у вікні - без бічних).
+  final EdgeInsets padding;
+
+  /// Ключ плитки «Обрати дату» (для тестів).
+  final Key? calendarKey;
   const FinDateRow(
-      {super.key, required this.date, required this.onChanged, required this.onPickCalendar, this.extra});
+      {super.key,
+      required this.date,
+      required this.onChanged,
+      required this.onPickCalendar,
+      this.extra,
+      this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      this.calendarKey});
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +96,7 @@ class FinDateRow extends StatelessWidget {
         ]),
         custom,
         onPickCalendar,
+        key: calendarKey,
       ),
       if (extra != null)
         Tooltip(
@@ -102,7 +116,7 @@ class FinDateRow extends StatelessWidget {
         ),
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: padding,
       // три в ряд; на великому шрифті, коли підписи не вміщуються, - два,
       // а далі по одному (текст не стискається)
       child: LayoutBuilder(builder: (context, box) {

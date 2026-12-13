@@ -235,7 +235,8 @@ class _NoteEditor extends StatefulWidget {
 
 class _NoteEditorState extends State<_NoteEditor> {
   late final TextEditingController _text = TextEditingController(text: widget.note?.text ?? '');
-  late DateTime _date = widget.note?.day ?? DateTime.now();
+  // нотатка - лише сьогоднішнім днем (дату не вибирають); змінена лишає свою дату
+  late final DateTime _date = widget.note?.day ?? DateTime.now();
   late String? _label = widget.note?.labelId;
   List<NoteLabel> _labels = const [];
   bool _saving = false;
@@ -255,15 +256,6 @@ class _NoteEditorState extends State<_NoteEditor> {
   Future<void> _loadLabels() async {
     final l = await widget.repo.listNoteLabels();
     if (mounted) setState(() => _labels = l);
-  }
-
-  Future<void> _pickDate() async {
-    final res = await showAppDatePicker(context, formatDdMmYyyy(_date));
-    final d = parseDdMmYyyy(res);
-    if (d == null || !mounted) return;
-    // день із вибору, час - поточний (порядок нотаток одного дня)
-    final n = DateTime.now();
-    setState(() => _date = DateTime(d.year, d.month, d.day, n.hour, n.minute, n.second));
   }
 
   Future<void> _newLabel() async {
@@ -339,7 +331,6 @@ class _NoteEditorState extends State<_NoteEditor> {
   @override
   Widget build(BuildContext context) {
     final muted = TextStyle(color: AppColors.textMuted, fontSize: 12.5, fontWeight: FontWeight.bold);
-    final today = _sameDay(_date, DateTime.now());
     return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       title: Text(widget.note == null ? tr.noteNew : tr.note),
@@ -357,17 +348,6 @@ class _NoteEditorState extends State<_NoteEditor> {
               style: TextStyle(color: AppColors.text, fontSize: 15),
               decoration: InputDecoration(hintText: tr.noteHint),
             ),
-            const SizedBox(height: 14),
-            Text(tr.date, style: muted),
-            const SizedBox(height: 6),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              _chip(tr.today, today, () {
-                final n = DateTime.now();
-                setState(() => _date = n);
-              }),
-              _chip(today ? tr.otherDate : formatDdMmYyyy(_date), !today, _pickDate,
-                  key: const ValueKey('note-date')),
-            ]),
             const SizedBox(height: 14),
             Text(tr.label, style: muted),
             const SizedBox(height: 6),
