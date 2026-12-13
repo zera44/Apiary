@@ -481,7 +481,7 @@ void main() {
   });
 
   testWidgets('карта: квадрат днів до обходу пасіки - прочерк без періодичності, число з нею', (tester) async {
-    var a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
+    final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
     final sq = find.byKey(const ValueKey('map-round-days'));
@@ -493,9 +493,9 @@ void main() {
     expect(r.right, greaterThan(screen.center.dx));
     expect(r.top, lessThan(screen.center.dy));
     await tester.runAsync(() => repo.updateApiary(apiaryId, visitPeriod: (10,)));
-    a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
+    final b = (await tester.runAsync<Apiary?>(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
+    await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: b)));
     await settle(tester);
     expect(find.descendant(of: sq, matching: find.text('–')), findsNothing);
     expect(find.descendant(of: sq, matching: find.text('10')), findsOneWidget);
