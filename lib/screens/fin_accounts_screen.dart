@@ -9,6 +9,7 @@ import '../logic/stock_format.dart';
 import '../ui/common.dart';
 import '../ui/fin_drawer.dart';
 import '../ui/nav_drawer.dart';
+import '../ui/fin_stack_row.dart';
 import '../ui/fin_style.dart';
 import '../ui/theme.dart';
 import '../ui/thousands_input.dart';
@@ -25,7 +26,8 @@ double? parseSignedAmount(String text) {
 }
 
 /// Сума для поля вводу: «1 250,5» (з розрядами, зі знаком).
-String amountFieldText(double v) {
+String amountFieldText(double value) {
+  final v = cents(value);
   final s = formatMoney(v.abs()).split(',');
   final whole = ThousandsFormatter.group(s[0]);
   return '${v < 0 ? '-' : ''}$whole${s.length > 1 ? ',${s[1]}' : ''}';
@@ -194,16 +196,21 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                 // імпорт з Excel - рідкісна дія: іконка у верхньому правому куті
                 trailing: Tooltip(
                   message: tr.finImport,
-                  child: Material(
-                    color: AppColors.roundBtn,
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      key: const ValueKey('fin-import'),
-                      onTap: _import,
-                      child: SizedBox.square(
-                          dimension: 44,
-                          child: Icon(TablerIcons.file_upload, color: AppColors.create, size: 24)),
+                  // кружечок 44, зона дотику 48
+                  child: TapZone(
+                    label: tr.finImport,
+                    onTap: _import,
+                    child: Material(
+                      color: AppColors.roundBtn,
+                      shape: const CircleBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        key: const ValueKey('fin-import'),
+                        onTap: _import,
+                        child: SizedBox.square(
+                            dimension: 44,
+                            child: Icon(TablerIcons.file_upload, color: AppColors.create, size: 24)),
+                      ),
                     ),
                   ),
                 ),
@@ -248,6 +255,8 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                               ]),
                             ),
                             IconButton(
+                              // приховати / показати суми
+                              tooltip: tr.finHideAmounts,
                               onPressed: () => setState(() => _hidden = !_hidden),
                               icon: Icon(
                                   _hidden ? TablerIcons.eye_off : TablerIcons.eye,
@@ -285,11 +294,47 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                               onTap: () => _open(account: a),
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
-                                child: Row(children: [
+                                child: Builder(builder: (context) {
+                                  final bal = _balances[a.id] ?? 0;
+                                  final balText = Text(_money(bal, a.currency),
+                                      style: TextStyle(
+                                          color: cents(bal) < 0 ? finColor('terra') : AppColors.text,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600));
+                                  // великий шрифт: назва зверху, під нею баланс ([FinStackRow])
+                                  if (finBigFont(context)) {
+                                    return FinStackRow(
+                                      key: ValueKey('fin-acc-stack-${a.id}'),
+                                      badge: FinBadge(icon: a.icon, color: a.color, size: 44),
+                                      name: Text.rich(
+                                          TextSpan(children: [
+                                            TextSpan(text: a.name),
+                                            if (!a.inTotal)
+                                              WidgetSpan(
+                                                  alignment: PlaceholderAlignment.middle,
+                                                  child: Padding(
+                                                      padding: const EdgeInsets.only(left: 6),
+                                                      child: Icon(TablerIcons.eye_off,
+                                                          size: 18, color: AppColors.textMuted))),
+                                          ]),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(color: AppColors.text, fontSize: 16)),
+                                      nameText: a.name,
+                                      left: balText,
+                                      right: a.foreign && _rates[a.currency] != null
+                                          ? Text('≈ ${_money(bal * _rates[a.currency]!)}',
+                                              style: TextStyle(color: AppColors.textMuted, fontSize: 12))
+                                          : null,
+                                    );
+                                  }
+                                  return Row(children: [
                                   FinBadge(icon: a.icon, color: a.color, size: 44),
                                   const SizedBox(width: 14),
                                   Expanded(
-                                      child: Text.rich(
+                                    // на великому шрифті сума під назвою (назва не рветься)
+                                    child: NameValueRow(
+                                      name: Text.rich(
                                           TextSpan(children: [
                                             TextSpan(text: a.name),
                                             // не враховується в загальній сумі
@@ -303,11 +348,17 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                           ]),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: AppColors.text, fontSize: 16))),
-                                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                          style: TextStyle(color: AppColors.text, fontSize: 16)),
+                                      nameText: a.name,
+                                      nameStyle: const TextStyle(fontSize: 16),
+                                      trailingTexts: [
+                                        (_money(_balances[a.id] ?? 0, a.currency),
+                                            const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                                      ],
+                                      trailing: [Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                                     Text(_money(_balances[a.id] ?? 0, a.currency),
                                         style: TextStyle(
-                                            color: (_balances[a.id] ?? 0) < 0
+                                            color: cents(_balances[a.id] ?? 0) < 0
                                                 ? finColor('terra')
                                                 : AppColors.text,
                                             fontSize: 16,
@@ -315,8 +366,11 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                     if (a.foreign && _rates[a.currency] != null)
                                       Text('≈ ${_money((_balances[a.id] ?? 0) * _rates[a.currency]!)}',
                                           style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                                  ]),
-                                ]),
+                                  ])],
+                                    ),
+                                  ),
+                                ]);
+                                }),
                               ),
                             ),
                           ),

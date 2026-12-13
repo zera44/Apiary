@@ -627,19 +627,27 @@ class _FillDialogState extends State<_FillDialog> {
                         style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
                     // звичайний Text: плитки міряє IntrinsicHeight, а WholeWordsText
                     // (LayoutBuilder) цього не вміє
-                    // значення в один рядок: за браку місця зменшується, слово не рветься
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(value,
-                          maxLines: 1,
-                          softWrap: false,
+                    // кілька слів - переносяться цілими (на великому шрифті не стискаються);
+                    // одне (дата «11.12.2026») - в один рядок, за браку місця зменшується
+                    if (value.trim().contains(' '))
+                      Text(value,
+                          maxLines: 2,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              color: AppColors.text,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              height: 1.2)),
-                    ),
+                              color: AppColors.text, fontSize: 18, fontWeight: FontWeight.bold, height: 1.2))
+                    else
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(value,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: AppColors.text,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                height: 1.2)),
+                      ),
                   ]),
                 ),
               ),
@@ -766,12 +774,13 @@ class _FillDialogState extends State<_FillDialog> {
             const SizedBox(height: 4),
             Text(tr.queenPresent, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
             const SizedBox(height: 10),
-            Wrap(spacing: 10, runSpacing: 10, children: [
+            // 48 - зона дотику (було 46), проміжок менший - ряд той самий
+            Wrap(spacing: 8, runSpacing: 8, children: [
               for (final (label, c) in queenTagChoices)
                 ColorTagSwatch(
                   key: ValueKey('queen-color-$label'),
                   fill: c,
-                  size: 46,
+                  size: 48,
                   selected: cur == label,
                   tooltip: c == null ? tr.queenNoMark : queenColorShown(label),
                   onTap: () => Navigator.pop(ctx, label),
@@ -908,13 +917,13 @@ class _FillDialogState extends State<_FillDialog> {
       case DataTypes.color:
         final colorLabel = _picked[p.id] ?? '';
         final queen = p.baseKey == kQueenMarkKey;
-        final swatches = Wrap(spacing: 8, runSpacing: 8, children: [
+        final swatchItems = <Widget>[
           for (final (label, c) in queenTagChoices)
             HoneyRing(
               on: false,
               child: ColorTagSwatch(
               fill: c,
-              size: 34,
+              size: 48, // зона дотику 48
               selected: colorLabel == label,
               tooltip: queen ? queenColorShown(label) : label,
               // повторний тап по обраному кольору — зняти вибір
@@ -928,7 +937,9 @@ class _FillDialogState extends State<_FillDialog> {
                       _lessonCheck();
                     },
             )),
-        ]);
+        ];
+        // один ряд кружечків по 48 з видимою смугою прокрутки вбік
+        final swatches = _SwatchScroller(children: swatchItems);
         if (!queen) return swatches;
         // каскад: спершу «Є матка» / «Немає матки»; кольори - лише коли матка є
         // (в уроці кольори видно одразу - там просять обрати саме колір)
@@ -972,13 +983,18 @@ class _FillDialogState extends State<_FillDialog> {
           setState(() => _error = null);
           _lessonCheck();
         }
-        Widget step(IconData icon, int d) => Material(
-              color: AppColors.darkBtn,
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: readOnly ? null : () => bump(d),
-                child: SizedBox.square(dimension: 44, child: Icon(icon, color: AppColors.text, size: 22)),
+        // кнопка 44, зона дотику 48; підпис для диктора
+        Widget step(IconData icon, int d) => TapZone(
+              label: d < 0 ? '−1' : '+1',
+              onTap: readOnly ? null : () => bump(d),
+              child: Material(
+                color: AppColors.darkBtn,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: readOnly ? null : () => bump(d),
+                  child: SizedBox.square(dimension: 44, child: Icon(icon, color: AppColors.text, size: 22)),
+                ),
               ),
             );
         return Row(children: [
@@ -1123,7 +1139,8 @@ class _FillDialogState extends State<_FillDialog> {
         valueListenable: lessonBubbleTop,
         // урок: вміст прокручується з-під хмарки пасічника
         builder: (context, top, child) => SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(16, 0, 16,
+          // зверху запас: підсвітка плитки не обрізається
+          padding: EdgeInsets.fromLTRB(16, 14, 16,
               12 + (_lesson != null && top > 0
                   ? math.max(0.0, MediaQuery.sizeOf(context).height - top - kFillActionsHeight)
                   : 0)),
@@ -1164,17 +1181,17 @@ class _FillDialogState extends State<_FillDialog> {
             // обхід: кожна кнопка записує своє й відкриває наступний вулик;
             // усі на сьогодні оглянуті — огляд закривається.
             // Урок показує ті самі кнопки, що й справжня форма: діє лише дискета.
-            Row(children: [
-              // огляд: «Змін немає» і широка «Зберегти огляд»; «Пропустити» - стрілкою
-              Expanded(
+            // На великому шрифті, коли «Змін немає» не вміщується в третину, -
+            // вона зі стрілкою окремим рядком, «Зберегти огляд» на всю ширину під ними.
+            LayoutBuilder(builder: (context, box) {
+              final noChanges = Expanded(
                   child: PillButton(
                       text: tr.noChanges,
                       bg: AppColors.neutralBtn,
                       fg: AppColors.text,
                       height: 50,
-                      onPressed: _saving || _lesson != null ? null : () => _quick(FillAction.noChange))),
-              const SizedBox(width: 8),
-              Expanded(
+                      onPressed: _saving || _lesson != null ? null : () => _quick(FillAction.noChange)));
+              final save = Expanded(
                 flex: 2,
                 child: HoneyRing(
                   on: _ring(5),
@@ -1191,16 +1208,26 @@ class _FillDialogState extends State<_FillDialog> {
                             : () => _save(next: true),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              CircleIconButton(
+              );
+              final arrow = CircleIconButton(
                   icon: 'arrow_right',
                   bg: AppColors.neutralBtn,
                   iconColor: AppColors.text,
                   size: 50,
                   tooltip: tr.skip,
-                  onPressed: _saving || _lesson != null ? null : () => _quick(FillAction.skip)),
-            ])
+                  onPressed: _saving || _lesson != null ? null : () => _quick(FillAction.skip));
+              final third = (box.maxWidth - 16 - 50) / 3;
+              final fits = !box.maxWidth.isFinite ||
+                  textWidthOf(context, tr.noChanges, const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)) + 20 <= third;
+              if (fits) {
+                return Row(children: [noChanges, const SizedBox(width: 8), save, const SizedBox(width: 8), arrow]);
+              }
+              return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [noChanges, const SizedBox(width: 8), arrow]),
+                const SizedBox(height: 8),
+                Row(children: [save]),
+              ]);
+            })
           else
             Row(children: [
               Expanded(
@@ -1257,4 +1284,41 @@ class WholeValueFormatter extends TextInputFormatter {
     }
     return oldValue;
   }
+}
+
+
+/// Ряд кольорів: один рядок, прокручується вбік, смуга прокрутки завжди видна.
+class _SwatchScroller extends StatefulWidget {
+  final List<Widget> children;
+  const _SwatchScroller({required this.children});
+
+  @override
+  State<_SwatchScroller> createState() => _SwatchScrollerState();
+}
+
+class _SwatchScrollerState extends State<_SwatchScroller> {
+  final _ctl = ScrollController();
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+        controller: _ctl,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _ctl,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(children: [
+            for (var i = 0; i < widget.children.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              widget.children[i],
+            ],
+          ]),
+        ),
+      );
 }

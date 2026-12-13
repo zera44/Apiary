@@ -16,6 +16,9 @@ import 'package:apiary/ui/common.dart' show PillButton;
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:apiary/ui/text_scale.dart';
+import 'package:flutter/rendering.dart';
+import 'package:apiary/tutorial/guided.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -520,14 +523,19 @@ void main() {
 
     testWidgets('нечітка розмітка: позиції з неї, «Корегування» і перегляд розмітки', (tester) async {
       await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _MarkOcr(_marked('770,00'))));
+      expect(find.widgetWithText(TextField, '770'), findsOneWidget);
+      expect(find.textContaining('Сума не зійшлась'), findsOneWidget);
+      // таблиця товарів - нижче за чеком (у тестовому шрифті дати стають двома рядами)
+      await tester.scrollUntilVisible(find.widgetWithText(TextField, 'Корегування'), 200,
+          scrollable: find.byType(Scrollable).first);
       expect(find.widgetWithText(TextField, 'Вощина пасічна'), findsOneWidget);
       expect(find.widgetWithText(TextField, '120'), findsOneWidget); // ціна за одиницю, 5 x 120 = 600
       expect(find.widgetWithText(TextField, 'Мед липовий 0.5кг'), findsOneWidget);
-      expect(find.textContaining('Сума не зійшлась'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Корегування'), findsOneWidget);
       expect(find.widgetWithText(TextField, '20'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '770'), findsOneWidget);
 
+      await tester.ensureVisible(find.byKey(const Key('receipt-markup')));
+      await settle(tester);
       await tester.tap(find.byKey(const Key('receipt-markup')));
       await settle(tester);
       expect(find.byType(ReceiptMarkupScreen), findsOneWidget);
@@ -815,7 +823,7 @@ void main() {
       expect(cam.dx, lessThan(gal.dx));
       expect(find.text('Сфотографувати чек'), findsNothing);
       expect(find.text('або обрати з галереї'), findsNothing);
-      expect(find.text('Позавчора'), findsOneWidget);
+      expect(find.text('Вчора'), findsOneWidget);
       // після розпізнаного чека кнопки лишаються: можна перезняти
       await tester.pumpWidget(const SizedBox());
       await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _FakeOcr(_receipt)));
@@ -851,8 +859,13 @@ void main() {
       }
     }
 
-    testWidgets('таблиця товарів схована, доки не торкнутись кнопки біля коментаря', (tester) async {
+    testWidgets('таблиця товарів схована, доки не торкнутись «Товари» (4-та плитка біля дати)', (tester) async {
       await open(tester, FinAddScreen(repo: repo));
+      // «Товари» - у ряду дат, а коментар на всю ширину під ним
+      expect(find.descendant(of: find.byKey(const Key('fin-table-toggle')), matching: find.text('Товари')),
+          findsOneWidget);
+      expect(tester.getTopLeft(find.byKey(const Key('fin-table-toggle'))).dy,
+          lessThan(tester.getTopLeft(find.byKey(const ValueKey('fin-note'))).dy));
       expect(find.text('+ Рядок'), findsNothing);
       await tester.tap(find.byKey(const Key('fin-table-toggle')));
       await tester.pump();
@@ -862,17 +875,35 @@ void main() {
       expect(find.text('+ Рядок'), findsNothing);
     });
 
-    testWidgets('категорій на екрані вісім у два ряди по чотири: сім і «Більше»', (tester) async {
+    testWidgets('категорій на екрані шість у два ряди по три: п\'ять і «Більше»', (tester) async {
       await open(tester, FinAddScreen(repo: repo));
       final cats = (await tester.runAsync(() => repo.listFinCategories(kind: kFinExpense)))!;
-      if (cats.length > 7) {
+      if (cats.length > 5) {
         expect(find.text('Більше'), findsOneWidget);
         final first = tester.getTopLeft(find.text(cats.first.name)).dy;
-        final fifth = tester.getTopLeft(find.text(cats[4].name)).dy;
-        expect(fifth, greaterThan(first), reason: 'п\'ята категорія - у другому ряду');
         final fourth = tester.getTopLeft(find.text(cats[3].name)).dy;
-        expect(fourth, first, reason: 'у ряду чотири категорії');
+        expect(fourth, greaterThan(first), reason: 'четверта категорія - у другому ряду');
+        final third = tester.getTopLeft(find.text(cats[2].name)).dy;
+        expect(third, first, reason: 'у ряду три категорії');
+        expect(find.text(cats[5].name), findsNothing, reason: 'шоста - за «Більше»');
       }
+    });
+
+    testWidgets('дата: «Сьогодні», «Вчора» і «Обрати дату», без «Позавчора»', (tester) async {
+      await open(tester, FinAddScreen(repo: repo));
+      expect(find.text('Сьогодні'), findsOneWidget);
+      expect(find.text('Вчора'), findsOneWidget);
+      expect(find.text('Обрати дату'), findsOneWidget);
+      expect(find.text('Позавчора'), findsNothing);
+      // календар - вікно знизу: тап по дню одразу ставить дату
+      await tester.tap(find.text('Обрати дату'));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('date-sheet-calendar')), findsOneWidget);
+      expect(find.text('Готово'), findsNothing);
+      expect(find.text('Скасувати'), findsOneWidget);
+      await tester.tap(find.text('Скасувати'));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('date-sheet-calendar')), findsNothing);
     });
 
     testWidgets('категорія обрана - у чеку вона стає компактним рядком', (tester) async {
@@ -923,6 +954,74 @@ void main() {
         }
       }
     });
+
+    testWidgets('сума в кільці: звичайний шрифт - всередині, найбільший - над кільцем, не стиснута',
+        (tester) async {
+      await tester.runAsync(() async {
+        final cat = (await repo.listFinCategories()).firstWhere((c) => c.kind == kFinExpense);
+        await repo.addFinOp(kind: kFinExpense, categoryId: cat.id, amount: 12, date: DateTime.now()); // «12 ₴»: у тестовому шрифті вміщується лише на звичайному
+      });
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final scale in [1.0, AppTextScale.levels.last]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(),
+          builder: (c, child) =>
+              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+          home: FinanceScreen(repo: repo),
+        ));
+        await settle(tester);
+        final sum = find.byKey(const ValueKey('fin-total'));
+        expect(sum, findsOneWidget);
+        final ring = tester.getRect(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'fin-donut').first);
+        final r = tester.getRect(sum);
+        // текст не стиснутий: розмір як у стилі (28 × масштаб)
+        expect(tester.renderObject<RenderParagraph>(find.descendant(of: sum, matching: find.byType(RichText)).first)
+                .textScaler.scale(28), closeTo(28 * scale, 0.01));
+        if (scale == 1.0) {
+          expect(find.byKey(const ValueKey('fin-bar')), findsNothing);
+          expect(ring.contains(r.center), isTrue, reason: 'звичайний шрифт - сума в кільці');
+        } else {
+          expect(r.bottom, lessThanOrEqualTo(ring.top + 1), reason: 'найбільший шрифт - сума над смугою');
+          expect(find.byKey(const ValueKey('fin-bar')), findsOneWidget, reason: 'найбільший шрифт - смуга замість кільця');
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
+    testWidgets('рядок категорії: до 1.3 - як було; найбільший - назва зверху, під нею сума, смужка частки',
+        (tester) async {
+      await tester.runAsync(() async {
+        final id = await repo.addFinCategory('Продукти харчування', kFinExpense, icon: 'cart', color: 'teal');
+        await repo.addFinOp(kind: kFinExpense, categoryId: id, amount: 82704.56, date: DateTime.now());
+      });
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final scale in [1.15, AppTextScale.levels.last]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(),
+          builder: (c, child) =>
+              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+          home: FinanceScreen(repo: repo),
+        ));
+        await settle(tester);
+        final stack = find.byWidgetPredicate(
+            (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('fin-cat-stack-'));
+        // малий шрифт (до 1.3) - як було, без стовпця; великий - стовпцем
+        if (scale < 1.3) {
+          expect(stack, findsNothing, reason: 'малий шрифт - як було');
+        } else {
+          // список ліниво будується: на великому шрифті рядок категорії нижче екрана
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+          await settle(tester);
+          expect(stack, findsWidgets, reason: 'найбільший шрифт - розкладка стовпцем');
+          expect(find.descendant(of: stack.first, matching: find.byType(LinearProgressIndicator)), findsOneWidget);
+          final name = tester.getRect(find.descendant(of: stack.first, matching: find.byType(Tooltip)).first);
+          final sum = tester.getRect(find.descendant(of: stack.first, matching: find.textContaining('₴')).first);
+          expect(sum.top, greaterThanOrEqualTo(name.bottom - 1), reason: 'сума під назвою');
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
   });
 
   group('екран «Операції»: період і експорт', () {
@@ -932,6 +1031,40 @@ void main() {
         await tester.pump(const Duration(milliseconds: 80));
       }
     }
+
+    testWidgets('операції на великому шрифті - категорія зверху, під нею дата й сума; на звичайному як було',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.runAsync(() async {
+        final cat = (await repo.listFinCategories()).firstWhere((c) => c.kind == kFinExpense);
+        await repo.addFinOp(kind: kFinExpense, categoryId: cat.id, amount: 412.5, date: DateTime.now());
+      });
+      for (final scale in [1.0, AppTextScale.levels.last]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(),
+          builder: (c, child) =>
+              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+          home: FinHistoryScreen.thisMonth(repo: repo),
+        ));
+        await settle(tester);
+        final stack = find.byWidgetPredicate(
+            (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('fin-entry-stack-'));
+        if (scale == 1.0) {
+          expect(stack, findsNothing);
+          expect(find.byType(FinEntryTile), findsWidgets);
+        } else {
+          // список ліниво будується: на великому шрифті запис нижче шапки
+          await tester.dragUntilVisible(stack.first, find.byType(Scrollable).last, const Offset(0, -200));
+          await settle(tester);
+          expect(stack, findsWidgets);
+          final name = tester.getRect(find.descendant(of: stack.first, matching: find.byType(Tooltip)).first);
+          final sum = tester.getRect(find.descendant(of: stack.first, matching: find.textContaining('412')).first);
+          expect(sum.top, greaterThanOrEqualTo(name.bottom - 1), reason: 'сума під назвою');
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
 
     testWidgets('коригування рахунків за день згорнуті в один рядок', (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));

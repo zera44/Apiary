@@ -3,6 +3,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/finance.dart';
 import '../logic/stock_format.dart';
+import 'common.dart';
 import 'icons.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
@@ -261,7 +262,9 @@ class FinColorGrid extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               for (final k in keys.skip(i).take(6))
-                GestureDetector(
+                // кружечок 40, зона дотику 48
+                TapZone(
+                  label: tr.finColorName(k),
                   onTap: () => onPick(k),
                   child: Container(
                     width: 40,
@@ -355,7 +358,11 @@ class FinStylePicker extends StatelessWidget {
           final d = ((c.maxWidth - 5 * 8) / 6).clamp(36.0, 48.0);
           return Wrap(spacing: 8, runSpacing: 8, children: [
             for (final k in icons)
-              GestureDetector(
+              Semantics(
+                button: true,
+                selected: k == icon,
+                label: tr.finIconName(k),
+                child: GestureDetector(
                 key: ValueKey('fin-icon-$k'),
                 onTap: () => onIcon(k),
                 child: Container(
@@ -370,15 +377,16 @@ class FinStylePicker extends StatelessWidget {
                         size: 22, color: k == icon ? AppColors.bg : AppColors.textMuted),
                   ),
                 ),
-              ),
+              )),
           ]);
         }),
         GestureDetector(
           key: const ValueKey('fin-icons-all'),
           onTap: () => _allIcons(context),
           behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+          // зона дотику 48 заввишки
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: Row(children: [
               Icon(TablerIcons.search, size: 18, color: AppColors.addObject),
               const SizedBox(width: 8),
@@ -396,31 +404,39 @@ class FinStylePicker extends StatelessWidget {
         ),
         LayoutBuilder(builder: (context, c) {
           final d = ((c.maxWidth - 9 * 6) / 10).clamp(28.0, 40.0);
-          return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            for (final k in colors)
-              GestureDetector(
-                key: ValueKey('fin-color-$k'),
-                onTap: () => onColor(k),
-                child: Container(
-                  width: d,
-                  height: d,
-                  decoration: BoxDecoration(
-                    color: kFinColors[k],
-                    shape: BoxShape.circle,
-                    border: k == color ? Border.all(color: AppColors.text, width: 3) : null,
+          // кружечок d, зона дотику - уся клітинка ряду завширшки й 48 заввишки
+          Widget zone(Key key, String label, bool sel, VoidCallback tap, Widget dot) => Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: sel,
+                  label: label,
+                  child: GestureDetector(
+                    key: key,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: tap,
+                    child: SizedBox(height: 48, child: Center(child: dot)),
                   ),
                 ),
-              ),
-            GestureDetector(
-              key: const ValueKey('fin-colors-all'),
-              onTap: () => _allColors(context),
-              child: Container(
-                width: d,
-                height: d,
-                decoration: BoxDecoration(color: AppColors.typeBtn, shape: BoxShape.circle),
-                child: Icon(TablerIcons.plus, size: 18, color: AppColors.textMuted),
-              ),
-            ),
+              );
+          return Row(children: [
+            for (final k in colors)
+              zone(ValueKey('fin-color-$k'), tr.finColorName(k), k == color, () => onColor(k),
+                  Container(
+                    width: d,
+                    height: d,
+                    decoration: BoxDecoration(
+                      color: kFinColors[k],
+                      shape: BoxShape.circle,
+                      border: k == color ? Border.all(color: AppColors.text, width: 3) : null,
+                    ),
+                  )),
+            zone(const ValueKey('fin-colors-all'), tr.color, false, () => _allColors(context),
+                Container(
+                  width: d,
+                  height: d,
+                  decoration: BoxDecoration(color: AppColors.typeBtn, shape: BoxShape.circle),
+                  child: Icon(TablerIcons.plus, size: 18, color: AppColors.textMuted),
+                )),
           ]);
         }),
       ]),
@@ -459,7 +475,10 @@ class _FinIconSheetState extends State<_FinIconSheet> {
       ));
       groups.add(Wrap(spacing: 10, runSpacing: 10, children: [
         for (final k in keys)
-          GestureDetector(
+          Semantics(
+            button: true,
+            label: tr.finIconName(k),
+            child: GestureDetector(
             onTap: () => Navigator.pop(context, k),
             child: Container(
               width: 48,
@@ -474,7 +493,7 @@ class _FinIconSheetState extends State<_FinIconSheet> {
                     color: k == widget.selected ? AppColors.bg : AppColors.textMuted),
               ),
             ),
-          ),
+          )),
       ]));
     }
     return SafeArea(
@@ -509,8 +528,29 @@ Color finColor(String key) => kFinColors[key] ?? kFinColors['honey']!;
 /// Назва для запису без категорії - прихід, внесений прямо на складі.
 String get kFinStockCategoryName => tr.finFromStock;
 
+/// Сума до копійок; залишок дробової похибки (−0,0001) - рівно 0, щоб не
+/// показувати «−0 ₴» чи «+0 ₴».
+double cents(double v) {
+  final r = (v * 100).round() / 100;
+  return r == 0 ? 0.0 : r;
+}
+
+/// Колір суми зі знаком: нуль - звичайний (ні добре, ні погано).
+Color finSignColor(double v, Color plus, Color minus) {
+  final c = cents(v);
+  return c == 0 ? AppColors.text : (c > 0 ? plus : minus);
+}
+
+/// «+12 ₴» / «−12 ₴»; нуль - просто «0 ₴», без знака.
+String signedUah(double v, {required bool plus}) =>
+    cents(v) == 0 ? uah(0) : '${plus ? '+' : '−'}${uah(v.abs())}';
+
+/// Сума зі своїм знаком: «+12 ₴», «−12 ₴», «0 ₴».
+String netUah(double v) => '${cents(v) > 0 ? '+' : ''}${uah(v)}';
+
 /// Гроші з пропусками між тисячами: 12500 -> «12 500 ₴».
-String uah(double v) {
+String uah(double value) {
+  final v = cents(value);
   final s = formatMoney(v.abs());
   final parts = s.split(',');
   final whole = parts[0];
@@ -576,8 +616,10 @@ class FinSegment extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged(i),
+                // 44 - зона дотику перемикача (була 38); великий шрифт - росте
                 child: Container(
-                  height: 38,
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i == selected ? AppColors.create : Colors.transparent,

@@ -13,6 +13,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # системні тексти Flutter українською (вибір часу, «Вставити», підказки)
+  flutter_localizations:
+    sdk: flutter
   # SQLite: sqflite — на Android/iOS; sqflite_common_ffi + sqlite3_flutter_libs —
   # на комп'ютері - лише в тестах (Android-збірка CI їх не вкладає).
   sqflite: ^2.3.3

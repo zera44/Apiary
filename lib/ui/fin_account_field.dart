@@ -61,7 +61,7 @@ Future<String?> pickFinAccount(
                         const SizedBox(width: 8),
                         Text(money(balances[a.id] ?? a.startBalance, a.currency),
                             style: TextStyle(
-                                color: (balances[a.id] ?? 0) < 0 ? AppColors.danger : AppColors.textMuted,
+                                color: cents(balances[a.id] ?? 0) < 0 ? AppColors.danger : AppColors.textMuted,
                                 fontSize: 15)),
                       ]),
                     ),
@@ -108,14 +108,15 @@ class FinAccountField extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    // довга назва рахунку - два рядки
                     Text(a == null ? '—' : (a.foreign ? '${a.name} · ${a.currency}' : a.name),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600)),
                     if (a != null && balance != null)
                       Text(money(balance!, a.currency),
                           style: TextStyle(
-                              color: balance! < 0 ? AppColors.danger : AppColors.textMuted, fontSize: 12)),
+                              color: cents(balance!) < 0 ? AppColors.danger : AppColors.textMuted, fontSize: 12)),
                   ]),
                 ),
                 Icon(TablerIcons.chevron_down, color: AppColors.textMuted),

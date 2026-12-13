@@ -27,6 +27,7 @@ import 'package:apiary/ui/orientation.dart';
 import 'package:apiary/ui/start_screen.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
+import 'package:apiary/ui/hive_postbox.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -201,6 +202,27 @@ void main() {
       await settle(tester);
       final start = tester.getRect(find.widgetWithText(PillButton, 'Почати'));
       expect(start.bottom, lessThanOrEqualTo(411), reason: 'шрифт ×$scale');
+    }
+    AppTextScale.value.value = 1.0;
+  });
+
+  testWidgets('головний на найбільшому шрифті: усе видно без прокрутки, без пасічника й поштомата', (tester) async {
+    for (final size in const [Size(411, 914), Size(393, 851)]) {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      AppTextScale.value.value = AppTextScale.levels.last;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('home-logo-row')), findsOneWidget, reason: '$size');
+      expect(find.byKey(const ValueKey('home-assistant')), findsNothing, reason: 'без пасічника');
+      // без поштомата; усі плитки видно без прокрутки
+      expect(find.byType(HivePostbox), findsNothing);
+      for (final t in ['Почати', 'Навчання', 'Відгук']) {
+        expect(tester.getRect(find.text(t).last).bottom, lessThanOrEqualTo(size.height), reason: '$t ($size)');
+      }
+      expect(tester.takeException(), isNull);
     }
     AppTextScale.value.value = 1.0;
   });

@@ -27,6 +27,7 @@ import '../ui/hive_postbox.dart';
 import '../ui/invitations_sheet.dart';
 import '../ui/start_screen.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import 'apiary_list_screen.dart';
 import 'feedback_chat_screen.dart';
 import 'map_screen.dart';
@@ -37,6 +38,7 @@ import 'fin_add_screen.dart';
 import 'finance_screen.dart';
 import 'stock_screen.dart';
 import '../ui/pill_choice.dart';
+import '../ui/scan_hive_button.dart';
 import '../ui/text_scale.dart';
 import '../tutorial/auto_lessons.dart';
 import '../ui/app_intro.dart';
@@ -126,6 +128,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Номер оновлення фону: карта під меню перечитує вулики на місці.
   int _backdropGen = 0;
+
+  /// Пасіці під меню пора огляд - «Сканувати» залита медом.
+  bool _scanDue = false;
+
 
   /// Чи головний екран зараз нагорі (не під іншою сторінкою чи вікном).
   bool _onTop = true;
@@ -298,10 +304,15 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!HomeScreen.mapBackdrop) return;
     final req = ++_backdropReq;
     final a = await repo.startApiary();
+    // «Сканувати» залита медом, як на карті цієї пасіки, коли є кому пора огляд
+    final now = DateTime.now();
+    final due = a != null &&
+        (await repo.visitTargets()).any((t) => t.apiaryId == a.id && dueReminder(t, now: now) != null);
     if (!mounted || req != _backdropReq) return;
     setState(() {
       _backdrop = a;
       _backdropGen++;
+      _scanDue = due;
     });
   }
 
@@ -346,6 +357,10 @@ class _HomeScreenState extends State<HomeScreen> {
     void push(Widget w) => nav.push(MaterialPageRoute(builder: (_) => w));
     final size = MediaQuery.sizeOf(context);
     final landscape = size.width > size.height && size.height < 600;
+    // великий шрифт (від 1.3) у портреті: без прокрутки - логотип, «Vulyk» і
+    // «Сканувати» в одному рядку, без пасічника, поштомат на низу панелі,
+    // плитки нижчі (значок поруч із назвою)
+    final compact = !landscape && MediaQuery.textScalerOf(context).scale(10) / 10 >= 1.3;
     // ландшафт: лого маленьке, порадник - нижча бульбашка
     final logo = Column(mainAxisSize: MainAxisSize.min, children: [
       // логотип - теж «Що нового»: на дотик трохи пульсує й відкриває
@@ -371,10 +386,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     final tiles = ValueListenableBuilder<Set<AppModule>>(
       valueListenable: Modules.notifier,
-      builder: (context, mods, _) => IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      builder: (context, mods, _) => _TileRows(compact: compact, tiles: [
       if (mods.contains(AppModule.fin))
       _Tile(
+          row: compact,
           icon: Icon(TablerIcons.wallet, size: 30, color: AppColors.text),
           label: tr.finances,
           onTap: () => push(FinanceScreen(repo: repo)),
@@ -388,18 +403,21 @@ class _HomeScreenState extends State<HomeScreen> {
           }),
       if (mods.contains(AppModule.stock))
       _Tile(
+          row: compact,
           icon: AppIcon('box', size: 28, color: AppColors.text),
           label: tr.stock,
           onTap: () => push(StockScreen(repo: repo))),
       _Tile(
+          row: compact,
           icon: Icon(TablerIcons.school, size: 30, color: AppColors.text),
           label: tr.tutorial,
           onTap: () => push(TutorialScreen(realRepo: repo))),
       _Tile(
+          row: compact,
           icon: AppIcon('feedback', size: 28, color: AppColors.text),
           label: tr.feedbackShort,
           onTap: () => openFeedback(nav)),
-    ])));
+    ]));
     // хто увійшов, «Вийти» і стан синхронізації - у Налаштуваннях → «Головне»
     final guest = <Widget>[
       if (auth.user == null && auth.configured) ...[
@@ -432,6 +450,18 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(children: children),
         );
     final panel = Column(mainAxisSize: MainAxisSize.min, children: [
+      if (compact)
+        // без пасічника й поштомата (пошта - у пораді); плитки нижчі
+        hivePanel([
+          _Banner(text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
+          const SizedBox(height: 10),
+          _Advisor(repo: repo, bare: true),
+          const SizedBox(height: 12),
+          start,
+          const SizedBox(height: 12),
+          tiles,
+        ])
+      else
       hivePanel([
         _Banner(
             text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
@@ -467,7 +497,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
     return Scaffold(
       body: SafeArea(
-        child: Stack(children: [
+        // на весь екран: усі шари - Positioned (інакше Stack стискається до нуля)
+        child: Stack(fit: StackFit.expand, children: [
           if (_backdrop == null)
             const Positioned.fill(child: _HoneycombBackdrop())
           else ...[
@@ -482,12 +513,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         refresh: _backdropGen))),
             Positioned.fill(child: ColoredBox(color: Colors.black.withValues(alpha: 0.5))),
           ],
-          // зверху - кнопки QR і налаштувань: прокручуваний вміст ховається
-          // під ними, а не наїжджає
-          Padding(
-            padding: const EdgeInsets.only(top: 56),
-            child: ClipRect(
-              child: Center(
+          // логотип і меню - поверх шапки пасіки під ними (нічого не ховається під неї)
+          Positioned.fill(
+            child: Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: landscape
@@ -497,30 +525,50 @@ class _HomeScreenState extends State<HomeScreen> {
                       : ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 420),
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            logo,
-                            const SizedBox(height: 16),
+                            if (compact)
+                              // місце під рядок логотипа (він угорі, на рівні «Сканувати»)
+                              SizedBox(height: ScanHiveButton.topFor(AssistantSlot.shown.value) + 52 + 14)
+                            else ...[
+                              logo,
+                              const SizedBox(height: 16),
+                            ],
                             panel,
                           ])),
                 ),
               ),
-            ),
           ),
-          // сканер QR і налаштування - значками в лівому верхньому куті (меню ☰
-          // тут немає; праворуч угорі - помічник, як на всіх екранах)
-          Positioned(
-            top: 12,
-            left: 12,
-            child: Row(children: [
-              CircleIconButton(
-                icon: 'qr',
-                bg: AppColors.darkBtn,
-                iconColor: AppColors.text,
-                size: 48,
-                tooltip: tr.scanQr,
-                onPressed: () => AppDrawer.openHiveByQr(nav, repo),
+          // компактно: логотип (як квадрат «Сканувати», 52) і «Vulyk» - на одній лінії з ним
+          if (compact)
+            ValueListenableBuilder<bool>(
+              valueListenable: AssistantSlot.shown,
+              builder: (context, asst, child) => Positioned(
+                left: 14,
+                top: ScanHiveButton.topFor(asst),
+                child: child!,
               ),
-            ]),
-          ),
+              child: Row(key: const ValueKey('home-logo-row'), mainAxisSize: MainAxisSize.min, children: [
+                _PulseTap(
+                  key: const ValueKey('logo-whats-new'),
+                  label: tr.whatsNew,
+                  onTap: () => WhatsNewScreen.open(nav),
+                  child: const AppLogo(size: 52),
+                ),
+                const SizedBox(width: 10),
+                Text('Vulyk',
+                    style: TextStyle(color: AppColors.text, fontSize: 28, fontWeight: FontWeight.w800, height: 1)),
+              ]),
+            ),
+          // «Сканувати» - там само, що й на карті, до пікселя (кружечка QR ліворуч немає)
+          if (Modules.has(AppModule.qr))
+            ValueListenableBuilder<bool>(
+              valueListenable: AssistantSlot.shown,
+              builder: (context, asst, child) => Positioned(
+                right: ScanHiveButton.right,
+                top: ScanHiveButton.topFor(asst),
+                child: child!,
+              ),
+              child: ScanHiveButton(due: _scanDue, onTap: () => AppDrawer.openHiveByQr(nav, repo)),
+            ),
           const Positioned.fill(child: ScreenFrame()),
           _StartupPrompts(repo: repo),
         ]),
@@ -545,14 +593,15 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
+        // шестірня 40 із зоною дотику 48 - тому відступ 1 (висота стрічки та сама)
+        padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 8),
         decoration: BoxDecoration(
           color: AppColors.hive,
           borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
         ),
         // текст - по центру, шестірня налаштувань - праворуч у стрічці
         child: Row(children: [
-          const SizedBox(width: 40),
+          const SizedBox(width: 48),
           Expanded(
               child: Text(text,
                   textAlign: TextAlign.center,
@@ -571,10 +620,19 @@ class _Tile extends StatelessWidget {
 
   /// Утримання - швидка дія розділу (напр., «Фінанси» - одразу нова витрата).
   final VoidCallback? onLongPress;
-  const _Tile({required this.icon, required this.label, required this.onTap, this.onLongPress});
+  /// Компактно (головний без прокрутки на великому шрифті): значок поруч із назвою.
+  final bool row;
+  const _Tile({required this.icon, required this.label, required this.onTap, this.onLongPress, this.row = false});
+  static const labelStyle = TextStyle(fontSize: 12);
+
+  /// Значок поруч із назвою вміщується в половину рядка (інакше - значок над назвою).
+  bool _fitsRow(BuildContext context) {
+    final half = (MediaQuery.sizeOf(context).width - 2 * 16 - 2 * 14 - 8) / 2 - 8;
+    return 10 + 24 + 8 + textWidthOf(context, label, labelStyle) + 10 <= half;
+  }
+
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: Padding(
+  Widget build(BuildContext context) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Material(
             color: AppColors.darkBtn,
@@ -583,7 +641,27 @@ class _Tile extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               onTap: onTap,
               onLongPress: onLongPress,
-              child: Container(
+              child: row && _fitsRow(context)
+                  ? Container(
+                      constraints: const BoxConstraints(minHeight: 54),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.hive.withValues(alpha: 0.35)),
+                      ),
+                      child: Row(children: [
+                        IconTheme(data: IconThemeData(color: AppColors.text, size: 24), child: icon),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(label,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.fade,
+                              style: labelStyle.copyWith(color: AppColors.text)),
+                        ),
+                      ]),
+                    )
+                  : Container(
                 // не нижча за 78; більший шрифт - росте (сусідні плитки
                 // вирівнює IntrinsicHeight)
                 constraints: const BoxConstraints(minHeight: 78),
@@ -595,24 +673,55 @@ class _Tile extends StatelessWidget {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   IconTheme(data: IconThemeData(color: AppColors.text), child: icon),
                   const SizedBox(height: 6),
-                  // в один рядок: на найбільшому шрифті підпис зменшується,
-                  // а не рветься посеред слова («Навча / ння»)
+                  // в один рядок; коли на великому шрифті не вміщується - плитки
+                  // стають два в ряд (_TileRows), а не стискаються й не рвуть слово
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(color: AppColors.text, fontSize: 12)),
-                    ),
+                    child: Text(label,
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.center,
+                        style: labelStyle.copyWith(color: AppColors.text)),
                   ),
                 ]),
               ),
             ),
           ),
-        ),
-      );
+        );
+}
+
+/// Плитки розділів: усі в один ряд; коли підпис якоїсь не вміщується в свою
+/// частку (великий шрифт) - по дві в ряд. Висоту в ряду вирівнює IntrinsicHeight.
+class _TileRows extends StatelessWidget {
+  final List<_Tile> tiles;
+
+  /// Компактно: по два в ряд, значок поруч із назвою.
+  final bool compact;
+  const _TileRows({required this.tiles, this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final n = tiles.length;
+      double need = 0;
+      for (final t in tiles) {
+        need = math.max(need, textWidthOf(context, t.label, _Tile.labelStyle) + 24);
+      }
+      final per = compact
+          ? (n > 1 ? 2 : 1)
+          : !box.maxWidth.isFinite || box.maxWidth / n >= need ? n : (n > 2 ? 2 : 1);
+      final rows = <Widget>[];
+      for (var r = 0; r < n; r += per) {
+        if (r > 0) rows.add(const SizedBox(height: 8));
+        rows.add(IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var c = r; c < r + per; c++) Expanded(child: c < n ? tiles[c] : const SizedBox()),
+          ]),
+        ));
+      }
+      return Column(mainAxisSize: MainAxisSize.min, children: rows);
+    });
+  }
 }
 
 /// Ледь помітні медові соти на тлі.
@@ -659,7 +768,11 @@ class _Advisor extends StatefulWidget {
 
   /// Ландшафт: нижча бульбашка й менший пасічник (усе вміщається по висоті).
   final bool compact;
-  const _Advisor({required this.repo, this.compact = false});
+
+  /// Без пасічника й поштомата (головний без прокрутки на великому шрифті):
+  /// лише порада на всю ширину, висота - за текстом.
+  final bool bare;
+  const _Advisor({required this.repo, this.compact = false, this.bare = false});
   @override
   State<_Advisor> createState() => _AdvisorState();
 }
@@ -819,12 +932,24 @@ class _AdvisorState extends State<_Advisor> {
       _due.length +
       _low.length;
 
+  void _postboxTap() {
+    final list = _messages;
+    final action = list[_i % list.length].action;
+    if (action != null) {
+      action();
+    } else {
+      setState(() => _i = _mail > 0 ? 0 : _i + 1);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = _messages;
     final m = list[_i % list.length];
     final action = m.action;
+    final bare = widget.bare;
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      if (!bare) ...[
       // пасічник - він же помічник: торкнутися - поговорити
       Semantics(
         button: AssistantQueue.current != null,
@@ -841,17 +966,18 @@ class _AdvisorState extends State<_Advisor> {
         ),
       ),
       const SizedBox(width: 4),
+      ],
       Expanded(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: action ?? () => setState(() => _i++),
           child: Container(
-            margin: const EdgeInsets.only(bottom: 14),
+            margin: EdgeInsets.only(bottom: bare ? 0 : 14),
             // висота за текстом, у межах: найдовші поради (до шести рядків)
             // вміщаються повністю, а коротке «Сьогодні оглянути: 15» не лишає
             // великої порожньої хмарки; більший шрифт - і межі вищі
             constraints: BoxConstraints(
-              minHeight: (widget.compact ? 72 : 96) * MediaQuery.textScalerOf(context).scale(1),
+              minHeight: bare ? 0 : (widget.compact ? 72 : 96) * MediaQuery.textScalerOf(context).scale(1),
               maxHeight: (widget.compact ? 96 : 150) * MediaQuery.textScalerOf(context).scale(1),
             ),
             padding: const EdgeInsets.fromLTRB(12, 9, 10, 7),
@@ -914,24 +1040,15 @@ class _AdvisorState extends State<_Advisor> {
           ),
         ),
       ),
+      if (!bare) ...[
       const SizedBox(width: 4),
       // вулик-поштомат: значок — скільки важливих повідомлень; натиснули —
-      // пасічник показує першу «пошту»
+      // пасічник показує першу «пошту» («пошта» - одразу дія)
       Tooltip(
         message: tr.mail,
-        child: HivePostbox(
-          count: _mail,
-          height: 104,
-          // «пошта» - одразу дія (відкрити вулик / склад); якщо зараз порада - показати пошту
-          onTap: () {
-            if (action != null) {
-              action();
-            } else {
-              setState(() => _i = _mail > 0 ? 0 : _i + 1);
-            }
-          },
-        ),
+        child: HivePostbox(count: _mail, height: 104, onTap: _postboxTap),
       ),
+      ],
     ]);
   }
 }

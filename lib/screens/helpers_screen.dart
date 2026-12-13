@@ -212,6 +212,8 @@ class _HelpersScreenState extends State<HelpersScreen> {
                       decoration: InputDecoration(
                         labelText: tr.helperLogin,
                         hintText: tr.helperLoginHint,
+                // довга підказка - у два рядки, а не обрізана
+                hintMaxLines: 2,
                       ),
                     ),
                     const SizedBox(height: 12),

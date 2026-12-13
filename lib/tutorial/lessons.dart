@@ -51,10 +51,10 @@ const kVisitKeys = ['visit_period', 'visit_left', 'visit_start'];
 const kVisitsGroup = 'Обходи';
 
 // ---------------------------------------------------------------------------
-// 1. Групи і параметри обходу
+// 1. Обходи
 // ---------------------------------------------------------------------------
 
-/// Кроки уроку «Групи і параметри обходу» (номери - як сцени в ТЗ).
+/// Кроки уроку «Групи показників» (номери - як сцени в ТЗ).
 LessonCue? paramsLessonScript(LessonController c) {
   final param = c.data['param'] ?? tr.lessonParamFallback;
   switch (c.step) {
@@ -80,6 +80,8 @@ LessonCue? paramsLessonScript(LessonController c) {
       return LessonCue(
         screen: 'param-form',
         pic: LessonPic.blueprint,
+        // «Скасувати» закриває форму, урок повертається на «Створити параметр»
+        allow: const ['form-cancel'],
         onContinue: () => c.go(5),
         text: [
           _t(tr.lp4),
@@ -90,7 +92,7 @@ LessonCue? paramsLessonScript(LessonController c) {
         screen: 'param-form',
         pic: LessonPic.scheming,
         allowAll: true,
-        deny: const ['form-cancel', 'form-save'],
+        deny: const ['form-save'],
         text: [
           _t(tr.lp5a),
           GuideBubble.task(tr.lp5b),
@@ -102,7 +104,6 @@ LessonCue? paramsLessonScript(LessonController c) {
         screen: 'param-form',
         pic: LessonPic.scheming,
         allowAll: true,
-        deny: const ['form-cancel'],
         highlight: const ['form-save'],
         text: [_t(tr.lp6a), _h(tr.lp6b), _t('!')],
       );
@@ -123,7 +124,6 @@ LessonCue? paramsLessonScript(LessonController c) {
         screen: 'group-form',
         pic: LessonPic.thinking,
         allowAll: true,
-        deny: const ['group-cancel'],
         highlight: const ['group-save'],
         text: [_t(tr.lp9a), _h(tr.quoted(kVisitsGroup)), _t(tr.lp9b)],
       );

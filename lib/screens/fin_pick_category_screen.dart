@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -5,6 +7,7 @@ import '../data/finance.dart';
 import '../ui/common.dart';
 import '../ui/fin_style.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import '../l10n/l10n.dart';
 
 /// Знак «створити нову категорію» у відповіді [FinPickCategoryScreen].
@@ -22,6 +25,28 @@ class FinPickCategoryScreen extends StatefulWidget {
 
 class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
   String _q = '';
+
+  static const _nameStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w700);
+
+  /// Колонок: 4; на великому шрифті, коли найдовше слово назви не вміщується в
+  /// клітинку, - менше (слово не рветься посеред).
+  int _cols(BuildContext context, double width, List<FinCategory> list) {
+    var need = 0.0;
+    for (final c in list) {
+      need = math.max(need, widestWordOf(context, c.name, _nameStyle) + 4);
+    }
+    var cols = 4;
+    while (cols > 2 && (width - 28 - 6 * (cols - 1)) / cols < need) {
+      cols--;
+    }
+    return cols;
+  }
+
+  double _cellRatio(BuildContext context, double width, int cols) {
+    final w = (width - 28 - 6 * (cols - 1)) / cols;
+    final h = 64 + 4 + MediaQuery.textScalerOf(context).scale(12) * 1.45 * 3 + 6;
+    return w / h;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,11 +73,15 @@ class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
               ),
             ),
             Expanded(
-              child: GridView.count(
-                crossAxisCount: 4,
+              // висота клітинки - за розміром шрифту: значок 64 + два рядки назви
+              // (з фіксованим співвідношенням назва на великому шрифті вилазила)
+              child: LayoutBuilder(builder: (context, box) {
+                final cols = _cols(context, box.maxWidth, list);
+                return GridView.count(
+                crossAxisCount: cols,
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 6,
-                childAspectRatio: 0.78,
+                childAspectRatio: _cellRatio(context, box.maxWidth, cols),
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
                 children: [
                   for (final c in list)
@@ -71,18 +100,22 @@ class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
                           child: FinBadge(icon: c.icon, color: c.color, size: 52),
                         ),
                         const SizedBox(height: 4),
-                        Text(c.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                color: AppColors.text,
-                                fontSize: 12,
-                                fontWeight: c.id == widget.selected ? FontWeight.w700 : FontWeight.w400)),
+                        // назва займає лише місце, що лишилось у клітинці: не вилазить
+                        Flexible(
+                          child: Text(c.name,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  color: AppColors.text,
+                                  fontSize: 12,
+                                  fontWeight: c.id == widget.selected ? FontWeight.w700 : FontWeight.w400)),
+                        ),
                       ]),
                     ),
                 ],
-              ),
+              );
+              }),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),

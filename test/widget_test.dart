@@ -41,6 +41,7 @@ import 'package:apiary/ui/mode_toggle.dart';
 import 'package:apiary/ui/theme.dart';
 import 'dart:io';
 
+import 'package:apiary/logic/modules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -265,7 +266,9 @@ void main() {
     expect(auth.user, isNotNull);
     // головний екран
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byTooltip('Сканувати QR-код'), findsOneWidget); // значок угорі праворуч
+    // кружечка QR ліворуч немає; «Сканувати» - угорі праворуч, як на карті
+    expect(find.byTooltip('Сканувати QR-код'), findsNothing);
+    expect(find.byKey(const ValueKey('map-scan-hive')), Modules.has(AppModule.qr) ? findsOneWidget : findsNothing);
     expect(find.text('Фінанси'), findsOneWidget);
     expect(find.text('Відгук'), findsOneWidget);
     expect(find.text('Навчання'), findsOneWidget);
@@ -374,7 +377,7 @@ void main() {
     expect(ReminderService.instance.openHiveRequest.value, isNull);
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.text('Заповнити параметри'), findsNothing); // форма - лише після скану
-    expect(find.text('Оглянути: 1 вулик (червоні)'), findsOneWidget);
+    expect(find.text('Оглянути: 1 вулик (червоні)'), findsNothing); // сірої підказки немає
     expect(find.text('Сканувати'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -435,6 +438,8 @@ void main() {
     expect(find.byType(MapScreen), findsOneWidget);
     await listViaMenu(tester);
     expect(find.text('Тестова пасіка'), findsOneWidget);
+    // угорі праворуч - значок і підпис «Додати помічника»
+    expect(find.text('Додати помічника'), findsOneWidget);
     // сканування — на головному екрані, у списку пасік його немає
     expect(find.descendant(of: find.byType(ApiaryListScreen), matching: find.text('Сканувати QR-код')),
         findsNothing);
@@ -475,6 +480,28 @@ void main() {
     await tester.pump();
     await g.up();
     await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('карта: квадрат днів до обходу пасіки внизу праворуч - прочерк без періодичності, число з нею', (tester) async {
+    final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
+    await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
+    await settle(tester);
+    final sq = find.byKey(const ValueKey('map-round-days'));
+    expect(sq, findsOneWidget);
+    expect(find.descendant(of: sq, matching: find.text('–')), findsOneWidget);
+    // квадрат унизу праворуч
+    final r = tester.getRect(sq);
+    final screen = tester.getRect(find.byType(InfiniteGrid));
+    expect(r.right, greaterThan(screen.center.dx));
+    expect(r.top, greaterThan(screen.center.dy));
+    await tester.runAsync(() => repo.updateApiary(apiaryId, visitPeriod: (10,)));
+    final b = (await tester.runAsync<Apiary?>(() => repo.getApiary(apiaryId)))!;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: b)));
+    await settle(tester);
+    expect(find.descendant(of: sq, matching: find.text('–')), findsNothing);
+    expect(find.descendant(of: sq, matching: find.text('10')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -580,7 +607,7 @@ void main() {
     // одна пасіка - одразу карта, без списку й без форми
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.text('Заповнити параметри'), findsNothing);
-    expect(find.text('Оглянути: 1 вулик (червоні)'), findsOneWidget);
+    expect(find.text('Оглянути: 1 вулик (червоні)'), findsNothing); // сірої підказки немає
     expect(tester.takeException(), isNull);
   });
 
@@ -1057,6 +1084,15 @@ void main() {
     // у формі огляду урок записує дату огляду («Сьогодні») і мітку матки
     expect((latest[date] ?? '').isNotEmpty, isTrue);
     expect(latest[mark], 'Білий');
+    // після першого уроку відкривається «Навчання» з усіма уроками
+    expect(find.byType(TutorialScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('lessons-section-rounds')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lessons-section-settings')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lessons-section-modules')), findsOneWidget);
+    Navigator.of(tester.element(find.byType(TutorialScreen))).pop();
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.byTooltip('Меню'), findsOneWidget); // уже справжня карта, не урок
     // меню вже показали - більше пасічник не з'являється
@@ -1240,6 +1276,11 @@ void main() {
     expect(find.byType(SceneThumbnail), findsOneWidget);
     expect(find.text('2×2'), findsOneWidget);
     expect(find.text('Створити шаблон'), findsOneWidget);
+    // кнопки «Змінити» й «Видалити» - під плиткою, а не на ній (стандарт плиток)
+    final thumb = tester.getRect(find.byType(SceneThumbnail));
+    for (final tip in ['Перейменувати', 'Видалити']) {
+      expect(tester.getTopLeft(find.byTooltip(tip)).dy, greaterThanOrEqualTo(thumb.bottom - 1), reason: tip);
+    }
     final t = (await tester.runAsync(() => repo.getTemplate(templateId)))!;
     expect(templateSceneCells(t).length, 3);
     expect(tester.takeException(), isNull);

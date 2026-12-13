@@ -3,6 +3,7 @@ import 'assistant/assistant_context.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'assistant/assistant_model.dart';
 import 'assistant/assistant_persona.dart';
@@ -25,6 +26,7 @@ import 'services/feedback_chat.dart';
 import 'services/reminders.dart';
 import 'services/server.dart';
 import 'services/stock_photos.dart';
+import 'tutorial/auto_lessons.dart' show migrateBasicsMarks;
 import 'ui/app_drawer.dart';
 import 'ui/common.dart';
 import 'ui/theme.dart';
@@ -81,6 +83,8 @@ Future<void> _start() async {
   unawaited(Server.start(repo, auth).catchError((Object _) {}));
   // нагадування про обхід; збій не повинен заважати запуску
   unawaited(ReminderService.instance.start(repo).catchError((Object _) {}));
+  // позначки уроку «Базові поняття» для тих, хто пройшов його до відсотків
+  await migrateBasicsMarks(repo).catchError((Object e) => debugPrint('Навчання: $e'));
   runApp(ApiaryApp(repo: repo, auth: auth, sync: sync));
   unawaited(_startJobs(repo));
 }
@@ -158,6 +162,8 @@ class _ApiaryAppState extends State<ApiaryApp> {
     }
 
     (context as Element).visitChildren(mark);
+    // мова системних текстів Flutter (вибір часу, меню вставки, підказки)
+    if (mounted) setState(() {});
   }
 
   /// Натиснули «Графік дійшов до кінця» - відкрити налаштування сповіщень.
@@ -234,6 +240,11 @@ class _ApiaryAppState extends State<ApiaryApp> {
       title: 'Vulyk',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      // системні тексти Flutter (вибір часу, «Вставити», підказки кнопок) -
+      // мовою застосунку, а не англійською
+      locale: Locale(L10n.language.value),
+      supportedLocales: const [Locale('uk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // голосовий ввід (Vosk) над клавіатурою для всіх текстових полів
       // розмір шрифту з налаштувань - для всіх екранів
       navigatorObservers: [AssistantContext.observer],

@@ -20,6 +20,7 @@ import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'history_hub_screen.dart' show StockHistoryScreen;
 import '../ui/thousands_input.dart';
+import '../ui/whole_words.dart';
 import '../tutorial/auto_lessons.dart';
 
 /// Склад: три вкладки.
@@ -93,7 +94,8 @@ class _StockScreenState extends State<StockScreen> {
   Future<void> _add() => _guard(() async {
         final res = await showDialog<_ItemResult>(
           context: context,
-          builder: (_) => const _ItemDialog(),
+          // ціль уроку «Склад»: форму закрили - урок на крок назад
+          builder: (_) => const TourTarget('stock-item-form', child: _ItemDialog()),
         );
         if (res == null || res.delete) return;
         final id = await repo.addStockItem(res.name, res.unit);
@@ -403,6 +405,7 @@ class _StockScreenState extends State<StockScreen> {
           fg: _op == op ? Colors.white : AppColors.text,
           // великий шрифт: «Прихід і списання» у два рядки - вкладка вища
           height: math.max(40, MediaQuery.textScalerOf(context).scale(13) * 1.1 * 2 + 10),
+          minHeight: 44,
           fontSize: 13,
           onPressed: () => setState(() => _op = op),
         )),
@@ -463,26 +466,27 @@ class _StockScreenState extends State<StockScreen> {
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
                               itemBuilder: (_, i) => _stockRow(list[i], i),
                             )
-                          : GridView.builder(
+                          : LayoutBuilder(builder: (context, box) => GridView.builder(
                           padding: const EdgeInsets.all(12),
                           // телефон боком: плитки нижчі за ширину, щоб «Прихід» і
                           // «Списати» було видно без прокрутки
                           gridDelegate: MediaQuery.sizeOf(context).height < 500
-                              ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                              ? SliverGridDelegateWithMaxCrossAxisExtent(
                                   maxCrossAxisExtent: 190,
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
-                                  mainAxisExtent: 200,
+                                  // висота росте з шрифтом: назва й кнопки не налазять
+                                  mainAxisExtent: math.max(200, _tileMinHeight(context)),
                                 )
-                              : const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 170,
+                              : SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: _tileColumns(context, list, box.maxWidth - 24),
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
-                                  childAspectRatio: 0.62,
+                                  childAspectRatio: _tileRatio(context, list, box.maxWidth - 24),
                                 ),
                           itemCount: list.length,
                           itemBuilder: (_, i) => TourTarget('stock-tile-$i', child: _tile(list[i], i)),
-                        ),
+                        )),
               ),
             ),
             if (_op == StockOp.inventory && _invList && (list?.isNotEmpty ?? false))
@@ -512,6 +516,43 @@ class _StockScreenState extends State<StockScreen> {
     );
   }
 
+  /// Найменша висота плитки: назва у два рядки, фото не менше 70, кнопки
+  /// (на великому шрифті - одна під одною, підпис може бути у два рядки).
+  double _tileMinHeight(BuildContext context) {
+    final sc = MediaQuery.textScalerOf(context);
+    final name = sc.scale(13) * 1.3 * 2;
+    final btn = math.max(36.0, sc.scale(13) * 1.2 * 2 + 6);
+    return name + 5 + 70 + 6 + btn * 2 + 6;
+  }
+
+  /// Співвідношення сторін плитки: 0.62, але не нижча за [_tileMinHeight].
+  double _tileRatio(BuildContext context, List<StockItem> list, double width) {
+    final cols = _tileColumns(context, list, width);
+    final w = (width - 12 * (cols - 1)) / cols;
+    // одна колонка (великий шрифт): фото не на весь екран - трохи більше за мінімум
+    if (cols == 1) return w / (_tileMinHeight(context) + w * 0.35);
+    return math.min(0.62, w / _tileMinHeight(context));
+  }
+
+  /// Колонок плиток: як і було - плитка до 170 завширшки; на великому шрифті
+  /// менше колонок, щоб найдовше слово назви й підпис кнопки вмістились цілими.
+  int _tileColumns(BuildContext context, List<StockItem> list, double width) {
+    const name = TextStyle(fontSize: 13, fontWeight: FontWeight.bold);
+    const btn = TextStyle(fontSize: 13, fontWeight: FontWeight.w500);
+    var need = 0.0;
+    for (final it in list) {
+      need = math.max(need, widestWordOf(context, it.name, name));
+    }
+    for (final t in [tr.stockIn, tr.writeOff, tr.recount]) {
+      need = math.max(need, textWidthOf(context, t, btn) + 20);
+    }
+    need += 4;
+    final w = width; // без відступів сітки
+    final usual = (w / (170 + 12)).ceil();
+    final fit = ((w + 12) / (need + 12)).floor();
+    return math.max(1, math.min(usual, fit));
+  }
+
   /// Плитка: назва, фото (тап — змінити), залишок і кнопка дії вкладки.
   Widget _tile(StockItem it, [int i = -1]) {
     final qty = it.quantity == null ? '-' : '${formatAmount(it.quantity!)} ${it.unit}';
@@ -521,10 +562,15 @@ class _StockScreenState extends State<StockScreen> {
       StockOp.inventory => (tr.recount, AppColors.rename),
     };
     return Column(children: [
-      Text(it.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
+      // довга назва - два рядки, повна - утриманням
+      Tooltip(
+        message: it.name,
+        excludeFromSemantics: true,
+        child: Text(it.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
+      ),
       const SizedBox(height: 5),
       Expanded(
         child: Tooltip(
@@ -558,12 +604,14 @@ class _StockScreenState extends State<StockScreen> {
                                   color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                         ),
                       ),
+                    // кружечок 28 на тому ж місці, зона дотику 48 (невидимо)
                     Positioned(
-                      right: 2,
-                      top: it.low ? 24 : 2,
+                      right: -8,
+                      top: it.low ? 14 : -8,
                       child: Tooltip(
                         message: tr.history,
-                        child: InkWell(
+                        child: TapZone(
+                          label: tr.history,
                           onTap: () => _history(it),
                           child: Container(
                             padding: const EdgeInsets.all(4),
@@ -599,21 +647,21 @@ class _StockScreenState extends State<StockScreen> {
       ),
       const SizedBox(height: 6),
       if (_op == StockOp.receive)
-        // «Прихід» і «Списати» поруч — не треба шукати вкладку
-        Row(children: [
-          Expanded(
-            child: TourTarget('stock-in-$i', child: PillButton(
+        // «Прихід» і «Списати» поруч — не треба шукати вкладку; на великому
+        // шрифті, коли не вміщуються, - одна під одною (текст не стискається)
+        ButtonRow(
+          gap: 6,
+          wrap: (k, b) => k == 0 ? TourTarget('stock-in-$i', child: b) : TourTarget('stock-out-$i', child: b),
+          buttons: [
+            PillButton(
               text: text,
               bg: color,
               height: 36,
               radius: 12,
               fontSize: 13,
               onPressed: () => _move(it, _op),
-            )),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: TourTarget('stock-out-$i', child: PillButton(
+            ),
+            PillButton(
               text: tr.writeOff,
               bg: AppColors.danger,
               height: 36,
@@ -621,9 +669,9 @@ class _StockScreenState extends State<StockScreen> {
               fontSize: 13,
               // списати можна лише те, що є на складі
               onPressed: (it.quantity ?? 0) > 0 ? () => _move(it, StockOp.writeOff) : null,
-            )),
-          ),
-        ])
+            ),
+          ],
+        )
       else
         PillButton(
           text: text,

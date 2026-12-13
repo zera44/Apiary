@@ -30,6 +30,9 @@ class VisitTarget {
   /// останнього обходу ще немає.
   final DateTime? periodSetAt;
 
+  /// Періодичність задано самому вулику (групі), а не взято з пасіки.
+  final bool ownPeriod;
+
   const VisitTarget({
     required this.key,
     required this.elementId,
@@ -39,6 +42,7 @@ class VisitTarget {
     this.periodDays,
     this.lastVisit,
     this.periodSetAt,
+    this.ownPeriod = false,
   });
 }
 

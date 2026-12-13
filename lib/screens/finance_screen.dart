@@ -17,9 +17,12 @@ import '../ui/date_picker.dart';
 import '../services/fin_export.dart';
 import '../ui/fin_export_sheet.dart';
 import '../ui/fin_period_card.dart';
+import '../ui/fin_stack_row.dart';
 import '../ui/fin_style.dart';
+import '../ui/flex_tabs.dart';
 import '../ui/fin_summary_card.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import 'fin_add_screen.dart';
 import 'fin_category_screen.dart';
 import 'qr_scan_screen.dart' show shootReceipt;
@@ -59,6 +62,69 @@ class FinEntryTile extends StatelessWidget {
     final sub = TextStyle(color: AppColors.textMuted, fontSize: 12.5);
     final asAcc = byAccount && acc != null;
     final sep = TextSpan(text: ' · ', style: sub);
+    final badge = Opacity(
+      opacity: muted ? 0.4 : 1,
+      child: asAcc
+          ? FinBadge(icon: acc.icon, color: acc.color)
+          : entry.fromStock
+              ? const FinBadge(icon: 'home', color: 'olive')
+              : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut'),
+    );
+    final title = Text(asAcc ? acc.name : name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+            color: muted ? AppColors.textMuted : AppColors.text,
+            fontSize: 15,
+            decoration: muted ? TextDecoration.lineThrough : null));
+    final subLine = Text.rich(
+        TextSpan(style: sub, children: [
+          if (showDate) TextSpan(text: finDay(entry.date)),
+          if (asAcc) ...[
+            if (showDate) sep,
+            TextSpan(text: name, style: sub.copyWith(color: AppColors.text)),
+          ] else if (acc != null) ...[
+            if (showDate) sep,
+            WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: FinBadge(icon: acc.icon, color: acc.color, size: 16)),
+            TextSpan(text: ' ${acc.name}', style: sub.copyWith(color: AppColors.text)),
+          ],
+          if (entry.title.isNotEmpty) ...[sep, TextSpan(text: entry.title)],
+          if (muted) ...[sep, TextSpan(text: tr.cancelledMark)],
+        ]),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis);
+    final amount = Text('$sign${uah(entry.amount)}',
+        style: TextStyle(
+            color: finAmountColor(entry),
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            decoration: muted ? TextDecoration.lineThrough : null));
+    final foreign = acc != null && acc.foreign && entry.accountAmount != null
+        ? Text(money(entry.accountAmount!, acc.currency),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12))
+        : null;
+    // великий шрифт: категорія зверху, під нею дата… і сума ([FinStackRow])
+    if (finBigFont(context)) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: FinStackRow(
+            key: ValueKey('fin-entry-stack-${entry.id}'),
+            badge: badge,
+            name: title,
+            nameText: asAcc ? acc.name : name,
+            left: subLine,
+            leftFlexible: true,
+            right: amount,
+            below: foreign,
+          ),
+        ),
+      );
+    }
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
@@ -585,32 +651,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
     await _reload();
   }
 
-  // усі п'ять вкладок завжди видно: на великому шрифті ряд трохи
-  // зменшується, а не ховає «Період» за край
+  // усі п'ять вкладок завжди видно; за браку місця - менші відступи чи другий ряд
   Widget _periodTabs() => TourTarget('fin-period', child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(children: [
-          for (final p in FinPeriod.values)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _setPeriod(p),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  border: Border(
-                      bottom: BorderSide(
-                          color: p == _period ? AppColors.create : Colors.transparent, width: 3)),
-                ),
-                child: Text(_periodNames[p]!,
-                    style: TextStyle(
-                        color: p == _period ? AppColors.create : AppColors.textMuted,
-                        fontSize: 15,
-                        fontWeight: p == _period ? FontWeight.w700 : FontWeight.w500)),
-              ),
-            ),
-        ]),
+        child: FlexTabs(
+          labels: [for (final p in FinPeriod.values) _periodNames[p]!],
+          selected: FinPeriod.values.indexOf(_period),
+          onTap: (i) => _setPeriod(FinPeriod.values[i]),
         ),
       ));
 
@@ -661,38 +708,65 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 icon: Icon(TablerIcons.chevron_right,
                     color: _canGoForward ? AppColors.text : AppColors.textMuted.withValues(alpha: 0.35))),
         ]),
-        TourTarget('fin-donut', child: SizedBox(
-          width: donut,
-          height: donut,
-          child: Stack(alignment: Alignment.center, children: [
-            CustomPaint(
-              size: Size(donut, donut),
-              painter: _DonutPainter(
-                  [for (final e in items) (e.value, colorOf(e.key))],
-                  AppColors.darkBtn),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 52),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(uah(total),
-                      style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w600)),
-                ),
-                const SizedBox(height: 2),
-                Text(tr.finBalance(uah(s.balance)),
-                    style: TextStyle(
-                        color: s.balance < 0
-                            ? AppColors.danger
-                            : AppColors.textMuted,
-                        fontSize: 12)),
+        // сума в кільці; коли не вміщується (1.15) - над кільцем повного розміру, кільце
+        // порожнє; від 1.3 - смуга розподілу замість кільця (сума не стискається)
+        Builder(builder: (context) {
+          const sumStyle = TextStyle(fontSize: 28, fontWeight: FontWeight.w600);
+          // великі рівні шрифту (1.3 і вище): смуга замість кільця
+          final big = MediaQuery.textScalerOf(context).scale(10) / 10 >= 1.3;
+          final inside = !big && textWidthOf(context, uah(total), sumStyle) <= donut - 104;
+          final info = Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(uah(total),
+                key: const ValueKey('fin-total'),
+                textAlign: TextAlign.center,
+                style: sumStyle.copyWith(color: AppColors.text)),
+            const SizedBox(height: 2),
+            Text(tr.finBalance(uah(s.balance)),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: s.balance < 0 ? AppColors.danger : AppColors.textMuted, fontSize: 12)),
+          ]);
+          final ring = TourTarget('fin-donut', child: SizedBox(
+            width: donut,
+            height: donut,
+            child: Stack(alignment: Alignment.center, children: [
+              CustomPaint(
+                size: Size(donut, donut),
+                painter: _DonutPainter(
+                    [for (final e in items) (e.value, colorOf(e.key))],
+                    AppColors.darkBtn),
+              ),
+              if (inside) Padding(padding: const EdgeInsets.symmetric(horizontal: 52), child: info),
+            ]),
+          ));
+          if (inside) return ring;
+          if (!big) {
+            return Column(mainAxisSize: MainAxisSize.min, children: [
+              Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 10), child: info),
+              ring,
+            ]);
+          }
+          final bar = TourTarget('fin-donut', child: ClipRRect(
+            key: const ValueKey('fin-bar'),
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              height: 30,
+              child: Row(children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 2),
+                  Expanded(
+                    flex: (items[i].value * 100).round().clamp(1, 1 << 30),
+                    child: Container(color: colorOf(items[i].key)),
+                  ),
+                ],
               ]),
             ),
-          ]),
-        )),
+          ));
+          return Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 14), child: info),
+            if (items.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: bar),
+          ]);
+        }),
       ]),
     );
     final rows = <Widget>[
@@ -723,38 +797,46 @@ class _FinanceScreenState extends State<FinanceScreen> {
               onLongPress: c == null ? null : () => _editCategory(c),
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Row(children: [
-                  e.key == null
+                child: Builder(builder: (context) {
+                  final badge = e.key == null
                       ? const FinBadge(icon: 'home', color: 'olive', size: 44)
-                      : FinBadge(
-                          icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 44),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: AppColors.text, fontSize: 16)),
-                  ),
-                  const SizedBox(width: 10),
-                  // сума над відсотком; найбільший шрифт на вузькому
-                  // телефоні - зменшується, а не вилазить за край
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(uah(e.value),
-                                style: TextStyle(color: AppColors.text, fontSize: 16)),
-                            Text('$pct%',
-                                style: TextStyle(
-                                    color: AppColors.textMuted, fontSize: 13.5)),
+                      : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 44);
+                  final sumStyle = TextStyle(color: AppColors.text, fontSize: 16);
+                  final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: 13.5);
+                  // великий шрифт: стовпцем, як у всіх розділах «Фінансів» ([FinStackRow])
+                  if (finBigFont(context)) {
+                    return FinStackRow(
+                      key: ValueKey('fin-cat-stack-${e.key}'),
+                      badge: badge,
+                      name: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: sumStyle),
+                      nameText: name,
+                      left: Text(uah(e.value), style: sumStyle),
+                      right: Text('$pct%', style: pctStyle),
+                      share: total > 0 ? e.value / total : 0,
+                      shareColor: colorOf(e.key),
+                    );
+                  }
+                  return Row(children: [
+                    badge,
+                    const SizedBox(width: 14),
+                    // сума над відсотком; коли поруч з назвою не вміщується - під назвою
+                    Expanded(
+                      child: NameValueRow(
+                        name: Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, style: sumStyle),
+                        nameText: name,
+                        nameStyle: const TextStyle(fontSize: 16),
+                        gap: 10,
+                        trailingTexts: [(uah(e.value), const TextStyle(fontSize: 16))],
+                        trailing: [
+                          Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                            Text(uah(e.value), style: sumStyle),
+                            Text('$pct%', style: pctStyle),
                           ]),
+                        ],
+                      ),
                     ),
-                  ),
-                ]),
+                  ]);
+                }),
               ),
             ),
           );
@@ -772,16 +854,21 @@ class _FinanceScreenState extends State<FinanceScreen> {
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               trailing: TourTarget('fin-receipt', child: Tooltip(
                 message: tr.scanReceipt,
-                child: Material(
-                  color: AppColors.roundBtn,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: _scanReceipt,
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(TablerIcons.camera, size: 24, color: AppColors.create),
+                // кружечок 44, зона дотику 48
+                child: TapZone(
+                  label: tr.scanReceipt,
+                  onTap: _scanReceipt,
+                  child: Material(
+                    color: AppColors.roundBtn,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _scanReceipt,
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(TablerIcons.camera, size: 24, color: AppColors.create),
+                      ),
                     ),
                   ),
                 ),
@@ -1047,7 +1134,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
       e.categoryId != null &&
       _cats[e.categoryId]?.name == kFinAdjustName;
 
-  String _signed(double v) => '${v < 0 ? '−' : (v > 0 ? '+' : '')}${uah(v.abs())}';
+  String _signed(double v) => netUah(v);
 
   /// Підсумок періоду, заголовки днів із сумою дня, коригування рахунків за день
   /// згорнуті в один рядок (їх бувають десятки по кілька копійок).
@@ -1064,13 +1151,13 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
           Text.rich(TextSpan(children: [
             TextSpan(text: '${tr.income} ', style: TextStyle(color: AppColors.textMuted)),
             TextSpan(
-                text: '+${uah(sum.income)}',
+                text: signedUah(sum.income, plus: true),
                 style: TextStyle(color: finColor('olive'), fontWeight: FontWeight.w600)),
           ]), style: const TextStyle(fontSize: 14)),
           Text.rich(TextSpan(children: [
             TextSpan(text: '${tr.expenses} ', style: TextStyle(color: AppColors.textMuted)),
             TextSpan(
-                text: '−${uah(sum.expense)}',
+                text: signedUah(sum.expense, plus: false),
                 style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600)),
           ]), style: const TextStyle(fontSize: 14)),
         ]),
@@ -1094,7 +1181,8 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
       final key = '${d.year}-${d.month}-${d.day}';
       out.add(Padding(
         padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        // на великому шрифті підсумок дня переходить під дату, а не вилазить за край
+        child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 10, children: [
           Text(tr.finDayHeader(d.day, d.month),
               style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
           Text(_signed(net), style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
@@ -1168,7 +1256,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
                 Expanded(
                     child: Text(expense ? tr.expenses : tr.incomes,
                         style: TextStyle(color: AppColors.text, fontSize: 16))),
-                Text(expense ? '−${uah(amount)}' : '+${uah(amount)}',
+                Text(signedUah(amount, plus: !expense),
                     style: TextStyle(
                         color: expense ? finColor('terra') : finColor('olive'),
                         fontSize: 16,

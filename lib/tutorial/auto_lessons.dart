@@ -55,6 +55,50 @@ Future<int> lessonProgress(Repository real, String lessonId) async {
   return int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
 }
 
+/// «Базові поняття»: 11 екранів уроку (поставити вулик - 5, вітання, відкрити
+/// вулик, огляд - 2, параметри, «основа Vulyk»). Відсоток = пройдені екрани
+/// до всіх: на екрані з номером [passed] (з нуля) пройдено [passed] із 11.
+const kBasicsScreens = 11;
+
+int basicsPercent(int passed) => (passed * 100 / kBasicsScreens).round().clamp(0, 99);
+
+/// З якого блоку «Продовжити» (за відсотком): вулик поставлено (екран 6) -
+/// 'openHive', огляд зроблено (9) - 'params', параметри (10) - 'core'.
+/// null - продовжувати нема з чого (урок на початку чи пройдений).
+String? basicsResumeStage(int pct) {
+  if (pct < basicsPercent(6) || pct >= 100) return null;
+  return pct < basicsPercent(9) ? 'openHive' : (pct < basicsPercent(10) ? 'params' : 'core');
+}
+
+/// Одноразово, на запуску: «Базові поняття», пройдені ще до відсотків (вступ є,
+/// позначок уроку немає).
+///  * обрали «синю» (режим навчання вимкнено) - урок не проходили: 0%;
+///  * «червона» і є справжня пасіка - її дає кінець уроку: пройдено (100%);
+///  * пасіки немає - урок кинули посередині: пісочниця жила лише в пам'яті й
+///    зникла, тож скільки пройдено, вже не відновити - 0%.
+/// Позначка '0' каже, що урок запускали (далі відсоток росте як завжди).
+/// Не відрізнити лише «кинули посередині й завели свою пасіку» від «пройшли»:
+/// у справжній базі від уроку нічого не лишається.
+Future<void> migrateBasicsMarks(Repository real) async {
+  if (await real.getMeta('intro_done') == null) return;
+  if (await real.getMeta(lessonDoneKey('basics')) != null) return;
+  if (await real.getMeta(lessonProgressKey('basics')) != null) return;
+  final blue = await real.getMeta(kTutorialModeKey) == 'off';
+  if (!blue && (await real.listApiaries()).isNotEmpty) {
+    await real.setMeta(lessonDoneKey('basics'), '1');
+  } else {
+    await real.setMeta(lessonProgressKey('basics'), '0');
+  }
+}
+
+/// Урок починають спочатку (чи перепроходять): відсоток і «пройдено» скидаються,
+/// далі смужка показує поточне проходження.
+Future<void> restartLessonProgress(Repository? real, String lessonId) async {
+  if (real == null) return;
+  await real.setMeta(lessonProgressKey(lessonId), '0');
+  await real.setMeta(lessonDoneKey(lessonId), null);
+}
+
 Future<void> saveLessonProgress(Repository? real, String lessonId, int percent) async {
   if (real == null) return;
   final p = percent.clamp(0, 100);
@@ -144,6 +188,7 @@ Future<void> runGuidedLesson(
 }) async {
   Repository? sandbox;
   try {
+    await restartLessonProgress(real, def.id);
     sandbox = await (openSandbox ?? defaultSandboxOpener)();
     final first = await def.start(sandbox);
     if (!nav.mounted) return;

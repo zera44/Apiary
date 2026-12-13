@@ -15,6 +15,7 @@ import '../ui/date_picker.dart';
 import '../ui/fin_date_row.dart';
 import '../ui/fin_style.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import 'fin_category_screen.dart';
 import 'fin_pick_category_screen.dart';
 import '../ui/thousands_input.dart';
@@ -682,10 +683,10 @@ class _FinAddScreenState extends State<FinAddScreen> {
     );
   }
 
-  /// Категорій на екрані: 4 колонки у два ряди - сім і кнопка «Більше» (чи «+»).
-  static const _shownCount = 7;
+  /// Категорій на екрані: 3 колонки у два ряди - п'ять і кнопка «Більше» (чи «+»).
+  static const _shownCount = 5;
 
-  /// Перші сім категорій; обрана з-за межі семи підміняє останню.
+  /// Перші п'ять категорій; обрана з-за межі семи підміняє останню.
   List<FinCategory> get _shownCats {
     if (_cats.length <= _shownCount) return _cats;
     final top = _cats.take(_shownCount).toList();
@@ -698,9 +699,14 @@ class _FinAddScreenState extends State<FinAddScreen> {
       {required Widget badge,
       required String label,
       required VoidCallback onTap,
+      required double width,
       VoidCallback? onLongPress,
       bool selected = false,
       Color? labelColor}) {
+    final style = TextStyle(
+        color: labelColor ?? AppColors.text, fontSize: 13, fontWeight: selected ? FontWeight.w700 : FontWeight.w600);
+    // назва - до двох рядків цілими словами; слово, що саме не вміщується, - «…»
+    // (а не розрив посеред); повна назва - утриманням
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -715,14 +721,18 @@ class _FinAddScreenState extends State<FinAddScreen> {
           child: badge,
         ),
         const SizedBox(height: 4),
-        Text(label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                color: labelColor ?? AppColors.text,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600)),
+        Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          child: LayoutBuilder(builder: (context, box) {
+            final w = box.maxWidth.isFinite ? box.maxWidth : width;
+            return Text(label,
+                maxLines: widestWordOf(context, label, style) <= w ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: style.copyWith(height: 1.15));
+          }),
+        ),
       ]),
     );
   }
@@ -735,12 +745,13 @@ class _FinAddScreenState extends State<FinAddScreen> {
         Text(tr.category, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
         const SizedBox(height: 6),
         LayoutBuilder(builder: (context, box) {
-          final w = (box.maxWidth - 3 * 6) / 4;
+          final w = (box.maxWidth - 2 * 6) / 3;
           return Wrap(spacing: 6, runSpacing: 8, children: [
             for (final c in _shownCats)
               SizedBox(
                 width: w,
                 child: _catCircle(
+                  width: w,
                   badge: FinBadge(icon: c.icon, color: c.color, size: 56),
                   label: c.name,
                   selected: c.id == _catId,
@@ -755,6 +766,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
             SizedBox(
               width: w,
               child: _catCircle(
+                width: w,
                 badge: Container(
                   width: 56,
                   height: 56,
@@ -817,7 +829,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
                   if (caption != null)
                     Text(caption, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                   Text(text,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600)),
@@ -945,22 +957,27 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   /// Камера й галерея - у верхньому правому куті (і для нового запису, і щоб перезняти чек).
   Widget _headerActions() {
+    // кружечок 44, зона дотику 48 (невидимо)
     Widget btn(Key key, IconData icon, String tip, VoidCallback onTap) => Tooltip(
           message: tip,
-          child: Material(
-            color: AppColors.roundBtn,
-            shape: const CircleBorder(),
-            child: InkWell(
-              key: key,
-              customBorder: const CircleBorder(),
-              onTap: _reading || _saving ? null : onTap,
-              child: SizedBox.square(dimension: 44, child: Icon(icon, size: 24, color: AppColors.create)),
+          child: TapZone(
+            label: tip,
+            onTap: _reading || _saving ? null : onTap,
+            child: Material(
+              color: AppColors.roundBtn,
+              shape: const CircleBorder(),
+              child: InkWell(
+                key: key,
+                customBorder: const CircleBorder(),
+                onTap: _reading || _saving ? null : onTap,
+                child: SizedBox.square(dimension: 44, child: Icon(icon, size: 24, color: AppColors.create)),
+              ),
             ),
           ),
         );
     return TourTarget('fin-add-scan', child: Row(mainAxisSize: MainAxisSize.min, children: [
       btn(const Key('fin-scan-receipt'), TablerIcons.camera, tr.receiptPhoto, () => _pickReceipt(camera: true)),
-      const SizedBox(width: 6),
+      const SizedBox(width: 2),
       btn(const Key('fin-scan-gallery'), TablerIcons.photo, tr.fromGallery, () => _pickReceipt(camera: false)),
     ]));
   }
@@ -1276,8 +1293,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
     );
   }
 
-  /// Коментар до всього запису - одразу під датою. Праворуч (у новому записі) - кнопка
-  /// таблиці товарів: рядки «на склад» стають приходом.
+  /// Коментар до всього запису - одразу під датою, на всю ширину (кнопка таблиці
+  /// товарів - четверта плитка в ряду дат, [_dateRow]).
   Widget _noteRow() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
         child: Row(children: [
@@ -1289,6 +1306,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
               maxLines: 1,
               decoration: InputDecoration(
                 hintText: tr.commentOptional,
+                // довга підказка - у два рядки, а не обрізана
+                hintMaxLines: 2,
                 counterText: '',
                 filled: true,
                 fillColor: AppColors.card,
@@ -1298,33 +1317,25 @@ class _FinAddScreenState extends State<FinAddScreen> {
               ),
             ),
           ),
-          if (!_editing && !_hasReceipt && !_reading) ...[
-            const SizedBox(width: 8),
-            Tooltip(
-              message: tr.finItemsToggle,
-              child: Material(
-                color: _showTable ? AppColors.card : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  key: const Key('fin-table-toggle'),
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => setState(() => _showTable = !_showTable),
-                  child: Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                          color: _showTable ? AppColors.create : AppColors.darkBtn,
-                          width: _showTable ? 1.5 : 1),
-                    ),
-                    child: Icon(TablerIcons.list, color: AppColors.create),
-                  ),
-                ),
-              ),
-            ),
-          ],
         ]),
+      );
+
+  /// Дата: сьогодні, вчора, «Обрати дату» і (новий запис без чека) «Товари» - таблиця
+  /// позицій, рядки «на склад» стають приходом.
+  Widget _dateRow() => FinDateRow(
+        date: _date,
+        onChanged: (d) => setState(() => _date = d),
+        onPickCalendar: _pickDate,
+        extra: !_editing && !_hasReceipt && !_reading
+            ? FinDateExtra(
+                key: const Key('fin-table-toggle'),
+                icon: TablerIcons.list,
+                label: tr.finItemsShort,
+                tooltip: tr.finItemsToggle,
+                on: _showTable,
+                onTap: () => setState(() => _showTable = !_showTable),
+              )
+            : null,
       );
 
   /// Рядки запису зі складом - лише перегляд (змінити можна категорію, рахунок, дату, коментар).
@@ -1400,14 +1411,14 @@ class _FinAddScreenState extends State<FinAddScreen> {
                   ),
                   if (_hasReceipt || _reading) ...[
                     _compactPickers(),
-                    FinDateRow(date: _date, onChanged: (d) => setState(() => _date = d), onPickCalendar: _pickDate),
+                    _dateRow(),
                     _noteRow(),
                     // розпізнаний чек - між коментарем і таблицею товарів
                     _receiptPanel(),
                   ] else ...[
                     if (_accounts.length > 1) _accountTile(margin: const EdgeInsets.fromLTRB(16, 10, 16, 0)),
                     _categories(),
-                    FinDateRow(date: _date, onChanged: (d) => setState(() => _date = d), onPickCalendar: _pickDate),
+                    _dateRow(),
                     _noteRow(),
                   ],
                   // таблиця товарів: з розпізнаного чека, за кнопкою біля коментаря чи коли в ній уже щось є

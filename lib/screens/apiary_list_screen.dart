@@ -1,4 +1,3 @@
-import '../logic/modules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -10,11 +9,11 @@ import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/grid_view.dart';
 import '../ui/guide_bubble.dart';
+import '../ui/map_tile.dart';
 import '../ui/whole_words.dart';
 import '../ui/theme.dart';
 import 'helpers_screen.dart';
 import 'map_screen.dart';
-import 'qr_generate_screen.dart';
 import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart';
 
@@ -159,20 +158,36 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
               // помічники: запросити, хто вже має доступ (в уроці - ні)
               trailing: widget.tutorial
                   ? null
-                  : TourTarget('apiaries-helper', child: Tooltip(
-                      message: tr.addHelper,
-                      child: Material(
-                        color: AppColors.roundBtn,
-                        shape: const CircleBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
+                  : TourTarget('apiaries-helper', child: Builder(builder: (bc) {
+                      // значок і підпис «Додати помічника» під ним (до двох рядків
+                      // цілими словами); уся пара - одна зона дотику
+                      const cap = TextStyle(fontSize: 11, height: 1.15);
+                      final w = widestWordOf(bc, tr.addHelper, cap) + 4;
+                      return Tooltip(
+                        message: tr.addHelper,
+                        child: TapZone(
+                          label: tr.addHelper,
                           onTap: () => HelpersScreen.open(context, widget.repo),
-                          child: SizedBox.square(
-                              dimension: 34,
-                              child: Icon(TablerIcons.user_plus, size: 20, color: AppColors.text)),
+                          child: SizedBox(
+                            width: w < 56 ? 56 : w,
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              Material(
+                                color: AppColors.roundBtn,
+                                shape: const CircleBorder(),
+                                child: SizedBox.square(
+                                    dimension: 34,
+                                    child: Icon(TablerIcons.user_plus, size: 20, color: AppColors.text)),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(tr.addHelper,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  style: cap.copyWith(color: AppColors.text)),
+                            ]),
+                          ),
                         ),
-                      ),
-                    )),
+                      );
+                    })),
             ))),
             Expanded(
               child: list == null
@@ -232,14 +247,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                                 style: TextStyle(color: AppColors.textMuted)),
                           ]),
                         )
-                      : GridView.builder(
-                          padding: const EdgeInsets.all(12),
-                          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 150,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.85,
-                          ),
+                      : MapTileGrid(
                           itemCount: list.length,
                           itemBuilder: (_, i) =>
                               i == 0 ? TourTarget('apiaries-card-0', child: _tile(list[i])) : _tile(list[i]),
@@ -260,68 +268,22 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
     );
   }
 
-  Widget _tile(Apiary a) {
-    final cells = _cells[a.id] ?? const <SceneCell>[];
-    return Column(children: [
-      Text(a.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 5),
-      Expanded(
-        child: Tooltip(
-          message: tr.open,
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.darkBtn, width: 3),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => _open(a),
-                  child: Stack(children: [
-                    Positioned.fill(
-                        child: IgnorePointer(
-                            child: RepaintBoundary(child: SceneThumbnail(cells: cells)))),
-                    Positioned(
-                      right: 3,
-                      top: 3,
-                      child: CircleIconButton(
-                          icon: 'trash',
-                          bg: AppColors.danger,
-                          size: 28,
-                          tooltip: tr.delete,
-                          onPressed: () => _delete(a)),
-                    ),
-                    // QR-наліпки цієї пасіки — без відкриття карти
-                    if (!widget.tutorial && Modules.has(AppModule.qr))
-                      Positioned(
-                        left: 3,
-                        bottom: 3,
-                        child: CircleIconButton(
-                            icon: 'qr',
-                            bg: AppColors.darkBtn,
-                            size: 28,
-                            tooltip: tr.qrLabels,
-                            onPressed: () async {
-                              await Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => QrGenerateScreen(repo: widget.repo, apiary: a),
-                              ));
-                              await _reload();
-                            }),
-                      ),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ]);
+  /// Плитка пасіки - та сама, що й шаблону: тап - карта, олівець - назва, кошик - видалити.
+  Widget _tile(Apiary a) => MapTile(
+        name: a.name,
+        cells: _cells[a.id] ?? const <SceneCell>[],
+        tooltip: tr.open,
+        onTap: () => _open(a),
+        onLongPress: () => _rename(a),
+        onRename: () => _rename(a),
+        onDelete: () => _delete(a),
+      );
+
+  Future<void> _rename(Apiary a) async {
+    final name = await showTextPrompt(context, title: tr.apiaryRename, initial: a.name);
+    if (name == null || !mounted) return;
+    await widget.repo.updateApiary(a.id, name: name);
+    await _reload();
   }
 
   /// Клітинки для знімка: та сама логіка злиття, що й на карті.

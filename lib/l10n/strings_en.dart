@@ -288,6 +288,12 @@ class AppStringsEn extends AppStrings {
   @override
   String backupRestoreFailed(String details) => 'Could not restore: $details';
   @override
+  String get backupErrNoSpace => 'the phone is out of storage.';
+  @override
+  String get backupErrNoAccess => 'no access to the phone storage.';
+  @override
+  String get backupErrOther => 'please try again. If it happens again, write to Feedback.';
+  @override
   String get backupSaveToFile => 'Save to file';
   @override
   String get backupSaveDialog => 'Save backup';
@@ -693,6 +699,12 @@ class AppStringsEn extends AppStrings {
   String get panelAddParams => 'Add parameters';
   @override
   String panelInDays(int n) => 'in $n d';
+  @override
+  String get daysShort => 'days';
+  @override
+  String get roundNotSet => 'Apiary round interval not set. Tap to set it';
+  @override
+  String roundDaysLeft(int n) => 'Apiary round in $n d';
 
   // ---- Голосовий ввід у полях ----
   @override
@@ -897,7 +909,7 @@ class AppStringsEn extends AppStrings {
       'Stick QR labels on - and a hive opens from the camera in a second.',
       'Set a minimum stock level - I will remind you when it is time to buy more.',
       'The apiary report in Excel is in the apiary settings: tap the apiary name on the map.',
-      'The round interval is set once for the whole apiary - tap the apiary name on the map.',
+      'The square at the bottom right of the map shows days until the apiary round. Tap it to set the interval.',
       'If a hive needs a different round interval, tap "Next inspection" on its card.',
       ];
   @override
@@ -944,6 +956,8 @@ class AppStringsEn extends AppStrings {
   // ---- Шаблони ----
   @override
   String get templateRename => 'Rename template';
+  @override
+  String get apiaryRename => 'Rename apiary';
   @override
   String templateDeleted(String name) => 'Template "$name" deleted';
   @override
@@ -1116,6 +1130,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get finItemsToggle => 'Items (for stock)';
   @override
+  String get finItemsShort => 'Items';
+  @override
   String get tutorialModeTitle => 'Lessons for each section';
   @override
   String get tutorialModeHint => 'The first time you open a section, its lesson starts by itself';
@@ -1135,7 +1151,7 @@ class AppStringsEn extends AppStrings {
   String get tutorialResetDone => 'Tutorial reset. The app will close. Open it again and everything starts as for the first time.';
   @override
   List<String> get guideApiaries => const [
-        'All your apiaries are here. Tap a map to open an apiary: hives, groups and inspections.',
+        'All your apiaries are here. Tap a map to open an apiary: hives, groups and inspections. Under each map: a pencil (rename) and a trash can (delete).',
         'A new apiary is [“+ Map”]. Draw it: hives, groups, obstacles.',
         'Not working alone? [“Add a helper”] at the top gives access to someone you trust.',
         'This is the [“≡ My apiaries”] menu: settings and the modules you added (stock, finances, QR code, the AI assistant) are here.',
@@ -1215,7 +1231,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get shootHold => 'Hold the receipt still';
   @override
-  String get phoneCamera => 'With the phone camera';
   @override
   String get fromGallery => 'From the gallery';
   @override
@@ -2025,6 +2040,13 @@ class AppStringsEn extends AppStrings {
   @override
   String get icon => 'Icon';
   @override
+  @override
+  String get finHideAmounts => 'Hide or show amounts';
+  @override
+  String finColorName(String key) => const {'coral': 'Coral', 'sand': 'Sand', 'mint': 'Mint', 'cyan': 'Cyan', 'lavender': 'Lavender', 'blush': 'Blush', 'orange': 'Orange', 'light': 'Light yellow', 'green': 'Green', 'sky': 'Sky', 'indigo': 'Indigo', 'pink': 'Pink', 'terra': 'Terracotta', 'lime': 'Lime', 'aqua': 'Aqua', 'teal': 'Teal', 'violet': 'Violet', 'rose': 'Rose', 'crimson': 'Crimson', 'amber': 'Amber', 'olive': 'Olive', 'blue': 'Blue', 'purple': 'Purple', 'magenta': 'Magenta', 'brown': 'Brown', 'honey': 'Honey', 'moss': 'Moss', 'navy': 'Navy', 'plum': 'Plum', 'wine': 'Wine', 'cloud': 'Cloud', 'stone': 'Stone', 'nut': 'Nut', 'slate': 'Slate', 'graphite': 'Graphite', 'ink': 'Ink'}[key] ?? key;
+  @override
+  String finIconName(String key) => const {'cart': 'Shopping', 'food': 'Food', 'home': 'Home', 'car': 'Car', 'health': 'Health', 'hive': 'Hive', 'honey': 'Honey', 'sugar': 'Sugar', 'gift': 'Gift', 'school': 'Education', 'phone': 'Phone', 'other': 'Other', 'wallet': 'Wallet', 'card': 'Card', 'bank': 'Bank', 'savings': 'Savings', 'safe': 'Safe', 'coins': 'Coins', 'dollar': 'Dollar', 'euro': 'Euro', 'invest': 'Investments', 'briefcase': 'Briefcase', 'phone_pay': 'Phone payment'}[key] ?? 'Icon';
+  @override
   String finAllIcons(int n) => 'All icons ($n) · search';
   @override
   List<String> get finIconGroups => const ['Money & banks', 'Apiary', 'Farm', 'Transport', 'Home & utilities', 'Shopping & food', 'Beauty & health', 'Family & pets', 'Leisure & education', 'Other'];
@@ -2495,7 +2517,7 @@ class AppStringsEn extends AppStrings {
   @override
   String whatsNewVersion(String v) => 'What\'s new · $v';
   @override
-  String whatsNewMore(int n) => 'Also: $n changes and bug fixes';
+  String whatsNewMore(int n) => 'Also: $n ${n == 1 ? 'change' : 'changes'} and bug fixes';
   @override
   String get fixed => 'Fixed';
   @override
@@ -2634,7 +2656,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt15b => ' is already in your templates - place it on the map yourself.';
   @override
-  String get lessonParamsTitle => 'Groups and round parameters';
+  String get lessonParamsTitle => 'Indicator groups';
 
   // ---- Типи даних і дані ----
   @override
@@ -2694,7 +2716,11 @@ class AppStringsEn extends AppStrings {
   @override
   List<String> get weekdaysShort => const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
   @override
+  String get pickDate => 'Pick a date';
+  @override
   String get chooseDateTitle => 'Choose a date';
+  @override
+  String get chooseTimeTitle => 'Choose a time';
   @override
   String get finishTutorialLower => 'finish the tutorial';
   @override
@@ -3089,7 +3115,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get basicsSizeVoice => 'instantly; voice - 133 MB more';
   @override
-  String get tutorialGroupBasics => 'Basics';
+  String get tutorialGroupBasics => 'Inspections';
+  @override
+  String get tutorialGroupSettings => 'Settings';
+  @override
+  String tutorialSectionCount(int done, int total) => '$done of $total';
   @override
   String get tutorialGroupModules => 'Modules';
   @override

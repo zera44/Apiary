@@ -146,6 +146,10 @@ abstract class AppStrings {
   String get backupRestored;
   String get backupUndone;
   String backupRestoreFailed(String details);
+  /// Причина помилки копії людською мовою (не текст винятку).
+  String get backupErrNoSpace;
+  String get backupErrNoAccess;
+  String get backupErrOther;
   String get backupSaveToFile;
   String get backupSaveDialog;
   String get backupShare;
@@ -348,6 +352,9 @@ abstract class AppStrings {
   String get panelFrames;
   String get panelAddParams;
   String panelInDays(int n);
+  String get daysShort;
+  String get roundNotSet;
+  String roundDaysLeft(int n);
 
   // ---- Голосовий ввід у полях ----
   String voiceModelOnce(int mb);
@@ -457,6 +464,7 @@ abstract class AppStrings {
 
   // ---- Шаблони ----
   String get templateRename;
+  String get apiaryRename;
   String templateDeleted(String name);
   String get templates;
   String get noTemplatesYet;
@@ -540,6 +548,7 @@ abstract class AppStrings {
   String get assistantExportEmpty;
   String get receiptCaptured;
   String get finItemsToggle;
+  String get finItemsShort;
   String get tutorialModeTitle;
   String get tutorialModeHint;
   String get tutorialResetSection;
@@ -578,7 +587,6 @@ abstract class AppStrings {
   String get scanReceipt;
   String get shoot;
   String get shootHold;
-  String get phoneCamera;
   String get fromGallery;
   String get qrEnterManually;
 
@@ -972,6 +980,11 @@ abstract class AppStrings {
   String get catFromStockHint;
   String get icon;
   String finAllIcons(int n);
+  /// Назва кольору категорії чи рахунку (для голосового диктора).
+  String finColorName(String key);
+  String get finHideAmounts;
+  /// Назва значка категорії чи рахунку (для голосового диктора).
+  String finIconName(String key);
   List<String> get finIconGroups;
   String get categoryDelete;
   String get create;
@@ -1303,6 +1316,8 @@ abstract class AppStrings {
   String get roundEveryNote;
   List<String> get weekdaysShort;
   String get chooseDateTitle;
+  String get pickDate;
+  String get chooseTimeTitle;
   String get finishTutorialLower;
   String get finish;
   String get postbox;
@@ -1487,6 +1502,8 @@ abstract class AppStrings {
   String get basicsSizeNow;
   String get basicsSizeVoice;
   String get tutorialGroupBasics;
+  String get tutorialGroupSettings;
+  String tutorialSectionCount(int done, int total);
   String get tutorialGroupModules;
   String get tutorialAddModule;
   String get tutorialModulesNote;

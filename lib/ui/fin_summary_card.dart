@@ -6,6 +6,7 @@ import '../logic/fin_analytics.dart';
 import '../logic/fin_series.dart';
 import 'fin_style.dart';
 import 'theme.dart';
+import 'whole_words.dart';
 
 /// Єдина картка-підсумок для статистики (за роками й за місяцями): великий
 /// прибуток (збиток) з часткою від доходу, смужка «витрати / залишок» і під нею
@@ -39,7 +40,7 @@ class FinSummaryCard extends StatelessWidget {
     final green = finColor('olive'), yellow = finColor('honey');
     final profit = finColor('sky'), loss = finColor('terra');
     final bal = inc - exp;
-    final c = bal >= 0 ? profit : loss;
+    final c = finSignColor(bal, profit, loss);
     final share = inc > 0 ? (bal / inc * 100).round() : null;
     Widget col(String label, String value, Color dot, CrossAxisAlignment a) => Column(
           crossAxisAlignment: a,
@@ -66,50 +67,64 @@ class FinSummaryCard extends StatelessWidget {
         child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(bal >= 0 ? tr.finProfit : tr.finLossOne,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text('${bal > 0 ? '+' : ''}${uah(bal)}',
-                    key: const ValueKey('stat-balance'),
-                    style: TextStyle(color: c, fontSize: 30, fontWeight: FontWeight.w700, height: 1.15)),
-              ),
-              if (v != null && share != null)
-                Text(tr.finShareOfIncome(share),
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-            ]),
-          ),
-          if (v != null)
-            Container(
-              key: const ValueKey('stat-verdict'),
-              margin: const EdgeInsets.only(left: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                  color: v.color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
-              child: Text(v.text,
-                  style: TextStyle(color: v.color, fontSize: 12.5, fontWeight: FontWeight.w700)),
-            )
-          else if (share != null)
-            Container(
-              margin: const EdgeInsets.only(left: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                  color: c.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
-              child: Text(tr.finShareOfIncome(share),
-                  style: TextStyle(color: c, fontSize: 12.5, fontWeight: FontWeight.w700)),
+        // підсумок і плашка оцінки поруч; на великому шрифті, коли разом не
+        // вміщуються, - плашка під сумою (сума має всю ширину, а не клаптик)
+        LayoutBuilder(builder: (context, box) {
+          const balStyle = TextStyle(fontSize: 30, fontWeight: FontWeight.w700, height: 1.15);
+          const pillStyle = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700);
+          final pillText = v != null ? v.text : (share != null ? tr.finShareOfIncome(share) : null);
+          final pillW = pillText == null ? 0.0 : textWidthOf(context, pillText, pillStyle) + 28;
+          final arrowW = expanded != null ? 26.0 : 0.0;
+          final side = !box.maxWidth.isFinite ||
+              textWidthOf(context, netUah(bal), balStyle) + pillW + arrowW <= box.maxWidth;
+          final pill = v != null
+              ? Container(
+                  key: const ValueKey('stat-verdict'),
+                  margin: EdgeInsets.only(left: side ? 8 : 0, top: side ? 0 : 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                      color: v.color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
+                  child: Text(v.text, style: pillStyle.copyWith(color: v.color)),
+                )
+              : share != null
+                  ? Container(
+                      margin: EdgeInsets.only(left: side ? 8 : 0, top: side ? 0 : 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                          color: c.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
+                      child: Text(tr.finShareOfIncome(share), style: pillStyle.copyWith(color: c)),
+                    )
+                  : null;
+          final arrow = expanded != null
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Icon(expanded! ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                      color: AppColors.create, size: 22),
+                )
+              : null;
+          final head = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(bal >= 0 ? tr.finProfit : tr.finLossOne,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 2),
+            // сума не переноситься; ширша за весь рядок (величезна сума на
+            // найбільшому шрифті) - лише тоді зменшується
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(netUah(bal),
+                  key: const ValueKey('stat-balance'), style: balStyle.copyWith(color: c)),
             ),
-          if (expanded != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Icon(expanded! ? TablerIcons.chevron_up : TablerIcons.chevron_down,
-                  color: AppColors.create, size: 22),
-            ),
-        ]),
+            if (!side && pill != null) pill,
+            if (v != null && share != null)
+              Text(tr.finShareOfIncome(share),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+          ]);
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: head),
+            if (side && pill != null) pill,
+            if (arrow != null) arrow,
+          ]);
+        }),
         if (inc > 0 || exp > 0) ...[
           const SizedBox(height: 14),
           FinSplitBar(income: inc, expense: exp, height: 10),
@@ -147,7 +162,7 @@ class FinSplitBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bal = income - expense;
-    final c = bal >= 0 ? finColor('sky') : finColor('terra');
+    final c = finSignColor(bal, finColor('sky'), finColor('terra'));
     final first = bal >= 0 ? expense : income;
     final firstColor = bal >= 0 ? finColor('honey') : finColor('olive');
     final second = bal.abs();
@@ -178,7 +193,7 @@ class FinPeriodRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bal = income - expense;
-    final c = bal >= 0 ? finColor('sky') : finColor('terra');
+    final c = finSignColor(bal, finColor('sky'), finColor('terra'));
     final small = TextStyle(color: AppColors.textMuted, fontSize: 12.5);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -187,13 +202,13 @@ class FinPeriodRow extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           Expanded(child: Text(label, style: TextStyle(color: AppColors.text, fontSize: 17))),
-          Text('${bal > 0 ? '+' : ''}${uah(bal)}',
+          Text(netUah(bal),
               style: TextStyle(color: c, fontSize: 18, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 2),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text(uah(income), style: small),
-          Text('−${uah(expense)}', style: small),
+          Text(signedUah(expense, plus: false), style: small),
         ]),
         if (income > 0 || expense > 0) ...[
           const SizedBox(height: 8),

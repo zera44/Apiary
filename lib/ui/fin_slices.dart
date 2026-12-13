@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../data/finance.dart';
 import '../l10n/l10n.dart';
 import '../logic/fin_analytics.dart';
+import 'fin_stack_row.dart';
 import 'fin_style.dart';
+import 'common.dart';
 import 'theme.dart';
 
 /// Колір шматка: колір категорії, для «Інше» - сірий.
@@ -81,20 +83,40 @@ class FinSliceRow extends StatelessWidget {
             : (slice.key == null
                 ? const FinBadge(icon: 'home', color: 'olive', size: 40)
                 : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 40));
-    final row = Row(children: [
+    final name = finSliceName(slice, cats);
+    final nameStyle = TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16);
+    final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: dense ? 13 : 14);
+    final sumText = signedUah(slice.amount, plus: !expense);
+    final sumStyle = TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16);
+    // великий шрифт (не в стислому списку): стовпцем зі смужкою частки ([FinStackRow])
+    final row = !dense && finBigFont(context)
+        ? FinStackRow(
+            key: ValueKey('fin-slice-stack-${slice.key}'),
+            badge: badge,
+            name: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle),
+            nameText: name,
+            left: Text(sumText, style: sumStyle),
+            right: Text('$pct%', style: pctStyle),
+            share: total > 0 ? slice.amount / total : 0,
+            shareColor: color,
+          )
+        : Row(children: [
       badge,
       SizedBox(width: dense ? 10 : 12),
       Expanded(
-        child: Text(finSliceName(slice, cats),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16)),
+        child: NameValueRow(
+          name: Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, style: nameStyle),
+          nameText: name,
+          nameStyle: nameStyle,
+          trailingTexts: [('$pct%', pctStyle), (sumText, sumStyle)],
+          trailingExtra: 12,
+          trailing: [
+            Text('$pct%', style: pctStyle),
+            const SizedBox(width: 12),
+            Text(sumText, style: sumStyle),
+          ],
+        ),
       ),
-      const SizedBox(width: 8),
-      Text('$pct%', style: TextStyle(color: AppColors.textMuted, fontSize: dense ? 13 : 14)),
-      const SizedBox(width: 12),
-      Text('${expense ? '−' : '+'}${uah(slice.amount)}',
-          style: TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16)),
     ]);
     if (dense) {
       return Padding(

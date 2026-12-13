@@ -57,9 +57,9 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
             // найбільший шрифт (знайомство): блок на всю ширину, плашка займає
             // вільну висоту, а її вміст за браку місця зменшується всередині
             Expanded(
-              // замало висоти (тісний екран, найбільший шрифт) - екран малюється
-              // вищим і рівномірно зменшується, лишаючись на всю ширину; без прокрутки
-              child: FitFullWidth(
+              // розкрита картка збільшує екран лише вниз (розмір не міняється);
+              // коли місця не вистачає - екран прокручується
+              child: SingleChildScrollView(
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   const AppLogo(size: 64),

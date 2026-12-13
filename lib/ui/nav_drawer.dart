@@ -20,6 +20,7 @@ import 'qr_actions.dart';
 import 'settings_part.dart';
 import 'icons.dart';
 import 'theme.dart';
+import 'whole_words.dart';
 
 /// Розділи спільного меню навігації.
 enum NavSection {
@@ -286,6 +287,7 @@ class _NavDrawerState extends State<NavDrawer> {
     final open = _open;
 
     return Drawer(
+      width: navDrawerWidth(context),
       backgroundColor: AppColors.card,
       child: SafeArea(
         child: Column(
@@ -353,6 +355,26 @@ class _NavDrawerState extends State<NavDrawer> {
       ),
     );
   }
+}
+
+/// Ширина меню навігації: звичайна (304), але на великому шрифті ширша - щоб
+/// найдовше слово назви розділу («Налаштування») вмістилось цілим, а не
+/// рвалось посеред. Не ширша за екран мінус 16.
+double navDrawerWidth(BuildContext context) {
+  const style = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
+  var widest = 0.0;
+  for (final l in [
+    tr.myApiaries, tr.stock, tr.finances, tr.qrCode, tr.aiAssistant, tr.tutorial, tr.settingsTitle,
+    tr.feedbackTitle,
+  ]) {
+    final w = widestWordOf(context, l, style);
+    if (w > widest) widest = w;
+  }
+  // рамка, відступи, значок, проміжок і стрілка розкриття пункту
+  const chrome = 150.0;
+  final screen = MediaQuery.sizeOf(context).width;
+  final want = widest + chrome;
+  return want <= 304 ? 304 : (want > screen - 16 ? screen - 16 : want);
 }
 
 /// Пункт меню навігації для [navWithOther]: ключ, назва (для списку

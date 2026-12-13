@@ -288,6 +288,12 @@ class AppStringsUk extends AppStrings {
   @override
   String backupRestoreFailed(String details) => 'Не вдалося відновити: $details';
   @override
+  String get backupErrNoSpace => 'на телефоні закінчилось місце.';
+  @override
+  String get backupErrNoAccess => 'немає доступу до пам\'яті телефона.';
+  @override
+  String get backupErrOther => 'спробуйте ще раз. Якщо повториться - напишіть у «Зворотний зв\'язок».';
+  @override
   String get backupSaveToFile => 'Зберегти у файл';
   @override
   String get backupSaveDialog => 'Зберегти резервну копію';
@@ -695,6 +701,12 @@ class AppStringsUk extends AppStrings {
   String get panelAddParams => 'Додати параметри';
   @override
   String panelInDays(int n) => 'через $n дн.';
+  @override
+  String get daysShort => 'днів';
+  @override
+  String get roundNotSet => 'Періодичність обходу пасіки не задано. Торкніться, щоб задати';
+  @override
+  String roundDaysLeft(int n) => 'До обходу пасіки: $n дн.';
 
   // ---- Голосовий ввід у полях ----
   @override
@@ -899,7 +911,7 @@ class AppStringsUk extends AppStrings {
       'Наклейте QR-наліпки - і вулик відкриється з камери за секунду.',
       'Задайте мінімальний залишок на складі - я нагадаю, коли час докупити.',
       'Звіт по пасіці в Excel - у налаштуваннях пасіки: торкніться її назви на карті.',
-      'Періодичність обходу задається одна на всю пасіку - торкніться назви пасіки на карті.',
+      'Квадрат унизу праворуч на карті - скільки днів до обходу пасіки. Торкніться його, щоб задати періодичність.',
       'Якщо для вулика треба інший час обходу - торкніться «Наступний огляд» у його картці.',
       ];
   @override
@@ -946,6 +958,8 @@ class AppStringsUk extends AppStrings {
   // ---- Шаблони ----
   @override
   String get templateRename => 'Перейменувати шаблон';
+  @override
+  String get apiaryRename => 'Перейменувати пасіку';
   @override
   String templateDeleted(String name) => 'Шаблон «$name» видалено';
   @override
@@ -1119,6 +1133,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get finItemsToggle => 'Позиції товарів (для складу)';
   @override
+  String get finItemsShort => 'Товари';
+  @override
   String get tutorialModeTitle => 'Навчання по розділах';
   @override
   String get tutorialModeHint => 'Коли відкриваєш розділ уперше, його урок запускається сам';
@@ -1138,7 +1154,7 @@ class AppStringsUk extends AppStrings {
   String get tutorialResetDone => 'Навчання скинуто. Застосунок закриється. Відкрий його знову - і все почнеться, як уперше.';
   @override
   List<String> get guideApiaries => const [
-        'Тут усі твої пасіки. Торкнись карти - відкриється пасіка: вулики, групи й огляди.',
+        'Тут усі твої пасіки. Торкнись карти - відкриється пасіка: вулики, групи й огляди. Під картою - олівець (змінити назву) і кошик (видалити).',
         'Нова пасіка - [«+ Карта»]. Намалюй її: вулики, групи, перешкоди.',
         'Працюєш не сам? [«Додати помічника»] вгорі дасть доступ людині, якій довіряєш.',
         'Це меню [«≡ Мої пасіки»]: звідси - налаштування й модулі, які ти додав (склад, фінанси, QR-код, ШІ-помічник).',
@@ -1218,7 +1234,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get shootHold => 'Тримайте чек нерухомо';
   @override
-  String get phoneCamera => 'Камерою телефона';
   @override
   String get fromGallery => 'З галереї';
   @override
@@ -2026,6 +2041,13 @@ class AppStringsUk extends AppStrings {
   @override
   String get icon => 'Значок';
   @override
+  @override
+  String get finHideAmounts => 'Приховати або показати суми';
+  @override
+  String finColorName(String key) => const {'coral': 'Кораловий', 'sand': 'Пісочний', 'mint': 'М\'ятний', 'cyan': 'Блакитний', 'lavender': 'Лавандовий', 'blush': 'Ніжно-рожевий', 'orange': 'Помаранчевий', 'light': 'Світло-жовтий', 'green': 'Зелений', 'sky': 'Небесний', 'indigo': 'Індиго', 'pink': 'Рожевий', 'terra': 'Теракотовий', 'lime': 'Лаймовий', 'aqua': 'Бірюзовий', 'teal': 'Морська хвиля', 'violet': 'Фіалковий', 'rose': 'Трояндовий', 'crimson': 'Багряний', 'amber': 'Бурштиновий', 'olive': 'Оливковий', 'blue': 'Синій', 'purple': 'Пурпуровий', 'magenta': 'Маджента', 'brown': 'Коричневий', 'honey': 'Медовий', 'moss': 'Моховий', 'navy': 'Темно-синій', 'plum': 'Сливовий', 'wine': 'Винний', 'cloud': 'Хмарний', 'stone': 'Кам\'яний', 'nut': 'Горіховий', 'slate': 'Сланцевий', 'graphite': 'Графітовий', 'ink': 'Чорнильний'}[key] ?? key;
+  @override
+  String finIconName(String key) => const {'cart': 'Покупки', 'food': 'Їжа', 'home': 'Дім', 'car': 'Авто', 'health': 'Здоров\'я', 'hive': 'Вулик', 'honey': 'Мед', 'sugar': 'Цукор', 'gift': 'Подарунок', 'school': 'Навчання', 'phone': 'Телефон', 'other': 'Інше', 'wallet': 'Гаманець', 'card': 'Картка', 'bank': 'Банк', 'savings': 'Заощадження', 'safe': 'Сейф', 'coins': 'Монети', 'dollar': 'Долар', 'euro': 'Євро', 'invest': 'Інвестиції', 'briefcase': 'Портфель', 'phone_pay': 'Оплата телефоном'}[key] ?? 'Значок';
+  @override
   String finAllIcons(int n) => 'Усі значки ($n) · пошук';
   @override
   List<String> get finIconGroups => const ['Гроші й банки', 'Пасіка', 'Ферма', 'Транспорт', 'Дім і комуналка', 'Покупки й їжа', 'Краса й здоров\'я', 'Сім\'я й тварини', 'Розваги й освіта', 'Інше'];
@@ -2495,7 +2517,8 @@ class AppStringsUk extends AppStrings {
   @override
   String whatsNewVersion(String v) => 'Що нового · $v';
   @override
-  String whatsNewMore(int n) => 'Ще: $n змін і виправлення помилок';
+  String whatsNewMore(int n) =>
+      'Ще: $n ${plural(n, one: 'зміна', few: 'зміни', many: 'змін')} і виправлення помилок';
   @override
   String get fixed => 'Виправлено';
   @override
@@ -2635,7 +2658,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt15b => ' вже у твоїх шаблонах - розміщуй його на карті сам.';
   @override
-  String get lessonParamsTitle => 'Групи і параметри обходу';
+  String get lessonParamsTitle => 'Групи показників';
 
   // ---- Типи даних і дані ----
   @override
@@ -2695,6 +2718,10 @@ class AppStringsUk extends AppStrings {
   List<String> get weekdaysShort => const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
   @override
   String get chooseDateTitle => 'Оберіть дату';
+  @override
+  String get pickDate => 'Обрати дату';
+  @override
+  String get chooseTimeTitle => 'Оберіть час';
   @override
   String get finishTutorialLower => 'завершити навчання';
   @override
@@ -3089,7 +3116,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get basicsSizeVoice => 'одразу; голос - ще 133 МБ';
   @override
-  String get tutorialGroupBasics => 'Основи';
+  String get tutorialGroupBasics => 'Обходи';
+  @override
+  String get tutorialGroupSettings => 'Налаштування';
+  @override
+  String tutorialSectionCount(int done, int total) => '$done з $total';
   @override
   String get tutorialGroupModules => 'Модулі';
   @override

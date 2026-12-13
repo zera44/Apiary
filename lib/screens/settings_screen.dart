@@ -22,20 +22,23 @@ class GearButton extends StatelessWidget {
   const GearButton({super.key, required this.onPressed, this.size = 48, this.bg});
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-        message: tr.settingsTitle,
-        child: Material(
-          color: bg ?? AppColors.roundBtn,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            child: SizedBox.square(
-                dimension: size,
-                child: Icon(TablerIcons.settings, size: size * 0.55, color: AppColors.text)),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final btn = Material(
+      color: bg ?? AppColors.roundBtn,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox.square(
+            dimension: size, child: Icon(TablerIcons.settings, size: size * 0.55, color: AppColors.text)),
+      ),
+    );
+    // менша за 48 - зона дотику 48 навколо (вигляд той самий)
+    return Tooltip(
+      message: tr.settingsTitle,
+      child: size < 48 ? TapZone(label: tr.settingsTitle, onTap: onPressed, child: btn) : btn,
+    );
+  }
 }
 
 /// «Налаштування»: вкладки «Головне» (розмір шрифту), «Шаблони» і «Акаунт»

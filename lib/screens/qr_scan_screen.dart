@@ -353,32 +353,6 @@ class _QrScanScreenState extends State<QrScanScreen> {
     }
   }
 
-  /// Знімок системною камерою чи вибір з галереї: найякісніший спосіб.
-  Future<void> _receiptPhoto({required bool camera}) async {
-    final repo = widget.receiptRepo;
-    if ((repo == null && !widget.receiptPick) || _done || _manualOpen) return;
-    _manualOpen = true; // поки відкрита камера/галерея, коди не слухаємо
-    String? path;
-    try {
-      await _ctrl.stop(); // камера потрібна системному знімку
-      path = await pickReceiptPhoto(camera: camera);
-    } finally {
-      _manualOpen = false;
-    }
-    if (path == null || !mounted || _done) {
-      if (mounted && !_done) unawaited(_ctrl.start());
-      return;
-    }
-    _done = true;
-    if (repo == null) {
-      Navigator.of(context).pop(path);
-      return;
-    }
-    // екран чека стає на місце сканера
-    await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-        builder: (_) => FinAddScreen(repo: repo, kind: kFinExpense, imagePath: path!)));
-  }
-
   void _onDetect(BarcodeCapture capture) {
     if (_done || _manualOpen || _receipt || _bBusy) return;
     for (final b in capture.barcodes) {
@@ -840,28 +814,6 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     width: double.infinity,
                     onPressed: _startShoot,
                   ),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    Expanded(
-                      child: PillButton(
-                        text: tr.phoneCamera,
-                        bg: AppColors.roundBtn,
-                        fg: AppColors.text,
-                        height: 44,
-                        onPressed: () => _receiptPhoto(camera: true),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: PillButton(
-                        text: tr.fromGallery,
-                        bg: AppColors.roundBtn,
-                        fg: AppColors.text,
-                        height: 44,
-                        onPressed: () => _receiptPhoto(camera: false),
-                      ),
-                    ),
-                  ]),
                   const SizedBox(height: 8),
                 ],
                 if (!_receipt)

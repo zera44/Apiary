@@ -7,6 +7,7 @@ import '../logic/fin_period.dart';
 import 'common.dart';
 import 'date_picker.dart';
 import 'fin_style.dart';
+import 'flex_tabs.dart';
 import 'theme.dart';
 
 String _periodName(FinPeriod p) => switch (p) {
@@ -48,32 +49,13 @@ class FinPeriodCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
       child: Column(children: [
-        // усі вкладки завжди видно: на великому шрифті ряд зменшується
+        // усі вкладки завжди видно; за браку місця - менші відступи чи другий ряд
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(children: [
-              for (final p in periods)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(p),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      border: Border(
-                          bottom: BorderSide(
-                              color: p == sel.period ? AppColors.create : Colors.transparent,
-                              width: 3)),
-                    ),
-                    child: Text(_periodName(p),
-                        style: TextStyle(
-                            color: p == sel.period ? AppColors.create : AppColors.textMuted,
-                            fontSize: 15,
-                            fontWeight: p == sel.period ? FontWeight.w700 : FontWeight.w500)),
-                  ),
-                ),
-            ]),
+          child: FlexTabs(
+            labels: [for (final p in periods) _periodName(p)],
+            selected: periods.indexOf(sel.period),
+            onTap: (i) => onSelect(periods[i]),
           ),
         ),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -253,7 +235,7 @@ class _CustomPeriodSheetState extends State<_CustomPeriodSheet> {
             Expanded(
               child: () {
                 final n = r * 7 + c - lead + 1;
-                if (n < 1 || n > days) return const SizedBox(height: 42);
+                if (n < 1 || n > days) return const SizedBox(height: 48);
                 return cell(DateTime(_view.year, _view.month, n));
               }(),
             ),
@@ -313,8 +295,8 @@ class _CustomPeriodSheetState extends State<_CustomPeriodSheet> {
             _calendar(),
             if (!_picking) ...[
               const SizedBox(height: 8),
-              line(tr.expenses, '−${uah(s.expense)}'),
-              line(tr.incomes, '+${uah(s.income)}'),
+              line(tr.expenses, signedUah(s.expense, plus: false)),
+              line(tr.incomes, signedUah(s.income, plus: true)),
             ],
             const SizedBox(height: 12),
             Row(children: [

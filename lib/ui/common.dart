@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../icons/app_icons.dart';
 import 'icons.dart';
 import 'theme.dart';
+import 'whole_words.dart';
 import '../l10n/l10n.dart';
 
 /// Кругла кнопка з іконкою, намальованою лініями.
@@ -28,25 +32,55 @@ class CircleIconButton extends StatelessWidget {
     this.tooltip,
   });
 
+  /// Підпис для голосового диктора, коли [tooltip] не задано.
+  static String? defaultLabel(String icon) => switch (icon) {
+        'back_arrow' => tr.back,
+        'close' => tr.close,
+        'menu' => tr.menu,
+        'trash' => tr.delete,
+        'pencil' => tr.edit,
+        'history' => tr.history,
+        'qr' => tr.qrCode,
+        'plus_circle' => tr.add,
+        'rotate' => tr.rotate,
+        'move' => tr.move,
+        'arrow_left' => tr.earlier,
+        'arrow_right' => tr.later,
+        _ => null,
+      };
+
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final color = enabled ? bg : (disabledBg ?? bg.withValues(alpha: 0.45));
+    // зона дотику не менша за 48×48, а кружечок - свого розміру (вигляд той самий)
+    final box = size < 48 ? 48.0 : size;
     Widget btn = Material(
-      color: color,
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      type: MaterialType.transparency,
+      child: InkResponse(
         onTap: onPressed,
+        radius: size / 2 + 4,
         child: SizedBox.square(
-          dimension: size,
-          child: CustomPaint(
-            painter: _IconPainter(icon, enabled ? iconColor : iconColor.withValues(alpha: 0.5)),
+          dimension: box,
+          child: Center(
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              child: CustomPaint(
+                painter: _IconPainter(icon, enabled ? iconColor : iconColor.withValues(alpha: 0.5)),
+              ),
+            ),
           ),
         ),
       ),
     );
-    if (tooltip != null) btn = Tooltip(message: tooltip!, child: btn);
+    if (tooltip != null) {
+      btn = Tooltip(message: tooltip!, child: btn);
+    } else {
+      final label = defaultLabel(icon);
+      if (label != null) btn = Semantics(button: true, label: label, child: btn);
+    }
     return btn;
   }
 }
@@ -62,9 +96,38 @@ class _IconPainter extends CustomPainter {
   bool shouldRepaint(_IconPainter o) => o.icon != icon || o.color != color;
 }
 
+/// Невидима зона дотику навколо дрібної кнопки: не менша за [min]×[min]
+/// (норма Android 48), а сама кнопка - свого розміру, вигляд не змінюється.
+/// Підпис [label] - для голосового диктора (TalkBack).
+class TapZone extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? label;
+  final double min;
+  const TapZone({super.key, required this.child, required this.onTap, this.label, this.min = 48});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        button: true,
+        enabled: onTap != null,
+        label: label,
+        onTap: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          excludeFromSemantics: true,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: min, minHeight: min),
+            child: Center(widthFactor: 1, heightFactor: 1, child: ExcludeSemantics(child: child)),
+          ),
+        ),
+      );
+}
+
 /// Заокруглена кнопка-пігулка з текстом.
 /// Вибір одного з кількох (режим, вкладка, категорія, мітка, фільтр): один
-/// вигляд у всьому додатку - обране медове, решта темні; висота 36, кут як у кнопок.
+/// вигляд у всьому додатку - обране медове, решта темні; висота 44, кут як у кнопок.
 class ChoiceButton extends StatelessWidget {
   final String text;
   final bool selected;
@@ -93,8 +156,9 @@ class ChoiceButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,
+          // висота 44 - зона дотику перемикача (була 36)
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
+            constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -157,11 +221,14 @@ class PillButton extends StatelessWidget {
     this.radius = 14,
     this.fontSize = 14,
     this.width,
+    this.minHeight,
   });
 
-  /// Єдиний стиль кнопок: лише три розміри - головна дія (48), у вікні чи
-  /// рядку (42), компактна (36); один кут для всіх.
-  static double snapHeight(double h) => h <= 39 ? 36 : (h <= 45 ? 42 : 48);
+  /// Не нижча за це (перемикачі-вкладки - 44, зона дотику); інакше - [height].
+  final double? minHeight;
+
+  /// Єдиний стиль кнопок: один розмір 48 (зона дотику); один кут для всіх.
+  static double snapHeight(double h) => 48;
   static const kRadius = 14.0;
 
   /// Другорядні кнопки - одного кольору; вимкнений варіант перемикача - теж одного.
@@ -173,21 +240,26 @@ class PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final h = snapHeight(height);
-    final fontSize = h >= 48 ? 15.0 : (h >= 42 ? 14.0 : 13.0);
+    final snapped = snapHeight(height);
+    final fontSize = snapped >= 48 ? 15.0 : (snapped >= 42 ? 14.0 : 13.0);
+    final h = minHeight != null && minHeight! > snapped ? minHeight! : snapped;
     final bg = snapColor(this.bg);
+    // висота - не менша за h: підпис у два рядки (великий шрифт) не обрізається
     return SizedBox(
-      height: h,
       width: width,
+      child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: h),
       child: Material(
         color: onPressed == null ? bg.withValues(alpha: 0.45) : bg,
         borderRadius: BorderRadius.circular(kRadius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,
+          // heightFactor: 1 - висота за підписом (не розтягується на весь вільний простір)
           child: Center(
+            heightFactor: 1,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               child: icon != null
                   ? Tooltip(message: text, child: Icon(icon, color: fg, size: 26))
                   // вузька кнопка: кілька слів - переноситься на другий рядок, одне
@@ -218,7 +290,189 @@ class PillButton extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
+  }
+}
+
+/// Кнопки [PillButton] в один ряд порівну; коли підпис якоїсь не вміщується в
+/// свою частку (великий шрифт, вузьке вікно) - одна під одною на всю ширину,
+/// а не стиснутий текст. Власна розкладка (а не LayoutBuilder): вікна
+/// (AlertDialog) міряють ширину кнопок заздалегідь.
+class ButtonRow extends MultiChildRenderObjectWidget {
+  final double gap;
+  ButtonRow({super.key, required List<PillButton> buttons, this.gap = 6, Widget Function(int i, Widget button)? wrap})
+      : super(children: [for (var i = 0; i < buttons.length; i++) wrap == null ? buttons[i] : wrap(i, buttons[i])]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderButtonRow(gap);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderButtonRow renderObject) => renderObject.gap = gap;
+}
+
+class _ButtonRowData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderButtonRow extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _ButtonRowData>, RenderBoxContainerDefaultsMixin<RenderBox, _ButtonRowData> {
+  _RenderButtonRow(this._gap);
+  double _gap;
+  set gap(double v) {
+    if (v == _gap) return;
+    _gap = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _ButtonRowData) child.parentData = _ButtonRowData();
+  }
+
+  List<RenderBox> get _kids {
+    final out = <RenderBox>[];
+    var c = firstChild;
+    while (c != null) {
+      out.add(c);
+      c = childAfter(c);
+    }
+    return out;
+  }
+
+  double _cell(double w, int n) => (w - _gap * (n - 1)) / n;
+
+  /// Усі підписи вміщуються в рівні частки ширини [w].
+  bool _row(double w) {
+    final kids = _kids;
+    if (kids.isEmpty || !w.isFinite) return true;
+    final cell = _cell(w, kids.length);
+    return kids.every((k) => k.getMaxIntrinsicWidth(double.infinity) <= cell + 0.5);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _kids.fold(0.0, (a, k) => math.max(a, k.getMinIntrinsicWidth(height)));
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final kids = _kids;
+    if (kids.isEmpty) return 0;
+    final widest = kids.fold(0.0, (a, k) => math.max(a, k.getMaxIntrinsicWidth(height)));
+    return widest * kids.length + _gap * (kids.length - 1);
+  }
+
+  double _height(double w) {
+    final kids = _kids;
+    if (kids.isEmpty) return 0;
+    if (_row(w)) {
+      final cell = w.isFinite ? _cell(w, kids.length) : double.infinity;
+      return kids.fold(0.0, (a, k) => math.max(a, k.getMaxIntrinsicHeight(cell)));
+    }
+    return kids.fold(0.0, (a, k) => a + k.getMaxIntrinsicHeight(w)) + _gap * (kids.length - 1);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _height(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _height(width);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final w = constraints.maxWidth.isFinite ? constraints.maxWidth : computeMaxIntrinsicWidth(double.infinity);
+    return constraints.constrain(Size(w, _height(w)));
+  }
+
+  @override
+  void performLayout() {
+    final kids = _kids;
+    final w = constraints.maxWidth.isFinite ? constraints.maxWidth : computeMaxIntrinsicWidth(double.infinity);
+    if (kids.isEmpty) {
+      size = constraints.constrain(Size(w, 0));
+      return;
+    }
+    if (_row(w)) {
+      final cell = _cell(w, kids.length);
+      var h = 0.0;
+      for (final k in kids) {
+        k.layout(BoxConstraints.tightFor(width: cell), parentUsesSize: true);
+        h = math.max(h, k.size.height);
+      }
+      // однакова висота в ряду
+      var x = 0.0;
+      for (final k in kids) {
+        if (k.size.height != h) k.layout(BoxConstraints.tightFor(width: cell, height: h), parentUsesSize: true);
+        (k.parentData! as _ButtonRowData).offset = Offset(x, 0);
+        x += cell + _gap;
+      }
+      size = constraints.constrain(Size(w, h));
+    } else {
+      var y = 0.0;
+      for (final k in kids) {
+        k.layout(BoxConstraints.tightFor(width: w), parentUsesSize: true);
+        (k.parentData! as _ButtonRowData).offset = Offset(0, y);
+        y += k.size.height + _gap;
+      }
+      size = constraints.constrain(Size(w, y - _gap));
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+}
+
+/// Рядок «назва … значення» (сума, відсоток, стрілка). Поруч, коли найдовше
+/// слово назви й значення вміщуються разом; інакше (великий шрифт, вузький
+/// екран) - значення під назвою праворуч, щоб назва не рвалась посеред слова.
+class NameValueRow extends StatelessWidget {
+  final Widget name;
+  final String nameText;
+  final TextStyle nameStyle;
+
+  /// Тексти під назвою, що не мають переноситись (суми) - теж мають уміститись.
+  final List<(String, TextStyle)> nameKeep;
+  final List<Widget> trailing;
+
+  /// Тексти праворуч (для обміру) і ширина решти (значки, проміжки).
+  final List<(String, TextStyle)> trailingTexts;
+  final double trailingExtra;
+  final double gap;
+  const NameValueRow({
+    super.key,
+    required this.name,
+    required this.nameText,
+    required this.nameStyle,
+    required this.trailing,
+    required this.trailingTexts,
+    this.nameKeep = const [],
+    this.trailingExtra = 0,
+    this.gap = 8,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      var tw = trailingExtra;
+      for (final (t, st) in trailingTexts) {
+        tw += textWidthOf(context, t, st);
+      }
+      var nw = widestWordOf(context, nameText, nameStyle);
+      for (final (t, st) in nameKeep) {
+        nw = math.max(nw, textWidthOf(context, t, st));
+      }
+      final fits = !box.maxWidth.isFinite || nw + gap + tw <= box.maxWidth;
+      if (fits) {
+        return Row(children: [Expanded(child: name), SizedBox(width: gap), ...trailing]);
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        name,
+        const SizedBox(height: 4),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: trailing),
+      ]);
+    });
   }
 }
 
@@ -390,10 +644,12 @@ class TopBar extends StatelessWidget {
         ),
       ]);
     }
-    return SizedBox(
-      height: height,
+    // висота шапки - мінімум: на великому шрифті плашка вища й росте, а не обрізається
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(14, 0, right, 0),
+        // плашка меню: запас зверху, щоб її ободок не впирався в край екрана
+        padding: EdgeInsets.fromLTRB(14, onTitleTap != null ? 10 : 4, right, onTitleTap != null ? 6 : 4),
         child: Row(children: [
           if (onTitleTap != null)
             const SizedBox.shrink()
@@ -428,7 +684,7 @@ class TopBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(22),
                     onTap: onTitleTap,
                     child: Container(
-                      constraints: const BoxConstraints(minHeight: 44),
+                      constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
                           color: AppColors.roundBtn,
@@ -623,15 +879,18 @@ class _SwatchPainter extends CustomPainter {
 // Діалоги
 // ---------------------------------------------------------------------------
 
-/// Кнопки діалогу в один ряд, порівну: однаково в усіх вікнах додатка.
-Widget dialogButtons(List<Widget> buttons) => Row(
-      children: [
-        for (var i = 0; i < buttons.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(child: buttons[i]),
-        ]
-      ],
-    );
+/// Кнопки діалогу в один ряд, порівну: однаково в усіх вікнах додатка. На
+/// великому шрифті, коли підпис не вміщується, - одна під одною ([ButtonRow]).
+Widget dialogButtons(List<Widget> buttons) => buttons.every((b) => b is PillButton)
+    ? ButtonRow(buttons: buttons.cast<PillButton>(), gap: 8)
+    : Row(
+        children: [
+          for (var i = 0; i < buttons.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: buttons[i]),
+          ]
+        ],
+      );
 
 /// Підтвердження дії з третім станом: null - вікно закрили повз кнопки.
 Future<bool?> showConfirmOrDismiss(
@@ -861,7 +1120,7 @@ Future<(String?,)?> pickObjectColor(BuildContext context, {bool withReset = fals
             ),
             const SizedBox(height: 12),
           ],
-          Wrap(spacing: 10, runSpacing: 10, children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (hex, name) in objectColorChoices)
               Tooltip(
                 message: name,
@@ -871,7 +1130,7 @@ Future<(String?,)?> pickObjectColor(BuildContext context, {bool withReset = fals
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () => Navigator.pop(ctx, (hex,)),
-                    child: const SizedBox.square(dimension: 46),
+                    child: const SizedBox.square(dimension: 48),
                   ),
                 ),
               ),

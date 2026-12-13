@@ -1923,6 +1923,7 @@ class Repository {
         periodDays: n,
         lastVisit: last.isEmpty ? null : last,
         periodSetAt: at == null ? null : DateTime.fromMicrosecondsSinceEpoch((at * 1e6).round()),
+        ownPeriod: ownOk,
       ));
     }
     return out;

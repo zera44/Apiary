@@ -342,8 +342,8 @@ class LessonCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
           constraints: BoxConstraints(minHeight: mascotHeight + 20),
-          // «Назад» - над маскотом; з ним текст - посередині висоти, без нього - внизу
-          child: Row(crossAxisAlignment: onBack != null ? CrossAxisAlignment.center : CrossAxisAlignment.end, children: [
+          // «Назад» - над маскотом; пасічник завжди внизу хмарки, не стрибає від довжини тексту
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (onBack != null) ...[
                 CircleIconButton(
@@ -461,10 +461,14 @@ class LessonBubbleButton extends StatelessWidget {
             height: 40,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(label, style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800)),
-                if (icon != null) ...[const SizedBox(width: 4), Icon(icon, color: fg, size: 18)],
-              ]),
+              // розмір кнопок хмарки не залежить від розміру шрифту й однаковий скрізь
+              // («Почати», «Пізніше», «Завершити»)
+              child: MediaQuery.withNoTextScaling(
+                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(label, style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800)),
+                  if (icon != null) ...[const SizedBox(width: 4), Icon(icon, color: fg, size: 18)],
+                ]),
+              ),
             ),
           ),
         ),

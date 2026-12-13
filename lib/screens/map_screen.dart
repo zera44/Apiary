@@ -29,6 +29,7 @@ import '../ui/icons.dart';
 import 'settings_screen.dart';
 import '../ui/fill_values_dialog.dart';
 import '../ui/grid_view.dart';
+import '../ui/scan_hive_button.dart';
 import '../ui/mode_toggle.dart';
 import '../ui/pill_choice.dart';
 import '../ui/text_scale.dart';
@@ -63,6 +64,13 @@ enum NextHive {
 
 /// Ключ власника значень: група вуликів чи окремий вулик (як у VisitTarget).
 String ownerKeyOf(MapElement e) => e.groupId != null ? 'g:${e.groupId}' : 'e:${e.id}';
+
+/// Колір днів до огляду: 7 і більше - зелений, 2-6 - жовтий, 1 і менше - червоний.
+Color visitDaysColor(int days) => days >= 7
+    ? const Color(0xFF4B8A3A)
+    : days >= 2
+        ? const Color(0xFFD9A21B)
+        : AppColors.danger;
 
 class MapScreen extends StatefulWidget {
   final Repository repo;
@@ -325,25 +333,24 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       '${_lesson.index}|$selectMode|${pendingTemplate?.name}|$_lessonPlaced|$_lessonMoved|$panelOpen|$_fillSaved';
 
   /// Новий крок уроку (змінилась хмарка) - зберегти знімок його початку.
+  /// Відсоток «Базових понять»: пройдені екрани до всіх (див. [basicsPercent]).
   int _lessonPercent() {
     switch (_lesson) {
       case _Lesson.place:
-        if (!selectMode) return 0;
-        if (pendingTemplate == null) return 8;
-        return !_lessonPlaced ? 15 : (_lessonMoved ? 30 : 22);
+        if (!selectMode) return basicsPercent(0);
+        if (pendingTemplate == null) return basicsPercent(1);
+        return basicsPercent(!_lessonPlaced ? 2 : (_lessonMoved ? 4 : 3));
       case _Lesson.congrats:
-        return 38;
+        return basicsPercent(5);
       case _Lesson.openHive:
-        return 45;
+        return basicsPercent(6);
       case _Lesson.inspect:
-        return panelOpen ? 55 : 50;
+        return basicsPercent(panelOpen ? 8 : 7);
       case _Lesson.magic:
       case _Lesson.params:
-        return 75;
-      case _Lesson.core:
-        return 90;
+        return basicsPercent(9);
       default:
-        return 95;
+        return basicsPercent(10);
     }
   }
 
@@ -515,7 +522,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     }
     final (text, onTap) = msg;
     if (_lesson == _Lesson.params && !selectMode) {
-      // не вистачає параметрів - урок «Групи й параметри» одразу або згодом
+      // не вистачає параметрів - урок «Групи показників» одразу або згодом
       return lessonScene(
         onBack: _canLessonBack ? _lessonBack : null,
         overBottom: over,
@@ -924,11 +931,49 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Вулики (ключі власників) із простроченим оглядом — червоний ободок.
   Set<String> _overdue = const {};
 
+  /// Обхід цієї пасіки: вулики з власною періодичністю (кружечок з днями) і
+  /// періодичність усієї пасіки (квадрат угорі праворуч).
+  List<VisitTarget> _visitHere = const [];
+  int? _apiaryPeriod;
+
   Future<Set<String>> _loadOverdue() async {
     final now = DateTime.now();
+    final all = await repo.visitTargets();
+    _visitHere = [for (final t in all) if (t.apiaryId == widget.apiary.id) t];
+    _apiaryPeriod = (await repo.getApiary(widget.apiary.id))?.visitPeriod;
     return {
-      for (final t in await repo.visitTargets())
+      for (final t in all)
         if (dueReminder(t, now: now) != null) t.key
+    };
+  }
+
+  /// Днів до загального обходу пасіки: найменше серед вуликів, що йдуть за
+  /// періодичністю пасіки; null - періодичність пасіки не задано.
+  int? get _apiaryDaysLeft {
+    final p = _apiaryPeriod;
+    if (p == null || p <= 0) return null;
+    final now = DateTime.now();
+    int? best;
+    for (final t in _visitHere) {
+      if (t.ownPeriod) continue;
+      final d = visitDaysLeft(t, now);
+      if (d != null && (best == null || d < best)) best = d;
+    }
+    return best ?? p;
+  }
+
+  /// Кружечки на вуликах із власною періодичністю: {id клітинки: (днів, колір)}.
+  Map<String, (String, Color)> get _visitBadges {
+    final now = DateTime.now();
+    final left = <String, int>{
+      for (final t in _visitHere)
+        if (t.ownPeriod && visitDaysLeft(t, now) != null) t.key: visitDaysLeft(t, now)!
+    };
+    if (left.isEmpty) return const {};
+    return {
+      for (final e in elements)
+        if (e.isHive && left.containsKey(ownerKeyOf(e)))
+          e.id: ('${left[ownerKeyOf(e)]}', visitDaysColor(left[ownerKeyOf(e)]!))
     };
   }
 
@@ -1249,12 +1294,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   String get _statusText {
     if (_bindPick) return tr.bindPickHint;
-    if (!selectMode) {
-      final n = _dueHere;
-      return n == 0 || widget.backdrop || _guided || panelOpen
-          ? ''
-          : tr.mapDueHives(n);
-    }
+    // перегляд: сірої підказки «Оглянути: N вуликів» немає - за неї червоні ободки,
+    // кружечки днів і квадрат обходу пасіки
+    if (!selectMode) return '';
     // в уроці сірої підказки немає: за неї говорить хмарка пасічника
     if (_guided) return '';
     if (pendingTemplate != null) {
@@ -2660,6 +2702,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       outlined: _lessonOutlined ??
           {for (final e in elements) if (e.isHive && _overdue.contains(ownerKeyOf(e))) e.id},
       outlineColor: _lessonOutlined != null ? AppColors.create : AppColors.danger,
+      badges: _lessonOutlined != null ? const {} : _visitBadges,
     );
   }
 
@@ -2754,6 +2797,48 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (!changed || !mounted) return;
     final fresh = await repo.getApiary(widget.apiary.id);
     if (fresh != null && mounted) setState(() => _apiaryName = fresh.name);
+    await _refreshOverdue(); // періодичність пасіки - квадрат і кружечки
+  }
+
+  Widget _scanButton() => ScanHiveButton(due: _dueHere > 0, onTap: _scanHive);
+
+  /// Квадрат унизу праворуч: днів до загального обходу пасіки (зелене 7+,
+  /// жовте 2-6, червоне 1 і менше); не задано - червоний прочерк. Тап -
+  /// налаштування пасіки (періодичність обходу).
+  Widget _roundSquare() {
+    final d = _apiaryDaysLeft;
+    final color = d == null ? AppColors.danger : visitDaysColor(d);
+    final label = d == null ? tr.roundNotSet : tr.roundDaysLeft(d);
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          color: AppColors.popupBg,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: const ValueKey('map-round-days'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: _renameApiary,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 62, minHeight: 62),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: color, width: 2),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(d == null ? '–' : '$d',
+                    style: TextStyle(color: color, fontSize: 26, fontWeight: FontWeight.w700, height: 1.1)),
+                Text(tr.daysShort, style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -2844,12 +2929,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   alignment: Alignment.centerLeft,
                   child: Builder(
                     builder: (ctx) => Container(
-                      constraints: const BoxConstraints(minHeight: 44),
+                      constraints: const BoxConstraints(minHeight: 48),
                       decoration: BoxDecoration(
                           color: AppColors.popupBg,
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(color: AppColors.create, width: 1.5)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      // зони дотику на всю висоту плашки (48)
+                      child: IntrinsicHeight(child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         // ≡ і назва відкривають меню навігації
                         Flexible(
                           child: InkWell(
@@ -2866,45 +2952,64 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                                     child: Icon(TablerIcons.menu_2,
                                         size: 20, color: AppColors.create)),
                                 const SizedBox(width: 8),
+                                // довга назва - два рядки, повна - утриманням
                                 Flexible(
-                                  child: Text(_apiaryName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          color: AppColors.text,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold)),
+                                  child: Tooltip(
+                                    message: _apiaryName,
+                                    excludeFromSemantics: true,
+                                    child: Text(_apiaryName,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            color: AppColors.text,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            height: 1.15)),
+                                  ),
                                 ),
                               ]),
                             ),
                           ),
                         ),
-                        // олівець - перейменувати пасіку
+                        // олівець - перейменувати пасіку (зона дотику 44×48)
                         InkWell(
                           onTap: _guided ? null : _renameApiary,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                            child: Tooltip(
-                                message: tr.apiarySettings,
-                                child: AppIcon('pencil', size: 20, color: AppColors.textMuted)),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                            child: Center(
+                              widthFactor: 1,
+                              child: Tooltip(
+                                  message: tr.apiarySettings,
+                                  child: AppIcon('pencil', size: 20, color: AppColors.textMuted)),
+                            ),
                           ),
                         ),
-                        InkWell(
-                          borderRadius:
-                              const BorderRadius.horizontal(right: Radius.circular(24)),
-                          onTap: () => Scaffold.of(ctx).openDrawer(),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
-                            child: Icon(TablerIcons.chevron_down,
-                                size: 20, color: AppColors.create),
+                        Semantics(
+                          label: tr.menu,
+                          button: true,
+                          child: InkWell(
+                            borderRadius:
+                                const BorderRadius.horizontal(right: Radius.circular(24)),
+                            onTap: () => Scaffold.of(ctx).openDrawer(),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: Center(
+                                  widthFactor: 1,
+                                  child: Icon(TablerIcons.chevron_down, size: 20, color: AppColors.create),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ]),
+                      ])),
                     ),
                   ),
                 ),
               )
-            else
+            // карта-тло під головним екраном - без плашки з назвою пасіки
+            else if (!widget.backdrop)
             Positioned(
               key: _topKey,
               top: 0,
@@ -2923,14 +3028,19 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                     onTap: _guided ? null : _renameApiary,
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Flexible(
-                        child: Text(_apiaryName,
-                            // великий шрифт - в один рядок (козирьок невисокий)
-                            maxLines: MediaQuery.textScalerOf(context).scale(18) > 22 ? 1 : 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                color: AppColors.text,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18)),
+                        // повна назва - утриманням
+                        child: Tooltip(
+                          message: _apiaryName,
+                          excludeFromSemantics: true,
+                          child: Text(_apiaryName,
+                              // великий шрифт - в один рядок (козирьок невисокий)
+                              maxLines: MediaQuery.textScalerOf(context).scale(18) > 22 ? 1 : 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: AppColors.text,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 18)),
+                        ),
                       ),
                       if (!_guided) ...[
                         const SizedBox(width: 6),
@@ -3039,6 +3149,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               top: box.maxHeight / 2 - 46,
               child: ZoomButtons(key: _zoomKey, controller: grid),
             ),
+            // днів до загального обходу - унизу праворуч, навпроти перемикача
+            if (pill && !_bindPick && !selectMode)
+              Positioned(
+                right: 14,
+                bottom: _toggleBottom + (kToggleH - 62) / 2,
+                child: _roundSquare(),
+              ),
             // перемикач режимів: унизу ліворуч (у редагуванні — над панеллю дій;
             // в уроці — завжди на одному місці, на ньому спирається пасічник)
             if (!_bindPick)
@@ -3050,34 +3167,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 child: _modeToggle(),
               ),
             if (_bindPick) _bindBar(),
-            // обхід: підійшов до вулика - сканує наліпку
+            // обхід: підійшов до вулика - сканує наліпку; угорі праворуч (під
+            // помічником, якщо він є), як кнопка QR у картці вулика
             if (!selectMode && !panelOpen && !_guided && !_bindPick && Modules.has(AppModule.qr))
-              Positioned(
-                right: 14,
-                bottom: _toggleBottom + (kToggleH - 52) / 2,
-                child: Material(
-                  color: _dueHere > 0 ? AppColors.accent : AppColors.roundBtn,
-                  borderRadius: BorderRadius.circular(26),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: const ValueKey('map-scan-hive'),
-                    onTap: _scanHive,
-                    child: Container(
-                      height: 52,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(TablerIcons.scan,
-                            size: 24, color: _dueHere > 0 ? Colors.white : AppColors.text),
-                        const SizedBox(width: 8),
-                        Text(tr.scan,
-                            style: TextStyle(
-                                color: _dueHere > 0 ? Colors.white : AppColors.text,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600)),
-                      ]),
-                    ),
-                  ),
+              ValueListenableBuilder<bool>(
+                valueListenable: AssistantSlot.shown,
+                builder: (context, asst, child) => Positioned(
+                  right: ScanHiveButton.right,
+                  top: ScanHiveButton.topFor(asst),
+                  child: child!,
                 ),
+                child: _scanButton(),
               ),
             ],
             // редагування: «Додати» — поруч із перемикачем, під пальцем

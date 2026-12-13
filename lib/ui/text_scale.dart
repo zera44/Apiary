@@ -39,6 +39,22 @@ abstract final class AppTextScale {
 
   static double _valid(double? v) => levels.contains(v) ? v! : levels.first;
 
+  /// Екран, що лишається на обраному людиною рівні, навіть коли над ним
+  /// відкрито знайомство чи урок з найбільшим шрифтом (щоб список під уроком
+  /// не перебудовувався під час переходу).
+  static Widget pinned(Widget child) => Builder(
+    builder: (context) {
+      final mq = MediaQuery.of(context);
+      final t = mq.textScaler;
+      if (!intro.value || t is! _Times) return child;
+      final k = value.value;
+      return MediaQuery(
+        data: mq.copyWith(textScaler: k == 1.0 ? t.base : _Times(t.base, k)),
+        child: child,
+      );
+    },
+  );
+
   /// Обгортка над усім застосунком (MaterialApp.builder).
   static Widget apply(Widget child) => ListenableBuilder(
     listenable: Listenable.merge([value, intro]),

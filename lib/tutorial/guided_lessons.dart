@@ -29,7 +29,7 @@ List<GuideStep> _stockSteps() {
   return [
     GuideStep.look(_t(t, 0), target: 'stock-tile-0', pic: LessonPic.laptop),
     GuideStep.tap('stock-add', _t(t, 1), pic: LessonPic.laptop),
-    GuideStep.free(_t(t, 2), waitFor: 'stock-tile-3', pic: LessonPic.scheming),
+    GuideStep.free(_t(t, 2), waitFor: 'stock-tile-3', form: 'stock-item-form', pic: LessonPic.scheming),
     GuideStep.tap('stock-out-0', _t(t, 3)),
     GuideStep.look(_t(t, 4), target: 'stock-in-0', pic: LessonPic.thinking),
     GuideStep.tap('stock-tab-inventory', _t(t, 5), pic: LessonPic.thinking),

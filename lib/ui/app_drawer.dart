@@ -407,6 +407,7 @@ class _AppDrawerState extends State<AppDrawer> {
   Widget build(BuildContext context) {
     final nav = Navigator.of(context);
     return Drawer(
+      width: navDrawerWidth(context),
       backgroundColor: AppColors.card,
       child: SafeArea(
         // пункти прокручуються (на невисокому екрані всі вміщуються)
