@@ -132,8 +132,6 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Пасіці під меню пора огляд - «Сканувати» залита медом.
   bool _scanDue = false;
 
-  /// Поштомат на низу панелі (компактний головний).
-  final _postbox = _PostboxLink();
 
   /// Чи головний екран зараз нагорі (не під іншою сторінкою чи вікном).
   bool _onTop = true;
@@ -299,7 +297,6 @@ class _HomeScreenState extends State<HomeScreen> {
     InviteLink.pending.removeListener(_joinPending);
     repo.mapChanges.removeListener(_onMapChanged);
     _lifecycle.dispose();
-    _postbox.dispose();
     super.dispose();
   }
 
@@ -454,33 +451,15 @@ class _HomeScreenState extends State<HomeScreen> {
         );
     final panel = Column(mainAxisSize: MainAxisSize.min, children: [
       if (compact)
-        // поштомат стоїть на нижньому краї панелі, у правому куті
-        Stack(clipBehavior: Clip.none, children: [
-          hivePanel([
-            _Banner(text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
-            const SizedBox(height: 10),
-            _Advisor(repo: repo, postbox: _postbox),
-            const SizedBox(height: 12),
-            start,
-            const SizedBox(height: 12),
-            tiles,
-            const SizedBox(height: 52), // місце для поштомата
-          ]),
-          Positioned(
-            right: 18,
-            bottom: 2.5,
-            child: ListenableBuilder(
-              listenable: _postbox,
-              builder: (context, _) => Tooltip(
-                message: tr.mail,
-                child: HivePostbox(
-                    key: const ValueKey('home-postbox-bottom'),
-                    count: _postbox.count,
-                    height: 72,
-                    onTap: () => _postbox.onTap?.call()),
-              ),
-            ),
-          ),
+        // без пасічника й поштомата (пошта - у пораді); плитки нижчі
+        hivePanel([
+          _Banner(text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
+          const SizedBox(height: 10),
+          _Advisor(repo: repo, bare: true),
+          const SizedBox(height: 12),
+          start,
+          const SizedBox(height: 12),
+          tiles,
         ])
       else
       hivePanel([
@@ -646,6 +625,12 @@ class _Tile extends StatelessWidget {
   const _Tile({required this.icon, required this.label, required this.onTap, this.onLongPress, this.row = false});
   static const labelStyle = TextStyle(fontSize: 12);
 
+  /// Значок поруч із назвою вміщується в половину рядка (інакше - значок над назвою).
+  bool _fitsRow(BuildContext context) {
+    final half = (MediaQuery.sizeOf(context).width - 2 * 16 - 2 * 14 - 8) / 2 - 8;
+    return 10 + 24 + 8 + textWidthOf(context, label, labelStyle) + 10 <= half;
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -656,7 +641,7 @@ class _Tile extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               onTap: onTap,
               onLongPress: onLongPress,
-              child: row
+              child: row && _fitsRow(context)
                   ? Container(
                       constraints: const BoxConstraints(minHeight: 54),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -785,9 +770,9 @@ class _Advisor extends StatefulWidget {
   final bool compact;
 
   /// Без пасічника й поштомата (головний без прокрутки на великому шрифті):
-  /// поштомат стоїть на низу панелі, сюди - його кількість і дія.
-  final _PostboxLink? postbox;
-  const _Advisor({required this.repo, this.compact = false, this.postbox});
+  /// лише порада на всю ширину, висота - за текстом.
+  final bool bare;
+  const _Advisor({required this.repo, this.compact = false, this.bare = false});
   @override
   State<_Advisor> createState() => _AdvisorState();
 }
@@ -962,12 +947,7 @@ class _AdvisorState extends State<_Advisor> {
     final list = _messages;
     final m = list[_i % list.length];
     final action = m.action;
-    final link = widget.postbox;
-    if (link != null) {
-      // поштомат - окремо, на низу панелі
-      WidgetsBinding.instance.addPostFrameCallback((_) => link.set(_mail, _postboxTap));
-    }
-    final bare = link != null;
+    final bare = widget.bare;
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
       if (!bare) ...[
       // пасічник - він же помічник: торкнутися - поговорити
@@ -997,7 +977,7 @@ class _AdvisorState extends State<_Advisor> {
             // вміщаються повністю, а коротке «Сьогодні оглянути: 15» не лишає
             // великої порожньої хмарки; більший шрифт - і межі вищі
             constraints: BoxConstraints(
-              minHeight: (widget.compact ? 72 : 96) * MediaQuery.textScalerOf(context).scale(1),
+              minHeight: bare ? 0 : (widget.compact ? 72 : 96) * MediaQuery.textScalerOf(context).scale(1),
               maxHeight: (widget.compact ? 96 : 150) * MediaQuery.textScalerOf(context).scale(1),
             ),
             padding: const EdgeInsets.fromLTRB(12, 9, 10, 7),
@@ -1070,19 +1050,6 @@ class _AdvisorState extends State<_Advisor> {
       ),
       ],
     ]);
-  }
-}
-
-/// Поштомат окремо від порадника (компактний головний): кількість і дія.
-class _PostboxLink extends ChangeNotifier {
-  int count = 0;
-  VoidCallback? onTap;
-  void set(int c, VoidCallback tap) {
-    onTap = tap;
-    if (c != count) {
-      count = c;
-      notifyListeners();
-    }
   }
 }
 

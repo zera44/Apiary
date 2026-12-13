@@ -3008,7 +3008,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   ),
                 ),
               )
-            else
+            // карта-тло під головним екраном - без плашки з назвою пасіки
+            else if (!widget.backdrop)
             Positioned(
               key: _topKey,
               top: 0,
