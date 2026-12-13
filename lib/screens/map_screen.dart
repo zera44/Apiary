@@ -29,6 +29,7 @@ import '../ui/icons.dart';
 import 'settings_screen.dart';
 import '../ui/fill_values_dialog.dart';
 import '../ui/grid_view.dart';
+import '../ui/scan_hive_button.dart';
 import '../ui/mode_toggle.dart';
 import '../ui/pill_choice.dart';
 import '../ui/text_scale.dart';
@@ -2799,45 +2800,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     await _refreshOverdue(); // періодичність пасіки - квадрат і кружечки
   }
 
-  /// «Сканувати» - як кнопка QR у картці вулика: квадрат 52 з пунктирною медовою
-  /// рамкою й підпис під ним; є вулики, яким пора огляд, - квадрат залитий медом.
-  Widget _scanButton() {
-    final due = _dueHere > 0;
-    return Semantics(
-      button: true,
-      label: tr.scan,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: const ValueKey('map-scan-hive'),
-        behavior: HitTestBehavior.opaque,
-        onTap: _scanHive,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          CustomPaint(
-            painter: due ? null : _DashedRect(AppColors.create),
-            child: Container(
-              width: 52,
-              height: 52,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: due ? AppColors.create : AppColors.popupBg,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(TablerIcons.scan, size: 30, color: due ? AppColors.bg : AppColors.create),
-            ),
-          ),
-          const SizedBox(height: 3),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(color: AppColors.popupBg, borderRadius: BorderRadius.circular(6)),
-            child: Text(tr.scan,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(color: AppColors.create, fontSize: 12, fontWeight: FontWeight.w600)),
-          ),
-        ]),
-      ),
-    );
-  }
+  Widget _scanButton() => ScanHiveButton(due: _dueHere > 0, onTap: _scanHive);
 
   /// Квадрат унизу праворуч: днів до загального обходу пасіки (зелене 7+,
   /// жовте 2-6, червоне 1 і менше); не задано - червоний прочерк. Тап -
@@ -3209,8 +3172,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               ValueListenableBuilder<bool>(
                 valueListenable: AssistantSlot.shown,
                 builder: (context, asst, child) => Positioned(
-                  right: 14,
-                  top: asst ? AssistantSlot.top + AssistantSlot.size + 10 : 8,
+                  right: ScanHiveButton.right,
+                  top: ScanHiveButton.topFor(asst),
                   child: child!,
                 ),
                 child: _scanButton(),
@@ -3444,27 +3407,4 @@ class _FillUndo {
   final String? noteId;
   final String? moveId;
   const _FillUndo({required this.entity, required this.restore, this.noteId, this.moveId});
-}
-
-/// Пунктирна рамка з заокругленням 14 (кнопка «Сканувати», як «Прив'язати» в картці).
-class _DashedRect extends CustomPainter {
-  final Color color;
-  _DashedRect(this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14)));
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (final m in path.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += 9) {
-        canvas.drawPath(m.extractPath(d, math.min(d + 5, m.length)), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedRect old) => old.color != color;
 }

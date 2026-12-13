@@ -38,6 +38,7 @@ import 'fin_add_screen.dart';
 import 'finance_screen.dart';
 import 'stock_screen.dart';
 import '../ui/pill_choice.dart';
+import '../ui/scan_hive_button.dart';
 import '../ui/text_scale.dart';
 import '../tutorial/auto_lessons.dart';
 import '../ui/app_intro.dart';
@@ -127,6 +128,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Номер оновлення фону: карта під меню перечитує вулики на місці.
   int _backdropGen = 0;
+
+  /// Пасіці під меню пора огляд - «Сканувати» залита медом.
+  bool _scanDue = false;
 
   /// Чи головний екран зараз нагорі (не під іншою сторінкою чи вікном).
   bool _onTop = true;
@@ -299,10 +303,15 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!HomeScreen.mapBackdrop) return;
     final req = ++_backdropReq;
     final a = await repo.startApiary();
+    // «Сканувати» залита медом, як на карті цієї пасіки, коли є кому пора огляд
+    final now = DateTime.now();
+    final due = a != null &&
+        (await repo.visitTargets()).any((t) => t.apiaryId == a.id && dueReminder(t, now: now) != null);
     if (!mounted || req != _backdropReq) return;
     setState(() {
       _backdrop = a;
       _backdropGen++;
+      _scanDue = due;
     });
   }
 
@@ -482,12 +491,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         refresh: _backdropGen))),
             Positioned.fill(child: ColoredBox(color: Colors.black.withValues(alpha: 0.5))),
           ],
-          // зверху - кнопки QR і налаштувань: прокручуваний вміст ховається
-          // під ними, а не наїжджає
-          Padding(
-            padding: const EdgeInsets.only(top: 56),
-            child: ClipRect(
-              child: Center(
+          // логотип і меню - поверх шапки пасіки під ними (нічого не ховається під неї)
+          Positioned.fill(
+            child: Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: landscape
@@ -503,24 +509,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           ])),
                 ),
               ),
-            ),
           ),
-          // сканер QR і налаштування - значками в лівому верхньому куті (меню ☰
-          // тут немає; праворуч угорі - помічник, як на всіх екранах)
-          Positioned(
-            top: 12,
-            left: 12,
-            child: Row(children: [
-              CircleIconButton(
-                icon: 'qr',
-                bg: AppColors.darkBtn,
-                iconColor: AppColors.text,
-                size: 48,
-                tooltip: tr.scanQr,
-                onPressed: () => AppDrawer.openHiveByQr(nav, repo),
+          // «Сканувати» - там само, що й на карті, до пікселя (кружечка QR ліворуч немає)
+          if (Modules.has(AppModule.qr))
+            ValueListenableBuilder<bool>(
+              valueListenable: AssistantSlot.shown,
+              builder: (context, asst, child) => Positioned(
+                right: ScanHiveButton.right,
+                top: ScanHiveButton.topFor(asst),
+                child: child!,
               ),
-            ]),
-          ),
+              child: ScanHiveButton(due: _scanDue, onTap: () => AppDrawer.openHiveByQr(nav, repo)),
+            ),
           const Positioned.fill(child: ScreenFrame()),
           _StartupPrompts(repo: repo),
         ]),

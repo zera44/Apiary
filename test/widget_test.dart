@@ -41,6 +41,7 @@ import 'package:apiary/ui/mode_toggle.dart';
 import 'package:apiary/ui/theme.dart';
 import 'dart:io';
 
+import 'package:apiary/logic/modules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -265,7 +266,9 @@ void main() {
     expect(auth.user, isNotNull);
     // головний екран
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byTooltip('Сканувати QR-код'), findsOneWidget); // значок угорі праворуч
+    // кружечка QR ліворуч немає; «Сканувати» - угорі праворуч, як на карті
+    expect(find.byTooltip('Сканувати QR-код'), findsNothing);
+    expect(find.byKey(const ValueKey('map-scan-hive')), Modules.has(AppModule.qr) ? findsOneWidget : findsNothing);
     expect(find.text('Фінанси'), findsOneWidget);
     expect(find.text('Відгук'), findsOneWidget);
     expect(find.text('Навчання'), findsOneWidget);
