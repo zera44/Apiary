@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../l10n/l10n.dart';
-import 'common.dart';
 import 'grid_view.dart';
 import 'theme.dart';
 
@@ -31,8 +31,8 @@ class MapTile extends StatelessWidget {
     this.onDelete,
   });
 
-  /// Висота рядка кнопок під плиткою (зона дотику 48).
-  static const double buttonsHeight = 48;
+  /// Висота рядка кнопок під плиткою: відступ 6 + кнопка 48 (зона дотику 48).
+  static const double buttonsHeight = 54;
 
   @override
   Widget build(BuildContext context) {
@@ -89,22 +89,17 @@ class MapTile extends StatelessWidget {
       if (onRename != null || onDelete != null)
         SizedBox(
           height: buttonsHeight,
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (onRename != null)
-              CircleIconButton(
-                  icon: 'pencil',
-                  bg: AppColors.rename,
-                  size: 36,
-                  tooltip: tr.rename,
-                  onPressed: onRename),
-            if (onDelete != null)
-              CircleIconButton(
-                  icon: 'trash',
-                  bg: AppColors.danger,
-                  size: 36,
-                  tooltip: tr.delete,
-                  onPressed: onDelete),
-          ]),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            // прямокутні кнопки-значки, кожна на пів плитки
+            child: Row(children: [
+              if (onRename != null)
+                Expanded(child: _TileButton(icon: TablerIcons.pencil, bg: AppColors.rename, tooltip: tr.rename, onTap: onRename!)),
+              if (onRename != null && onDelete != null) const SizedBox(width: 6),
+              if (onDelete != null)
+                Expanded(child: _TileButton(icon: TablerIcons.trash, bg: AppColors.danger, tooltip: tr.delete, onTap: onDelete!)),
+            ]),
+          ),
         ),
     ]);
   }
@@ -139,4 +134,33 @@ class MapTileGrid extends StatelessWidget {
       );
     });
   }
+}
+
+/// Кнопка під плиткою карти: заокруглений прямокутник 48 заввишки, значок по центру.
+class _TileButton extends StatelessWidget {
+  final IconData icon;
+  final Color bg;
+  final String tooltip;
+  final VoidCallback onTap;
+  const _TileButton({required this.icon, required this.bg, required this.tooltip, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Semantics(
+          button: true,
+          label: tooltip,
+          excludeSemantics: true,
+          child: Material(
+            color: bg,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onTap,
+              child: SizedBox(
+                  height: 48, child: Center(child: Icon(icon, size: 24, color: Colors.white))),
+            ),
+          ),
+        ),
+      );
 }
