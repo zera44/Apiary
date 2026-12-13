@@ -374,7 +374,7 @@ void main() {
     expect(ReminderService.instance.openHiveRequest.value, isNull);
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.text('Заповнити параметри'), findsNothing); // форма - лише після скану
-    expect(find.text('Оглянути: 1 вулик (червоні)'), findsOneWidget);
+    expect(find.text('Оглянути: 1 вулик (червоні)'), findsNothing); // сірої підказки немає
     expect(find.text('Сканувати'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -604,7 +604,7 @@ void main() {
     // одна пасіка - одразу карта, без списку й без форми
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.text('Заповнити параметри'), findsNothing);
-    expect(find.text('Оглянути: 1 вулик (червоні)'), findsOneWidget);
+    expect(find.text('Оглянути: 1 вулик (червоні)'), findsNothing); // сірої підказки немає
     expect(tester.takeException(), isNull);
   });
 

@@ -1293,12 +1293,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   String get _statusText {
     if (_bindPick) return tr.bindPickHint;
-    if (!selectMode) {
-      final n = _dueHere;
-      return n == 0 || widget.backdrop || _guided || panelOpen
-          ? ''
-          : tr.mapDueHives(n);
-    }
+    // перегляд: сірої підказки «Оглянути: N вуликів» немає - за неї червоні ободки,
+    // кружечки днів і квадрат обходу пасіки
+    if (!selectMode) return '';
     // в уроці сірої підказки немає: за неї говорить хмарка пасічника
     if (_guided) return '';
     if (pendingTemplate != null) {
