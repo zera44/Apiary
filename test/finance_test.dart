@@ -1004,6 +1004,9 @@ void main() {
         // у тестовому шрифті (широкі літери) і на звичайному розмірі довга назва з сумою
         // можуть не вміститись поруч, тож перевіряємо лише найбільший
         if (scale != 1.0) {
+          // список ліниво будується: на великому шрифті рядок категорії нижче екрана
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+          await settle(tester);
           expect(stack, findsWidgets, reason: 'найбільший шрифт - розкладка стовпцем');
           expect(find.descendant(of: stack.first, matching: find.byType(LinearProgressIndicator)), findsOneWidget);
           final name = tester.getRect(find.descendant(of: stack.first, matching: find.byType(Tooltip)).first);
