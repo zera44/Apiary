@@ -568,14 +568,10 @@ void main() {
     final r = tester.getRect(square.last).deflate(3);
     expect(r.contains(first), isTrue);
     expectLit(tester, square.last);
-    for (final c in [
-      r.topLeft + Offset(r.width / 4, r.height / 4),
-      r.topLeft + Offset(r.width * 3 / 4, r.height / 4),
-      r.topLeft + Offset(r.width / 4, r.height * 3 / 4),
-      r.topLeft + Offset(r.width * 3 / 4, r.height * 3 / 4),
-    ]) {
-      if ((c - first).distance < r.width / 4) continue; // перша плитка вже стоїть
-      await tester.tapAt(c);
+    final fq = (first.dx - r.left < r.width / 2 ? 0 : 1) + (first.dy - r.top < r.height / 2 ? 0 : 2);
+    for (var q = 0; q < 4; q++) {
+      if (q == fq) continue; // у цій клітинці перша плитка вже стоїть
+      await tester.tapAt(r.topLeft + Offset(r.width * (q % 2 == 0 ? 1 : 3) / 4, r.height * (q < 2 ? 1 : 3) / 4));
       await settle(tester, 2);
     }
     await soft(tester, find.textContaining('закінчити малювання'));
