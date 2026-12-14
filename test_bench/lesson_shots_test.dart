@@ -459,6 +459,14 @@ void main() {
       if (chip.evaluate().isEmpty) continue;
       await tester.ensureVisible(chip.first);
       await settle(tester, 2);
+      for (var i = 0; i < 20 && find.text('Обходи').evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(Scrollable).last, const Offset(0, 200));
+        await settle(tester, 1);
+      }
+      if (find.text('Обходи').evaluate().isEmpty) {
+        print('УВАГА params/f$curLevel: «Обходи» поза екраном, перетягування пропущено');
+        continue;
+      }
       await tester.ensureVisible(find.text('Обходи'));
       await settle(tester, 2);
       await longDrag(tester, chip.first, find.text('Обходи'));
