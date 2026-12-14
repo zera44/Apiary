@@ -1,0 +1,49 @@
+name: Lesson shots
+
+# Знімки кожного кроку кожного уроку (test_bench/lesson_shots_test.dart) -> PDF у гілці lesson-shots-out.
+on:
+  push:
+    branches: [ lesson-shots ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.47.5
+          cache: true
+      - name: SQLite для тестів
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Залежності
+        run: flutter pub get --enforce-lockfile
+      - name: Знімки
+        shell: bash
+        env:
+          SHOTS_OUT: ${{ github.workspace }}/shots_raw
+        run: |
+          mkdir -p shots_raw
+          flutter test test_bench/lesson_shots_test.dart --reporter expanded 2>&1 | tee shots_raw/log.txt || true
+      - name: PDF
+        shell: bash
+        run: |
+          pip install --quiet pillow
+          python3 tool/lesson_shots_pdf.py shots_raw out 2>&1 | tee out/summary.txt
+          cp shots_raw/log.txt out/log.txt
+      - name: У гілку lesson-shots-out
+        shell: bash
+        run: |
+          cd out
+          git init -q -b lesson-shots-out
+          git config user.email ci@example.com; git config user.name ci
+          git add -A; git commit -qm "lesson shots"
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git lesson-shots-out

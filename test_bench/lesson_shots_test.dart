@@ -1,0 +1,666 @@
+// ignore_for_file: avoid_print
+import 'dart:convert';
+import 'dart:io';
+import 'package:apiary/l10n/l10n.dart';
+import 'dart:ui' as ui;
+import 'package:apiary/screens/apiary_list_screen.dart';
+import 'package:apiary/tutorial/guided_lessons.dart';
+import 'package:apiary/ui/text_scale.dart';
+import 'package:flutter/rendering.dart';
+import 'package:apiary/data/database.dart';
+import 'package:apiary/data/models.dart';
+import 'package:apiary/data/repository.dart';
+import 'package:apiary/icons/app_icons.dart';
+import 'package:apiary/screens/finance_screen.dart';
+import 'package:apiary/screens/map_screen.dart';
+import 'package:apiary/screens/stock_screen.dart';
+import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/screens/parameters_screen.dart';
+import 'package:apiary/screens/settings_screen.dart';
+import 'package:apiary/screens/template_editor_screen.dart';
+import 'package:apiary/screens/tutorial_screen.dart';
+import 'package:apiary/screens/whats_new_screen.dart';
+import 'package:apiary/screens/home_screen.dart';
+import 'package:apiary/ui/common.dart';
+import 'package:apiary/ui/first_hints.dart';
+import 'package:apiary/ui/grid_view.dart';
+import 'package:apiary/ui/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:apiary/ui/characteristics_panel.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// ЗНІМКИ ВСІХ УРОКІВ ПО КРОКАХ. Кожного разу, коли пасічник каже щось нове,
+/// екран знімається (412×915; звичайний і найбільший шрифт).
+/// Основа - ті самі проходження, що в test/lessons_test.dart.
+/// Запуск: SHOTS_OUT=/tmp/lesson_shots flutter test test_bench/lesson_shots_test.dart
+void main() {
+  final out = Platform.environment['SHOTS_OUT'] ?? '${Directory.systemTemp.path}/lesson_shots';
+  Directory(out).createSync(recursive: true);
+  final index = File('$out/index.jsonl');
+  if (index.existsSync()) index.deleteSync();
+  final boundary = GlobalKey();
+  var curLesson = 'x';
+  var curLevel = 0;
+  var counter = 0;
+  var lastSaid = '';
+
+  late Repository repo;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    sqfliteFfiInit();
+    await AppIcons.load();
+    await _loadFonts();
+    Hints.enabled = false;
+    WhatsNewScreen.enabled = false;
+    HomeScreen.mapBackdrop = false;
+    HomeScreen.autoIntro = false;
+  });
+
+  setUp(() async {
+    final db = await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath);
+    repo = Repository(db);
+    await repo.init();
+  });
+
+  tearDown(() async {
+    AppTextScale.value.value = AppTextScale.levels.first;
+    await repo.db.close();
+  });
+
+  void beginLesson(String id, int level) {
+    curLesson = id;
+    curLevel = level;
+    counter = 0;
+    lastSaid = '';
+    AppTextScale.value.value = AppTextScale.levels[level];
+    Directory('$out/f$level/$id').createSync(recursive: true);
+  }
+
+  String said(WidgetTester tester) => [
+        for (final e in find.byType(RichText).evaluate())
+          (e.widget as RichText).text.toPlainText()
+      ].where((t) => t.length > 25).join(' | ');
+
+  /// Знімок, коли сказане на екрані змінилось (новий крок або новий екран).
+  Future<void> snap(WidgetTester tester, {bool force = false}) async {
+    final now = said(tester);
+    if (!force && now == lastSaid) return;
+    lastSaid = now;
+    final b = boundary.currentContext?.findRenderObject();
+    if (b is! RenderRepaintBoundary) return;
+    counter++;
+    final name = '${counter.toString().padLeft(3, '0')}.png';
+    final path = '$out/f$curLevel/$curLesson/$name';
+    await tester.runAsync(() async {
+      final img = await b.toImage(pixelRatio: 1);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      if (data != null) File(path).writeAsBytesSync(data.buffer.asUint8List());
+      img.dispose();
+    });
+    index.writeAsStringSync(
+        '${jsonEncode({'lesson': curLesson, 'font': curLevel, 'file': 'f$curLevel/$curLesson/$name', 'said': now})}\n',
+        mode: FileMode.append);
+  }
+
+  Future<void> settle(WidgetTester tester, [int n = 5]) async {
+    for (var i = 0; i < n; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(Duration(milliseconds: n >= 8 ? 200 : 50));
+    }
+    await snap(tester);
+  }
+
+  Widget wrap(Widget child) => RepaintBoundary(
+        key: boundary,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(),
+          builder: (_, c) => AppTextScale.apply(c!),
+          home: child,
+        ),
+      );
+
+  Future<Repository> sandbox() async {
+    final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
+    await r.prepareLikeFreshInstall();
+    return r;
+  }
+
+  Future<void> phone(WidgetTester tester, [Size size = const Size(412, 915)]) async {
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  }
+
+  Future<void> openTutorial(WidgetTester tester) async {
+    await tester.pumpWidget(wrap(TutorialScreen(realRepo: repo, openSandbox: sandbox)));
+    await settle(tester);
+  }
+
+  Future<void> openSectionWith(WidgetTester tester, String title) async {
+    for (final sec in ['rounds', 'settings', 'modules']) {
+      if (find.text(title).evaluate().isNotEmpty) return;
+      final header = find.descendant(
+          of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
+      await tester.tap(header.first);
+      await settle(tester, 2);
+    }
+  }
+
+  Future<void> startLesson(WidgetTester tester, String title) async {
+    await openSectionWith(tester, title);
+    await tester.ensureVisible(find.text(title).last);
+    await settle(tester, 2);
+    await tester.tap(find.text(title).last);
+    await settle(tester, 12);
+  }
+
+  void expectLit(WidgetTester tester, Finder target) {
+    final scrimF = find.byType(LessonScrim).last;
+    final holes = tester.state<LessonScrimState>(scrimF).holes;
+    final box = tester.renderObject<RenderBox>(scrimF);
+    final c = box.globalToLocal(tester.getCenter(target));
+    expect(holes.any((h) => h.contains(c)), isTrue, reason: 'ціль притемнена');
+  }
+
+  bool ringOn(WidgetTester tester, Finder target) => tester
+      .widgetList<HoneyRing>(find.ancestor(of: target, matching: find.byType(HoneyRing)))
+      .any((r) => r.on);
+
+  Future<void> longDrag(WidgetTester tester, Finder from, Finder to) async {
+    final g = await tester.startGesture(tester.getCenter(from));
+    await tester.pump(const Duration(milliseconds: 400));
+    await g.moveBy(const Offset(0, -8));
+    await tester.pump(const Duration(milliseconds: 20));
+    await g.moveTo(tester.getCenter(to));
+    await tester.pump(const Duration(milliseconds: 20));
+    await g.moveBy(const Offset(0, 2));
+    await tester.pump(const Duration(milliseconds: 20));
+    await g.up();
+    await settle(tester, 3);
+  }
+
+  Finder backArrow() =>
+      find.byWidgetPredicate((w) => w is CircleIconButton && w.icon == 'back_arrow');
+
+  Future<void> startGuided(WidgetTester tester, String title) async {
+    await openSectionWith(tester, title);
+    await tester.scrollUntilVisible(find.text(title).last, 200,
+        scrollable: find.byType(Scrollable).first);
+    await settle(tester, 2);
+    await tester.tap(find.text(title).last);
+    await settle(tester, 12);
+    expect(find.byType(GuideHost), findsOneWidget, reason: said(tester));
+  }
+
+  Future<void> next(WidgetTester tester) async {
+    await tester.tap(find.descendant(of: find.byType(GuideHost), matching: find.text('Далі')).last);
+    await settle(tester, 8);
+  }
+
+  int step(WidgetTester tester) => tester.state<GuideHostState>(find.byType(GuideHost)).step;
+
+  // Уроки з повним проходженням (копії тестів із test/lessons_test.dart).
+  for (final lv in [0, AppTextScale.levels.length - 1]) {
+  testWidgets('stock ' '${AppTextScale.levels[lv]}', timeout: const Timeout(Duration(minutes: 10)), (tester) async {
+    beginLesson('stock', lv);
+    await phone(tester);
+    await openTutorial(tester);
+    await startGuided(tester, 'Склад');
+    expect(find.byType(StockScreen), findsOneWidget);
+    expect(find.textContaining('Тут усе твоє добро'), findsOneWidget, reason: said(tester));
+    expect(find.text('Апістан'), findsOneWidget); // приклад у пісочниці
+    expect(find.text('Час докупити'), findsOneWidget);
+    // поза підсвіченим - нічого (завіса): «Переоблік» не відкривається
+    await tester.tap(find.text('Переоблік'), warnIfMissed: false);
+    await settle(tester);
+    expect(find.text('Списком'), findsNothing);
+    await next(tester);
+    expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('+ Номенклатура'));
+    await settle(tester, 8);
+    expect(find.textContaining('мінімальний залишок'), findsOneWidget, reason: said(tester));
+    // «Скасувати» - не глухий кут: урок повертається на «+ Номенклатура»
+    await tester.tap(find.text('Скасувати'));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester, 8);
+    }
+    expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('+ Номенклатура'));
+    await settle(tester, 8);
+    expect(find.textContaining('мінімальний залишок'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, 'Вощина');
+    await tester.tap(find.text('кг').last);
+    await settle(tester);
+    await tester.tap(find.text('Зберегти'));
+    await settle(tester, 8);
+    expect(find.text('Вощина'), findsOneWidget);
+    expect(find.textContaining('Нова позиція вже на складі'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
+    await settle(tester, 8);
+    expect(step(tester), 4, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, '2');
+    await tester.tap(find.widgetWithText(PillButton, 'Списати').last);
+    await settle(tester, 8);
+    expect(find.textContaining('Вкажи кількість'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    await tester.tap(find.text('Переоблік'));
+    await settle(tester);
+    await tester.tap(find.text('Списком'));
+    await settle(tester);
+    expect(find.text('Зберегти переоблік'), findsOneWidget);
+    expect(find.textContaining('Розбіжності я виправлю'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    expect(find.textContaining('сама робить прихід'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Завершити'));
+    await settle(tester, 8);
+    expect(find.byType(GuideHost), findsNothing);
+    // повернулись до «Навчання»: розгорнутий розділ «Модулі», «Обходи» треба розгорнути
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await settle(tester, 2);
+    await openSectionWith(tester, 'Базові поняття');
+    expect(find.text('Базові поняття'), findsOneWidget);
+    // справжній склад не змінився
+    expect((await tester.runAsync(() => repo.listStockItems()))!, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('qr ' '${AppTextScale.levels[lv]}', timeout: const Timeout(Duration(minutes: 10)), (tester) async {
+    beginLesson('qr', lv);
+    await phone(tester);
+    await openTutorial(tester);
+    await startGuided(tester, 'QR-код');
+    expect(find.textContaining('QR-наліпка на вулику'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    await tester.tap(find.text('Згенерувати (3)'));
+    await settle(tester, 12);
+    expect(find.textContaining('Наліпки готові'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    await next(tester);
+    expect(find.textContaining('камера одразу чекає'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Завершити'));
+    await settle(tester, 8);
+    expect(find.byType(GuideHost), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('finance ' '${AppTextScale.levels[lv]}', timeout: const Timeout(Duration(minutes: 10)), (tester) async {
+    beginLesson('finance', lv);
+    await phone(tester);
+    await openTutorial(tester);
+    await startGuided(tester, 'Фінанси');
+    expect(find.byType(FinanceScreen), findsOneWidget);
+    await next(tester);
+    await next(tester);
+    await next(tester);
+    expect(step(tester), 3, reason: said(tester));
+    await tester.tap(find.byTooltip('Нова операція'));
+    await settle(tester, 8);
+    // на екрані нової операції: камера й галерея вгорі праворуч
+    expect(step(tester), 4, reason: said(tester));
+    expect(find.textContaining('камера й галерея'), findsOneWidget, reason: said(tester));
+    expect(TourTarget.rectOf('fin-add-scan'), isNotNull, reason: 'ціль кроку - на екрані');
+    await next(tester);
+    // далі - заповнити форму: усе на одному екрані
+    expect(step(tester), 5, reason: said(tester));
+    expect(find.textContaining('обери категорію'), findsOneWidget, reason: said(tester));
+    // повернулись без запису - урок іде далі, щойно знову видно кільце
+    await tester.tap(backArrow());
+    await settle(tester, 8);
+    final leave = find.text('Вийти');
+    if (leave.evaluate().isNotEmpty) {
+      await tester.tap(leave);
+      await settle(tester, 8);
+    }
+    expect(step(tester), 6, reason: said(tester));
+    expect(find.textContaining('камера] вгорі праворуч'.replaceAll(']', '')), findsOneWidget, reason: said(tester));
+    await next(tester);
+    await tester.tap(find.text('Завершити'));
+    await settle(tester, 8);
+    expect(find.byType(GuideHost), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('params ' '${AppTextScale.levels[lv]}', timeout: const Timeout(Duration(minutes: 10)), (tester) async {
+    beginLesson('params', lv);
+    await phone(tester);
+    await openTutorial(tester);
+    await startLesson(tester, 'Групи показників');
+
+    // 1. натисни на вулик
+    expect(find.byType(MapScreen), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('натисни на вулик'), findsOneWidget, reason: said(tester));
+    final glow = find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
+    expect(glow, findsWidgets);
+    expectLit(tester, glow.first);
+    // поза вулика - нічого не відкривається (завіса)
+    await tester.tapAt(const Offset(40, 400));
+    await settle(tester);
+    expect(find.textContaining('натисни на вулик'), findsOneWidget, reason: said(tester));
+    await tester.tapAt(tester.getCenter(glow.first));
+    await settle(tester, 8);
+
+    // 2. панель вулика, «Параметри» в ободку й не притемнені
+    expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
+    final paramsBtn = find.widgetWithText(PillButton, 'Додати параметри');
+    expect(ringOn(tester, paramsBtn), isTrue);
+    expectLit(tester, paramsBtn);
+    await tester.tap(paramsBtn);
+    await settle(tester, 8);
+
+    // 3. «Створити параметр»
+    expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
+    expect(find.text('Таблиця параметрів'), findsOneWidget);
+    expect(find.textContaining('В цьому меню'), findsOneWidget, reason: said(tester));
+    final create = find.byTooltip('Створити параметр');
+    expectLit(tester, create);
+    // перемикач «Застосувати до» з'являється лише на своєму кроці
+    expect(find.byType(ApplyScopeSwitch), findsNothing, reason: said(tester));
+    await tester.tap(create);
+    await settle(tester);
+
+    // 4. форма - пояснення з «Продовжити»
+    expect(find.textContaining('Тут ти можеш назвати'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
+    // 5. заповнити; «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
+    expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Скасувати'));
+    await settle(tester);
+    expect(find.textContaining('В цьому меню'), findsOneWidget, reason: said(tester));
+    await tester.tap(create);
+    await settle(tester);
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
+    expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
+    await settle(tester);
+    // 6. «Не забудь зберегти»
+    expect(find.textContaining('Не забудь'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await settle(tester, 8);
+
+    // 7. відкрий конструктор
+    expect(find.textContaining('вже додано до конструктора'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('«Сила сім\'ї»'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Конструктор'));
+    await settle(tester);
+
+    // 8. нова група
+    expect(find.textContaining('який безлад'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('+ Група'));
+    await settle(tester);
+    // 9. назва - лише «Обходи»
+    expect(find.textContaining('Назви її'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, 'Огляд');
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await settle(tester);
+    expect(find.textContaining('Назви групу «Обходи»'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, 'Обходи');
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await settle(tester, 8);
+
+    // 10. перетягнути три характеристики обходу в «Обходи»
+    expect(find.textContaining('до нової групи'), findsOneWidget, reason: said(tester));
+    for (final name in ['Періодичність обходу', 'Кількість днів до обходу', 'Дата останнього обходу']) {
+      final chip = find.descendant(
+          of: find.byType(LongPressDraggable<String>), matching: find.textContaining(name));
+      await tester.ensureVisible(chip.first);
+      await settle(tester, 2);
+      await tester.ensureVisible(find.text('Обходи'));
+      await settle(tester, 2);
+      await longDrag(tester, chip.first, find.text('Обходи'));
+    }
+    await settle(tester, 4);
+    final groups = (await tester.runAsync(() => repo.paramGroups()))!;
+    expect(groups, isEmpty); // справжні дані не чіпаємо - усе в пісочниці
+
+    // 11. «Застосувати до» - з «Продовжити»
+    expect(find.textContaining('За потреби можна застосувати'), findsOneWidget, reason: said(tester));
+    expect(find.byType(ApplyScopeSwitch), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
+
+    // 12. вимкнути зайве - свій параметр
+    expect(find.textContaining('Вимкни все зайве'), findsOneWidget, reason: said(tester));
+    await tester.pump(const Duration(milliseconds: 500)); // список доїхав до параметра
+    final check = find.descendant(
+        of: find.widgetWithText(ListCard, 'Сила сім\'ї'), matching: find.byType(CheckToggle));
+    expect(ringOn(tester, check), isTrue);
+    await tester.tap(check);
+    await settle(tester);
+
+    // 13. назад до вулика
+    expect(find.textContaining('Повернімось до'), findsOneWidget, reason: said(tester));
+    await tester.tap(backArrow().first);
+    await settle(tester, 10);
+
+    // 14. таблиця на панелі - з групою «Обходи»; «Завершити»
+    expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
+    expect(find.textContaining('вона ідеальна'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Обходи'), findsWidgets);
+    expect(find.text('Сила сім\'ї'), findsNothing);
+    await tester.tap(find.text('Завершити'));
+    await settle(tester, 8);
+    expect(find.byType(MapScreen), findsNothing, reason: said(tester));
+    expect(find.text('Обходи'), findsOneWidget);
+    // пройдено - наступного разу спочатку, без питання
+    expect(await tester.runAsync(() => repo.getMeta('lesson_params')), isNull);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('templates ' '${AppTextScale.levels[lv]}', timeout: const Timeout(Duration(minutes: 10)), (tester) async {
+    beginLesson('templates', lv);
+    await phone(tester);
+    await openTutorial(tester);
+    await startLesson(tester, 'Шаблони');
+
+    expect(find.textContaining('це знову ти'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
+    // налаштування - у меню ☰ (в уроці меню немає): пасічник відкриває їх сам
+    expect(find.textContaining('в меню ☰'), findsOneWidget, reason: said(tester));
+    expect(find.byTooltip('Налаштування'), findsNothing);
+    await tester.tap(find.text('Далі'));
+    await settle(tester, 8);
+
+    expect(find.byType(SettingsScreen), findsOneWidget, reason: said(tester));
+    expect(find.text('Характеристики'), findsNothing);
+    expect(find.textContaining('загальні налаштування застосунку'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
+    expect(find.textContaining('Те, що треба'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Створити шаблон'));
+    await settle(tester, 8);
+
+    expect(find.byType(TemplateEditorScreen), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Час малювати'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byTooltip('Додати'));
+    await settle(tester);
+    expect(find.textContaining('свайпни картку'), findsOneWidget, reason: said(tester));
+    // за замовчуванням - іконки вуликів; вулик зараз не можна - лише перешкоду
+    expect(find.byTooltip('Стільник'), findsOneWidget);
+    await tester.tap(find.byTooltip('Вулик'), warnIfMissed: false);
+    await settle(tester);
+    expect(find.textContaining('свайпни картку'), findsOneWidget, reason: said(tester));
+    // свайп картки вліво - перешкоди
+    await tester.drag(find.byType(PageView), const Offset(-250, 0));
+    await settle(tester);
+    expect(find.textContaining('Обери будь-яку'), findsOneWidget, reason: said(tester));
+    await tester.pump(const Duration(milliseconds: 500)); // вікно доїхало до перешкод
+    await tester.tap(find.byTooltip(AppIcons.obstacleVariants.first.$2).last);
+    await settle(tester);
+
+    expect(find.textContaining('постав одну плитку'), findsOneWidget, reason: said(tester));
+    // у режимі додавання «+» - червоний хрестик
+    expect(find.byTooltip('Завершити додавання'), findsOneWidget);
+    final gridRect = tester.getRect(find.byType(InfiniteGrid));
+    final first = gridRect.topLeft + Offset(gridRect.width * 0.3, gridRect.height * 0.25);
+    await tester.tapAt(first);
+    await settle(tester);
+    expect(find.textContaining('заповни квадрат'), findsOneWidget, reason: said(tester));
+    // квадрат у медовій рамці - ще три порожні клітинки
+    final square = find.byWidgetPredicate((w) =>
+        w is DecoratedBox &&
+        w.decoration is BoxDecoration &&
+        (w.decoration as BoxDecoration).border is Border &&
+        ((w.decoration as BoxDecoration).border! as Border).top.color == AppColors.create &&
+        ((w.decoration as BoxDecoration).border! as Border).top.width == 3);
+    final r = tester.getRect(square.last).deflate(3);
+    expect(r.contains(first), isTrue);
+    expectLit(tester, square.last);
+    for (final c in [
+      r.topLeft + Offset(r.width / 4, r.height / 4),
+      r.topLeft + Offset(r.width * 3 / 4, r.height / 4),
+      r.topLeft + Offset(r.width / 4, r.height * 3 / 4),
+      r.topLeft + Offset(r.width * 3 / 4, r.height * 3 / 4),
+    ]) {
+      if ((c - first).distance < r.width / 4) continue; // перша плитка вже стоїть
+      await tester.tapAt(c);
+      await settle(tester, 2);
+    }
+    expect(find.textContaining('закінчити малювання'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byTooltip('Завершити додавання'));
+    await settle(tester);
+    expect(find.textContaining('можна пересунути'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byTooltip('Переміщення'));
+    await settle(tester);
+    expect(find.textContaining('Стрілки навколо'), findsOneWidget, reason: said(tester));
+    // перетягуємо квадрат на клітинку вниз
+    final from = r.center;
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 50));
+    await g.moveBy(Offset(0, r.height));
+    await tester.pump(const Duration(milliseconds: 50));
+    await g.up();
+    await settle(tester);
+    expect(find.textContaining('Готово! Тепер'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byTooltip('Зберегти'));
+    await settle(tester);
+    expect(find.textContaining('Дай шаблону назву'), findsOneWidget, reason: said(tester));
+    // системне «назад» - знову крок «зберегти»
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.textContaining('Готово! Тепер'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byTooltip('Зберегти'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'Скеля');
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await settle(tester, 8);
+
+    expect(find.byType(TemplateEditorScreen), findsNothing, reason: said(tester));
+    expect(find.textContaining('швидко вчишся'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('«Скеля»'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Завершити'));
+    await settle(tester, 8);
+    expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
+    final real = (await tester.runAsync(() => repo.listTemplates()))!;
+    final t = real.where((t) => t.name == 'Скеля').single;
+    expect(t.cells.length, 4);
+    expect(await tester.runAsync(() => repo.getMeta('lesson_templates')), isNull);
+    expect(tester.takeException(), isNull);
+  });
+  }
+
+  // Решта екскурсій: крок за кроком, де можливо (кроки з формою - лише перший кадр).
+  for (final lv in [0, AppTextScale.levels.length - 1]) {
+    for (final e in {
+      'apiaries': 'Мої пасіки',
+      'assistant': 'ШІ-помічник',
+      'settings': 'Налаштування',
+      'feedback': "Зворотний зв'язок",
+    }.entries) {
+      testWidgets('${e.key} ${AppTextScale.levels[lv]}', timeout: const Timeout(Duration(minutes: 10)), (tester) async {
+        beginLesson(e.key, lv);
+        await phone(tester);
+        await openTutorial(tester);
+        await startGuided(tester, e.value);
+        final lesson = guidedLessonById(e.key)!;
+        final steps = lesson.steps();
+        for (var i = 0; i < steps.length + 3; i++) {
+          if (find.byType(GuideHost).evaluate().isEmpty) break;
+          final s = steps[step(tester)];
+          await snap(tester);
+          if (s.done) {
+            await tester.tap(find.text('Завершити'));
+            await settle(tester, 8);
+            break;
+          }
+          if (s.free) {
+            print('${e.key}: крок ${step(tester)} - форма, знято лише перший кадр');
+            break;
+          }
+          if (s.tap) {
+            final r = TourTarget.rectOf(s.target!);
+            if (r == null) break;
+            await tester.tapAt(r.center);
+            await settle(tester, 8);
+          } else {
+            await next(tester);
+          }
+        }
+      });
+    }
+  }
+
+  // «Базові поняття»: екран привітання й три стани уроку на карті (пісочниця).
+  for (final lv in [0, AppTextScale.levels.length - 1]) {
+    testWidgets('basics ${AppTextScale.levels[lv]}', timeout: const Timeout(Duration(minutes: 10)), (tester) async {
+      beginLesson('basics', lv);
+      await phone(tester);
+      final sb = (await tester.runAsync(sandbox))!;
+      addTearDown(() async => sb.db.close());
+      await tester.pumpWidget(wrap(ApiaryListScreen(repo: sb, tutorial: true)));
+      await settle(tester, 8);
+      await snap(tester, force: true);
+      final apiaryId = (await tester.runAsync(() => sb.addApiary('Пасіка 1')))!;
+      final sts = (await tester.runAsync(() => sb.listTemplates()))!;
+      final st = sts.firstOrNull;
+      if (st != null) await tester.runAsync(() => sb.placeTemplate(apiaryId, st.cells, 0, 0, name: st.name));
+      final hive = '${st?.name ?? tr.hive} 1';
+      for (final stage in ['openHive', 'params', 'core']) {
+        final a = (await tester.runAsync(() => sb.getApiary(apiaryId)))!;
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(MapScreen(
+            repo: sb,
+            apiary: a,
+            tutorial: true,
+            resumeLesson: stage,
+            resumeHive: hive,
+            onLessonDone: (bool magic, String id) async {},
+            onLessonProgress: (int p) {})));
+        await settle(tester, 12);
+        await snap(tester, force: true);
+      }
+    });
+  }
+}
+
+/// Справжні шрифти: Roboto (як на Android), значки Material і Tabler.
+Future<void> _loadFonts() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  ByteData bytes(File f) => ByteData.sublistView(f.readAsBytesSync());
+  if (root != null) {
+    final dir = Directory('$root/bin/cache/artifacts/material_fonts');
+    if (dir.existsSync()) {
+      final roboto = FontLoader('Roboto');
+      for (final f in dir.listSync().whereType<File>()) {
+        final n = f.uri.pathSegments.last;
+        if (n.startsWith('Roboto-') && n.endsWith('.ttf') && !n.contains('Italic') && !n.contains('Condensed')) {
+          roboto.addFont(Future.value(bytes(f)));
+        }
+      }
+      await roboto.load();
+      final mi = File('${dir.path}/MaterialIcons-Regular.otf');
+      if (mi.existsSync()) await (FontLoader('MaterialIcons')..addFont(Future.value(bytes(mi)))).load();
+    }
+  }
+  final home = Platform.environment['HOME'] ?? '';
+  final caches = [Platform.environment['PUB_CACHE'], '$home/.pub-cache'].whereType<String>();
+  for (final pc in caches) {
+    final f = File('$pc/hosted/pub.dev/flutter_tabler_icons-1.43.0/assets/fonts/tabler-icons.ttf');
+    if (f.existsSync()) {
+      await (FontLoader('packages/flutter_tabler_icons/tabler-icons')..addFont(Future.value(bytes(f)))).load();
+      break;
+    }
+  }
+}
+
