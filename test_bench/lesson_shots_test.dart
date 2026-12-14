@@ -156,7 +156,7 @@ void main() {
 
   Future<void> toTop(WidgetTester tester) async {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 6000));
-    await settle(tester, 1);
+    await settle(tester, 3);
   }
 
   Future<void> openSectionWith(WidgetTester tester, String title) async {
@@ -165,8 +165,14 @@ void main() {
       await toTop(tester);
       final header = find.descendant(
           of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
+      await tester.ensureVisible(header.first);
+      await settle(tester, 3);
       await tester.tap(header.first);
       await settle(tester, 2);
+      if (find.text('Меню навігації').evaluate().isNotEmpty) {
+        await tester.binding.handlePopRoute(); // тап влучив у плашку меню - закрити
+        await settle(tester, 3);
+      }
     }
   }
 
