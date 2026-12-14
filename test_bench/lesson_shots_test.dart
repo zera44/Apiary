@@ -45,6 +45,7 @@ void main() {
   var curLevel = 0;
   var counter = 0;
   var lastSaid = '';
+  var capturing = false; // знімаємо лише з початку уроку (не «Навчання»)
 
   late Repository repo;
 
@@ -75,6 +76,7 @@ void main() {
     curLevel = level;
     counter = 0;
     lastSaid = '';
+    capturing = false;
     AppTextScale.value.value = AppTextScale.levels[level];
     Directory('$out/f$level/$id').createSync(recursive: true);
   }
@@ -86,6 +88,7 @@ void main() {
 
   /// Знімок, коли сказане на екрані змінилось (новий крок або новий екран).
   Future<void> snap(WidgetTester tester, {bool force = false}) async {
+    if (!capturing && !force) return;
     final now = said(tester);
     if (!force && now == lastSaid) return;
     lastSaid = now;
@@ -139,9 +142,27 @@ void main() {
     await settle(tester);
   }
 
+  /// Плитка вже в дереві (список лінивий): гортаємо вниз, поки не з'явиться.
+  Future<bool> scrollFind(WidgetTester tester, String title) async {
+    final min = title == 'Налаштування' ? 2 : 1; // ще й заголовок розділу
+    final list = find.byType(Scrollable).first;
+    for (var i = 0; i < 20; i++) {
+      if (find.text(title).evaluate().length >= min) return true;
+      await tester.drag(list, const Offset(0, -250));
+      await settle(tester, 1);
+    }
+    return find.text(title).evaluate().length >= min;
+  }
+
+  Future<void> toTop(WidgetTester tester) async {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 6000));
+    await settle(tester, 1);
+  }
+
   Future<void> openSectionWith(WidgetTester tester, String title) async {
     for (final sec in ['rounds', 'settings', 'modules']) {
-      if (find.text(title).evaluate().isNotEmpty) return;
+      if (await scrollFind(tester, title)) return;
+      await toTop(tester);
       final header = find.descendant(
           of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
       await tester.tap(header.first);
@@ -154,6 +175,7 @@ void main() {
     await tester.ensureVisible(find.text(title).last);
     await settle(tester, 2);
     await tester.tap(find.text(title).last);
+    capturing = true;
     await settle(tester, 12);
   }
 
@@ -187,10 +209,10 @@ void main() {
 
   Future<void> startGuided(WidgetTester tester, String title) async {
     await openSectionWith(tester, title);
-    await tester.scrollUntilVisible(find.text(title).last, 200,
-        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text(title).last);
     await settle(tester, 2);
     await tester.tap(find.text(title).last);
+    capturing = true;
     await settle(tester, 12);
     expect(find.byType(GuideHost), findsOneWidget, reason: said(tester));
   }

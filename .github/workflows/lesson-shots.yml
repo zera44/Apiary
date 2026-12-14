@@ -37,6 +37,7 @@ jobs:
         shell: bash
         run: |
           pip install --quiet pillow
+          mkdir -p out
           python3 tool/lesson_shots_pdf.py shots_raw out 2>&1 | tee out/summary.txt
           cp shots_raw/log.txt out/log.txt
       - name: У гілку lesson-shots-out
