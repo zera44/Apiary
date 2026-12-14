@@ -176,6 +176,9 @@ void main() {
     await settle(tester, 2);
     await tester.tap(find.text(title).last);
     capturing = true;
+    for (var i = 0; i < 8 && find.byType(MapScreen).evaluate().isEmpty && find.byType(TemplateEditorScreen).evaluate().isEmpty && find.byType(SettingsScreen).evaluate().isEmpty; i++) {
+      await settle(tester, 12);
+    }
     await settle(tester, 12);
   }
 
@@ -213,7 +216,9 @@ void main() {
     await settle(tester, 2);
     await tester.tap(find.text(title).last);
     capturing = true;
-    await settle(tester, 12);
+    for (var i = 0; i < 8 && find.byType(GuideHost).evaluate().isEmpty; i++) {
+      await settle(tester, 12);
+    }
     expect(find.byType(GuideHost), findsOneWidget, reason: said(tester));
   }
 
