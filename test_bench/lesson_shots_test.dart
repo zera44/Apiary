@@ -109,6 +109,14 @@ void main() {
         mode: FileMode.append);
   }
 
+  Future<void> settle(WidgetTester tester, [int n = 5]) async {
+    for (var i = 0; i < n; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(Duration(milliseconds: n >= 8 ? 200 : 50));
+    }
+    await snap(tester);
+  }
+
   /// Текст кроку: якщо його немає, лише повідомляємо (знімок усе одно робимо) і йдемо далі.
   Future<void> soft(WidgetTester tester, Finder f) async {
     if (f.evaluate().isEmpty) {
@@ -123,14 +131,6 @@ void main() {
       await tester.drag(find.byType(Scrollable).last, const Offset(0, -200));
       await settle(tester, 1);
     }
-  }
-
-  Future<void> settle(WidgetTester tester, [int n = 5]) async {
-    for (var i = 0; i < n; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
-      await tester.pump(Duration(milliseconds: n >= 8 ? 200 : 50));
-    }
-    await snap(tester);
   }
 
   Widget wrap(Widget child) => RepaintBoundary(
