@@ -1257,6 +1257,8 @@ class AppStringsUk extends AppStrings {
   @override
   String lessonKeepTemplateAsk(String name) => 'Залишити шаблон «$name» собі?';
   @override
+  String get lessonKeepTemplateText => 'Він з\'явиться в «Шаблонах».';
+  @override
   String get answerYes => 'Так';
   @override
   String get answerNo => 'Ні';
@@ -2686,7 +2688,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt15a => 'Вау, швидко вчишся! Шаблон ';
   @override
-  String get lt15b => ' вже у твоїх шаблонах - розміщуй його на карті сам.';
+  String get lt15b => ' готовий! Натисни «Завершити» - і вирішиш, чи залишити його собі.';
   @override
   String get lessonParamsTitle => 'Групи показників';
 

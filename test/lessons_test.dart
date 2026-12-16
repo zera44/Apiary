@@ -670,11 +670,43 @@ void main() {
     expect(find.textContaining('«Скеля»'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
+    // шаблон з уроку - собі лише за згодою
+    expect(find.text('Залишити шаблон «Скеля» собі?'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Так'));
+    await settle(tester, 8);
     expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
     final real = (await tester.runAsync(() => repo.listTemplates()))!;
     final t = real.where((t) => t.name == 'Скеля').single;
     expect(t.cells.length, 4);
     expect(await tester.runAsync(() => repo.getMeta('lesson_templates')), isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('урок «Шаблони»: «Ні» - шаблон з уроку у свої не потрапляє', (tester) async {
+    await phone(tester);
+    final before = (await repo.listTemplates()).length;
+    // урок перервано на останньому кроці: шаблон «Скеля» вже зроблено
+    await repo.setMeta('lesson_templates', '{"step":15,"data":{"template":"Скеля"}}');
+    await openTutorial(tester);
+    await openSectionWith(tester, 'Шаблони');
+    await tester.ensureVisible(find.text('Шаблони').last);
+    await settle(tester, 2);
+    await tester.tap(find.text('Шаблони').last);
+    await settle(tester);
+    await tester.tap(find.text('Продовжити'));
+    await settle(tester, 12);
+    expect(find.textContaining('швидко вчишся'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Завершити'));
+    await settle(tester, 8);
+    expect(find.text('Залишити шаблон «Скеля» собі?'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Ні'));
+    await settle(tester, 8);
+    expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
+    final real = (await tester.runAsync(() => repo.listTemplates()))!;
+    expect(real.where((t) => t.name.startsWith('Скеля')), isEmpty);
+    expect(real.length, before);
+    // урок однаково пройдено
+    expect(await tester.runAsync(() => repo.getMeta(lessonDoneKey('templates'))), '1');
     expect(tester.takeException(), isNull);
   });
 

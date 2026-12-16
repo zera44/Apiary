@@ -594,6 +594,7 @@ abstract class AppStrings {
   String get lessonKeepApiaryText;
   String get lessonKeepApiaryYes;
   String lessonKeepTemplateAsk(String name);
+  String get lessonKeepTemplateText;
   String get answerYes;
   String get answerNo;
   String get mapTapPlusA;

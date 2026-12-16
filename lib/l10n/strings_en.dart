@@ -1254,6 +1254,8 @@ class AppStringsEn extends AppStrings {
   @override
   String lessonKeepTemplateAsk(String name) => 'Keep the template “$name”?';
   @override
+  String get lessonKeepTemplateText => 'It will appear in “Templates”.';
+  @override
   String get answerYes => 'Yes';
   @override
   String get answerNo => 'No';
@@ -2684,7 +2686,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt15a => 'Wow, you learn fast! The template ';
   @override
-  String get lt15b => ' is already in your templates - place it on the map yourself.';
+  String get lt15b => ' is ready! Tap “Finish” and decide whether to keep it.';
   @override
   String get lessonParamsTitle => 'Indicator groups';
 

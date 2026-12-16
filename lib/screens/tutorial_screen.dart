@@ -334,10 +334,18 @@ class _TutorialScreenState extends State<TutorialScreen> {
           await real?.setMeta(metaKey, null);
           await real?.setMeta(lessonDoneKey(def.id), '1');
           if (def.id == 'templates') {
-            // створений шаблон лишається у справжніх шаблонах - розміщувати сам
+            // створений шаблон - у справжні шаблони, лише якщо людина хоче
             final name = c.data['template'];
             final t = (await sb.listTemplates()).where((t) => t.name == name).firstOrNull;
-            if (t != null && real != null) {
+            if (t != null &&
+                real != null &&
+                nav.mounted &&
+                await showConfirm(nav.context,
+                    title: tr.lessonKeepTemplateAsk(t.name),
+                    text: tr.lessonKeepTemplateText,
+                    cancelText: tr.answerNo,
+                    confirmText: tr.answerYes,
+                    danger: false)) {
               // така назва вже є у своїх шаблонах - додаємо номер
               final taken = {for (final x in await real.listTemplates()) x.name};
               var name = t.name;
