@@ -5,6 +5,7 @@ import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/map_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
+import 'package:apiary/tutorial/auto_lessons.dart';
 import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/screens/parameters_screen.dart';
 import 'package:apiary/screens/settings_screen.dart';
@@ -266,6 +267,31 @@ void main() {
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('вийти з уроку (значок виходу) - не пройдено; «Завершити» в кінці - 100%', (tester) async {
+    await phone(tester);
+    await openTutorial(tester);
+    await startGuided(tester, 'QR-код');
+    // у фіналі кнопки виходу немає, на інших кроках - є
+    expect(find.byKey(const ValueKey('lesson-finish')), findsOneWidget);
+    await next(tester);
+    await tester.tap(find.byKey(const ValueKey('lesson-finish')));
+    await settle(tester, 8);
+    expect(find.byType(GuideHost), findsNothing);
+    expect((await tester.runAsync(() => lessonProgress(repo, 'qr')))!, lessThan(100));
+    await startGuided(tester, 'QR-код');
+    await next(tester);
+    await next(tester);
+    await tester.tap(find.text('Згенерувати (3)'));
+    await settle(tester, 12);
+    for (var i = 0; i < 3; i++) {
+      await next(tester);
+    }
+    expect(find.byKey(const ValueKey('lesson-finish')), findsNothing, reason: said(tester));
+    await tester.tap(find.text('Завершити'));
+    await settle(tester, 8);
+    expect((await tester.runAsync(() => lessonProgress(repo, 'qr')))!, 100);
   });
 
   testWidgets('урок «Фінанси»: нова витрата - і назад до кільця', (tester) async {

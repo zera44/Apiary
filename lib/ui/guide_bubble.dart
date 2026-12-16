@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'whole_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -421,9 +423,22 @@ class LessonCard extends StatelessWidget {
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (text != null)
-                  IgnorePointer(
-                    child: WholeWordsText(TextSpan(children: text),
-                        style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
+                  // репліка - по середині висоти поруч із пасічником (над кнопками),
+                  // рядки від лівого краю
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                        minHeight: below != null || buttons.isNotEmpty
+                            ? math.max(0.0, MascotBust.height - 10 - PillButton.snapHeight(15))
+                            : MascotBust.height),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      heightFactor: 1,
+                      child: IgnorePointer(
+                        child: WholeWordsText(TextSpan(children: text),
+                            textAlign: TextAlign.left,
+                            style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
+                      ),
+                    ),
                   ),
                 if (below != null) ...[const SizedBox(height: 10), below!],
                 if (buttons.isNotEmpty) ...[
