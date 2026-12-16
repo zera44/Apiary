@@ -704,7 +704,11 @@ void main() {
       r.topLeft + Offset(r.width / 4, r.height * 3 / 4),
       r.topLeft + Offset(r.width * 3 / 4, r.height * 3 / 4),
     ]) {
-      if ((c - first).distance < r.width / 4) continue; // перша плитка вже стоїть
+      // перша плитка вже стоїть: та сама клітинка квадрата (не за відстанню - на
+      // великому шрифті перша плитка буває біля краю своєї клітинки)
+      Offset cell(Offset p) => Offset(((p.dx - r.left) / (r.width / 2)).floorToDouble(),
+          ((p.dy - r.top) / (r.height / 2)).floorToDouble());
+      if (cell(c) == cell(first)) continue;
       await tester.tapAt(c);
       await settle(tester, 2);
     }
