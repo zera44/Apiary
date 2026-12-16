@@ -214,7 +214,7 @@ List<Widget> lessonScene({
   final avatar = pose == LessonPose.bear ? kLessonBear : kLessonBeekeeper;
   final buttons = <Widget>[
     if (onContinue != null && done)
-      LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: onContinue, yellow: true)
+      LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: onContinue)
     else if (onContinue != null)
       LessonBubbleButton(label: tr.nextAction, icon: TablerIcons.chevron_right, onPressed: onContinue),
   ];

@@ -283,7 +283,7 @@ List<Widget> lessonPicScene(LessonCue cue,
     {double bottomInset = 0, bool drawToggle = true, VoidCallback? onFinish, bool finishHint = false}) {
   final buttons = <Widget>[
     if (cue.onDone != null)
-      LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: cue.onDone!, yellow: true)
+      LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: cue.onDone!)
     else if (cue.onContinue != null)
       LessonBubbleButton(label: tr.nextAction, icon: TablerIcons.chevron_right, onPressed: cue.onContinue!),
   ];
