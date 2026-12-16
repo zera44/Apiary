@@ -788,6 +788,7 @@ class AppStringsEn extends AppStrings {
         'Enter a {name and unit} and [“Save”].',
         'It\'s in stock!',
         'Used medicine for treatment? [“Write off”].',
+        'Enter how much was used and tap [“Write off”].',
         'Written off! The balance went down.',
         'Bought more? [“Arrival”].',
         'Once a season check the balances: [“Stocktaking”].',

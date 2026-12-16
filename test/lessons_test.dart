@@ -231,6 +231,20 @@ void main() {
     expect(find.textContaining('Пішли ліки'), findsOneWidget, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
     await settle(tester, 8);
+    // у вікні списання - «Впиши, скільки пішло», «Списати» в медовому ободку
+    expect(step(tester), 6, reason: said(tester));
+    expect(find.textContaining('скільки пішло'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Списано!'), findsNothing, reason: said(tester));
+    expect(ringOn(tester, find.widgetWithText(PillButton, 'Списати').last), isTrue);
+    // «Скасувати» - нічого не списано: урок на крок назад, без «Списано!»
+    await tester.tap(find.text('Скасувати'));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester, 8);
+    }
+    expect(find.textContaining('Пішли ліки'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Списано!'), findsNothing, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
+    await settle(tester, 8);
     expect(step(tester), 6, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, '2');
     await tester.tap(find.widgetWithText(PillButton, 'Списати').last);

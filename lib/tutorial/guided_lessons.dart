@@ -33,12 +33,15 @@ List<GuideStep> _stockSteps() {
     GuideStep.free(_t(t, 3), waitFor: 'stock-tile-3', form: 'stock-item-form', pic: LessonPic.scheming),
     GuideStep.look(_t(t, 4), target: 'stock-tile-3', pic: LessonPic.smile),
     GuideStep.tap('stock-out-0', _t(t, 5)),
-    GuideStep.look(_t(t, 6), target: 'stock-tile-0', pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 7), target: 'stock-in-0', pic: LessonPic.thinking),
-    GuideStep.tap('stock-tab-inventory', _t(t, 8), pic: LessonPic.thinking),
-    GuideStep.tap('stock-mode-list', _t(t, 9), pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 10), target: 'stock-take-save', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 11), pic: LessonPic.laptop),
+    // далі - лише коли списання справді записане; «Скасувати» - крок назад
+    GuideStep.free(_t(t, 6),
+        target: 'stock-move-save', waitFor: 'stock-written-off', form: 'stock-move-form'),
+    GuideStep.look(_t(t, 7), target: 'stock-tile-0', pic: LessonPic.thinking),
+    GuideStep.look(_t(t, 8), target: 'stock-in-0', pic: LessonPic.thinking),
+    GuideStep.tap('stock-tab-inventory', _t(t, 9), pic: LessonPic.thinking),
+    GuideStep.tap('stock-mode-list', _t(t, 10), pic: LessonPic.thinking),
+    GuideStep.look(_t(t, 11), target: 'stock-take-save', pic: LessonPic.thinking),
+    GuideStep.done(_t(t, 12), pic: LessonPic.laptop),
   ];
 }
 
