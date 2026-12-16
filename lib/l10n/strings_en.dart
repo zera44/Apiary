@@ -1237,6 +1237,10 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonExitHint => 'You can end the lesson any time';
   @override
+  String get mapTapPlusA => 'Tap ';
+  @override
+  String get mapTapPlusB => ' and pick what to place.';
+  @override
   String get mapNoHivesA => 'You have an apiary but no hives. Not good. Turn on ';
   @override
   String get editingQuoted => '"Editing"';

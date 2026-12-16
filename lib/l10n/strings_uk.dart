@@ -1240,6 +1240,10 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonExitHint => 'Завершити урок можна будь-коли';
   @override
+  String get mapTapPlusA => 'Натисни ';
+  @override
+  String get mapTapPlusB => ' - обери, що поставити.';
+  @override
   String get mapNoHivesA => 'Пасіка є, а вуликів нема. Не діло. Увімкни ';
   @override
   String get editingQuoted => '«Редагування»';

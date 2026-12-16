@@ -586,6 +586,8 @@ abstract class AppStrings {
   // ---- Карта пасіки ----
   String get lessonExit;
   String get lessonExitHint;
+  String get mapTapPlusA;
+  String get mapTapPlusB;
   String get mapNoHivesA;
   String get editingQuoted;
   String get mapNoHivesB;

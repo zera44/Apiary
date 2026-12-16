@@ -985,6 +985,81 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('навчання: «Назад» на кожному кроці - підказка є, урок іде далі; на першому кроці «Назад» немає',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(wrap(TutorialScreen(
+      realRepo: repo,
+      openSandbox: () async {
+        final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
+        await r.prepareLikeFreshInstall();
+        return r;
+      },
+    )));
+    await settle(tester);
+    await tester.tap(find.text('Базові поняття'));
+    await settle(tester);
+    await settle(tester);
+    final back = find.byKey(const ValueKey('lesson-back'));
+    void guided(String why) =>
+        expect(find.byKey(const ValueKey('lesson-bubble')), findsWidgets, reason: 'немає підказки: $why');
+    Future<void> goBack(String why) async {
+      expect(back, findsOneWidget, reason: why);
+      await tester.tap(back);
+      for (var i = 0; i < 4; i++) {
+        await settle(tester);
+      }
+      guided('після «Назад»: $why');
+    }
+
+    expect(back, findsNothing, reason: 'перший крок - без «Назад»');
+    await tester.tap(find.text('+ Карта'));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester);
+    }
+    guided('перший крок на карті');
+    expect(back, findsNothing, reason: 'перший крок на карті - без «Назад»');
+    await tester.tap(find.byTooltip('Редагування'));
+    await settle(tester);
+    expect(find.text('Оберіть шаблон'), findsOneWidget);
+    guided('вибір шаблону');
+    await tester.tap(find.byTooltip('Вулик (1×1)'));
+    await settle(tester);
+    expect(find.textContaining('Торкнись карти'), findsOneWidget);
+    // назад з «Торкнись карти» - знову вікно вибору з пасічником
+    await goBack('торкнись карти');
+    expect(find.text('Оберіть шаблон'), findsOneWidget);
+    await tester.tap(find.byTooltip('Вулик (1×1)'));
+    await settle(tester);
+    final spot = tester.getCenter(find.byType(InfiniteGrid)) - const Offset(150, 150);
+    await tester.tapAt(spot);
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    await goBack('вулик поставлено');
+    expect(find.textContaining('Торкнись карти'), findsOneWidget);
+    await tester.tapAt(spot);
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    final target = tester.getCenter(find.byKey(const ValueKey('lesson-target')));
+    await tester.timedDragFrom(spot, target - spot, const Duration(milliseconds: 400));
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(find.textContaining('Робочий режим'), findsOneWidget);
+    await tester.tap(find.byTooltip('Робочий режим'));
+    await settle(tester);
+    expect(find.textContaining('Не час відпочивати'), findsOneWidget);
+    await goBack('відкрий вулик');
+    // і далі урок проходиться
+    await tester.tap(find.byTooltip('Робочий режим'));
+    await settle(tester);
+    expect(find.textContaining('Не час відпочивати'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('навчання: огляд з ведмежам і «Я сам собі маг пасіки» - пасіка стає справжньою',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));

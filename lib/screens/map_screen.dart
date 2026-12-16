@@ -230,6 +230,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   bool _menuHint = false; // меню відкрито після уроку: одна репліка пасічника
   late bool _tourMenu = widget.menuTour; // пасічник просить відкрити меню
   bool _lessonFormOpen = false; // відкрита форма огляду (у ній свій пасічник)
+  bool _chooserOpen = false; // відкрите вікно «Оберіть шаблон» (у ньому свій пасічник)
   (int, int)? _lessonTarget; // куди перетягнути щойно поставлений вулик
   bool _lessonMoved = false; // перетягнули на підсвічену клітинку
   final List<_LessonSnap> _snaps = [];
@@ -422,6 +423,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         }
       }
       _snapKey = _stepKey();
+      // крок повертається повністю: на кроці вибору шаблону знову відкрито вікно
+      if (mounted && target.selectMode && target.pending == null && !elements.any((e) => e.isHive)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_chooserOpen) _onAddObject();
+        });
+      }
     } finally {
       _restoring = false;
       if (mounted) setState(() {});
@@ -506,8 +513,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   List<Widget> _lessonOverlay() {
     if (!widget.tutorial) return const [];
     // поки відкрите вікно «Оберіть шаблон» чи форма огляду — пасічник у ньому,
-    // на тому ж місці (а не двоє одночасно)
-    if (selectMode && pendingTemplate == null) return const [];
+    // на тому ж місці (а не двоє одночасно). Саме відкрите (позначка), а не
+    // «мало б бути відкритим»: інакше після «Назад» лишався екран без підказки.
+    if (_chooserOpen) return const [];
     if (_lessonFormOpen) return const [];
     // увесь урок пасічник спирається на перемикач режимів
     final pose = _lesson == _Lesson.gear ? LessonPose.newspaper : LessonPose.leaning;
@@ -639,6 +647,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   (List<InlineSpan>, VoidCallback?)? _lessonMessage() {
     final hasHive = elements.any((e) => e.isHive);
     if (selectMode) {
+      // редагування увімкнено, шаблон ще не обрано (вікно закрили) - натиснути «+»
+      if (pendingTemplate == null && !hasHive) {
+        return ([TextSpan(text: tr.mapTapPlusA), GuideBubble.highlight('«+»'), TextSpan(text: tr.mapTapPlusB)], null);
+      }
       if (!_lessonPlaced) {
         return ([TextSpan(text: tr.mapTapAnywhere)], null);
       }
@@ -1464,6 +1476,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     final lessonPick = widget.tutorial && templates.isNotEmpty
         ? (templates.where((t) => t.name == 'Вулик').firstOrNull ?? templates.first)
         : null;
+    if (mounted) setState(() => _chooserOpen = true);
     final picked = await showDialog<ApiaryTemplate>(
       context: context,
       barrierDismissible: lessonPick == null,
@@ -1516,7 +1529,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 ),
         ),
       ))),
-    );
+    ).whenComplete(() {
+      if (mounted) setState(() => _chooserOpen = false);
+    });
     if (picked == null) return;
     if (identical(picked, _createTemplate)) {
       // "Створити шаблон" → екран "Новий шаблон"; якщо шаблон з'явився —
