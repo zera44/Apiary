@@ -2476,7 +2476,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonVisitsGroup => 'Inspections';
   @override
-  String get lessonVisitParam => 'Last inspection date';
+  String get lessonVisitParam => 'Inspection interval';
   @override
   String get lp1a =>
       'Friend, want to learn more about rounds? ';

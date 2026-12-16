@@ -2478,7 +2478,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonVisitsGroup => 'Обходи';
   @override
-  String get lessonVisitParam => 'Дата останнього обходу';
+  String get lessonVisitParam => 'Періодичність обходу';
   @override
   String get lp1a => 'Друже, хочеш більше знати про обходи? ';
   @override
