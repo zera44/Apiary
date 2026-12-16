@@ -106,13 +106,14 @@ void main() {
     });
 
     test('кожна ціль кроку (target / waitFor) існує на екранах: урок не зависає на зниклій кнопці', () {
-      // цілі, що ставляться в коді: TourTarget('назва', ...) або шаблон 'префікс-$i'
+      // цілі, що ставляться в коді: TourTarget('назва', ...) (чи TourRing - він
+      // ставить TourTarget) або шаблон 'префікс-$i'
       final src = StringBuffer();
       for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
         if (f.path.endsWith('.dart')) src.writeln(f.readAsStringSync());
       }
       final text = src.toString();
-      final literal = {for (final m in RegExp(r"TourTarget\(\s*'([^'$]+)'").allMatches(text)) m[1]!};
+      final literal = {for (final m in RegExp(r"(?:TourTarget|TourRing)\(\s*'([^'$]+)'").allMatches(text)) m[1]!};
       final templates = [for (final m in RegExp(r"TourTarget\(\s*'([^'$]*)\$").allMatches(text)) m[1]!];
       // цілі, що ставляться умовно ('a' чи 'b' залежно від стану) - теж літерали рядків поруч з TourTarget
       final cond = {for (final m in RegExp(r"TourTarget\([^)]*?\?\s*'([^']+)'\s*:\s*'([^']+)'").allMatches(text)) ...[m[1]!, m[2]!]};
