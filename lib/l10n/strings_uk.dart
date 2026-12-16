@@ -865,7 +865,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get introAppSlogan => 'Мінімум дотиків - максимум користі.';
   @override
-  String get introAppModulesLead => 'Хочете більше - додайте модулі';
+  String get introAppModulesLead => 'Хочете більше можливостей - додайте модулі. Детально в розділі навчання «Модулі».';
   @override
   String get navMenu => 'Меню навігації';
   @override

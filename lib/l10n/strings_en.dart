@@ -863,7 +863,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get introAppSlogan => 'Fewest taps - most value.';
   @override
-  String get introAppModulesLead => 'Want more - add modules';
+  String get introAppModulesLead => 'Want more features - add modules. Details in the "Modules" tutorial section.';
   @override
   String get navMenu => 'Navigation menu';
   @override
