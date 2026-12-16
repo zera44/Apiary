@@ -50,15 +50,9 @@ hive_mailbox_empty.pdf (→ hive_mailbox_empty.webp) — коли пошти н�
 - beekeeper_surprised.webp — здивований (нова група, фінал уроку);
 - beekeeper_thinking.webp — замислений (назва групи «Обходи»);
 
-Огляд меню навігації (lib/ui/app_drawer.dart, `kTourPics`): кожен пункт - свій малюнок
-у репліці внизу меню (порядок: Мої пасіки, Склад, Фінанси, QR-код, ШІ-помічник, Навчання, Налаштування,
-Зворотний зв'язок): Мої пасіки - beekeeper_on_toggle, Склад - beekeeper_laptop, Фінанси -
-beekeeper_scheming, QR-код - beekeeper_blueprint, ШІ-помічник -
-bear_on_toggle, Навчання - beekeeper_professor, Налаштування - beekeeper_templates, Зворотний
-зв'язок - beekeeper_mailbox_bee.
-
-Огляд меню показує лише пункти встановлених модулів (склад, фінанси, QR-код, ШІ-помічник);
-огляд модулів у «Базових поняттях» (lib/ui/modules_intro.dart) - картки по одному модулю.
+Огляду меню навігації (`kDrawerTour`, `kTourPics`) і огляду модулів (modules_intro.dart) у
+застосунку більше немає; «в огляді меню» вище - де малюнок був раніше. Ці малюнки лишились
+в уроках-екскурсіях.
 
 Уроки-екскурсії (lib/tutorial/guided_lessons.dart) беруть малюнки з `LessonPic`
 (lib/tutorial/lesson.dart): laptop, newspaper, professor, templates, stung, honeyFrame,

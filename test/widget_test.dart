@@ -1254,59 +1254,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('кінець знайомства: розділ для уроку обирають у меню, обраний - у рамці', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
-    String? chosen;
-    await tester.pumpWidget(wrap(Scaffold(
-      drawer: AppDrawer(repo: repo, currentApiary: a, choose: true, onChoose: (s) => chosen = s),
-      body: Builder(
-          builder: (ctx) =>
-              TextButton(onPressed: () => Scaffold.of(ctx).openDrawer(), child: const Text('меню'))),
-    )));
-    await tester.tap(find.text('меню'));
-    await settle(tester);
-    expect(find.textContaining('підсвітиться рамкою'), findsOneWidget);
-    // без вибору «Далі» нічого не робить
-    await tester.tap(find.byKey(const ValueKey('choose-next')));
-    await settle(tester);
-    expect(chosen, isNull);
-    // «Навчання» уроку не має - не обирається
-    await tester.tap(find.text('Навчання'), warnIfMissed: false);
-    await settle(tester);
-    expect(find.textContaining('Обрано'), findsNothing);
-    await tester.ensureVisible(find.text('Склад'));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Склад'));
-    await settle(tester);
-    expect(find.textContaining('Обрано «Склад»'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('choose-next')));
-    await settle(tester);
-    expect(chosen, 'stock');
-    await tester.pumpAndSettle(const Duration(milliseconds: 100)); // анімація закриття меню
-    expect(find.byType(AppDrawer), findsNothing); // меню закрилось
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('навчання: пасічник проходить по пунктах меню навігації', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
-    await tester.pumpWidget(wrap(AppDrawer(repo: repo, currentApiary: a, tour: true)));
-    await settle(tester);
-    expect(find.textContaining('усі твої пасіки в одному місці'), findsOneWidget); // перший пункт
-    for (final t in ['рамки, корми, ліки', 'витрати й доходи пасіки',
-        'одним скануванням', 'запиши огляд п\'ятого вулика',
-        'спеціалізоване навчання', 'модулі, шаблони', 'поділитись ідеєю']) {
-      await tester.tap(find.text('Далі'));
-      await settle(tester);
-      expect(find.textContaining(t), findsOneWidget);
-    }
-    expect(find.text('Зрозуміло'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('перший «Почати»: пасічник пропонує вибір, червона - без навчання', (tester) async {
     // окрема порожня база (setUp уже створив пасіку в основній)
     final fresh = (await tester.runAsync(() async {

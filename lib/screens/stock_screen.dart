@@ -21,7 +21,6 @@ import '../ui/theme.dart';
 import 'history_hub_screen.dart' show StockHistoryScreen;
 import '../ui/thousands_input.dart';
 import '../ui/whole_words.dart';
-import '../tutorial/auto_lessons.dart';
 
 /// Склад: три вкладки.
 /// «Прихід» — плитки номенклатури (з фото), під кожною «Прихід», внизу
@@ -52,7 +51,6 @@ class _StockScreenState extends State<StockScreen> {
   @override
   void initState() {
     super.initState();
-    autoLessonOnOpen(context, widget.repo, 'stock');
     repo.getMeta('stock_view').then((v) {
       if (mounted && v == 'list') setState(() => _stockList = true);
     });

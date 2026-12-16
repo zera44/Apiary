@@ -7,7 +7,6 @@ import '../screens/map_screen.dart';
 import '../screens/qr_generate_screen.dart';
 import 'app_drawer.dart';
 import 'common.dart';
-import '../tutorial/auto_lessons.dart';
 
 /// Дія-підпункт розкривного списку розділу (напр. «Сканувати» в QR-коді).
 typedef NavAction = ({IconData icon, String label, VoidCallback onTap});
@@ -27,15 +26,11 @@ List<NavAction> qrActions(BuildContext context, Repository repo) {
     if (nav.mounted) await go(a);
   }
 
-  /// Перший раз у режимі навчання - спершу урок розділу «QR-код».
-  Future<void> lesson() => maybeAutoLesson(nav, repo, 'qr');
-
   return [
     (
       icon: TablerIcons.scan,
       label: tr.scan,
       onTap: () async {
-        await lesson();
         if (nav.mounted) await AppDrawer.openHiveByQr(nav, repo);
       },
     ),
@@ -43,7 +38,6 @@ List<NavAction> qrActions(BuildContext context, Repository repo) {
       icon: TablerIcons.qrcode,
       label: tr.generate,
       onTap: () async {
-        await lesson();
         await withApiary(
           (a) => nav.push(
             MaterialPageRoute<void>(
@@ -57,7 +51,6 @@ List<NavAction> qrActions(BuildContext context, Repository repo) {
       icon: TablerIcons.list_numbers,
       label: tr.qrBindRow,
       onTap: () async {
-        await lesson();
         await withApiary(
           (a) => nav.push(
             MaterialPageRoute<void>(

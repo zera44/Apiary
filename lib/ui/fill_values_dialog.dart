@@ -82,14 +82,12 @@ class FillLesson {
   /// «Дата останнього обходу» — обрати сьогоднішню (є і в справжній формі).
   final String dateParamId;
   final String colorParamId;
-  final String colorValue;
 
   /// «Кількість вуличок з бджолами» (обов'язкова характеристика вулика).
   final String? beeFramesParamId;
   const FillLesson({
     required this.dateParamId,
     required this.colorParamId,
-    this.colorValue = 'Білий',
     this.beeFramesParamId,
   });
 }

@@ -501,6 +501,7 @@ void main() {
     await settle(tester);
     expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
+    await tester.tap(find.text('Текст'));
     await settle(tester);
     // 6. «Не забудь зберегти»
     expect(find.textContaining('Не забудь'), findsOneWidget, reason: said(tester));
@@ -779,6 +780,7 @@ void main() {
     final save = find.widgetWithText(PillButton, 'Зберегти').last;
     expect(tester.getRect(save).bottom, lessThan(640 - 200));
     await tester.enterText(find.byType(TextField).first, 'Сила');
+    await tester.tap(find.text('Текст'));
     await settle(tester);
     await tester.tap(save);
     await settle(tester, 8);

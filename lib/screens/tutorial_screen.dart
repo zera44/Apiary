@@ -67,9 +67,6 @@ class TutorialScreen extends StatefulWidget {
 class _TutorialScreenState extends State<TutorialScreen> {
   bool _opening = false;
 
-  /// Режим «навчання по розділах» (null - ще читається).
-  bool? _mode;
-
   /// Розгорнутий розділ «Навчання» (rounds / settings / modules); null - усі згорнуті.
   String? _openSection = 'rounds';
 
@@ -93,13 +90,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
   @override
   void initState() {
     super.initState();
-    final real = widget.realRepo;
     _loadProgress();
-    if (real != null) {
-      tutorialModeOn(real).then((v) {
-        if (mounted) setState(() => _mode = v);
-      });
-    }
     if (widget.autoStart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _basics();
@@ -164,7 +155,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
       // одразу після вибору пігулки — без анімації переходу: екран «Мої пасіки»
       // уроку стає на місце такого самого порожнього, нічого не смикається
       void onProgress(int p) => saveLessonProgress(widget.realRepo, 'basics', p);
-      Future<void> onDone(bool magic, String apiaryId) async {
+      Future<void> onDone(String apiaryId) async {
             if (finishing) return;
             // Кінець уроку: пасіка з уроку стає справжньою, далі —
             // справжня карта (пасічник уже не веде)
@@ -175,8 +166,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
             }
             finishing = true;
             await real.setMeta(lessonDoneKey('basics'), '1');
-            // після повного огляду меню знайомство скінчилось; «синя» ще покаже меню
-            if (magic) AppTextScale.endIntro();
+            // урок пройдено - знайомство скінчилось, шрифт знову свій
+            AppTextScale.endIntro();
             // початкове навчання пройдено — більше не пропонувати з нуля
             await real.setMeta('intro_done', '1');
             // навчання скинули: дані вже є, пасіку з уроку вдруге не переносимо
@@ -201,10 +192,9 @@ class _TutorialScreenState extends State<TutorialScreen> {
             final apiary = a;
             if (apiary == null || !nav.mounted) return;
             nav.popUntil((r) => r.isFirst);
-            // «синя пігулка» (magic=false): пасічник ще покаже меню; після повного
-            // огляду меню (magic=true) - одразу справжня карта зі своїм вуликом
+            // справжня карта зі своїм вуликом
             nav.push(MaterialPageRoute(
-                builder: (_) => MapScreen(repo: real, apiary: apiary, menuTour: !magic)));
+                builder: (_) => MapScreen(repo: real, apiary: apiary)));
             // крок 12 знайомства: «Почати» урок «Групи показників» - одразу поверх карти
             final next = TutorialRequests.afterIntro;
             TutorialRequests.afterIntro = null;
@@ -212,7 +202,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
               nav.push(MaterialPageRoute<void>(
                   builder: (_) => TutorialScreen(
                       realRepo: real, openSandbox: widget.openSandbox, startLessonId: next)));
-            } else if (magic) {
+            } else {
               // після першого уроку - одразу «Навчання»: усі уроки відкриті
               nav.push(MaterialPageRoute<void>(
                   builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox)));
@@ -427,26 +417,6 @@ class _TutorialScreenState extends State<TutorialScreen> {
             widget.realRepo == null
                 ? TopBar(title: tr.tutorial, onBack: () => Navigator.of(context).pop())
                 : NavTopBar(title: tr.tutorial),
-            if (widget.realRepo != null && _mode != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: SwitchListTile(
-                  key: const ValueKey('tutorial-mode'),
-                  contentPadding: EdgeInsets.zero,
-                  activeThumbColor: Colors.white,
-                  activeTrackColor: AppColors.accent,
-                  title: Text(tr.tutorialModeTitle,
-                      style: TextStyle(
-                          color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
-                  subtitle: Text(tr.tutorialModeHint,
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-                  value: _mode!,
-                  onChanged: (v) async {
-                    setState(() => _mode = v);
-                    await setTutorialMode(widget.realRepo!, v);
-                  },
-                ),
-              ),
             Expanded(
               child: ValueListenableBuilder<Set<AppModule>>(
                 valueListenable: Modules.notifier,

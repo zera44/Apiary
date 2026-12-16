@@ -77,7 +77,7 @@ Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = fals
         return;
       }
     }
-    // режим «навчання по розділах»: синя - ввімкнено, червона - вимкнено
+    // вибір пігулки запам'ятовується (синя - on, червона - off; див. migrateBasicsMarks)
     await setTutorialMode(repo, learn);
     if (!learn) {
       AppTextScale.endIntro();

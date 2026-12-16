@@ -763,24 +763,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get feedbackTitle => 'Feedback';
   @override
-  String get tourApiaries => ' - all your apiaries in one place.';
-  @override
-  String get tourStock => ' - frames, feed, medicine: arrivals, write-offs and stocktaking.';
-  @override
-  String get tourFinances =>
-      ' - apiary expenses and income: enter them by hand or photograph a receipt.';
-  @override
-  String get tourQr =>
-      ' - a label on a hive opens its inspection with one scan.';
-  @override
-  String get tourTutorial => ' - something unclear? Take a dedicated lesson.';
-  @override
-  String get tourSettings => ' - language, text size, reminders, modules, templates and account.';
-  @override
-  String get tourFeedback => ' - want to share an idea or give feedback? This is the place.';
-  @override
-  String get tourAssistant => ' - type or say what to do: “log an inspection of hive 5”.';
-  @override
   List<String> get guideStock => const [
         'All your gear is here.',
         '[“Time to buy”] - stock reached its minimum.',
@@ -829,14 +811,6 @@ class AppStringsEn extends AppStrings {
   String get continueAction => 'Continue';
   @override
   String get nextAction => 'Next';
-  @override
-  String get mapAskContinue => 'Shall we keep learning? I will show any section you pick in detail.';
-  @override
-  String get mapChooseSection => 'Pick the section I should show you in detail. ';
-  @override
-  String get tourChoosePrompt => 'Tap a section - it gets a frame - then tap "Next".';
-  @override
-  String tourChosen(String section) => 'Picked "$section". Tap "Next" to start the lesson.';
   @override
   String get introAppTagline => 'An app for beekeepers';
   @override
@@ -1125,14 +1099,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get finItemsShort => 'Items';
   @override
-  String get tutorialModeTitle => 'Lessons for each section';
-  @override
-  String get tutorialModeHint => 'The first time you open a section, its lesson starts by itself';
-  @override
-  String get tutorialResetSection => 'Tutorial';
-  @override
-  String get tutorialResetText => 'Want to go through the tutorial from the start? The introduction and lessons begin again, while your data - apiaries, stock, finances - stays.';
-  @override
   String get tutorialResetButton => 'Reset tutorial';
   @override
   String get tutorialResetAsk => 'Reset the tutorial?';
@@ -1257,24 +1223,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get workModeQuoted => '"Work mode"';
   @override
-  String get mapGoodStart => 'Here is to an easy start, friend!';
-  @override
   String get mapNoRest => 'No time to rest - tap ';
   @override
   String quoted(String s) => '"$s"';
   @override
-  String get mapTellShort => 'Finally, a quick look at all the features. ';
-  @override
-  String get mapOpenNavMenu => 'Open the navigation menu';
-  @override
-  String get mapTemplatesInA => 'Templates are in ';
-  @override
   String get settingsQuoted => '"Settings"';
-  @override
-  String get mapTemplatesInB =>
-      ' in the menu.';
-  @override
-  String get mapLessonDone => 'Hive added, round done. ';
   @override
   String get mapShortNotes => 'This is the hive card: everything you need for an inspection. Tap «Inspect».';
   @override
@@ -1375,11 +1328,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get replace => 'Replace';
   @override
-  String get mapMenuHintA =>
-      'Here you can manage your apiary. To learn about all the features, ';
-  @override
-  String get mapTakeTutorial => 'take the tutorial';
-  @override
   String get apiarySettings => 'Apiary settings';
   @override
   String get back => 'Back';
@@ -1387,10 +1335,6 @@ class AppStringsEn extends AppStrings {
   String get mapFinishAdding => 'Finish adding';
   @override
   String get mapAddObject => 'Add an object';
-  @override
-  String get mapLastMenuA => 'Finally, let me show you the navigation menu. ';
-  @override
-  String get mapOpenIt => 'Open it';
   @override
   String get properties => 'Properties';
   @override
@@ -2102,6 +2046,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get paramNeedName => 'That will not work - enter the parameter name';
   @override
+  String get paramNeedType => 'Choose the data type';
+  @override
   String get paramNeedTwoOptions => 'That will not work - add at least two options';
   @override
   String get paramMoveWhere => 'Where to move the history?';
@@ -2197,33 +2143,6 @@ class AppStringsEn extends AppStrings {
   // ---- Огляд вулика ----
   @override
   String get fillParams => 'Fill in parameters';
-  @override
-  String get fillLesson0a =>
-      'These are the hive parameters. Only the required ones are here now, but you can ';
-  @override
-  String get fillLesson0b => 'add new ones later';
-  @override
-  String get fillLesson1 =>
-      'My helper checked the hive for you, so write the data into the cells.';
-  @override
-  String get fillLesson2a => 'Ahem... I will help with ';
-  @override
-  String get fillLesson2b => 'entering the information';
-  @override
-  String get fillLesson2c => ' for your hive.';
-  @override
-  String get fillLesson3a => 'Your queen is marked ';
-  @override
-  String lessonQueenColor(String v) =>
-      const {'Білий': 'white', 'Жовтий': 'yellow', 'Червоний': 'red', 'Зелений': 'green', 'Синій': 'blue'}[v] ?? v.toLowerCase();
-  @override
-  String get fillLesson4a => 'Inspected today? Tap ';
-  @override
-  String get fillLesson4b => 'the inspection date';
-  @override
-  String get fillLesson4c => ' and choose "Today".';
-  @override
-  String get fillLesson5 => 'Save it, because I am not going back in there.';
   @override
   String get feedNeedQty => 'Feeding: enter the quantity';
   @override
@@ -2376,8 +2295,6 @@ class AppStringsEn extends AppStrings {
   String get lessonSoon => 'This lesson is still being prepared - it will appear soon.';
   @override
   String get lessonBasics => 'The basics';
-  @override
-  String get lessonModulesOverview => 'Modules overview';
   @override
   String get soon => 'soon';
 
@@ -2547,6 +2464,10 @@ class AppStringsEn extends AppStrings {
   // ---- Уроки ----
   @override
   String get lessonParamFallback => 'parameter';
+  @override
+  String get lessonVisitsGroup => 'Inspections';
+  @override
+  String get lessonVisitParam => 'Last inspection date';
   @override
   String get lp1a =>
       'Friend, want to learn more about rounds? ';
@@ -3092,38 +3013,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get basicsCoreC => ': the map, hives and inspections. Add the rest when you need it.';
   @override
-  String get basicsModulesA => 'And these are ';
-  @override
-  String get basicsModulesB => 'modules';
-  @override
-  String get basicsModulesC => ' - add them when you need them. ';
-  @override
-  String get basicsModulesLastC => '. Pick the ones you need now - or later in ';
-  @override
-  String get basicsModulesSettings => 'Settings → Modules';
-  @override
-  String get basicsModStock => 'What you have, what came in, what you used. Reminds you to restock.';
-  @override
-  String get basicsModFin => 'Apiary expenses and income. Photograph a receipt - the items fill in by themselves.';
-  @override
-  String get basicsModAi => 'Say “record an inspection of hive 5” and it does. Answers from beekeeping books.';
-  @override
-  String get basicsModQr => 'A sticker on the hive: point the camera - the hive opens, inspection ready.';
-  @override
-  String get basicsPickNow => 'Pick modules now';
-  @override
-  String get basicsPickTitle => 'Pick modules';
-  @override
-  String get basicsPickHint => 'Mark what you need. You can download voice later, inside the module.';
-  @override
-  String get basicsPickNone => 'No modules yet';
-  @override
-  String basicsPickAdd(String a) => 'Add ($a)';
-  @override
-  String get basicsSizeNow => 'added instantly';
-  @override
-  String get basicsSizeVoice => 'instantly; voice - 133 MB more';
-  @override
   String get tutorialGroupBasics => 'Inspections';
   @override
   String get tutorialGroupSettings => 'Settings';
@@ -3137,6 +3026,4 @@ class AppStringsEn extends AppStrings {
   String get tutorialModulesNote => 'Only lessons for installed modules are here. Add a module and its lesson appears.';
   @override
   String assistantModuleOffer(String a) => 'There is a module “$a” for this. Want to add it? Open Settings → Modules.';
-  @override
-  String get basicsModulesLastA => 'These are ';
 }

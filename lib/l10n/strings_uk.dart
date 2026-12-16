@@ -766,23 +766,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get feedbackTitle => 'Зворотний зв\'язок';
   @override
-  String get tourApiaries => ' - усі твої пасіки в одному місці.';
-  @override
-  String get tourStock => ' - рамки, корми, ліки: прихід, списання й переоблік.';
-  @override
-  String get tourFinances => ' - витрати й доходи пасіки: записуй вручну або фотографуй чек.';
-  @override
-  String get tourQr =>
-      ' - наліпка на вулику відкриває його огляд одним скануванням.';
-  @override
-  String get tourTutorial => ' - щось не зрозумів? Пройди спеціалізоване навчання.';
-  @override
-  String get tourSettings => ' - мова, шрифт, сповіщення, модулі, шаблони й акаунт.';
-  @override
-  String get tourFeedback => ' - хочеш поділитись ідеєю чи дати зворотний зв\'язок? Тобі сюди.';
-  @override
-  String get tourAssistant => ' - напиши чи скажи, що зробити: «запиши огляд п\'ятого вулика».';
-  @override
   List<String> get guideStock => const [
         'Тут усе твоє добро.',
         '[«Час докупити»] - запас дійшов до мінімуму.',
@@ -831,14 +814,6 @@ class AppStringsUk extends AppStrings {
   String get continueAction => 'Продовжити';
   @override
   String get nextAction => 'Далі';
-  @override
-  String get mapAskContinue => 'Продовжимо навчання? Розкажу докладно про розділ, який обереш.';
-  @override
-  String get mapChooseSection => 'Обери розділ, про який розповісти докладніше. ';
-  @override
-  String get tourChoosePrompt => 'Торкнись розділу - він підсвітиться рамкою, - і тисни «Далі».';
-  @override
-  String tourChosen(String section) => 'Обрано «$section». Тисни «Далі» - почнемо урок.';
   @override
   String get introAppTagline => 'Додаток для пасічників';
   @override
@@ -1128,14 +1103,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get finItemsShort => 'Товари';
   @override
-  String get tutorialModeTitle => 'Навчання по розділах';
-  @override
-  String get tutorialModeHint => 'Коли відкриваєш розділ уперше, його урок запускається сам';
-  @override
-  String get tutorialResetSection => 'Навчання';
-  @override
-  String get tutorialResetText => 'Хочеш пройти навчання з початку? Знайомство й уроки почнуться знову, а твої дані - пасіки, склад, фінанси - залишаться.';
-  @override
   String get tutorialResetButton => 'Скинути навчання';
   @override
   String get tutorialResetAsk => 'Скинути навчання?';
@@ -1260,24 +1227,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get workModeQuoted => '«Робочий режим»';
   @override
-  String get mapGoodStart => 'З легким стартом, друже!';
-  @override
   String get mapNoRest => 'Не час відпочивати - торкнись ';
   @override
   String quoted(String s) => '«$s»';
   @override
-  String get mapTellShort => 'Наостанок коротко розповім про всі функції. ';
-  @override
-  String get mapOpenNavMenu => 'Відкрий меню навігації';
-  @override
-  String get mapTemplatesInA => 'Шаблони - у ';
-  @override
   String get settingsQuoted => '«Налаштуваннях»';
-  @override
-  String get mapTemplatesInB =>
-      ' меню.';
-  @override
-  String get mapLessonDone => 'Вулик додав, обхід зробив. ';
   @override
   String get mapShortNotes => 'Це картка вулика: усе, що тобі потрібно для огляду. Натисни «Оглянути».';
   @override
@@ -1379,11 +1333,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get replace => 'Замінити';
   @override
-  String get mapMenuHintA =>
-      'Тут ти зможеш керувати своєю пасікою. Щоб дізнатися про всі функції - ';
-  @override
-  String get mapTakeTutorial => 'пройди навчання';
-  @override
   String get apiarySettings => 'Налаштування пасіки';
   @override
   String get back => 'Назад';
@@ -1391,10 +1340,6 @@ class AppStringsUk extends AppStrings {
   String get mapFinishAdding => 'Завершити додавання';
   @override
   String get mapAddObject => 'Додати об\'єкт';
-  @override
-  String get mapLastMenuA => 'Наостанок покажу меню навігації. ';
-  @override
-  String get mapOpenIt => 'Відкрий його';
   @override
   String get properties => 'Властивості';
   @override
@@ -2103,6 +2048,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get paramNeedName => 'Так не можна - вкажіть назву параметра';
   @override
+  String get paramNeedType => 'Обери тип даних';
+  @override
   String get paramNeedTwoOptions => 'Так не можна - додайте щонайменше два варіанти';
   @override
   String get paramMoveWhere => 'Куди перенести історію?';
@@ -2197,32 +2144,6 @@ class AppStringsUk extends AppStrings {
   // ---- Огляд вулика ----
   @override
   String get fillParams => 'Заповнити параметри';
-  @override
-  String get fillLesson0a =>
-      'Це параметри вулика. Зараз тут тільки обов\'язкові, але ти зможеш ';
-  @override
-  String get fillLesson0b => 'додати нові згодом';
-  @override
-  String get fillLesson1 => 'Мій помічник перевірив вулик за тебе, тож запиши дані в комірки.';
-  @override
-  String get fillLesson2a => 'Кхе, кхе... Я допоможу зі ';
-  @override
-  String get fillLesson2b => 'внесенням інформації';
-  @override
-  String get fillLesson2c => ' до твого вулика.';
-  @override
-  String get fillLesson3a => 'В тебе матка ';
-  @override
-  String lessonQueenColor(String v) =>
-      const {'Білий': 'біла', 'Жовтий': 'жовта', 'Червоний': 'червона', 'Зелений': 'зелена', 'Синій': 'синя'}[v] ?? v.toLowerCase();
-  @override
-  String get fillLesson4a => 'Оглянув сьогодні? Торкнись ';
-  @override
-  String get fillLesson4b => 'дати огляду';
-  @override
-  String get fillLesson4c => ' й обери «Сьогодні».';
-  @override
-  String get fillLesson5 => 'Збережи, бо я більше туди не полізу.';
   @override
   String get feedNeedQty => 'Підгодівля: вкажіть кількість';
   @override
@@ -2376,8 +2297,6 @@ class AppStringsUk extends AppStrings {
   String get lessonSoon => 'Цей урок ще готується - скоро з\'явиться.';
   @override
   String get lessonBasics => 'Базові поняття';
-  @override
-  String get lessonModulesOverview => 'Огляд модулів';
   @override
   String get soon => 'скоро';
 
@@ -2548,6 +2467,10 @@ class AppStringsUk extends AppStrings {
   // ---- Уроки ----
   @override
   String get lessonParamFallback => 'параметр';
+  @override
+  String get lessonVisitsGroup => 'Обходи';
+  @override
+  String get lessonVisitParam => 'Дата останнього обходу';
   @override
   String get lp1a => 'Друже, хочеш більше знати про обходи? ';
   @override
@@ -3093,38 +3016,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get basicsCoreC => ': карта, вулики й огляди. Решту додаси, коли знадобиться.';
   @override
-  String get basicsModulesA => 'А це ';
-  @override
-  String get basicsModulesB => 'модулі';
-  @override
-  String get basicsModulesC => ' - додаєш, коли знадобляться. ';
-  @override
-  String get basicsModulesLastC => '. Обери зараз потрібні - або пізніше в ';
-  @override
-  String get basicsModulesSettings => 'Налаштування → Модулі';
-  @override
-  String get basicsModStock => 'Що є на пасіці, що прийшло, що видав. Нагадає докупити, коли закінчується.';
-  @override
-  String get basicsModFin => 'Витрати й доходи пасіки. Сфотографуй чек - позиції запишуться самі.';
-  @override
-  String get basicsModAi => 'Скажи «запиши огляд п\'ятого вулика» - і він запише. Відповідає з книг про бджіл.';
-  @override
-  String get basicsModQr => 'Наліпка на вулику: навів камеру - вулик відкрився, огляд одразу під рукою.';
-  @override
-  String get basicsPickNow => 'Обрати модулі зараз';
-  @override
-  String get basicsPickTitle => 'Обери модулі';
-  @override
-  String get basicsPickHint => 'Познач, що тобі треба. Голос завантажиш потім, у самому модулі.';
-  @override
-  String get basicsPickNone => 'Поки без модулів';
-  @override
-  String basicsPickAdd(String a) => 'Додати ($a)';
-  @override
-  String get basicsSizeNow => 'додається одразу';
-  @override
-  String get basicsSizeVoice => 'одразу; голос - ще 133 МБ';
-  @override
   String get tutorialGroupBasics => 'Обходи';
   @override
   String get tutorialGroupSettings => 'Налаштування';
@@ -3138,6 +3029,4 @@ class AppStringsUk extends AppStrings {
   String get tutorialModulesNote => 'Тут лише уроки встановлених модулів. Додасте модуль - з\'явиться і його урок.';
   @override
   String assistantModuleOffer(String a) => 'Для цього є модуль «$a». Додати його? Відкрийте Налаштування → Модулі.';
-  @override
-  String get basicsModulesLastA => 'Такі є ';
 }

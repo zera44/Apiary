@@ -398,6 +398,11 @@ void main() {
     expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
     await settle(tester);
+    // назва й тип обов'язкові: без типу крок той самий
+    expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
+    await tester.ensureVisible(find.text('Текст'));
+    await tester.tap(find.text('Текст'));
+    await settle(tester);
     // 6. «Не забудь зберегти»
     expect(find.textContaining('Не забудь'), findsOneWidget, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
@@ -677,6 +682,7 @@ void main() {
     expect(tester.getRect(save).bottom, lessThanOrEqualTo(640));
     expect(tester.getRect(card).bottom, lessThanOrEqualTo(tester.getRect(save).top));
     await tester.enterText(find.byType(TextField).first, 'Сила');
+    await tester.tap(find.text('Текст'));
     await settle(tester);
     await tester.tap(save);
     await settle(tester, 8);

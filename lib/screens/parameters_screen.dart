@@ -1115,7 +1115,9 @@ class _ParamFormState extends State<ParamForm> {
   late final _name = TextEditingController(text: widget.param?.name ?? widget.presetName ?? '');
   late final _unit = TextEditingController(text: widget.param?.unit ?? widget.presetUnit ?? '');
   final _option = TextEditingController();
-  late String _type = widget.param?.dataType ?? DataTypes.text;
+  /// Урок «Групи показників»: тип нового параметра обирають самі (крок 5 каже,
+  /// що назва й тип обов'язкові) - спершу жоден не обрано.
+  late String _type = widget.param?.dataType ?? (widget.lesson != null ? '' : DataTypes.text);
   late List<String> _options = [...?widget.param?.options];
   String? _error;
   bool _nameError = false;
@@ -1143,12 +1145,27 @@ class _ParamFormState extends State<ParamForm> {
 
   bool get _isNumber => _type == DataTypes.int_ || _type == DataTypes.float_;
 
+  /// Урок: назву вписано й тип обрано - «Не забудь зберегти»; бракує - знову крок 5.
+  void _lessonFilled() {
+    final l = _lesson;
+    if (l == null) return;
+    if (_name.text.trim().isNotEmpty && _type.isNotEmpty) {
+      l.advance(5, 6);
+    } else {
+      l.advance(6, 5);
+    }
+  }
+
   void _save() {
     if (_name.text.trim().isEmpty) {
       setState(() {
         _nameError = true;
         _error = tr.paramNeedName;
       });
+      return;
+    }
+    if (_type.isEmpty) {
+      setState(() => _error = tr.paramNeedType);
       return;
     }
     if (_type == DataTypes.choice) {
@@ -1199,14 +1216,7 @@ class _ParamFormState extends State<ParamForm> {
               _error = null;
             });
           }
-          // урок: назву вписали - «Не забудь зберегти»
-          if (l != null) {
-            if (v.trim().isNotEmpty) {
-              l.advance(5, 6);
-            } else {
-              l.advance(6, 5);
-            }
-          }
+          _lessonFilled();
         },
       ),
       if (_isBase)
@@ -1223,10 +1233,13 @@ class _ParamFormState extends State<ParamForm> {
         // тип змінюється, поки немає записів
         onChanged: widget.typeLocked
             ? null
-            : (t) => setState(() {
+            : (t) {
+                setState(() {
                   _type = t;
                   _error = null;
-                }),
+                });
+                _lessonFilled();
+              },
       ),
       // «Список»: які варіанти обиратимуть під час огляду
       if (_type == DataTypes.choice) ...[

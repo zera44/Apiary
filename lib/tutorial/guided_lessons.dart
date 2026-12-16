@@ -169,7 +169,8 @@ Future<void> _seedFinance(Repository repo) async {
 
 // ---------------------------------------------------------------------------
 
-/// Уроки-екскурсії в плитках «Навчання» (після уроків з [kLessons]).
+/// Уроки-екскурсії в плитках «Навчання» (після уроків з [kLessons]). Уроки модулів -
+/// у порядку меню: Склад, Фінанси, QR-код, ШІ-помічник.
 List<GuidedLesson> get kGuidedLessons => [
       GuidedLesson(
         id: 'apiaries',
@@ -179,16 +180,6 @@ List<GuidedLesson> get kGuidedLessons => [
         start: (repo) async {
           await seedGuideApiary(repo);
           return ApiaryListScreen(repo: repo);
-        },
-      ),
-      GuidedLesson(
-        id: 'qr',
-        title: () => tr.qrCode,
-        image: 'assets/guide/beekeeper_professor.webp',
-        steps: _qrSteps,
-        start: (repo) async {
-          final a = await seedGuideApiary(repo);
-          return QrGenerateScreen(repo: repo, apiary: a);
         },
       ),
       GuidedLesson(
@@ -209,6 +200,16 @@ List<GuidedLesson> get kGuidedLessons => [
         start: (repo) async {
           await _seedFinance(repo);
           return FinanceScreen(repo: repo);
+        },
+      ),
+      GuidedLesson(
+        id: 'qr',
+        title: () => tr.qrCode,
+        image: 'assets/guide/beekeeper_professor.webp',
+        steps: _qrSteps,
+        start: (repo) async {
+          final a = await seedGuideApiary(repo);
+          return QrGenerateScreen(repo: repo, apiary: a);
         },
       ),
       GuidedLesson(

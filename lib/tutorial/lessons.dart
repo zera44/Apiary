@@ -48,7 +48,9 @@ TextSpan _h(String s) => GuideBubble.highlight(s);
 
 /// Ключі медової підказки «Обходи» - три базові характеристики обходу.
 const kVisitKeys = ['visit_period', 'visit_left', 'visit_start'];
-const kVisitsGroup = 'Обходи';
+
+/// Група, яку створює урок «Групи показників» (мовою інтерфейсу).
+String get kVisitsGroup => tr.lessonVisitsGroup;
 
 /// Характеристика, яку урок «Групи показників» переносить в «Обходи».
 const kLessonVisitKey = 'visit_start';
@@ -134,7 +136,7 @@ LessonCue? paramsLessonScript(LessonController c) {
       // характеристика обходу - перенести в «Обходи»: тап по ній - вікно дій
       return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-visit-row'], text: [
         _t(tr.lp10a),
-        _h(tr.quoted(c.data['visit'] ?? 'Дата останнього обходу')),
+        _h(tr.quoted(c.data['visit'] ?? tr.lessonVisitParam)),
         _t('.'),
       ]);
     case 11:

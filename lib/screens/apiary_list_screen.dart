@@ -14,7 +14,6 @@ import '../ui/whole_words.dart';
 import '../ui/theme.dart';
 import 'helpers_screen.dart';
 import 'map_screen.dart';
-import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart';
 
 /// Список пасік застосунку: тап відкриває карту, "+" — створює нову.
@@ -26,7 +25,7 @@ class ApiaryListScreen extends StatefulWidget {
   final bool tutorial;
 
   /// Урок: що робити наприкінці (див. [MapScreen.onLessonDone]).
-  final Future<void> Function(bool magic, String apiaryId)? onLessonDone;
+  final Future<void> Function(String apiaryId)? onLessonDone;
   final void Function(int percent)? onLessonProgress;
 
   /// Назва пасіки, яку створює «+ Карта» (урок: як стане справжньою); без
@@ -58,7 +57,6 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
     super.initState();
     widget.repo.mapChanges.addListener(_reload);
     _reload();
-    if (!widget.tutorial) autoLessonOnOpen(context, widget.repo, 'apiaries');
   }
 
   @override

@@ -6,13 +6,11 @@ import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
-import 'package:apiary/screens/stock_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/services/backups.dart';
 import 'package:apiary/tutorial/auto_lessons.dart';
 import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/tutorial/guided_lessons.dart';
-import 'package:apiary/ui/app_drawer.dart';
 import 'package:apiary/ui/app_intro.dart';
 import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/first_hints.dart';
@@ -26,7 +24,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'widget_test.dart' show FakeAuth;
 
-/// Навчання: перший вхід, автозапуск уроку при відкритті розділу, скидання
+/// Навчання: перший вхід, вибір пігулки, скидання
 /// кнопкою в акаунті, покриття розділів уроками й максимальний шрифт.
 void main() {
   late Repository repo;
@@ -52,7 +50,7 @@ void main() {
     final db = await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath);
     repo = Repository(db);
     await repo.init();
-    defaultSandboxOpener = sandbox; // урок, що стартує сам, відкриває пісочницю з тестовою фабрикою
+    defaultSandboxOpener = sandbox; // уроки-екскурсії відкривають пісочницю з тестовою фабрикою
     IntroState.offered = false;
   });
 
@@ -89,6 +87,11 @@ void main() {
         expect(lesson, isNotNull, reason: 'урок «$id» не оголошено в kGuidedLessons');
         expect(lesson!.steps(), isNotEmpty);
       }
+    });
+
+    test('уроки модулів у «Навчанні» - у порядку меню', () {
+      expect([for (final l in kGuidedLessons) if (lessonModule(l.id) != null) l.id],
+          ['stock', 'finance', 'qr', 'assistant']);
     });
 
     test('тексти кожного уроку є українською й англійською, останній крок - «Завершити»', () {
@@ -160,67 +163,11 @@ void main() {
   });
 
   // ---------------------------------------------------------------------
-  group('автозапуск уроку при відкритті розділу', () {
-    setUp(() => autoSectionLessonsEnabled = true);
-    tearDown(() => autoSectionLessonsEnabled = false);
-
-    testWidgets('автозапуск вимкнено - навіть у режимі навчання урок не стартує', (tester) async {
-      autoSectionLessonsEnabled = false;
-      await repo.setMeta(kTutorialModeKey, 'on');
-      await tester.pumpWidget(wrap(const SizedBox()));
-      final nav = tester.state<NavigatorState>(find.byType(Navigator));
-      expect(await tester.runAsync(() => maybeAutoLesson(nav, repo, 'stock')), isFalse);
-      expect(await repo.getMeta(lessonSeenKey('stock')), isNull);
-    });
-    testWidgets('режим вимкнено - урок не стартує', (tester) async {
-      await tester.pumpWidget(wrap(const SizedBox()));
-      final nav = tester.state<NavigatorState>(find.byType(Navigator));
-      expect(await tester.runAsync(() => maybeAutoLesson(nav, repo, 'stock')), isFalse);
-      expect(await repo.getMeta(lessonSeenKey('stock')), isNull);
-    });
-
-    testWidgets('режим увімкнено: урок розділу стартує раз, удруге - ні', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  group('вибір пігулки', () {
+    test('зберігається: синя (навчання) - on, червона - off', () async {
       await setTutorialMode(repo, true);
-      await tester.pumpWidget(wrap(const SizedBox()));
-      final nav = tester.state<NavigatorState>(find.byType(Navigator));
-      final done = <bool>[];
-      maybeAutoLesson(nav, repo, 'stock').then(done.add);
-      await settle(tester, 8);
-      expect(find.byType(GuideHost), findsOneWidget, reason: 'урок «Склад» має стояти на екрані');
-      expect(await repo.getMeta(lessonSeenKey('stock')), '1');
-      nav.pop(); // закрили урок
-      await settle(tester);
-      expect(done, [true]);
-      // удруге - не стартує
-      expect(await tester.runAsync(() => maybeAutoLesson(nav, repo, 'stock')), isFalse);
-      // інший розділ - свій урок, свій лічильник
-      expect(await repo.getMeta(lessonSeenKey('finance')), isNull);
-    });
-
-    testWidgets('екран розділу сам запускає урок (Склад) у режимі навчання', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await setTutorialMode(repo, true);
-      await tester.pumpWidget(wrap(StockScreen(repo: repo)));
-      await settle(tester, 8);
-      expect(find.byType(GuideHost), findsOneWidget);
-    });
-
-    testWidgets('екран розділу без режиму навчання - без уроку', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(wrap(StockScreen(repo: repo)));
-      await settle(tester, 8);
-      expect(find.byType(GuideHost), findsNothing);
-    });
-
-    test('вибір пігулки зберігає режим: червона - on, синя - off', () async {
-      await setTutorialMode(repo, true);
-      expect(await tutorialModeOn(repo), isTrue);
+      expect(await repo.getMeta(kTutorialModeKey), 'on');
       await setTutorialMode(repo, false);
-      expect(await tutorialModeOn(repo), isFalse);
       expect(await repo.getMeta(kTutorialModeKey), 'off');
     });
   });
@@ -408,27 +355,6 @@ void main() {
           AppTextScale.startIntro();
           await tester.pumpWidget(wrap(ApiaryListScreen(repo: repo, tutorial: true), scaled: true));
           await settle(tester);
-          expect(tester.takeException(), isNull);
-        });
-
-        testWidgets('огляд меню: ${e.key}, найбільший шрифт, $code - усі кроки без переповнення', (tester) async {
-          await tester.binding.setSurfaceSize(e.value);
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          L10n.use(code);
-          AppTextScale.startIntro();
-          final a = (await repo.getApiary(await repo.addApiary('Біля хати')))!;
-          await tester.pumpWidget(wrap(
-              Scaffold(body: AppDrawer(repo: repo, currentApiary: a, tour: true)),
-              scaled: true));
-          await settle(tester);
-          for (var i = 0; i < kDrawerTour.length; i++) {
-            expect(tester.takeException(), isNull, reason: 'крок $i');
-            final next = find.byType(LessonContinue);
-            if (next.evaluate().isEmpty) break;
-            await tester.ensureVisible(next);
-            await tester.tap(next);
-            await settle(tester, 3);
-          }
           expect(tester.takeException(), isNull);
         });
       }
