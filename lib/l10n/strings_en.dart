@@ -1233,9 +1233,9 @@ class AppStringsEn extends AppStrings {
 
   // ---- Карта пасіки ----
   @override
-  String get lessonExit => 'Exit the lesson';
+  String get lessonExit => 'End the lesson';
   @override
-  String get lessonExitHint => 'Exit any time';
+  String get lessonExitHint => 'You can end the lesson any time';
   @override
   String get mapNoHivesA => 'You have an apiary but no hives. Not good. Turn on ';
   @override

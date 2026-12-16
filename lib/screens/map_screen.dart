@@ -222,8 +222,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   // ---- урок «Базові поняття» ----
   _Lesson _lesson = _Lesson.place;
 
-  /// «Базові поняття» - перший відкритий урок: на першому кроці біля хрестика
-  /// підпис «вийти можна будь-коли».
+  /// «Базові поняття» - перший відкритий урок: на першому кроці біля кнопки виходу
+  /// підпис «завершити урок можна будь-коли».
   late final bool _exitHint = widget.tutorial && widget.resumeLesson == null && LessonExitHint.take();
   bool _lessonPlaced = false; // у цьому редагуванні вже поставили шаблон
   bool _fillSaved = false; // форму «Заповнити параметри» збережено
@@ -625,7 +625,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       pose: pose,
       bottomInset: selectMode ? 0 : up,
       onFinish: finish,
-      // перший крок: пояснити хрестик (вийти з навчання можна будь-коли)
+      // перший крок: пояснити кнопку виходу (завершити урок можна будь-коли)
       finishHint: _exitHint && !selectMode && _lesson == _Lesson.place,
       text: text,
       onTap: onTap,

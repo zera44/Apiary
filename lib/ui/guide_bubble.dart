@@ -199,7 +199,7 @@ List<Widget> lessonScene({
   /// «Назад» - стрілочка зліва вгорі в хмарці: крок уроку назад (null - немає).
   VoidCallback? onBack,
 
-  /// Підпис біля хрестика: «вийти з навчання можна будь-коли».
+  /// Підпис біля кнопки виходу: «завершити урок можна будь-коли».
   bool finishHint = false,
 }) {
   final base = kLessonOnButtonBottom + bottomInset;
@@ -338,7 +338,7 @@ class LessonCard extends StatelessWidget {
   /// Хрестик «вийти з навчання» - праворуч угорі хмарки, навпроти «Назад».
   final VoidCallback? onFinish;
 
-  /// Підпис ліворуч від хрестика (пояснення, що ним можна вийти).
+  /// Підпис ліворуч від кнопки виходу (пояснення, що ним можна вийти).
   final String? finishHint;
   const LessonCard(
       {required this.avatar,
@@ -390,7 +390,7 @@ class LessonCard extends StatelessWidget {
                   onPressed: onBack,
                 ),
               const Spacer(),
-              // підпис біля хрестика - на першому кроці «Базових понять»
+              // підпис біля кнопки виходу - на першому кроці «Базових понять»
               if (onFinish != null && finishHint != null) ...[
                 Flexible(
                   child: Text(finishHint!,
@@ -402,7 +402,7 @@ class LessonCard extends StatelessWidget {
               if (onFinish != null)
                 CircleIconButton(
                   key: const ValueKey('lesson-finish'),
-                  icon: 'close',
+                  icon: 'exit',
                   bg: AppColors.roundBtn,
                   iconColor: AppColors.text,
                   size: 40,

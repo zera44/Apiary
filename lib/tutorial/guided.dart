@@ -244,7 +244,7 @@ class GuideHostState extends State<GuideHost>
   late final Ticker _ticker;
   int _step = 0;
 
-  /// Перший відкритий урок - біля хрестика підпис на першому кроці.
+  /// Перший відкритий урок - біля кнопки виходу підпис на першому кроці.
   final bool _exitHint = LessonExitHint.take();
   Rect? _target;
 

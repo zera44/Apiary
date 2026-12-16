@@ -425,6 +425,12 @@
       "category": "ui"
     },
     {
+      "id": "exit",
+      "file": "ui/exit.svg",
+      "label": "Вийти",
+      "category": "ui"
+    },
+    {
       "id": "arrow_left",
       "file": "ui/arrow_left.svg",
       "label": "Стрілка вліво",

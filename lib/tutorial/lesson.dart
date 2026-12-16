@@ -105,7 +105,7 @@ class LessonController extends ChangeNotifier {
         _hintStep = LessonExitHint.take() ? step : null,
         data = data ?? {};
 
-  /// Крок, на якому біля хрестика підпис «вийти можна будь-коли» (перший
+  /// Крок, на якому біля кнопки виходу підпис «завершити урок можна будь-коли» (перший
   /// крок першого відкритого уроку), або null.
   final int? _hintStep;
   bool get exitHint => _hintStep != null && _hintStep == _step;
@@ -303,7 +303,7 @@ List<Widget> lessonPicScene(LessonCue cue,
             buttons: buttons,
             ignore: buttons.isEmpty && exit == null,
             mascot: true,
-            // хрестик «вийти з навчання» - у хмарці праворуч угорі
+            // кнопка виходу «Завершити урок» - у хмарці праворуч угорі
             onFinish: exit,
             finishHint: finishHint && exit != null ? tr.lessonExitHint : null,
           ),

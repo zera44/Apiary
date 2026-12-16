@@ -8,7 +8,6 @@ import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
-import 'package:apiary/tutorial/auto_lessons.dart';
 import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/first_hints.dart';
@@ -54,8 +53,6 @@ void main() {
     final db = await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath);
     repo = Repository(db);
     await repo.init();
-    // кожен урок тут - «перший відкритий»: на першому кроці підпис біля хрестика
-    await LessonExitHint.load(repo);
   });
   tearDown(() async => repo.db.close());
 

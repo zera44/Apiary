@@ -1236,9 +1236,9 @@ class AppStringsUk extends AppStrings {
 
   // ---- Карта пасіки ----
   @override
-  String get lessonExit => 'Вийти з навчання';
+  String get lessonExit => 'Завершити урок';
   @override
-  String get lessonExitHint => 'Вийти можна будь-коли';
+  String get lessonExitHint => 'Завершити урок можна будь-коли';
   @override
   String get mapNoHivesA => 'Пасіка є, а вуликів нема. Не діло. Увімкни ';
   @override
