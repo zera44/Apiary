@@ -857,6 +857,32 @@ class LessonDoneButton extends StatelessWidget {
 /// піднімається над ним, щоб хмарка не закривала того, що треба зробити.
 final lessonBubbleTop = ValueNotifier<double>(0);
 
+/// Рівень картки уроку: у межах уроку картка на всіх кроках стоїть на одній
+/// висоті - по найвищому положенню. [floor] - відстань від низу екрана до
+/// нижнього краю картки (фізично, разом із системною панеллю); лише зростає,
+/// поки йде урок. Початок уроку - [reset]: місце над перемикачем режимів карти
+/// (найвище звичайне місце), вище - коли крок цього потребує (над кнопками
+/// форми, нижньою панеллю тощо), і так до кінця уроку.
+/// Картка уроку в редакторі шаблону - над його нижньою панеллю кнопок.
+const kEditorLessonInset = 96.0;
+
+abstract final class LessonLevel {
+  static double floor = 0;
+
+  /// Новий урок [lesson]: рівень - над перемикачем режимів (з системною
+  /// панеллю) або, якщо урок далі піде вище (редактор шаблону з нижньою
+  /// панеллю), - одразу там, щоб перші кроки не були нижчими.
+  static void reset([String? lesson]) {
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    final pad = views.isEmpty ? 0.0 : views.first.padding.bottom / views.first.devicePixelRatio;
+    final seed = switch (lesson) {
+      'templates' => kToggleLessonBottom + kEditorLessonInset,
+      _ => kLessonBubbleBottom,
+    };
+    floor = math.max(seed, kLessonBubbleBottom) + pad;
+  }
+}
+
 class LessonBubbleTop extends StatefulWidget {
   final Widget child;
   const LessonBubbleTop({super.key, required this.child});
@@ -866,10 +892,27 @@ class LessonBubbleTop extends StatefulWidget {
 }
 
 class _LessonBubbleTopState extends State<LessonBubbleTop> {
+  /// На скільки картку піднято над її власним місцем (до рівня уроку).
+  double _lift = 0;
+
   void _report() {
     if (!mounted) return;
     final b = context.findRenderObject();
     if (b is RenderBox && b.attached && b.hasSize) {
+      // власне місце картки - низ цього блоку (підйом - відступ усередині знизу)
+      // висота всього вікна застосунку (корінь дерева відмальовки)
+      RenderObject root = b;
+      while (root.parent != null) {
+        root = root.parent!;
+      }
+      final screen = root is RenderView ? root.size.height : MediaQuery.sizeOf(context).height;
+      final natural = screen - b.localToGlobal(Offset(0, b.size.height)).dy;
+      if (natural > LessonLevel.floor) LessonLevel.floor = natural;
+      final lift = (LessonLevel.floor - natural).clamp(0.0, screen / 2);
+      if ((lift - _lift).abs() > 0.5) {
+        setState(() => _lift = lift);
+        return; // місце зміниться - верх повідомимо після перебудови
+      }
       final y = b.localToGlobal(Offset.zero).dy;
       if ((lessonBubbleTop.value - y).abs() > 0.5) lessonBubbleTop.value = y;
     }
@@ -894,7 +937,10 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
         WidgetsBinding.instance.addPostFrameCallback((_) => _report());
         return true;
       },
-      child: SizeChangedLayoutNotifier(child: widget.child),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: _lift),
+        child: SizeChangedLayoutNotifier(child: widget.child),
+      ),
     );
   }
 }

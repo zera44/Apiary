@@ -13,7 +13,7 @@ import '../ui/characteristics_panel.dart';
 import '../ui/common.dart';
 import '../ui/fin_style.dart' show FinSegment;
 import '../ui/grid_view.dart';
-import '../ui/guide_bubble.dart' show rectOfKey;
+import '../ui/guide_bubble.dart' show rectOfKey, kEditorLessonInset;
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import '../tutorial/lesson.dart';
@@ -1046,7 +1046,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
                 child: LessonLayer(
                   lesson: _lesson!,
                   screen: 'editor',
-                  bottomInset: 96,
+                  bottomInset: kEditorLessonInset,
                   // у редакторі шаблону перемикача «око / олівець» немає
                   drawToggle: false,
                   regions: {

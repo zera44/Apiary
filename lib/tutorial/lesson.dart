@@ -103,7 +103,9 @@ class LessonController extends ChangeNotifier {
     Map<String, String>? data,
   })  : _step = step,
         _hintStep = LessonExitHint.take() ? step : null,
-        data = data ?? {};
+        data = data ?? {} {
+    LessonLevel.reset(id); // новий урок - картка з першого кроку на своєму рівні
+  }
 
   /// Крок, на якому біля кнопки виходу підпис «завершити урок можна будь-коли» (перший
   /// крок першого відкритого уроку), або null.

@@ -807,6 +807,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 320))
       ..addListener(() => setState(() {}));
     repo.notesChanges.addListener(_loadNotesCount);
+    if (widget.tutorial) LessonLevel.reset(); // «Базові поняття»: картка на одному рівні
     if (widget.tutorial && widget.resumeLesson != null) {
       _lesson = switch (widget.resumeLesson) {
         'params' => _Lesson.params,

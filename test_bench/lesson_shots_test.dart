@@ -95,7 +95,9 @@ void main() {
       File('$out/${scale}_${name}_${n.toString().padLeft(2, '0')}.png').writeAsBytesSync(data!.buffer.asUint8List());
     });
     // ignore: avoid_print
-    print('SHOT\t$name\t$n\t$t');
+    final bubble = find.byKey(const ValueKey('lesson-bubble'));
+    final bottom = bubble.evaluate().isEmpty ? null : tester.getRect(bubble.last).bottom.round();
+    print('SHOT\t$name\t$n\tbottom $bottom\t$t');
   }
 
   Future<void> settle(WidgetTester tester, [int n = 5]) async {

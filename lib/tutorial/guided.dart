@@ -269,6 +269,7 @@ class GuideHostState extends State<GuideHost>
     super.initState();
     _ticker = createTicker(_tick)..start();
     LessonSlack.height.value = kLessonReserve;
+    LessonLevel.reset(); // новий урок - картка з першого кроку на своєму рівні
   }
 
   @override
