@@ -586,6 +586,16 @@ abstract class AppStrings {
   // ---- Карта пасіки ----
   String get lessonExit;
   String get lessonExitHint;
+  String get lessonExitAsk;
+  String get lessonExitAskText;
+  String get lessonStay;
+  String get lessonLeave;
+  String get lessonKeepApiaryAsk;
+  String get lessonKeepApiaryText;
+  String get lessonKeepApiaryYes;
+  String lessonKeepTemplateAsk(String name);
+  String get answerYes;
+  String get answerNo;
   String get mapTapPlusA;
   String get mapTapPlusB;
   String get mapNoHivesA;

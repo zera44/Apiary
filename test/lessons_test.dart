@@ -303,7 +303,21 @@ void main() {
     // у фіналі кнопки виходу немає, на інших кроках - є
     expect(find.byKey(const ValueKey('lesson-finish')), findsOneWidget);
     await next(tester);
+    // спершу «Вийти з уроку?»: «Лишитися» - урок іде далі на тому ж кроці
     await tester.tap(find.byKey(const ValueKey('lesson-finish')));
+    await settle(tester, 4);
+    expect(find.text('Вийти з уроку?'), findsOneWidget);
+    expect(find.text('Прогрес збережеться.'), findsOneWidget);
+    final at = step(tester);
+    await tester.tap(find.widgetWithText(PillButton, 'Лишитися'));
+    await settle(tester, 8);
+    expect(find.text('Вийти з уроку?'), findsNothing);
+    expect(find.byType(GuideHost), findsOneWidget);
+    expect(step(tester), at);
+    // «Вийти» - урок закрито, не пройдено
+    await tester.tap(find.byKey(const ValueKey('lesson-finish')));
+    await settle(tester, 4);
+    await tester.tap(find.widgetWithText(PillButton, 'Вийти'));
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
     expect((await tester.runAsync(() => lessonProgress(repo, 'qr')))!, lessThan(100));

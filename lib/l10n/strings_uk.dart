@@ -1241,6 +1241,26 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonExitHint => 'Завершити урок можна будь-коли';
   @override
+  String get lessonExitAsk => 'Вийти з уроку?';
+  @override
+  String get lessonExitAskText => 'Прогрес збережеться.';
+  @override
+  String get lessonStay => 'Лишитися';
+  @override
+  String get lessonLeave => 'Вийти';
+  @override
+  String get lessonKeepApiaryAsk => 'Зберегти цю пасіку собі?';
+  @override
+  String get lessonKeepApiaryText => 'Вона з\'явиться в «Моїх пасіках».';
+  @override
+  String get lessonKeepApiaryYes => 'Так, зберегти';
+  @override
+  String lessonKeepTemplateAsk(String name) => 'Залишити шаблон «$name» собі?';
+  @override
+  String get answerYes => 'Так';
+  @override
+  String get answerNo => 'Ні';
+  @override
   String get mapTapPlusA => 'Натисни ';
   @override
   String get mapTapPlusB => ' - обери, що поставити.';

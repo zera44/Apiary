@@ -1238,6 +1238,26 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonExitHint => 'You can end the lesson any time';
   @override
+  String get lessonExitAsk => 'Leave the lesson?';
+  @override
+  String get lessonExitAskText => 'Your progress will be saved.';
+  @override
+  String get lessonStay => 'Stay';
+  @override
+  String get lessonLeave => 'Leave';
+  @override
+  String get lessonKeepApiaryAsk => 'Keep this apiary?';
+  @override
+  String get lessonKeepApiaryText => 'It will appear in “My apiaries”.';
+  @override
+  String get lessonKeepApiaryYes => 'Yes, keep it';
+  @override
+  String lessonKeepTemplateAsk(String name) => 'Keep the template “$name”?';
+  @override
+  String get answerYes => 'Yes';
+  @override
+  String get answerNo => 'No';
+  @override
   String get mapTapPlusA => 'Tap ';
   @override
   String get mapTapPlusB => ' and pick what to place.';

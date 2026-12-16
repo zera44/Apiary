@@ -358,6 +358,18 @@ class LessonCard extends StatelessWidget {
   /// «Назад» / підпис над пасічником немає).
   bool get _exitInCorner => onFinish != null && onBack == null && finishHint == null;
 
+  /// Кнопка виходу: спершу «Вийти з уроку?» («Лишитися» - головна). Фінальна
+  /// «Завершити ✓» не питає.
+  Future<void> _confirmExit(BuildContext context) async {
+    final stay = await showConfirmOrDismiss(context,
+        title: tr.lessonExitAsk,
+        text: tr.lessonExitAskText,
+        cancelText: tr.lessonLeave,
+        confirmText: tr.lessonStay,
+        danger: false);
+    if (stay == false) onFinish?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     // маскот на зріст - завжди в нижньому лівому куті хмарки: між кроками він
@@ -415,7 +427,7 @@ class LessonCard extends StatelessWidget {
                   iconColor: AppColors.text,
                   size: 40,
                   tooltip: tr.lessonExit,
-                  onPressed: onFinish,
+                  onPressed: () => _confirmExit(context),
                 ),
             ]),
             const SizedBox(height: 6),
@@ -471,7 +483,7 @@ class LessonCard extends StatelessWidget {
               iconColor: AppColors.text,
               size: 40,
               tooltip: tr.lessonExit,
-              onPressed: onFinish,
+              onPressed: () => _confirmExit(context),
             ),
           ),
       ]);
