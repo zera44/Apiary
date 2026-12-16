@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../l10n/l10n.dart';
+import 'auto_lessons.dart';
 import '../ui/common.dart';
 import '../ui/guide_bubble.dart';
 import '../ui/mode_toggle.dart';
@@ -101,7 +102,13 @@ class LessonController extends ChangeNotifier {
     required this.onComplete,
     Map<String, String>? data,
   })  : _step = step,
+        _hintStep = LessonExitHint.take() ? step : null,
         data = data ?? {};
+
+  /// Крок, на якому біля хрестика підпис «вийти можна будь-коли» (перший
+  /// крок першого відкритого уроку), або null.
+  final int? _hintStep;
+  bool get exitHint => _hintStep != null && _hintStep == _step;
 
   int get step => _step;
 
@@ -260,6 +267,7 @@ class _LessonLayerState extends State<LessonLayer> {
             bottomInset: widget.bottomInset,
             drawToggle: widget.drawToggle,
             onFinish: widget.lesson.exit,
+            finishHint: widget.lesson.exitHint,
           ),
         ]);
       },
@@ -272,7 +280,7 @@ class _LessonLayerState extends State<LessonLayer> {
 /// праворуч угорі). Завжди внизу, не стрибає нагору.
 /// [drawToggle] лишено для сумісності: копії перемикача карти в уроках немає.
 List<Widget> lessonPicScene(LessonCue cue,
-    {double bottomInset = 0, bool drawToggle = true, VoidCallback? onFinish}) {
+    {double bottomInset = 0, bool drawToggle = true, VoidCallback? onFinish, bool finishHint = false}) {
   final buttons = <Widget>[
     if (cue.onDone != null)
       LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: cue.onDone!, yellow: true)
@@ -295,8 +303,9 @@ List<Widget> lessonPicScene(LessonCue cue,
             buttons: buttons,
             ignore: buttons.isEmpty && exit == null,
             mascot: true,
-            // «Завершити» - у хмарці праворуч угорі
+            // хрестик «вийти з навчання» - у хмарці праворуч угорі
             onFinish: exit,
+            finishHint: finishHint && exit != null ? tr.lessonExitHint : null,
           ),
         ),
       ),

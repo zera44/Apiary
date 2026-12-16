@@ -26,7 +26,7 @@ import 'services/feedback_chat.dart';
 import 'services/reminders.dart';
 import 'services/server.dart';
 import 'services/stock_photos.dart';
-import 'tutorial/auto_lessons.dart' show migrateBasicsMarks;
+import 'tutorial/auto_lessons.dart' show LessonExitHint, migrateBasicsMarks;
 import 'ui/app_drawer.dart';
 import 'ui/common.dart';
 import 'ui/theme.dart';
@@ -58,6 +58,7 @@ Future<void> _start() async {
     auth = await GoogleAuthService.open();
     await StockPhotos.init();
     await AppTextScale.load(repo); // розмір шрифту з налаштувань
+    await LessonExitHint.load(repo); // підпис біля хрестика уроку - раз
     await L10n.load(repo); // мова інтерфейсу з налаштувань
     await AppOrientation.load(repo); // орієнтація екрана з налаштувань
     await Modules.load(repo); // які модулі встановлено

@@ -19,6 +19,28 @@ const kTutorialModeKey = 'tutorial_mode';
 const kIntroReplayKey = 'intro_replay';
 
 /// Стан знайомства лише в пам'яті цього запуску.
+/// Підпис «Вийти з навчання можна будь-коли» біля хрестика: на першому кроці
+/// першого відкритого уроку («Базові поняття» чи будь-який інший), один раз.
+/// «Скинути навчання» повертає (ключ `hint:` - лише на телефоні).
+abstract final class LessonExitHint {
+  static const key = 'hint:lesson_exit';
+  static Repository? _real;
+  static bool _pending = false;
+
+  static Future<void> load(Repository real) async {
+    _real = real;
+    _pending = await real.getMeta(key) == null;
+  }
+
+  /// Чи показати підпис у цьому уроці (так - лише першому); позначає показаним.
+  static bool take() {
+    if (!_pending) return false;
+    _pending = false;
+    _real?.setMeta(key, '1');
+    return true;
+  }
+}
+
 abstract final class IntroState {
   /// Знайомство вже пропонувалось у цьому запуску (не повторювати при поверненні).
   static bool offered = false;

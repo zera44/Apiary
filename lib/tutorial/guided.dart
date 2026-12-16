@@ -6,6 +6,7 @@ import '../data/repository.dart';
 import '../ui/guide_bubble.dart';
 import '../ui/mode_toggle.dart';
 import '../ui/theme.dart';
+import 'auto_lessons.dart';
 import 'lesson.dart';
 
 /// Уроки «з екскурсією»: пасічник веде по СПРАВЖНІХ екранах застосунку (у
@@ -242,6 +243,9 @@ class GuideHostState extends State<GuideHost>
   final _self = GlobalKey();
   late final Ticker _ticker;
   int _step = 0;
+
+  /// Перший відкритий урок - біля хрестика підпис на першому кроці.
+  final bool _exitHint = LessonExitHint.take();
   Rect? _target;
 
   /// Висота нижньої панелі екрана (картка уроку - над нею).
@@ -402,7 +406,7 @@ class GuideHostState extends State<GuideHost>
       clipBehavior: Clip.none,
       // є нижня панель - картка й «Завершити» одразу над нею
       children: lessonPicScene(cue,
-          onFinish: _exit, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
+          onFinish: _exit, finishHint: _exitHint && _step == 0, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
     );
     return PopScope(
       canPop: false,

@@ -298,6 +298,7 @@ void main() {
     expect(step(tester), 8, reason: said(tester));
     expect(find.textContaining('одразу зйомка чека'), findsOneWidget, reason: said(tester));
     await next(tester);
+    await next(tester);
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);

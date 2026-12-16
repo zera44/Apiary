@@ -198,6 +198,9 @@ List<Widget> lessonScene({
 
   /// «Назад» - стрілочка зліва вгорі в хмарці: крок уроку назад (null - немає).
   VoidCallback? onBack,
+
+  /// Підпис біля хрестика: «вийти з навчання можна будь-коли».
+  bool finishHint = false,
 }) {
   final base = kLessonOnButtonBottom + bottomInset;
   final finish = onFinish == null ? null : LessonFinishLink(onPressed: onFinish);
@@ -258,6 +261,7 @@ List<Widget> lessonScene({
                       mascot: true,
                       onBack: onBack,
                       onFinish: cardFinish,
+                      finishHint: finishHint ? tr.lessonExitHint : null,
                     ),
                   ),
                 ),
@@ -331,8 +335,11 @@ class LessonCard extends StatelessWidget {
   /// Стрілочка «Назад» зліва вгорі (над маскотом).
   final VoidCallback? onBack;
 
-  /// «Завершити» - праворуч угорі хмарки, навпроти «Назад».
+  /// Хрестик «вийти з навчання» - праворуч угорі хмарки, навпроти «Назад».
   final VoidCallback? onFinish;
+
+  /// Підпис ліворуч від хрестика (пояснення, що ним можна вийти).
+  final String? finishHint;
   const LessonCard(
       {required this.avatar,
       this.text,
@@ -342,7 +349,8 @@ class LessonCard extends StatelessWidget {
       this.ignore = false,
       this.mascot = false,
       this.onBack,
-      this.onFinish});
+      this.onFinish,
+      this.finishHint});
 
   @override
   Widget build(BuildContext context) {
@@ -382,9 +390,25 @@ class LessonCard extends StatelessWidget {
                   onPressed: onBack,
                 ),
               const Spacer(),
+              // підпис біля хрестика - на першому кроці «Базових понять»
+              if (onFinish != null && finishHint != null) ...[
+                Flexible(
+                  child: Text(finishHint!,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                ),
+                const SizedBox(width: 6),
+              ],
               if (onFinish != null)
-                LessonBubbleButton(
-                    key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true),
+                CircleIconButton(
+                  key: const ValueKey('lesson-finish'),
+                  icon: 'close',
+                  bg: AppColors.roundBtn,
+                  iconColor: AppColors.text,
+                  size: 40,
+                  tooltip: tr.lessonExit,
+                  onPressed: onFinish,
+                ),
             ]),
             const SizedBox(height: 6),
           ],

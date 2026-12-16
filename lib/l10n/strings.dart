@@ -584,6 +584,8 @@ abstract class AppStrings {
   String get qrEnterManually;
 
   // ---- Карта пасіки ----
+  String get lessonExit;
+  String get lessonExitHint;
   String get mapNoHivesA;
   String get editingQuoted;
   String get mapNoHivesB;
