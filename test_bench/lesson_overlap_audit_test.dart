@@ -9,7 +9,6 @@ import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/tutorial/guided.dart';
-import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
