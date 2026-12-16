@@ -771,22 +771,25 @@ class AppStringsEn extends AppStrings {
       ' - apiary expenses and income: enter them by hand or photograph a receipt.';
   @override
   String get tourQr =>
-      ' - a round without records is time wasted. Scan the code on a hive, and link a new one to a hive.';
+      ' - a label on a hive opens its inspection with one scan.';
   @override
   String get tourTutorial => ' - something unclear? Take a dedicated lesson.';
   @override
-  String get tourSettings => ' - language and text size, inspection reminders, modules, start screen, templates, account and data.';
+  String get tourSettings => ' - language, text size, reminders, modules, templates and account.';
   @override
   String get tourFeedback => ' - want to share an idea or give feedback? This is the place.';
   @override
-  String get tourAssistant => ' - type or say what to do: “log an inspection of hive 5”, “how much went on sugar”. Bear and Beekeeper are here to help.';
+  String get tourAssistant => ' - type or say what to do: “log an inspection of hive 5”.';
   @override
   List<String> get guideStock => const [
-        'All your gear is here. [“Time to buy”] - stock at its minimum.',
+        'All your gear is here.',
+        '[“Time to buy”] - stock reached its minimum.',
         'Bought something new? [“+ Item”].',
-        'Enter a {name and unit}, optionally a {minimum} - I\'ll remind you to restock. Then [“Save”].',
-        'It\'s in stock! Used medicine for treatment? [“Write off”].',
-        'Written off! Bought more - [“Arrival”].',
+        'Enter a {name and unit} and [“Save”].',
+        'It\'s in stock!',
+        'Used medicine for treatment? [“Write off”].',
+        'Written off! The balance went down.',
+        'Bought more? [“Arrival”].',
         'Once a season check the balances: [“Stocktaking”].',
         '[“As a list”] - all items at once.',
         'Enter what you have and [“Save stocktaking”].',
@@ -794,17 +797,21 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideQr => const [
-        'A label on a hive opens its inspection in a second. [Red] - no code yet, green - has one.',
+        'A QR label opens a hive\'s inspection in a second.',
+        '[Red] outline - no code yet, green - has one.',
         'Tap [“Generate”].',
         'Labels are ready! [“Print”] or “Save PDF”.',
-        'Stick the labels, then “QR code” → [“Link”]: scan and tap the hive.',
-        'During rounds - [“Scan”] (on home and on the map): point at a label - the inspection opens.',
+        'Stick the labels on the hives.',
+        'Then “QR code” → [“Link”]: scan and tap the hive.',
+        'During rounds - [“Scan”] and point the camera at a label.',
       ];
   @override
   List<String> get guideFinance => const [
-        'These are the apiary finances. Switch between [“Expenses” and “Income”].',
+        'These are the apiary finances.',
+        'Switch between [“Expenses” and “Income”].',
         '[Period] - day, week, month, year or your own.',
-        'The ring shows where the money went, categories are below it.',
+        'The ring shows where the money went.',
+        'Below it - totals by category.',
         'New expense or income - the yellow [“+”].',
         'Got a receipt? The [camera] on top - I\'ll recognise the total and items.',
         'Enter the {amount}, pick a {category} - and [“Add”].',
@@ -1137,7 +1144,8 @@ class AppStringsEn extends AppStrings {
   String get tutorialResetDone => 'Tutorial reset. The app will close. Open it again and everything starts as for the first time.';
   @override
   List<String> get guideApiaries => const [
-        'All your apiaries are here. Under a map: [pencil] (name) and trash (delete).',
+        'All your apiaries are here.',
+        'Under a map: [pencil] - name, trash - delete.',
         'A new apiary - [“+ Map”].',
         'Not working alone? [“Add a helper”] gives access to someone else.',
         'The [“≡ My apiaries”] menu - all sections and settings.',
@@ -1148,7 +1156,8 @@ class AppStringsEn extends AppStrings {
         'Write like to a person: “open stock”, “record an inspection of hive 5”.',
         'Hold the [microphone] and speak.',
         'Here you choose [who helps].',
-        '[“Conversations”] - history, next to it - a new chat.',
+        '[“Conversations”] - chat history.',
+        'The icon next to it - a new chat.',
         'I record only with your approval - “Yes / No”.',
       ];
   @override
@@ -1255,7 +1264,7 @@ class AppStringsEn extends AppStrings {
   String get settingsQuoted => '"Settings"';
   @override
   String get mapTemplatesInB =>
-      ' in the menu. And put together a hive\'s set of parameters in "Parameters" on its card: arrange them into groups in the "Builder".';
+      ' in the menu.';
   @override
   String get mapLessonDone => 'Hive added, round done. ';
   @override
@@ -2524,20 +2533,20 @@ class AppStringsEn extends AppStrings {
   String get lessonParamFallback => 'parameter';
   @override
   String get lp1a =>
-      'Hello, friend. Want to learn more about hive rounds? You are just in time, ';
+      'Friend, want to learn more about rounds? ';
   @override
-  String get lp1b => 'tap a hive';
+  String get lp1b => 'Tap a hive';
   @override
   String get lp2a => 'As you can see, it is pretty sparse. Let us add new ';
   @override
   String get lp2b => 'parameters';
   @override
-  String get lp3a => 'In this menu you can create parameters and add them to the table. Tap ';
+  String get lp3a => 'Parameters are created here. Tap ';
   @override
   String get lp3b => '"Create a parameter"';
   @override
   String get lp4 =>
-      'Here you can name your parameter, set its data type and, if needed, its unit';
+      'Give the parameter a name, a data type and, if needed, a unit.';
   @override
   String get lp5a => 'Create your parameter. Keep in mind, ';
   @override
@@ -2582,11 +2591,11 @@ class AppStringsEn extends AppStrings {
   String get lessonTemplateFallback => 'template';
   @override
   String get lt1 =>
-      'Friend, it is you again! I like your thirst for knowledge. Today we will learn to create templates - ready-made hives and obstacles that you then place on the map.';
+      'Friend, today we learn to make templates - ready-made hives and obstacles for the map.';
   @override
   String get lt2a => 'Templates live in ';
   @override
-  String get lt2b => ' - in the ☰ menu (three lines). I will open them for you now.';
+  String get lt2b => ' (☰ menu). Opening them.';
   @override
   String get lt3a => 'This is the ';
   @override
@@ -2598,7 +2607,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt5 => 'Time to draw! Tap ';
   @override
-  String get lt6a => 'Here you choose what to draw. Hives are right here, and for obstacles ';
+  String get lt6a => 'Obstacles are next: ';
   @override
   String get lt6b => 'swipe the card left';
   @override
@@ -2626,7 +2635,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt11b => 'moving';
   @override
-  String get lt12a => 'The arrows around are only a hint, you do not need to tap them. ';
+  String get lt12a => '';
   @override
   String get lt12b => 'Take the obstacle with your finger and drag it';
   @override

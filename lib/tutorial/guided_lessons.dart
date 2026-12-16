@@ -28,14 +28,17 @@ List<GuideStep> _stockSteps() {
   final t = tr.guideStock;
   return [
     GuideStep.look(_t(t, 0), target: 'stock-tile-0', pic: LessonPic.laptop),
-    GuideStep.tap('stock-add', _t(t, 1), pic: LessonPic.laptop),
-    GuideStep.free(_t(t, 2), waitFor: 'stock-tile-3', form: 'stock-item-form', pic: LessonPic.scheming),
-    GuideStep.tap('stock-out-0', _t(t, 3)),
-    GuideStep.look(_t(t, 4), target: 'stock-in-0', pic: LessonPic.thinking),
-    GuideStep.tap('stock-tab-inventory', _t(t, 5), pic: LessonPic.thinking),
-    GuideStep.tap('stock-mode-list', _t(t, 6), pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 7), target: 'stock-take-save', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 8), pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 1), target: 'stock-tile-0', pic: LessonPic.laptop),
+    GuideStep.tap('stock-add', _t(t, 2), pic: LessonPic.laptop),
+    GuideStep.free(_t(t, 3), waitFor: 'stock-tile-3', form: 'stock-item-form', pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 4), target: 'stock-tile-3', pic: LessonPic.smile),
+    GuideStep.tap('stock-out-0', _t(t, 5)),
+    GuideStep.look(_t(t, 6), target: 'stock-tile-0', pic: LessonPic.thinking),
+    GuideStep.look(_t(t, 7), target: 'stock-in-0', pic: LessonPic.thinking),
+    GuideStep.tap('stock-tab-inventory', _t(t, 8), pic: LessonPic.thinking),
+    GuideStep.tap('stock-mode-list', _t(t, 9), pic: LessonPic.thinking),
+    GuideStep.look(_t(t, 10), target: 'stock-take-save', pic: LessonPic.thinking),
+    GuideStep.done(_t(t, 11), pic: LessonPic.laptop),
   ];
 }
 
@@ -59,11 +62,13 @@ Future<void> _seedStock(Repository repo) async {
 List<GuideStep> _qrSteps() {
   final t = tr.guideQr;
   return [
-    GuideStep.look(_t(t, 0), target: 'qr-legend', pic: LessonPic.professor),
-    GuideStep.tap('qr-generate', _t(t, 1), pic: LessonPic.professor),
-    GuideStep.look(_t(t, 2), target: 'qr-print', pic: LessonPic.blueprint),
-    GuideStep.look(_t(t, 3), pic: LessonPic.scheming),
-    GuideStep.done(_t(t, 4), pic: LessonPic.surprised),
+    GuideStep.look(_t(t, 0), pic: LessonPic.professor),
+    GuideStep.look(_t(t, 1), target: 'qr-legend', pic: LessonPic.professor),
+    GuideStep.tap('qr-generate', _t(t, 2), pic: LessonPic.professor),
+    GuideStep.look(_t(t, 3), target: 'qr-print', pic: LessonPic.blueprint),
+    GuideStep.look(_t(t, 4), pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 5), pic: LessonPic.scheming),
+    GuideStep.done(_t(t, 6), pic: LessonPic.surprised),
   ];
 }
 
@@ -74,15 +79,17 @@ List<GuideStep> _qrSteps() {
 List<GuideStep> _financeSteps() {
   final t = tr.guideFinance;
   return [
-    GuideStep.look(_t(t, 0), target: 'fin-segment', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 1), target: 'fin-period', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 2), target: 'fin-donut', pic: LessonPic.surprised),
-    GuideStep.tap('fin-add', _t(t, 3), pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 4), target: 'fin-add-scan', pic: LessonPic.laptop),
-    GuideStep.free(_t(t, 5), waitFor: 'fin-donut', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 6), target: 'fin-receipt', pic: LessonPic.laptop),
-    GuideStep.look(_t(t, 7), target: 'fin-menu', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 8)),
+    GuideStep.look(_t(t, 0), pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 1), target: 'fin-segment', pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 2), target: 'fin-period', pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 3), target: 'fin-donut', pic: LessonPic.surprised),
+    GuideStep.look(_t(t, 4), pic: LessonPic.surprised),
+    GuideStep.tap('fin-add', _t(t, 5), pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 6), target: 'fin-add-scan', pic: LessonPic.laptop),
+    GuideStep.free(_t(t, 7), waitFor: 'fin-donut', pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 8), target: 'fin-receipt', pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 9), target: 'fin-menu', pic: LessonPic.thinking),
+    GuideStep.done(_t(t, 10)),
   ];
 }
 
@@ -94,10 +101,11 @@ List<GuideStep> _apiariesSteps() {
   final t = tr.guideApiaries;
   return [
     GuideStep.look(_t(t, 0), target: 'apiaries-card-0', pic: LessonPic.smile),
-    GuideStep.look(_t(t, 1), target: 'apiaries-new', pic: LessonPic.blueprint),
-    GuideStep.look(_t(t, 2), target: 'apiaries-helper', pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 3), target: 'apiaries-menu', pic: LessonPic.professor),
-    GuideStep.done(_t(t, 4), pic: LessonPic.smile),
+    GuideStep.look(_t(t, 1), target: 'apiaries-card-0', pic: LessonPic.smile),
+    GuideStep.look(_t(t, 2), target: 'apiaries-new', pic: LessonPic.blueprint),
+    GuideStep.look(_t(t, 3), target: 'apiaries-helper', pic: LessonPic.thinking),
+    GuideStep.look(_t(t, 4), target: 'apiaries-menu', pic: LessonPic.professor),
+    GuideStep.done(_t(t, 5), pic: LessonPic.smile),
   ];
 }
 
@@ -112,7 +120,8 @@ List<GuideStep> _assistantSteps() {
     GuideStep.look(_t(t, 1), target: 'assistant-mic', pic: LessonPic.robot),
     GuideStep.look(_t(t, 2), target: 'assistant-chooser', pic: LessonPic.robot),
     GuideStep.look(_t(t, 3), target: 'assistant-convs', pic: LessonPic.robot),
-    GuideStep.done(_t(t, 4), pic: LessonPic.robot),
+    GuideStep.look(_t(t, 4), pic: LessonPic.robot),
+    GuideStep.done(_t(t, 5), pic: LessonPic.robot),
   ];
 }
 

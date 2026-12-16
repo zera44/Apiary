@@ -191,10 +191,12 @@ void main() {
     await settle(tester);
     expect(find.text('Списком'), findsNothing);
     await next(tester);
+    expect(find.textContaining('дійшов до мінімуму'), findsOneWidget, reason: said(tester));
+    await next(tester);
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester, 8);
-    expect(find.textContaining('нагадаю докупити'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('одиницю'), findsOneWidget, reason: said(tester));
     // «Скасувати» - не глухий кут: урок повертається на «+ Номенклатура»
     await tester.tap(find.text('Скасувати'));
     for (var i = 0; i < 4; i++) {
@@ -203,7 +205,7 @@ void main() {
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester, 8);
-    expect(find.textContaining('нагадаю докупити'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('одиницю'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Вощина');
     await tester.tap(find.text('кг').last);
     await settle(tester);
@@ -211,13 +213,17 @@ void main() {
     await settle(tester, 8);
     expect(find.text('Вощина'), findsOneWidget);
     expect(find.textContaining('Позиція на складі'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    expect(find.textContaining('Пішли ліки'), findsOneWidget, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
     await settle(tester, 8);
-    expect(step(tester), 4, reason: said(tester));
+    expect(step(tester), 6, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, '2');
     await tester.tap(find.widgetWithText(PillButton, 'Списати').last);
     await settle(tester, 8);
     expect(find.textContaining('Списано!'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    expect(find.textContaining('Докупив?'), findsOneWidget, reason: said(tester));
     await next(tester);
     await tester.tap(find.text('Переоблік'));
     await settle(tester);
@@ -244,11 +250,15 @@ void main() {
     await phone(tester);
     await openTutorial(tester);
     await startGuided(tester, 'QR-код');
-    expect(find.textContaining('Наліпка на вулику'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Наліпка з QR-кодом'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    expect(find.textContaining('коду ще немає'), findsOneWidget, reason: said(tester));
     await next(tester);
     await tester.tap(find.text('Згенерувати (3)'));
     await settle(tester, 12);
     expect(find.textContaining('Наліпки готові'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    expect(find.textContaining('Наклей наліпки'), findsOneWidget, reason: said(tester));
     await next(tester);
     await next(tester);
     expect(find.textContaining('камера на наліпку'), findsOneWidget, reason: said(tester));
@@ -263,19 +273,19 @@ void main() {
     await openTutorial(tester);
     await startGuided(tester, 'Фінанси');
     expect(find.byType(FinanceScreen), findsOneWidget);
-    await next(tester);
-    await next(tester);
-    await next(tester);
-    expect(step(tester), 3, reason: said(tester));
+    for (var i = 0; i < 5; i++) {
+      await next(tester);
+    }
+    expect(step(tester), 5, reason: said(tester));
     await tester.tap(find.byTooltip('Нова операція'));
     await settle(tester, 8);
     // на екрані нової операції: камера вгорі праворуч
-    expect(step(tester), 4, reason: said(tester));
+    expect(step(tester), 6, reason: said(tester));
     expect(find.textContaining('вгорі - суму'), findsOneWidget, reason: said(tester));
     expect(TourTarget.rectOf('fin-add-scan'), isNotNull, reason: 'ціль кроку - на екрані');
     await next(tester);
     // далі - заповнити форму: усе на одному екрані
-    expect(step(tester), 5, reason: said(tester));
+    expect(step(tester), 7, reason: said(tester));
     expect(find.textContaining('обери категорію'), findsOneWidget, reason: said(tester));
     // повернулись без запису - урок іде далі, щойно знову видно кільце
     await tester.tap(backArrow());
@@ -285,7 +295,7 @@ void main() {
       await tester.tap(leave);
       await settle(tester, 8);
     }
-    expect(step(tester), 6, reason: said(tester));
+    expect(step(tester), 8, reason: said(tester));
     expect(find.textContaining('одразу зйомка чека'), findsOneWidget, reason: said(tester));
     await next(tester);
     await tester.tap(find.text('Завершити'));
@@ -301,7 +311,7 @@ void main() {
 
     // 1. натисни на вулик
     expect(find.byType(MapScreen), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('натисни на вулик'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Натисни на вулик'), findsOneWidget, reason: said(tester));
     final glow = find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     expect(glow, findsWidgets);
@@ -309,7 +319,7 @@ void main() {
     // поза вулика - нічого не відкривається (завіса)
     await tester.tapAt(const Offset(40, 400));
     await settle(tester);
-    expect(find.textContaining('натисни на вулик'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Натисни на вулик'), findsOneWidget, reason: said(tester));
     await tester.tapAt(tester.getCenter(glow.first));
     await settle(tester, 8);
 
@@ -324,7 +334,7 @@ void main() {
     // 3. «Створити параметр»
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Таблиця параметрів'), findsOneWidget);
-    expect(find.textContaining('В цьому меню'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     final create = find.byTooltip('Створити параметр');
     expectLit(tester, create);
     // перемикач «Застосувати до» з'являється лише на своєму кроці
@@ -333,14 +343,14 @@ void main() {
     await settle(tester);
 
     // 4. форма - пояснення з «Продовжити»
-    expect(find.textContaining('Тут ти можеш назвати'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Дай параметру назву'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
     // 5. заповнити; «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
-    expect(find.textContaining('В цьому меню'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     await tester.tap(create);
     await settle(tester);
     await tester.tap(find.text('Далі'));
@@ -437,7 +447,7 @@ void main() {
     // системне «назад» у формі - знову крок «Створити параметр», а не глухий кут
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.textContaining('В цьому меню'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     // «назад» на екрані - вихід з уроку
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
@@ -454,7 +464,7 @@ void main() {
     await settle(tester, 15);
     // одразу «Таблиця параметрів» вулика уроку
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('В цьому меню'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
 
@@ -464,7 +474,7 @@ void main() {
     await tester.tap(find.text('Спочатку'));
     await settle(tester, 12);
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
-    expect(find.textContaining('натисни на вулик'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Натисни на вулик'), findsOneWidget, reason: said(tester));
     await tester.tap(backArrow().first);
     await settle(tester, 8);
     expect(find.byType(MapScreen), findsNothing, reason: said(tester));
@@ -476,11 +486,11 @@ void main() {
     await openTutorial(tester);
     await startLesson(tester, 'Шаблони');
 
-    expect(find.textContaining('це знову ти'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('вчимося робити шаблони'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
     // налаштування - у меню ☰ (в уроці меню немає): пасічник відкриває їх сам
-    expect(find.textContaining('в меню ☰'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('(меню ☰)'), findsOneWidget, reason: said(tester));
     expect(find.byTooltip('Налаштування'), findsNothing);
     await tester.tap(find.text('Далі'));
     await settle(tester, 8);
@@ -546,7 +556,7 @@ void main() {
     expect(find.textContaining('можна пересунути'), findsOneWidget, reason: said(tester));
     await tester.tap(find.byTooltip('Переміщення'));
     await settle(tester);
-    expect(find.textContaining('Стрілки навколо'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Візьми перешкоду'), findsOneWidget, reason: said(tester));
     // перетягуємо квадрат на клітинку вниз
     final from = r.center;
     final g = await tester.startGesture(from);
