@@ -645,6 +645,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         [
           TextSpan(text: tr.mapConfirmA),
           GuideBubble.highlight(tr.workModeQuoted),
+          // на перемикачі лише значки: кажемо, який із них
+          TextSpan(text: tr.mapConfirmB),
         ],
         null
       );
@@ -1463,7 +1465,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           child: _withTutorialGuide(
           templates,
           AlertDialog(
-        // ширше за звичайне вікно — щоб плитки шаблонів стали по 3 в ряд
+        // ширше за звичайне вікно — щоб плитки шаблонів по 2 в ряд були більшими
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text(tr.mapChooseTemplate),
         content: SizedBox(
@@ -1484,12 +1486,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               // плитки — ті самі, що в списку «Шаблони» (мініатюра й розмір)
               // (Wrap, а не GridView: вікно міряє вміст, а сітка цього не вміє)
               : SingleChildScrollView(
-                  // по 3 в ряд (вікно ширше за звичайне — див. insetPadding)
+                  // як усюди ([MapTileGrid]): по 2 в ряд, мініатюра квадратна,
+                  // над нею назва до двох рядків
                   child: Wrap(spacing: 8, runSpacing: 10, children: [
                     for (final t in templates)
                       SizedBox(
-                        width: 86,
-                        height: 106,
+                        width: (274 - 8) / 2,
+                        height: MediaQuery.textScalerOf(ctx).scale(13) * 1.25 * 2 + 5 + (274 - 8) / 2,
                         // урок: потрібну плитку обведено медовим
                         child: HoneyRing(
                           on: lessonPick != null && t.id == lessonPick.id,

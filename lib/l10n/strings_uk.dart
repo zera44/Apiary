@@ -1239,6 +1239,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get mapConfirmA => 'Готово! Тепер перемкнись у ';
   @override
+  String get mapConfirmB => ' - око внизу ліворуч.';
+  @override
   String get workModeQuoted => '«Робочий режим»';
   @override
   String get mapGoodStart => 'З легким стартом, друже!';

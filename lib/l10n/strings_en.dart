@@ -1236,6 +1236,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get mapConfirmA => 'Done! Now switch to ';
   @override
+  String get mapConfirmB => ' - the eye at the bottom left.';
+  @override
   String get workModeQuoted => '"Work mode"';
   @override
   String get mapGoodStart => 'Here is to an easy start, friend!';

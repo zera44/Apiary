@@ -219,12 +219,19 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox)));
             }
       }
+      // пасіка з уроку зветься так, як зватиметься справжня (наступний вільний номер)
+      final lessonApiaryName =
+          await (widget.realRepo ?? repo).nextApiaryName();
       Widget lessonPage(BuildContext _) => ApiaryListScreen(
-          repo: repo, tutorial: true, onLessonProgress: onProgress, onLessonDone: onDone);
+          repo: repo,
+          tutorial: true,
+          onLessonProgress: onProgress,
+          onLessonDone: onDone,
+          newApiaryName: lessonApiaryName);
       Route<void>? resumeRoute;
       if (stage != null) {
         // пісочниця з уже зробленим: вулик стоїть, урок - з потрібного блоку
-        final aid = await repo.addApiary('Пасіка 1');
+        final aid = await repo.addApiary(lessonApiaryName);
         final ts = await repo.listTemplates();
         final hiveT = ts.where((t) => t.name == 'Вулик').firstOrNull ?? ts.firstOrNull;
         if (hiveT != null) await repo.placeTemplate(aid, hiveT.cells, 0, 0, name: hiveT.name);

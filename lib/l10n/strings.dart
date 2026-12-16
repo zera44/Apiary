@@ -590,6 +590,7 @@ abstract class AppStrings {
   String get mapTapAnywhere;
   String get mapWrongPlace;
   String get mapConfirmA;
+  String get mapConfirmB;
   String get workModeQuoted;
   String get mapGoodStart;
   String get mapNoRest;

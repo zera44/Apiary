@@ -248,7 +248,10 @@ class Repository {
 
   /// Нова пасіка з типовою назвою «Пасіка N» (N — наступний вільний номер);
   /// назву змінюють пізніше в «Мої пасіки». Повертає id.
-  Future<String> addApiaryQuick() async {
+  Future<String> addApiaryQuick() async => addApiary(await nextApiaryName());
+
+  /// Назва для нової пасіки: «Пасіка N», де N - перший номер після наявних.
+  Future<String> nextApiaryName() async {
     final names = [for (final a in await listApiaries()) a.name];
     var n = 1;
     final re = RegExp(r'^Пасіка (\d+)$');
@@ -256,7 +259,7 @@ class Repository {
       final m = re.firstMatch(name.trim());
       if (m != null) n = n > int.parse(m.group(1)!) + 1 ? n : int.parse(m.group(1)!) + 1;
     }
-    return addApiary('Пасіка $n');
+    return 'Пасіка $n';
   }
 
   /// Перенести пасіку з іншої бази (з пісочниці уроку — у справжню): карта,

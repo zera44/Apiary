@@ -28,8 +28,17 @@ class ApiaryListScreen extends StatefulWidget {
   /// Урок: що робити наприкінці (див. [MapScreen.onLessonDone]).
   final Future<void> Function(bool magic, String apiaryId)? onLessonDone;
   final void Function(int percent)? onLessonProgress;
+
+  /// Назва пасіки, яку створює «+ Карта» (урок: як стане справжньою); без
+  /// неї - «Пасіка N» за пасіками [repo].
+  final String? newApiaryName;
   const ApiaryListScreen(
-      {super.key, required this.repo, this.tutorial = false, this.onLessonDone, this.onLessonProgress});
+      {super.key,
+      required this.repo,
+      this.tutorial = false,
+      this.onLessonDone,
+      this.onLessonProgress,
+      this.newApiaryName});
 
   /// Перша підказка уроку «Базові поняття».
   static List<InlineSpan> get tutorialHello => [
@@ -105,7 +114,8 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
     if (_creating) return;
     _creating = true;
     try {
-      final id = await widget.repo.addApiaryQuick();
+      final name = widget.newApiaryName;
+      final id = name == null ? await widget.repo.addApiaryQuick() : await widget.repo.addApiary(name);
       final created = await widget.repo.getApiary(id);
       await _reload();
       if (created != null && mounted) await _open(created);

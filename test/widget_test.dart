@@ -1228,7 +1228,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('перший «Почати»: пасічник пропонує вибір, синя - без навчання', (tester) async {
+  testWidgets('перший «Почати»: пасічник пропонує вибір, червона - без навчання', (tester) async {
     // окрема порожня база (setUp уже створив пасіку в основній)
     final fresh = (await tester.runAsync(() async {
       final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
@@ -1245,8 +1245,8 @@ void main() {
     await tester.tap(find.text('Далі'));
     await settle(tester);
     expect(find.textContaining('Колего, пропоную тобі вибір'), findsOneWidget);
-    expect(find.text('Червона'), findsOneWidget);
-    await tester.tap(find.text('Синя'));
+    expect(find.text('Синя'), findsOneWidget);
+    await tester.tap(find.text('Червона'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('Колего, пропоную'), findsNothing);
