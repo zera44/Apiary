@@ -52,8 +52,10 @@ const kVisitKeys = ['visit_period', 'visit_left', 'visit_start'];
 /// Група, яку створює урок «Групи показників» (мовою інтерфейсу).
 String get kVisitsGroup => tr.lessonVisitsGroup;
 
-/// Характеристика, яку урок «Групи показників» переносить в «Обходи».
-const kLessonVisitKey = 'visit_start';
+/// Характеристика, яку урок «Групи показників» переносить в «Обходи»:
+/// періодичність (дата обходу й дні до нього вже на плитках картки вулика -
+/// у групі вони б повторились).
+const kLessonVisitKey = 'visit_period';
 
 // ---------------------------------------------------------------------------
 // 1. Обходи
@@ -230,7 +232,7 @@ Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
     }
   }
   if (step >= 10) {
-    // «Дата останнього обходу» перенесена в «Обходи» (крок 12)
+    // «Періодичність обходу» перенесена в «Обходи» (крок 12)
     final ids = <String>[];
     if (step >= 13) {
       final id = await repo.baseParameterId('hive', kLessonVisitKey);
@@ -262,7 +264,7 @@ LessonCue? templatesLessonScript(LessonController c) {
     case 3:
       return LessonCue(screen: 'settings', onContinue: () => c.go(4), text: [
         _t(tr.lt3a),
-        _h(tr.quoted(tr.settingsTabMain)),
+        _h(tr.quoted(tr.templates)),
         _t(tr.lt3b),
       ]);
     case 4:

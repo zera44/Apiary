@@ -1,4 +1,6 @@
+import 'package:apiary/data/models.dart';
 import 'package:apiary/data/whats_new.dart';
+import 'package:apiary/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -16,6 +18,20 @@ void main() {
     expect(r.topFeatures, ['головна', 'друга']); // 20% від 10
     expect(r.moreFeatures.first, 'ф8'); // за рівної ваги — новіші
     expect(r.fixes, ['баг']);
+  });
+
+  test('«Ще: …» рахує те, що справді сховано: зміни й виправлення окремо', () {
+    expect(tr.whatsNewMore(0, 1), 'Ще: 1 виправлення');
+    expect(tr.whatsNewMore(3, 0), 'Ще: 3 зміни');
+    expect(tr.whatsNewMore(5, 2), 'Ще: 5 змін і 2 виправлення');
+  });
+
+  test('назва з одиницею - без повтору, коли одиниця вже в назві', () {
+    expect(const Parameter(id: 'a', name: 'Вага', unit: 'кг').nameWithUnit, 'Вага (кг)');
+    expect(const Parameter(id: 'b', name: 'Кількість днів до обходу', unit: 'днів').nameWithUnit,
+        'Кількість днів до обходу');
+    expect(const Parameter(id: 'c', name: 'Періодичність обходу', unit: 'днів').nameWithUnit,
+        'Періодичність обходу (днів)');
   });
 
   test('порівняння версій', () {

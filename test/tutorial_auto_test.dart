@@ -160,6 +160,31 @@ void main() {
       expect(def.steps().any((s) => s.target == 'fin-receipt'), isTrue);
       expect(TourTarget.rectOf('fin-receipt'), isNotNull);
     });
+
+    for (final big in [false, true]) {
+      testWidgets('урок «Фінанси»: ${big ? 'великий шрифт - «смуга»' : 'звичайний шрифт - «кільце»'}, як намальовано',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(412, 915));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        if (big) AppTextScale.startIntro();
+        final def = guidedLessonById('finance')!;
+        final sb = await sandbox();
+        addTearDown(() async => sb.db.close());
+        final first = await def.start(sb);
+        await tester.pumpWidget(wrap(
+            GuideHost(steps: def.steps(), first: first, onExit: () {}, onDone: () {}),
+            scaled: true));
+        await settle(tester, 8);
+        for (var i = 0; i < 3; i++) {
+          await tester.tap(find.descendant(of: find.byType(GuideHost), matching: find.text('Далі')).last);
+          await settle(tester, 4);
+        }
+        expect(find.byKey(const ValueKey('fin-bar')), big ? findsOneWidget : findsNothing);
+        expect(find.textContaining(big ? 'Смуга - куди' : 'Кільце - куди', findRichText: true), findsOneWidget);
+        expect(find.textContaining(big ? 'Кільце' : 'Смуга', findRichText: true), findsNothing);
+        expect(TourTarget.rectOf('fin-donut'), isNotNull);
+      });
+    }
   });
 
   // ---------------------------------------------------------------------

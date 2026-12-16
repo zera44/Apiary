@@ -805,6 +805,11 @@ class AppStringsUk extends AppStrings {
         'Порада: утримай «Фінанси» на головному - одразу нова витрата.',
       ];
   @override
+  List<String> get guideFinanceBar => const [
+        'Смуга - куди пішли гроші.',
+        'Під смугою - суми за категоріями.',
+      ];
+  @override
   String get gotIt => 'Зрозуміло';
   @override
   String get queenPresent => 'Є матка';
@@ -1123,11 +1128,11 @@ class AppStringsUk extends AppStrings {
       ];
   @override
   List<String> get guideAssistant => const [
-        'Пиши як людині: «відкрий склад», «запиши огляд вулика 5».',
+        'Пиши як людині: «відкрий карту», «запиши огляд вулика 5».',
         'Утримуй [мікрофон] і говори.',
         'Тут обираєш, [хто допомагає].',
         '[«Розмови»] - історія розмов.',
-        'Значок поруч - нова розмова.',
+        '[Цей значок] - нова розмова.',
         'Записую лише після твоєї згоди - «Так / Ні».',
       ];
   @override
@@ -1141,7 +1146,7 @@ class AppStringsUk extends AppStrings {
   @override
   List<String> get guideFeedback => const [
         'Пиши розробникові: що не так, чого бракує.',
-        '[«Надіслати»] - відповідь прийде сюди ж.',
+        '[Літачок] надсилає - відповідь прийде сюди ж.',
         'Дякую! Так застосунок стає кращим.',
       ];
 
@@ -2449,8 +2454,11 @@ class AppStringsUk extends AppStrings {
   @override
   String whatsNewVersion(String v) => 'Що нового · $v';
   @override
-  String whatsNewMore(int n) =>
-      'Ще: $n ${plural(n, one: 'зміна', few: 'зміни', many: 'змін')} і виправлення помилок';
+  String whatsNewMore(int changes, int fixes) {
+    final c = '$changes ${plural(changes, one: 'зміна', few: 'зміни', many: 'змін')}';
+    final f = '$fixes ${plural(fixes, one: 'виправлення', few: 'виправлення', many: 'виправлень')}';
+    return 'Ще: ${[if (changes > 0) c, if (fixes > 0) f].join(' і ')}';
+  }
   @override
   String get fixed => 'Виправлено';
   @override
@@ -2534,9 +2542,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt2b => ' (меню ☰). Відкриваю.';
   @override
-  String get lt3a => 'Це вкладка ';
+  String get lt3a => 'Це розділ ';
   @override
-  String get lt3b => ' - тут загальні налаштування застосунку.';
+  String get lt3b => ' у «Налаштуваннях» - тут усі твої шаблони.';
   @override
   String get lt4a => 'Те, що треба! Натисни ';
   @override

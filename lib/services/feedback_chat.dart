@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart' show MockClient;
 import 'package:uuid/uuid.dart';
 
 import '../data/repository.dart';
@@ -49,6 +50,23 @@ class FeedbackChat {
   FeedbackChat(this.repo, {this.client, Uri? endpoint, DateTime Function()? now})
       : endpoint = endpoint ?? serverEndpoint(AppConfig.current),
         now = now ?? DateTime.now;
+
+  /// Урок «Зворотний зв'язок»: справжній екран розмови в пісочниці. На сервер
+  /// нічого не йде - надіслане одразу позначається доставленим.
+  factory FeedbackChat.lesson(Repository sandbox) {
+    var seq = 0;
+    return FeedbackChat(sandbox,
+        endpoint: Uri.parse('https://lesson.invalid/feedback'),
+        client: MockClient((req) async {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          return http.Response(
+              jsonEncode(body['action'] == 'send'
+                  ? {'message': {'seq': ++seq}}
+                  : {'messages': const []}),
+              200,
+              headers: const {'content-type': 'application/json; charset=utf-8'});
+        }));
+  }
 
   /// Поточна розмова застосунку (екран, поштомат, фонове завдання).
   static FeedbackChat? current;

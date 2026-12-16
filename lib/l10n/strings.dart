@@ -388,6 +388,9 @@ abstract class AppStrings {
   List<String> get guideStock;
   List<String> get guideQr;
   List<String> get guideFinance;
+
+  /// Кроки 3-4 «Фінансів» на великому шрифті (від 1.3): там смуга, а не кільце.
+  List<String> get guideFinanceBar;
   String get gotIt;
   String get queenPresent;
   String get queenAbsent;
@@ -1180,7 +1183,7 @@ abstract class AppStrings {
 
   // ---- Що нового ----
   String whatsNewVersion(String v);
-  String whatsNewMore(int n);
+  String whatsNewMore(int changes, int fixes);
   String get fixed;
   String get toWork;
 

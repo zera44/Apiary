@@ -1332,7 +1332,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       // те саме місце, що й на карті: і карта, і вікно (showDialog) — у SafeArea,
       // тож системний відступ знизу вже врахований
       ...lessonScene(
-          pose: LessonPose.leaning, text: spans, toggleEditing: true, onFinish: _finishLesson),
+          pose: LessonPose.leaning, text: spans, onFinish: _finishLesson),
     ]);
   }
 
@@ -1557,14 +1557,23 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       }
     }
     final last = await repo.lastUpdated(entity);
-    // «Періодичність обходу» на панелі не показуємо: вона у вікні «Кількість днів до обходу»
-    final hidePeriod = fresh.isHive ? await repo.baseParameterId('hive', 'visit_period') : null;
+    final groups = await repo.paramGroups();
+    // «Періодичність обходу» на панелі не показуємо: вона у вікні «Кількість днів до обходу».
+    // Лише коли її самі поклали в групу (урок «Групи показників» - в «Обходи») - у групі,
+    // зі значенням, що діє (своє чи пасіки)
+    final periodId = fresh.isHive ? await repo.baseParameterId('hive', 'visit_period') : null;
+    final periodGrouped = periodId != null && groups.any((g) => g.ids.contains(periodId));
+    final hidePeriod = periodGrouped ? null : periodId;
+    if (periodGrouped) {
+      final key = entity.groupId != null ? 'g:${entity.groupId}' : 'e:${entity.elementId}';
+      final t = (await repo.visitTargets()).where((t) => t.key == key).firstOrNull;
+      if (t?.periodDays != null) latest[periodId] = '${t!.periodDays}';
+    }
     // вулик на кілька клітинок — один код на весь вулик
     final qr = fresh.isHive
         ? await repo.qrForObject(hiveObjectOf(fresh, elements))
         : await repo.qrForElement(fresh);
     final qrNum = qr == null ? null : await repo.qrNumberOf(qr);
-    final groups = await repo.paramGroups();
     final notesCount = fresh.isHive ? await repo.countHiveNotes(entity) : 0;
     if (!mounted) return;
     setState(() {

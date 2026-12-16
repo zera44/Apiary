@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../ui/fin_stack_row.dart' show finBigFont;
 import '../ui/guide_bubble.dart';
 import '../ui/mode_toggle.dart';
 import '../ui/theme.dart';
@@ -39,15 +40,20 @@ class GuideStep {
   /// Останній крок: «Завершити ✓».
   final bool done;
 
+  /// Текст на великому шрифті (від 1.3, [finBigFont]), коли екран там
+  /// малює інше (у «Фінансах» - смуга замість кільця).
+  final String? bigFontText;
+
   const GuideStep.tap(this.target, this.text, {this.pic = LessonPic.smile})
     : tap = true,
       free = false,
       waitFor = null,
       form = null,
-      done = false;
+      done = false,
+      bigFontText = null;
 
   /// Пасічник розповідає (ціль, якщо є, - лише підсвічена), «Продовжити».
-  const GuideStep.look(this.text, {this.target, this.pic = LessonPic.smile})
+  const GuideStep.look(this.text, {this.target, this.pic = LessonPic.smile, this.bigFontText})
     : tap = false,
       free = false,
       waitFor = null,
@@ -63,14 +69,16 @@ class GuideStep {
     this.pic = LessonPic.smile,
   }) : tap = false,
        free = true,
-       done = false;
+       done = false,
+       bigFontText = null;
 
   const GuideStep.done(this.text, {this.target, this.pic = LessonPic.smile})
     : tap = false,
       free = false,
       waitFor = null,
       form = null,
-      done = true;
+      done = true,
+      bigFontText = null;
 }
 
 /// Текст хмарки з розміткою: [кнопка] - виділено, {завдання} - напівжирно.
@@ -399,7 +407,7 @@ class GuideHostState extends State<GuideHost>
     final s = _cur;
     final cue = LessonCue(
       screen: '',
-      text: guideSpans(s.text),
+      text: guideSpans(s.bigFontText != null && finBigFont(context) ? s.bigFontText! : s.text),
       pic: s.pic,
       onContinue: !s.tap && !s.free && !s.done ? () => _go(_step + 1) : null,
       onDone: s.done ? _done : null,
