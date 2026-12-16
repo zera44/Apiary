@@ -952,6 +952,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
                   ]);
                 }),
               ),
+              // в уроці сіру підказку замінює репліка пасічника (картка лягла б на неї)
+              if (_lesson == null)
               Container(
                 constraints: const BoxConstraints(minHeight: 26),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
