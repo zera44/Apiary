@@ -636,19 +636,19 @@ class AppStringsUk extends AppStrings {
   @override
   String get pillBlueLabel => 'Синя пігулка';
   @override
-  String get pillBlueText => ' - ти власник свого життя (';
+  String get pillBlueText => ' - я покажу, як глибока ця нора (';
   @override
   String get pillRedLabel => 'червона';
   @override
-  String get pillRedText => ' - я покажу, як глибока ця нора (';
+  String get pillRedText => ' - ти власник свого життя (';
   @override
-  String get pillBlueDefault => 'завершити навчання';
+  String get pillBlueDefault => 'продовжити';
   @override
-  String get pillRedDefault => 'продовжити';
+  String get pillRedDefault => 'завершити навчання';
   @override
-  String get pillBlueDesc => 'ти власник свого життя, ';
+  String get pillBlueDesc => 'я покажу, як глибока ця нора - ';
   @override
-  String get pillRedDesc => 'я покажу, як глибока ця нора - ';
+  String get pillRedDesc => 'ти власник свого життя, ';
   @override
   String get pillRedTitle => 'Червона пігулка';
   @override

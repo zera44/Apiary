@@ -75,7 +75,7 @@ class PillChoice extends StatelessWidget {
 const kPillRed = Color(0xFFD64545);
 const kPillBlue = Color(0xFF3B6FD6);
 
-/// Репліка вибору «синя / червона пігулка» (завершити навчання / продовжити).
+/// Репліка вибору «синя / червона пігулка» (продовжити / завершити навчання).
 /// [blue]/[red] — що означає кожна пігулка (у дужках, медовим).
 List<InlineSpan> pillChoiceSpans(String lead,
 {String? blue, String? red, VoidCallback? onBlue, VoidCallback? onRed}) =>
@@ -143,11 +143,9 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
               pose: LessonPose.pills,
               below: PillCards(
                 lead: tr.pillLead.trim(),
-                // синя - пройти навчання, червона - без нього; опис іде з дією
+                // синя - пройти навчання, червона - без нього
                 blueAction: tr.pillTakeTutorial,
                 redAction: tr.pillNoTutorial,
-                blueDesc: tr.pillRedDesc,
-                redDesc: tr.pillBlueDesc,
                 onBlue: chooseLearn,
                 onRed: chooseSkip,
               ),
@@ -167,10 +165,6 @@ class PillCards extends StatelessWidget {
   final String lead;
   final String blueAction;
   final String redAction;
-  /// Опис під дією; без нього - звичний для кольору ([tr.pillBlueDesc] /
-  /// [tr.pillRedDesc]).
-  final String? blueDesc;
-  final String? redDesc;
   final VoidCallback? onBlue;
   final VoidCallback? onRed;
   const PillCards(
@@ -178,8 +172,6 @@ class PillCards extends StatelessWidget {
       required this.lead,
       required this.blueAction,
       required this.redAction,
-      this.blueDesc,
-      this.redDesc,
       this.onBlue,
       this.onRed});
 
@@ -230,10 +222,10 @@ class PillCards extends StatelessWidget {
         child: Text(lead, style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.3)),
       ),
       card('pill-word-blue', tr.pillBlue, kPillBlue, const Color(0xFF6F9BFF), tr.pillBlueLabel,
-          blueDesc ?? tr.pillBlueDesc, blueAction, onBlue),
+          tr.pillBlueDesc, blueAction, onBlue),
       const SizedBox(height: 10),
       card('pill-word-red', tr.pillRed, kPillRed, const Color(0xFFFF6B6B), tr.pillRedTitle,
-          redDesc ?? tr.pillRedDesc, redAction, onRed),
+          tr.pillRedDesc, redAction, onRed),
     ]);
   }
 }

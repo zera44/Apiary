@@ -634,19 +634,19 @@ class AppStringsEn extends AppStrings {
   @override
   String get pillBlueLabel => 'The blue pill';
   @override
-  String get pillBlueText => ' - you are the master of your life (';
+  String get pillBlueText => ' - I will show you how deep the rabbit hole goes (';
   @override
   String get pillRedLabel => 'the red one';
   @override
-  String get pillRedText => ' - I will show you how deep the rabbit hole goes (';
+  String get pillRedText => ' - you are the master of your life (';
   @override
-  String get pillBlueDefault => 'finish the tutorial';
+  String get pillBlueDefault => 'continue';
   @override
-  String get pillRedDefault => 'continue';
+  String get pillRedDefault => 'finish the tutorial';
   @override
-  String get pillBlueDesc => 'you are the master of your life, ';
+  String get pillBlueDesc => 'I will show you how deep the rabbit hole goes - ';
   @override
-  String get pillRedDesc => 'I will show you how deep the rabbit hole goes - ';
+  String get pillRedDesc => 'you are the master of your life, ';
   @override
   String get pillRedTitle => 'The red pill';
   @override

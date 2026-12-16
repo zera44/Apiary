@@ -600,7 +600,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             child: PillChoice(
               text: tr.pillBlue,
               color: kPillBlue,
-              onPressed: done == null ? null : () => done(false, widget.apiary.id),
+              onPressed: () => setState(() => _lesson = _Lesson.menu),
             ),
           ),
           const SizedBox(width: 8),
@@ -608,7 +608,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             child: PillChoice(
               text: tr.pillRed,
               color: kPillRed,
-              onPressed: () => setState(() => _lesson = _Lesson.menu),
+              onPressed: done == null ? null : () => done(false, widget.apiary.id),
             ),
           ),
         ]),
@@ -718,9 +718,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       case _Lesson.magic:
         return (
           [
+            // синя - продовжити навчання, червона - завершити
             ...pillChoiceSpans(tr.mapLessonDone,
-                onBlue: () => widget.onLessonDone?.call(false, widget.apiary.id),
-                onRed: () => setState(() => _lesson = _Lesson.menu)),
+                onBlue: () => setState(() => _lesson = _Lesson.menu),
+                onRed: () => widget.onLessonDone?.call(false, widget.apiary.id)),
           ],
           null
         );
