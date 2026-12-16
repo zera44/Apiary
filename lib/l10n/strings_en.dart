@@ -820,6 +820,11 @@ class AppStringsEn extends AppStrings {
         'Tip: long-press “Finances” on home - a new expense right away.',
       ];
   @override
+  List<String> get guideFinanceBar => const [
+        'The bar shows where the money went.',
+        'Below it - totals by category.',
+      ];
+  @override
   String get gotIt => 'Got it';
   @override
   String get queenPresent => 'Queen present';
@@ -1153,11 +1158,11 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideAssistant => const [
-        'Write like to a person: “open stock”, “record an inspection of hive 5”.',
+        'Write like to a person: “open the map”, “record an inspection of hive 5”.',
         'Hold the [microphone] and speak.',
         'Here you choose [who helps].',
         '[“Conversations”] - chat history.',
-        'The icon next to it - a new chat.',
+        '[This icon] - a new chat.',
         'I record only with your approval - “Yes / No”.',
       ];
   @override
@@ -1171,7 +1176,7 @@ class AppStringsEn extends AppStrings {
   @override
   List<String> get guideFeedback => const [
         'Write to the developer: what\'s wrong, what\'s missing.',
-        '[“Send”] - the reply comes right here.',
+        'The [paper plane] sends it - the reply comes right here.',
         'Thanks! That\'s how the app gets better.',
       ];
 
@@ -2530,7 +2535,11 @@ class AppStringsEn extends AppStrings {
   @override
   String whatsNewVersion(String v) => 'What\'s new · $v';
   @override
-  String whatsNewMore(int n) => 'Also: $n ${n == 1 ? 'change' : 'changes'} and bug fixes';
+  String whatsNewMore(int changes, int fixes) {
+    final c = '$changes ${changes == 1 ? 'change' : 'changes'}';
+    final f = '$fixes ${fixes == 1 ? 'fix' : 'fixes'}';
+    return 'Also: ${[if (changes > 0) c, if (fixes > 0) f].join(' and ')}';
+  }
   @override
   String get fixed => 'Fixed';
   @override
@@ -2611,7 +2620,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt3a => 'This is the ';
   @override
-  String get lt3b => ' tab - the general app settings are here.';
+  String get lt3b => ' section of Settings - all your templates are here.';
   @override
   String get lt4a => 'Just what we need! Tap ';
   @override

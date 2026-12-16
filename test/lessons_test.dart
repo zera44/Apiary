@@ -426,9 +426,9 @@ void main() {
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
 
-    // 10. тап по «Періодичності обходу» - вікно дій
-    expect(find.textContaining('Натисни на параметр «Дата останнього обходу»'), findsOneWidget, reason: said(tester));
-    final visitRow = find.widgetWithText(ParamRow, 'Дата останнього обходу');
+    // 10. тап по «Періодичності обходу» (дата обходу вже на плитці картки) - вікно дій
+    expect(find.textContaining('Натисни на параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
+    final visitRow = find.widgetWithText(ParamRow, 'Періодичність обходу');
     expect(ringOn(tester, find.descendant(of: visitRow, matching: find.byType(InkWell)).first), isTrue);
     // інший рядок - нічого не відкриває (завіса)
     await tester.tap(find.widgetWithText(ParamRow, 'Сила сім\'ї'), warnIfMissed: false);
@@ -440,7 +440,7 @@ void main() {
     expect(find.textContaining('Обери «Перенести в групу»'), findsOneWidget, reason: said(tester));
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.textContaining('Натисни на параметр «Дата останнього обходу»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Натисни на параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
     await tester.tap(visitRow);
     await settle(tester);
     await tester.tap(find.text('Перенести в групу'));
@@ -551,7 +551,10 @@ void main() {
 
     expect(find.byType(SettingsScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Характеристики'), findsNothing);
-    expect(find.textContaining('загальні налаштування застосунку'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('тут усі твої шаблони'), findsOneWidget, reason: said(tester));
+    // справжній розділ «Шаблони», без старих вкладок «Головне / Шаблони»
+    expect(find.text('Головне'), findsNothing);
+    expect(find.text('Створити шаблон'), findsOneWidget);
     await tester.tap(find.text('Далі'));
     await settle(tester);
     expect(find.textContaining('Те, що треба'), findsOneWidget, reason: said(tester));
@@ -690,9 +693,9 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Обходи');
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
-    expect(find.textContaining('Натисни на параметр «Дата останнього обходу»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Натисни на параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
     // ціль уроку - у полі зору й не під карткою
-    final row = find.widgetWithText(ParamRow, 'Дата останнього обходу');
+    final row = find.widgetWithText(ParamRow, 'Періодичність обходу');
     expect(tester.getRect(row).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard)).top));
     await tester.tap(row);
     await settle(tester);

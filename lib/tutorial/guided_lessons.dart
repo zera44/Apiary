@@ -8,12 +8,12 @@ import '../data/finance.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../screens/apiary_list_screen.dart';
-import '../screens/feedback_screen.dart';
+import '../screens/feedback_chat_screen.dart';
 import '../screens/finance_screen.dart';
 import '../screens/qr_generate_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/stock_screen.dart';
-import '../services/feedback.dart';
+import '../services/feedback_chat.dart';
 import 'guided.dart';
 import 'lesson.dart';
 
@@ -82,8 +82,10 @@ List<GuideStep> _financeSteps() {
     GuideStep.look(_t(t, 0), pic: LessonPic.scheming),
     GuideStep.look(_t(t, 1), target: 'fin-segment', pic: LessonPic.scheming),
     GuideStep.look(_t(t, 2), target: 'fin-period', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 3), target: 'fin-donut', pic: LessonPic.surprised),
-    GuideStep.look(_t(t, 4), pic: LessonPic.surprised),
+    // на великому шрифті замість кільця - смуга
+    GuideStep.look(_t(t, 3), target: 'fin-donut', pic: LessonPic.surprised,
+        bigFontText: _t(tr.guideFinanceBar, 0)),
+    GuideStep.look(_t(t, 4), pic: LessonPic.surprised, bigFontText: _t(tr.guideFinanceBar, 1)),
     GuideStep.tap('fin-add', _t(t, 5), pic: LessonPic.scheming),
     GuideStep.look(_t(t, 6), target: 'fin-add-scan', pic: LessonPic.laptop),
     GuideStep.free(_t(t, 7), waitFor: 'fin-donut', pic: LessonPic.scheming),
@@ -120,7 +122,7 @@ List<GuideStep> _assistantSteps() {
     GuideStep.look(_t(t, 1), target: 'assistant-mic', pic: LessonPic.robot),
     GuideStep.look(_t(t, 2), target: 'assistant-chooser', pic: LessonPic.robot),
     GuideStep.look(_t(t, 3), target: 'assistant-convs', pic: LessonPic.robot),
-    GuideStep.look(_t(t, 4), pic: LessonPic.robot),
+    GuideStep.look(_t(t, 4), target: 'assistant-new-chat', pic: LessonPic.robot),
     GuideStep.done(_t(t, 5), pic: LessonPic.robot),
   ];
 }
@@ -234,9 +236,8 @@ List<GuidedLesson> get kGuidedLessons => [
         title: () => tr.feedbackTitle,
         image: 'assets/guide/beekeeper_mailbox_bee.webp',
         steps: _feedbackSteps,
-        // у уроці нічого не надсилається
-        start: (repo) async =>
-            FeedbackScreen(repo: repo, send: (_) async => FeedbackResult.sent),
+        // справжній екран розмови; в уроці нічого не надсилається
+        start: (repo) async => FeedbackChatScreen(chat: FeedbackChat.lesson(repo), repo: repo),
       ),
     ];
 

@@ -758,12 +758,12 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
           onPressed: _conversations,
           icon: Icon(TablerIcons.messages, color: AppColors.create, size: 26),
         )),
-        IconButton(
+        TourTarget('assistant-new-chat', child: IconButton(
           key: const ValueKey('assistant-new-chat'),
           tooltip: tr.assistantNewChat,
           onPressed: _newChat,
           icon: Icon(TablerIcons.message_plus, color: AppColors.create, size: 28),
-        ),
+        )),
       ],
     ),
   );

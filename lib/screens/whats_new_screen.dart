@@ -105,7 +105,7 @@ class WhatsNewScreen extends StatelessWidget {
                             iconColor: AppColors.textMuted,
                             collapsedIconColor: AppColors.textMuted,
                             title: Text(
-                                tr.whatsNewMore(release.moreFeatures.length),
+                                tr.whatsNewMore(release.moreFeatures.length, release.fixes.length),
                                 style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
                             expandedCrossAxisAlignment: CrossAxisAlignment.start,
                             children: [

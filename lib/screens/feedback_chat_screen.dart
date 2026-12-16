@@ -11,6 +11,7 @@ import '../ui/theme.dart';
 import 'feedback_screen.dart';
 import '../l10n/l10n.dart';
 import '../tutorial/auto_lessons.dart';
+import '../tutorial/guided.dart';
 
 /// Куди ведуть кнопки «Відгук»: розмова з розробником (є сервер у збірці) або
 /// старий екран з листом через форму.
@@ -131,7 +132,7 @@ class _FeedbackChatScreenState extends State<FeedbackChatScreen> {
             padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(
-                child: TextField(
+                child: TourTarget('feedback-input', child: TextField(
                   key: const ValueKey('feedback-input'),
                   controller: _input,
                   minLines: 1,
@@ -149,16 +150,16 @@ class _FeedbackChatScreenState extends State<FeedbackChatScreen> {
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
                   ),
-                ),
+                )),
               ),
               const SizedBox(width: 6),
-              IconButton.filled(
+              TourTarget('feedback-send', child: IconButton.filled(
                 key: const ValueKey('feedback-send'),
                 tooltip: tr.send,
                 style: IconButton.styleFrom(backgroundColor: AppColors.accent),
                 onPressed: _sending ? null : _send,
                 icon: const Icon(TablerIcons.send, color: Colors.white),
-              ),
+              )),
             ]),
           ),
         ]),
