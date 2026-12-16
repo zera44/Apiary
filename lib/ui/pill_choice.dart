@@ -111,15 +111,15 @@ InlineSpan _pillWord(String label, Color color, VoidCallback? onTap, String keyN
 }
 
 /// Пасічник «як Нео» при першому «Почати» - на тлі порожнього екрана «Мої
-/// пасіки»: true - червона (навчання), false - синя (без навчання), null -
+/// пасіки»: true - синя (навчання), false - червона (без навчання), null -
 /// передумали («назад»).
-/// [onLearn] — екран навчання: червона пігулка ставить його на місце цієї
+/// [onLearn] — екран навчання: синя пігулка ставить його на місце цієї
 /// сторінки миттєво (без мигання головного екрана між ними).
 Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
   return nav.push<bool>(MaterialPageRoute<bool>(
     builder: (ctx) {
-      void chooseBlue() => Navigator.of(ctx).pop(false);
-      void chooseRed() => onLearn == null
+      void chooseSkip() => Navigator.of(ctx).pop(false);
+      void chooseLearn() => onLearn == null
           ? Navigator.of(ctx).pop(true)
           : Navigator.of(ctx).pushReplacement(
               PageRouteBuilder<void>(
@@ -143,10 +143,13 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
               pose: LessonPose.pills,
               below: PillCards(
                 lead: tr.pillLead.trim(),
-                blueAction: tr.pillNoTutorial,
-                redAction: tr.pillTakeTutorial,
-                onBlue: chooseBlue,
-                onRed: chooseRed,
+                // синя - пройти навчання, червона - без нього; опис іде з дією
+                blueAction: tr.pillTakeTutorial,
+                redAction: tr.pillNoTutorial,
+                blueDesc: tr.pillRedDesc,
+                redDesc: tr.pillBlueDesc,
+                onBlue: chooseLearn,
+                onRed: chooseSkip,
               ),
             ),
           ]),
@@ -164,6 +167,10 @@ class PillCards extends StatelessWidget {
   final String lead;
   final String blueAction;
   final String redAction;
+  /// Опис під дією; без нього - звичний для кольору ([tr.pillBlueDesc] /
+  /// [tr.pillRedDesc]).
+  final String? blueDesc;
+  final String? redDesc;
   final VoidCallback? onBlue;
   final VoidCallback? onRed;
   const PillCards(
@@ -171,6 +178,8 @@ class PillCards extends StatelessWidget {
       required this.lead,
       required this.blueAction,
       required this.redAction,
+      this.blueDesc,
+      this.redDesc,
       this.onBlue,
       this.onRed});
 
@@ -221,10 +230,10 @@ class PillCards extends StatelessWidget {
         child: Text(lead, style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.3)),
       ),
       card('pill-word-blue', tr.pillBlue, kPillBlue, const Color(0xFF6F9BFF), tr.pillBlueLabel,
-          tr.pillBlueDesc, blueAction, onBlue),
+          blueDesc ?? tr.pillBlueDesc, blueAction, onBlue),
       const SizedBox(height: 10),
       card('pill-word-red', tr.pillRed, kPillRed, const Color(0xFFFF6B6B), tr.pillRedTitle,
-          tr.pillRedDesc, redAction, onRed),
+          redDesc ?? tr.pillRedDesc, redAction, onRed),
     ]);
   }
 }

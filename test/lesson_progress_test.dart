@@ -29,7 +29,7 @@ void main() {
     expect(await repo.getMeta(lessonProgressKey('basics')), '0');
   });
 
-  test('міграція: «червона» і пасіка є - 100%', () async {
+  test('міграція: «пройти навчання» і пасіка є - 100%', () async {
     await repo.setMeta('intro_done', '1');
     await repo.setMeta(kTutorialModeKey, 'on');
     await repo.addApiary('Моя');

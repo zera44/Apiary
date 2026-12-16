@@ -53,7 +53,7 @@ import 'whats_new_screen.dart';
 /// на головний екран; список пасік — через меню ☰); інакше — список.
 Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = false}) async {
   // перший «Почати» на щойно встановленому застосунку: пасічник пропонує вибір
-  // (червона - навчання, синя - без нього); показується один раз
+  // (синя - навчання, червона - без нього); показується один раз
   if (await introPending(repo)) {
     if (!nav.mounted) return;
     // знайомство показується один раз (після встановлення чи скидання навчання):
@@ -77,7 +77,7 @@ Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = fals
         return;
       }
     }
-    // режим «навчання по розділах»: червона - ввімкнено, синя - вимкнено
+    // режим «навчання по розділах»: синя - ввімкнено, червона - вимкнено
     await setTutorialMode(repo, learn);
     if (!learn) {
       AppTextScale.endIntro();

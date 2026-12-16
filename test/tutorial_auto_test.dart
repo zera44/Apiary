@@ -327,7 +327,8 @@ void main() {
         await settle(tester);
         await tester.tap(find.byKey(ValueKey(key)));
         await settle(tester);
-        expect(result, key == 'pill-word-red', reason: key);
+        // синя - пройти навчання, червона - без нього
+        expect(result, key == 'pill-word-blue', reason: key);
         expect(find.byKey(ValueKey(key)), findsNothing);
       }
     });
