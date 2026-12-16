@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../l10n/l10n.dart';
 import '../ui/common.dart';
 import '../ui/guide_bubble.dart';
 import '../ui/mode_toggle.dart';
@@ -265,62 +267,38 @@ class _LessonLayerState extends State<LessonLayer> {
   }
 }
 
-/// Пасічник [cue.pic] на перемикачі режимів і хмарка праворуч від нього.
+/// Репліка кроку - у форматі «Базових понять»: унизу картка з медовим ободком
+/// (пасічник ліворуч, текст праворуч, «Далі» внизу картки, золота «Завершити»
+/// праворуч угорі). Завжди внизу, не стрибає нагору.
+/// [drawToggle] лишено для сумісності: копії перемикача карти в уроках немає.
 List<Widget> lessonPicScene(LessonCue cue,
     {double bottomInset = 0, bool drawToggle = true, VoidCallback? onFinish}) {
-  final pic = cue.pic;
-  // масштаб - як у пасічника на перемикачі (beekeeper_on_toggle.webp)
-  const s = kLessonLeaningHeight / 709;
-  const left0 = kToggleLeft + (kToggleW - 500 * s) / 2;
-  final bottom0 = kToggleLessonBottom + kToggleH - 10 + bottomInset;
-  final toggle = drawToggle
-      ? Positioned(
-          left: kToggleLeft,
-          bottom: kToggleLessonBottom + bottomInset,
-          child: const IgnorePointer(child: ModeToggle(editing: false, decorative: true)),
-        )
-      : null;
-  final image = Positioned(
-    left: left0 + (250 - pic.headX) * s,
-    bottom: bottom0 + (446.7 - pic.headUp) * s,
-    child: IgnorePointer(
-      child: Image.asset(pic.asset, height: pic.h * s, filterQuality: FilterQuality.medium),
-    ),
-  );
-  Widget? below;
-  double gap = kLessonNoButtonGap;
-  if (cue.onContinue != null) {
-    below = LessonContinue(onContinue: cue.onContinue!, onFinish: onFinish);
-    gap = 0; // висота - за шириною (див. LessonContinue)
-  } else if (cue.onDone != null) {
-    below = LessonDoneButton(onPressed: cue.onDone!);
-    gap = 0;
-  } else if (onFinish != null) {
-    // крок, де треба щось натиснути чи заповнити: вийти з уроку можна завжди
-    below = Padding(
-      padding: const EdgeInsets.only(left: 10, top: 10),
-      child: Center(child: LessonFinishLink(onPressed: onFinish)),
-    );
-    gap = 0;
-  }
-  final bubble = GuideBubble(
-    text: cue.text,
-    image: null,
-    imageLeft: 0,
-    below: below,
-    gap: gap,
-  );
+  final buttons = <Widget>[
+    if (cue.onDone != null)
+      LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: cue.onDone!, yellow: true)
+    else if (cue.onContinue != null)
+      LessonBubbleButton(label: tr.nextAction, icon: TablerIcons.chevron_right, onPressed: cue.onContinue!),
+  ];
+  final exit = cue.onDone == null ? onFinish : null;
   return [
-    if (toggle != null && !pic.toggleOnTop) toggle,
-    image,
-    if (toggle != null && pic.toggleOnTop) toggle,
     Positioned(
-      left: kLessonBubbleLeft,
-      right: 0,
-      bottom: kLessonOnButtonBottom + bottomInset,
+      left: 8,
+      right: 8,
+      bottom: kToggleLessonBottom + bottomInset,
       child: Material(
         type: MaterialType.transparency,
-        child: below == null ? IgnorePointer(child: bubble) : bubble,
+        child: LessonBubbleTop(
+          child: LessonCard(
+            // своя картинка кроку (в тому ж масштабі - див. [MascotBust])
+            avatar: cue.pic.asset,
+            text: cue.text,
+            buttons: buttons,
+            ignore: buttons.isEmpty && exit == null,
+            mascot: true,
+            // «Завершити» - у хмарці праворуч угорі
+            onFinish: exit,
+          ),
+        ),
       ),
     ),
   ];

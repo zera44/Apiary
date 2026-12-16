@@ -521,8 +521,11 @@ class _StockScreenState extends State<StockScreen> {
   double _tileMinHeight(BuildContext context) {
     final sc = MediaQuery.textScalerOf(context);
     final name = sc.scale(13) * 1.3 * 2;
-    final btn = math.max(36.0, sc.scale(13) * 1.2 * 2 + 6);
-    return name + 5 + 70 + 6 + btn * 2 + 6;
+    // кнопки - висотою 48 (PillButton.snapHeight), а не 36: інакше фото
+    // стискається й «Час докупити», значок і залишок налазять одне на одне
+    final btn = math.max(PillButton.snapHeight(36), sc.scale(13) * 1.2 * 2 + 6);
+    // фото - не нижче 100: смуга «Час докупити», значок і залишок не налазять
+    return name + 5 + 100 + 6 + btn * 2 + 6;
   }
 
   /// Співвідношення сторін плитки: 0.62, але не нижча за [_tileMinHeight].

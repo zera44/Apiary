@@ -133,10 +133,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35),
               ),
             ),
-            Expanded(
+            // поле не на весь екран: до 320 заввишки, «Надіслати» - одразу під ним
+            // (і в уроці картка пасічника не лягає на поле)
+            Flexible(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TourTarget('feedback-input', child: TextField(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: TourTarget('feedback-input', child: TextField(
                   controller: _ctrl,
                   autofocus: true,
                   expands: true,
@@ -152,6 +156,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     if (_error != null) setState(() => _error = null);
                   },
                 )),
+                ),
               ),
             ),
             if (_error != null)

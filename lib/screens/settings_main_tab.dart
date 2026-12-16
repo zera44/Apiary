@@ -62,6 +62,8 @@ class MainSettingsTab extends StatelessWidget {
             ]),
             TourTarget('settings-notifications', child: _NotificationsSection(repo: repo)),
           ],
+          // в уроці - запас знизу: останній рядок прокручується над картку уроку
+          const LessonSlack(),
         ],
       );
 }

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'whole_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -217,14 +216,11 @@ List<Widget> lessonScene({
   // «Завершити» - не в хмарці, а внизу праворуч поруч із перемикачем: хмарка
   // нижча, кнопка завжди на одному місці
   // на всіх кроках уроку (крім фіналу, де вже є жовта «Завершити» з галочкою)
-  final exit = !done && finish != null && overBottom == null;
-  if (!done && finish != null && overBottom != null) {
-    buttons.insert(
-        0,
-        LessonBubbleButton(
-            key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true));
-  }
-  final interactive = onTap != null || below != null || buttons.isNotEmpty || onBack != null;
+  // «Завершити» - у хмарці праворуч угорі (навпроти «Назад»), на всіх кроках,
+  // крім фіналу, де вже є жовта «Завершити» з галочкою
+  final cardFinish = !done && finish != null ? onFinish : null;
+  final interactive =
+      onTap != null || below != null || buttons.isNotEmpty || onBack != null || cardFinish != null;
   return [
     // решта екрана притемнена, крім цілей у медовому ободку
     const Positioned.fill(child: LessonScrim()),
@@ -260,8 +256,8 @@ List<Widget> lessonScene({
                       onTap: onTap,
                       ignore: !interactive,
                       mascot: true,
-                      mascotHeight: 86,
                       onBack: onBack,
+                      onFinish: cardFinish,
                     ),
                   ),
                 ),
@@ -270,25 +266,51 @@ List<Widget> lessonScene({
           ),
         ),
       ),
-    if (exit)
-      Builder(
-        builder: (context) => Positioned(
-          right: 12,
-          bottom: kToggleLessonBottom + bottomInset,
-          height: kToggleH,
-          width: math.max(0.0, MediaQuery.sizeOf(context).width - kToggleLeft - kToggleW - 76),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              // золота, з чорним написом - як «Завершити» наприкінці уроку
-              child: LessonBubbleButton(
-                  key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true),
-            ),
-          ),
-        ),
-      ),
   ];
+}
+
+/// Пасічник у хмарці уроку - цілим малюнком, в одному масштабі для всіх:
+/// малюнки намальовані в різних масштабах, тож кожен зводиться так, щоб криси
+/// капелюха були однієї ширини (пасічник - одного розміру), без обрізання.
+class MascotBust extends StatelessWidget {
+  final String asset;
+  const MascotBust(this.asset, {super.key});
+
+  /// Ширина крис капелюха на екрані.
+  static const double _brim = 56;
+
+  /// Найменша висота місця під пасічника (звичайний пасічник «Базових понять»).
+  static const double height = 88;
+
+  /// Малюнок: ширина й висота, ширина крис капелюха (px малюнка).
+  static const _geo = <String, (double, double, double)>{
+    'assets/guide/beekeeper_on_toggle.webp': (500, 709, 452),
+    'assets/guide/beekeeper_stung.webp': (500, 709, 452),
+    'assets/guide/beekeeper_blueprint.webp': (506, 802, 452),
+    'assets/guide/beekeeper_scheming.webp': (480, 802, 452),
+    'assets/guide/beekeeper_thinking.webp': (669, 802, 452),
+    'assets/guide/beekeeper_surprised.webp': (606, 737, 451),
+    'assets/guide/beekeeper_newspaper.webp': (500, 802, 458),
+    'assets/guide/beekeeper_templates.webp': (500, 792, 446),
+    'assets/guide/beekeeper_professor.webp': (500, 794, 452),
+    'assets/guide/beekeeper_laptop.webp': (500, 588, 336),
+    'assets/guide/beekeeper_mailbox_bee.webp': (500, 426, 239),
+    'assets/guide/beekeeper_honey_frame.webp': (626, 976, 572),
+    'assets/guide/robot.webp': (476, 694, 456),
+    'assets/guide/bear_on_toggle.webp': (500, 676, 452),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final (w, h, brim) = _geo[asset] ?? (500.0, 709.0, 452.0);
+    final k = _brim / brim;
+    return Image.asset(asset,
+        key: const ValueKey('lesson-mascot'),
+        width: w * k,
+        height: h * k,
+        fit: BoxFit.fill,
+        filterQuality: FilterQuality.medium);
+  }
 }
 
 /// Нижній край хмарки уроку: над перемикачем режимів (і над «+ Карта»).
@@ -305,10 +327,12 @@ class LessonCard extends StatelessWidget {
 
   /// Маскот на зріст усередині хмарки, а не кружечок.
   final bool mascot;
-  final double mascotHeight;
 
   /// Стрілочка «Назад» зліва вгорі (над маскотом).
   final VoidCallback? onBack;
+
+  /// «Завершити» - праворуч угорі хмарки, навпроти «Назад».
+  final VoidCallback? onFinish;
   const LessonCard(
       {required this.avatar,
       this.text,
@@ -317,8 +341,8 @@ class LessonCard extends StatelessWidget {
       this.onTap,
       this.ignore = false,
       this.mascot = false,
-      this.mascotHeight = 112,
-      this.onBack});
+      this.onBack,
+      this.onFinish});
 
   @override
   Widget build(BuildContext context) {
@@ -341,11 +365,13 @@ class LessonCard extends StatelessWidget {
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-          constraints: BoxConstraints(minHeight: mascotHeight + 20),
-          // «Назад» - над маскотом; пасічник завжди внизу хмарки, не стрибає від довжини тексту
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (onBack != null) ...[
+          constraints: const BoxConstraints(minHeight: MascotBust.height + 20),
+          // угорі: «Назад» ліворуч, «Завершити» праворуч; пасічник завжди внизу
+          // хмарки, не стрибає від довжини тексту
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (onBack != null || onFinish != null) ...[
+            Row(children: [
+              if (onBack != null)
                 CircleIconButton(
                   key: const ValueKey('lesson-back'),
                   icon: 'back_arrow',
@@ -355,12 +381,17 @@ class LessonCard extends StatelessWidget {
                   tooltip: tr.back,
                   onPressed: onBack,
                 ),
-                const SizedBox(height: 6),
-              ],
-              IgnorePointer(
-                child: Image.asset(avatar,
-                    key: const ValueKey('lesson-mascot'), height: mascotHeight, filterQuality: FilterQuality.medium),
-              ),
+              const Spacer(),
+              if (onFinish != null)
+                LessonBubbleButton(
+                    key: const ValueKey('lesson-finish'), label: tr.finish, onPressed: onFinish!, yellow: true),
+            ]),
+            const SizedBox(height: 6),
+          ],
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // усі пасічники - в одному масштабі й однаковій рамці
+              IgnorePointer(child: MascotBust(avatar)),
             ]),
             const SizedBox(width: 10),
             Expanded(
@@ -377,6 +408,7 @@ class LessonCard extends StatelessWidget {
                 ],
               ]),
             ),
+          ]),
           ]),
         ),
       ]);

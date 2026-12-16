@@ -1,0 +1,147 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:apiary/data/database.dart';
+import 'package:apiary/data/repository.dart';
+import 'package:apiary/icons/app_icons.dart';
+import 'package:apiary/screens/home_screen.dart';
+import 'package:apiary/screens/tutorial_screen.dart';
+import 'package:apiary/screens/whats_new_screen.dart';
+import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/ui/common.dart';
+import 'package:apiary/ui/first_hints.dart';
+import 'package:apiary/ui/text_scale.dart';
+import 'package:apiary/ui/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Аудит: на кожному кроці уроків-екскурсій - знімок і чи не лежить картка уроку
+/// чи «Завершити» на цілі кроку. SHOTS_OUT - куди класти знімки.
+void main() {
+  late Repository repo;
+  final out = Platform.environment['SHOTS_OUT'] ?? '${Directory.systemTemp.path}/lesson_audit';
+  Directory(out).createSync(recursive: true);
+  final sdk = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+  final pubCache = Platform.environment['PUB_CACHE'] ?? '${Platform.environment['HOME']}/.pub-cache';
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    sqfliteFfiInit();
+    await AppIcons.load();
+    Hints.enabled = false;
+    WhatsNewScreen.enabled = false;
+    HomeScreen.mapBackdrop = false;
+    HomeScreen.autoIntro = false;
+    Future<ByteData> bytes(String p) async => ByteData.sublistView(File(p).readAsBytesSync());
+    final roboto = FontLoader('Roboto');
+    for (final w in ['Regular', 'Medium', 'Bold', 'Black']) {
+      roboto.addFont(bytes('$sdk/Roboto-$w.ttf'));
+    }
+    await roboto.load();
+    final tablerDir = Directory('$pubCache/hosted/pub.dev').listSync().whereType<Directory>()
+        .firstWhere((d) => d.path.contains('flutter_tabler_icons-'));
+    final tabler = FontLoader('packages/flutter_tabler_icons/tabler-icons')
+      ..addFont(bytes('${tablerDir.path}/assets/fonts/tabler-icons.ttf'));
+    await tabler.load();
+  });
+
+  setUp(() async {
+    final db = await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath);
+    repo = Repository(db);
+    await repo.init();
+  });
+  tearDown(() async => repo.db.close());
+
+  Future<void> settle(WidgetTester tester, [int n = 8]) async {
+    for (var i = 0; i < n; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  Future<Repository> sandbox() async {
+    final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
+    await r.prepareLikeFreshInstall();
+    return r;
+  }
+
+  final root = GlobalKey();
+  Future<void> shoot(WidgetTester tester, String file) async {
+    await tester.runAsync(() async {
+      final b = root.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 1);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('$out/$file.png').writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  }
+
+  Rect? rectOf(WidgetTester tester, Finder f) =>
+      f.evaluate().isEmpty ? null : tester.getRect(f.last);
+
+  final scale = double.tryParse(Platform.environment['SCALE'] ?? '') ?? 1.0;
+  for (final title in ['Мої пасіки', 'QR-код', 'Склад', 'Фінанси', 'ШІ-помічник', 'Налаштування', 'Зворотний зв\'язок']) {
+    testWidgets('аудит: $title', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      AppTextScale.value.value = scale;
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(RepaintBoundary(
+          key: root,
+          child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              builder: (_, child) => AppTextScale.apply(child!),
+              theme: buildAppTheme().copyWith(textTheme: buildAppTheme().textTheme.apply(fontFamily: 'Roboto')),
+              home: TutorialScreen(realRepo: repo, openSandbox: sandbox))));
+      await settle(tester, 5);
+      final secOf = {'Мої пасіки': 'rounds', 'Налаштування': 'settings', 'Зворотний зв\'язок': 'settings'};
+      final sec = secOf[title] ?? 'modules';
+      if (sec != 'rounds') {
+        final header = find.descendant(of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
+        await tester.scrollUntilVisible(header.first, 200, scrollable: find.byType(Scrollable).first);
+        await settle(tester, 2);
+        await tester.tap(header.first);
+        await settle(tester, 2);
+      }
+      await tester.scrollUntilVisible(find.text(title).last, 200, scrollable: find.byType(Scrollable).first);
+      await settle(tester, 2);
+      await tester.tap(find.text(title).last);
+      await settle(tester, 12);
+      final slug = title.replaceAll(RegExp(r"[^A-Za-zА-Яа-яІіЇїЄєҐґ]"), '_');
+      for (var k = 0; k < 30; k++) {
+        if (find.byType(GuideHost).evaluate().isEmpty) break;
+        final st = tester.state<GuideHostState>(find.byType(GuideHost));
+        final steps = tester.widget<GuideHost>(find.byType(GuideHost)).steps;
+        final i = st.step;
+        final s = steps[i];
+        final target = s.target == null ? null : TourTarget.rectOf(s.target!);
+        final card = rectOf(tester, find.byKey(const ValueKey('lesson-bubble')));
+        final fin = rectOf(tester, find.byKey(const ValueKey('lesson-finish')));
+        final hitCard = target != null && card != null && target.overlaps(card);
+        final hitFin = target != null && fin != null && target.overlaps(fin);
+        await shoot(tester, '${scale}_${slug}_${i.toString().padLeft(2, '0')}');
+        // ignore: avoid_print
+        print('AUDIT\t$title\t$i\t${s.target}\t${s.tap ? 'tap' : s.free ? 'free' : 'look'}\t'
+            '${hitCard ? 'CARD' : ''}${hitFin ? ' FINISH' : ''}\t${target == null ? '-' : 'target ${target.top.round()}-${target.bottom.round()}'}\t'
+            'card ${card?.top.round()}-${card?.bottom.round()}\t${s.text.replaceAll('\n', ' ').substring(0, s.text.length.clamp(0, 70))}');
+        final next = find.descendant(of: find.byType(GuideHost), matching: find.text('Далі'));
+        if (next.evaluate().isNotEmpty) {
+          await tester.tap(next.last, warnIfMissed: false);
+        } else if (s.tap && target != null) {
+          await tester.tapAt(target.center);
+        } else {
+          break;
+        }
+        await settle(tester, 8);
+        if (find.byType(GuideHost).evaluate().isNotEmpty &&
+            tester.state<GuideHostState>(find.byType(GuideHost)).step == i) {
+          // ignore: avoid_print
+          print('AUDIT\t$title\t$i\tSTUCK');
+          break;
+        }
+      }
+    });
+  }
+}

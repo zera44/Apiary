@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../ui/guide_bubble.dart';
+import '../ui/mode_toggle.dart';
 import '../ui/theme.dart';
 import 'lesson.dart';
 
@@ -112,6 +113,52 @@ class TourTarget extends StatefulWidget {
     return best;
   }
 
+  /// Верх нижньої панелі екрана (глобально): цілі поза прокруткою, що стоять
+  /// унизу одна над одною («+ Карта», «Згенерувати», поле вводу помічника…).
+  /// Картка уроку стоїть над нею. Немає панелі - [screenBottom].
+  static double bottomBarTop(double screenBottom) {
+    final rects = <Rect>[];
+    for (final t in _all) {
+      if (!t.mounted) continue;
+      final route = ModalRoute.of(t.context);
+      if (route != null && !route.isCurrent) continue;
+      if (Scrollable.maybeOf(t.context) != null) continue;
+      final box = t.context.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final r = box.localToGlobal(Offset.zero) & box.size;
+      if (r.height < 160) rects.add(r);
+    }
+    var top = screenBottom;
+    for (var changed = true; changed;) {
+      changed = false;
+      for (final r in rects) {
+        if (r.top < top && r.bottom >= top - 40) {
+          top = r.top;
+          changed = true;
+        }
+      }
+    }
+    return top;
+  }
+
+  /// Ціль [name] у прокрутці й нижча за [limit] (глобально) - прокрутити так,
+  /// щоб стала над карткою уроку.
+  static void scrollAbove(String name, double limit) {
+    for (final t in _all) {
+      if (t.widget.name != name || !t.mounted) continue;
+      final route = ModalRoute.of(t.context);
+      if (route != null && !route.isCurrent) continue;
+      final pos = Scrollable.maybeOf(t.context)?.position;
+      final box = t.context.findRenderObject();
+      if (pos == null || box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final r = box.localToGlobal(Offset.zero) & box.size;
+      final by = r.bottom + 12 - limit;
+      if (by <= 0 || pos.axis != Axis.vertical) continue;
+      final to = (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      if (to != pos.pixels) pos.jumpTo(to);
+    }
+  }
+
   @override
   State<TourTarget> createState() => _TourTargetState();
 }
@@ -154,6 +201,19 @@ class GuidedLesson {
   });
 }
 
+/// Запас у кінці списку під час уроку: щоб останній рядок можна було
+/// прокрутити вище картки уроку. Ставити останнім елементом прокрутки.
+class LessonSlack extends StatelessWidget {
+  const LessonSlack({super.key});
+
+  /// Іде урок-екскурсія - висота запасу, інакше 0.
+  static final height = ValueNotifier<double>(0);
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+      valueListenable: height, builder: (_, h, __) => SizedBox(height: h));
+}
+
 /// Маршрут уроку: власний навігатор з першим екраном і шар пасічника над ним.
 class GuideHost extends StatefulWidget {
   final List<GuideStep> steps;
@@ -183,6 +243,9 @@ class GuideHostState extends State<GuideHost>
   late final Ticker _ticker;
   int _step = 0;
   Rect? _target;
+
+  /// Висота нижньої панелі екрана (картка уроку - над нею).
+  double _bar = 0;
   bool _finished = false;
 
   /// Форму вільного кроку вже показано (див. [GuideStep.form]).
@@ -199,10 +262,12 @@ class GuideHostState extends State<GuideHost>
   void initState() {
     super.initState();
     _ticker = createTicker(_tick)..start();
+    LessonSlack.height.value = kLessonReserve;
   }
 
   @override
   void dispose() {
+    LessonSlack.height.value = 0;
     _ticker.dispose();
     super.dispose();
   }
@@ -235,6 +300,20 @@ class GuideHostState extends State<GuideHost>
           return;
         }
       }
+    }
+    final self = _self.currentContext?.findRenderObject();
+    if (self is RenderBox && self.hasSize) {
+      final bottom = self.localToGlobal(Offset(0, self.size.height)).dy;
+      final bar = (bottom - TourTarget.bottomBarTop(bottom)).clamp(0.0, self.size.height / 2);
+      if ((bar - _bar).abs() > 0.5) setState(() => _bar = bar);
+      // ціль у прокрутці під карткою - прокрутити вище
+      final card = lessonBubbleTop.value;
+      // запас у кінці списків - на висоту картки (на великому шрифті вона вища)
+      if (card > 0) {
+        final slack = (bottom - card + 12).clamp(kLessonReserve, bottom);
+        if ((LessonSlack.height.value - slack).abs() > 1) LessonSlack.height.value = slack;
+      }
+      if (s.target != null && card > 0) TourTarget.scrollAbove(s.target!, card);
     }
     final r = _local(s.target);
     if (r != _target) setState(() => _target = r);
@@ -318,12 +397,12 @@ class GuideHostState extends State<GuideHost>
       onDone: s.done ? _done : null,
     );
     final pad = MediaQuery.paddingOf(context);
-    final scene = SizedBox(
-      height: kLessonReserve,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: lessonPicScene(cue, onFinish: _exit),
-      ),
+    // на весь екран: картка росте вгору від свого місця й ловить дотики цілком
+    final scene = Stack(
+      clipBehavior: Clip.none,
+      // є нижня панель - картка й «Завершити» одразу над нею
+      children: lessonPicScene(cue,
+          onFinish: _exit, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
     );
     return PopScope(
       canPop: false,
@@ -333,8 +412,6 @@ class GuideHostState extends State<GuideHost>
       },
       child: LayoutBuilder(
         builder: (context, box) {
-          // ціль унизу - пасічник із хмаркою переходить нагору, щоб її не закривати
-          final top = (_target?.bottom ?? 0) > box.maxHeight - kLessonReserve;
           return Stack(
             key: _self,
             children: [
@@ -358,11 +435,9 @@ class GuideHostState extends State<GuideHost>
                     child: CustomPaint(painter: _ScrimPainter(_target)),
                   ),
                 ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: top ? pad.top + 8 : null,
-                bottom: top ? null : pad.bottom,
+              // картка уроку - завжди внизу (не стрибає нагору)
+              Positioned.fill(
+                bottom: pad.bottom,
                 child: scene,
               ),
             ],
