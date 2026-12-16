@@ -3,26 +3,36 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/models.dart';
 import 'theme.dart';
+import 'whole_words.dart';
 import '../l10n/l10n.dart';
 
-/// Вибір типу даних параметра: картки по дві в рядку — значок або приклад
-/// значення й назва. Обрана — медова.
+/// Вибір типу даних параметра: плитки по три в ряд (на великому шрифті чи
+/// коли слово назви не вміщується - по дві): кружечок зі значком чи прикладом
+/// значення й назва під ним. Обрана - медова.
 class DataTypePicker extends StatelessWidget {
   final String value;
   final ValueChanged<String>? onChanged; // null — тип змінювати не можна
-  const DataTypePicker({super.key, required this.value, this.onChanged});
 
-  /// Що показати ліворуч у картці: приклад значення або значок.
+  /// Які типи показати (типово - усі, крім «Кольору»).
+  final List<String>? types;
+  const DataTypePicker({super.key, required this.value, this.onChanged, this.types});
+
+  static const _label = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+
+  /// Що показати в кружечку: приклад значення або значок.
   static Widget glyph(String type, Color color) {
     Widget t(String s) => Text(s,
-        style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w800, height: 1));
+        maxLines: 1,
+        softWrap: false,
+        textScaler: TextScaler.noScaling,
+        style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w800, height: 1));
     Widget i(IconData d) => Icon(d, size: 18, color: color);
     return switch (type) {
       DataTypes.int_ => t('123'),
       DataTypes.float_ => t('1,5'),
       DataTypes.date => i(TablerIcons.calendar),
       DataTypes.bool_ => i(TablerIcons.toggle_right),
-      DataTypes.choice => i(TablerIcons.chevron_down),
+      DataTypes.choice => i(TablerIcons.list),
       DataTypes.color => i(TablerIcons.palette),
       _ => t(tr.textTypeIcon),
     };
@@ -31,48 +41,57 @@ class DataTypePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onChanged != null;
+    final list = [for (final k in types ?? DataTypes.keys) if (types != null || k != DataTypes.color) k];
     return LayoutBuilder(builder: (context, box) {
-      final w = (box.maxWidth - 8) / 2;
+      final big = MediaQuery.textScalerOf(context).scale(1) >= 1.3;
+      final w3 = (box.maxWidth - 16) / 3;
+      final fits3 = !big &&
+          list.every((k) => widestWordOf(context, DataTypes.label(k), _label) + 12 <= w3);
+      final cols = fits3 ? 3 : 2;
+      final w = (box.maxWidth - 8 * (cols - 1)) / cols;
       return Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final (key, label) in DataTypes.all)
-          SizedBox(
-            width: w,
-            height: 48,
-            child: _card(key, label, enabled),
-          ),
+        for (final k in list) SizedBox(width: w, child: _tile(k, DataTypes.label(k), enabled)),
       ]);
     });
   }
 
-  Widget _card(String key, String label, bool enabled) {
+  Widget _tile(String key, String label, bool enabled) {
     final selected = key == value;
     final fg = selected ? Colors.white : (enabled ? AppColors.text : AppColors.textMuted);
-    return Material(
-      color: selected ? AppColors.accent : AppColors.darkBtn,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: enabled && !selected ? () => onChanged!(key) : null,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-                color: selected ? AppColors.create : AppColors.hive.withValues(alpha: 0.25)),
-          ),
-          child: Row(children: [
-            SizedBox(width: 30, child: Center(child: glyph(key, fg))),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      color: fg,
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.accent : AppColors.darkBtn,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: enabled && !selected ? () => onChanged!(key) : null,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 84),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                  color: selected ? AppColors.create : AppColors.hive.withValues(alpha: 0.25)),
             ),
-          ]),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: selected ? Colors.black.withValues(alpha: 0.2) : AppColors.typeBtn,
+                    shape: BoxShape.circle),
+                child: glyph(key, fg),
+              ),
+              const SizedBox(height: 6),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: _label.copyWith(
+                      color: fg, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+            ]),
+          ),
         ),
       ),
     );

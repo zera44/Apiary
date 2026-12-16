@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -6,14 +6,17 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../ui/common.dart';
+import '../ui/guide_bubble.dart' show lessonBubbleTop;
+import '../ui/mode_toggle.dart' show kToggleLessonBottom;
 import '../ui/type_picker.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import '../tutorial/lesson.dart';
-import '../tutorial/lessons.dart' show kVisitKeys, kVisitsGroup;
+import '../tutorial/lessons.dart' show kLessonVisitKey, kVisitsGroup;
 import 'history_screen.dart';
 import '../l10n/l10n.dart';
 
-/// Кому застосувати набір і порядок параметрів (перемикач унизу).
+/// Кому застосувати набір і порядок параметрів (перемикач угорі).
 enum ApplyScope {
   /// Лише цьому вулику.
   hive,
@@ -26,24 +29,26 @@ enum ApplyScope {
   apiary,
 }
 
-/// Екран «Таблиця параметрів» (порт parameters_screen.py).
+/// Екран «Параметри вулика»: один екран замість колишніх «Списку» й
+/// «Конструктора». Угорі - кому застосувати; нижче групи-розділи (як у картці
+/// вулика) з параметрами, наприкінці «Без групи» і «＋ Група». Перемикач у
+/// рядку - чи є параметр у картці; обов'язкові - із замочком. Тап по рядку -
+/// вікно дій (історія, перенести в групу, змінити назву, змінити порядок).
+/// «Назад» записує набір автоматично; «＋» угорі - новий параметр.
 ///
-/// Чекбоксом параметр із каталогу прив'язується до об'єкта; вихід «назад»
-/// автоматично записує весь набір. "+" — новий параметр у каталозі. Базові
-/// характеристики для типу об'єкта завжди позначені й заблоковані.
-///
-/// Два режими: для вже розміщеного об'єкта/групи ([ParametersScreen.forElement]
-/// — набір пишеться в базу) і для екземпляра в редакторі шаблону
-/// ([ParametersScreen.forTemplate] — обраний список повертається через
-/// Navigator.pop).
+/// Режими: для розміщеного об'єкта ([ParametersScreen.forElement] - набір
+/// пишеться в базу), для екземпляра в редакторі шаблону
+/// ([ParametersScreen.forTemplate] - обраний список повертається через
+/// Navigator.pop) і каталог ([ParametersScreen.catalog]: без перемикачів, у
+/// вікні дій - «Видалити»).
 class ParametersScreen extends StatefulWidget {
   final Repository repo;
   final MapElement? element;
   final List<String> initialIds;
   final String? elType;
 
-  /// Загальний каталог (з бокового меню): без вибору й без "Зберегти" —
-  /// лише створення, редагування, видалення та історія параметрів.
+  /// Загальний каталог (з «Налаштувань»): без вибору й без «Зберегти» —
+  /// лише створення, редагування, видалення, групи та історія параметрів.
   final bool catalog;
 
   /// Вкладка в «Налаштуваннях»: без власної верхньої панелі й рамки.
@@ -82,73 +87,55 @@ class ParametersScreen extends StatefulWidget {
   State<ParametersScreen> createState() => _ParametersScreenState();
 }
 
+/// Дія у вікні дій параметра.
+typedef _Act = ({String id, IconData icon, String label});
+
 class _ParametersScreenState extends State<ParametersScreen> {
   Repository get repo => widget.repo;
   List<Parameter>? params;
 
   /// УПОРЯДКОВАНИЙ список: порядок вибору = порядок показу на панелі.
   List<String> selected = [];
-
-  /// Вкладка: 0 - «Список», 1 - «Конструктор» (групи обраних параметрів).
-  int _tab = 0;
   List<ParamGroup> groups = [];
-  String? _dragOver; // id групи ('' - пул без групи), над якою тримають параметр
+
+  /// Згорнуті розділи (id групи, '' - «Без групи»).
+  final Set<String> _collapsed = {};
+
+  /// Розділ, у якому зараз міняють порядок (ручки ⋮⋮ на рядках).
+  String? _reorder;
 
   String? get targetType => widget.element?.type ?? widget.elType;
 
   LessonController? get _lesson => widget.lesson;
 
-  /// Урок: три базові характеристики обходу (їх розкладають у «Обходи»).
-  List<String> _visitIds = const [];
+  /// Урок: характеристика обходу, яку переносять в «Обходи».
+  String? _lessonVisit;
 
   @override
   void initState() {
     super.initState();
-    final l = _lesson;
-    if (l != null) {
-      _tab = _lessonTab(l.step) ?? 0;
-      l.addListener(_onLesson);
-    }
+    _lesson?.addListener(_onLesson);
     _init();
   }
 
   @override
   void dispose() {
     _lesson?.removeListener(_onLesson);
-    _autoScroll?.cancel();
-    _consScroll.dispose();
     super.dispose();
   }
 
-  /// Яку вкладку показує крок уроку (null - не важливо).
-  static int? _lessonTab(int step) => step >= 8 && step <= 11 ? 1 : (step >= 3 && step <= 13 ? 0 : null);
-
+  // перемикач «Застосувати до» з'являється на своєму кроці
   void _onLesson() {
-    if (!mounted) return;
-    // перебудувати й тоді, коли вкладка та сама (перемикач з'являється на кроці 11)
-    final want = _lessonTab(_lesson!.step);
-    setState(() {
-      if (want != null) _tab = want;
-    });
-  }
-
-  void _setTab(int i) {
-    if (i == _tab) return;
-    // в уроці вкладку веде сам урок (свайп не має збити крок), крім
-    // «Відкрий конструктор»
-    final l = _lesson;
-    if (l != null && !(i == 1 && l.step == 7)) return;
-    setState(() => _tab = i);
-    if (i == 1) _lesson?.advance(7, 8);
+    if (mounted) setState(() {});
   }
 
   Future<void> _init() async {
     groups = await repo.paramGroups();
-    if (_lesson != null) {
-      _visitIds = [
-        for (final k in kVisitKeys)
-          if (await repo.baseParameterId('hive', k) case final id?) id
-      ];
+    final l = _lesson;
+    if (l != null) {
+      _lessonVisit = await repo.baseParameterId('hive', kLessonVisitKey);
+      final v = _lessonVisit == null ? null : await repo.getParameter(_lessonVisit!);
+      if (v != null) l.setData('visit', v.name);
     }
     if (widget.element != null) {
       selected = await repo.attachedParameterIds(widget.element!.entity, elType: targetType);
@@ -207,11 +194,11 @@ class _ParametersScreenState extends State<ParametersScreen> {
     if (l != null) {
       // в уроці «назад» - на кроці «Повернімось до вулика»; раніше - вихід з уроку
       // (а після нього, з панелі на фіналі, - звичайне «назад»)
-      if (l.step < 13) {
+      if (l.step < 15) {
         l.exit();
         return;
       }
-      l.advance(13, 14);
+      l.advance(15, 16);
     }
     if (widget.catalog || params == null) {
       Navigator.pop(context); // поки список не завантажено — нічого не знімаємо
@@ -256,208 +243,38 @@ class _ParametersScreenState extends State<ParametersScreen> {
     }
   }
 
-  /// Форма "Новий параметр" / "Редагувати параметр". Повертає id
-  /// створеного параметра (для нового), інакше null.
+  /// Форма «Новий параметр» / «Редагувати параметр» на весь екран. Повертає
+  /// id створеного параметра (для нового), інакше null.
   ///
-  /// Тип даних обирається ОДИН раз — під час створення. Щоб перейти на
-  /// інший тип, створюють новий параметр і переносять у нього історію
-  /// (кнопка "Перенести історію…" у формі редагування).
+  /// Тип даних змінюється, поки немає записів. Щоб перейти на інший тип
+  /// пізніше, створюють новий параметр і переносять у нього історію (кнопка
+  /// «Перенести історію…» у формі редагування).
   Future<String?> _openForm([Parameter? param, String? presetName, String? presetUnit]) async {
     final isEdit = param != null;
     final isBase = param?.isBase ?? false;
-    final nameCtrl = TextEditingController(text: param?.name ?? presetName ?? '');
-    final unitCtrl = TextEditingController(text: param?.unit ?? presetUnit ?? '');
-    var type = param?.dataType ?? DataTypes.text;
-    var options = [...?param?.options];
-    final optionCtrl = TextEditingController();
-    String? formError;
-    var nameError = false;
-    var optionsError = false;
     // тип можна змінити, поки в параметра немає жодного запису (базовим — ніколи)
     final typeLocked = isEdit && (isBase || await repo.parameterHasRecords(param.id));
     if (!mounted) return null;
     final l = isEdit ? null : _lesson;
     l?.advance(3, 4);
 
-    final action = await showDialog<String>(
+    final res = await showGeneralDialog<ParamFormResult>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
-        final muted = TextStyle(color: AppColors.textMuted, fontSize: 12);
-        final note = TextStyle(color: AppColors.textMuted, fontSize: 10.5);
-        return lessonDialog(l, 'param-form', AlertDialog(
-          title: Text(isEdit ? tr.paramEdit : tr.paramNew),
-          content: SizedBox(
-            width: 340,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(tr.name, style: muted),
-                  const SizedBox(height: 4),
-                  TextField(
-                    controller: nameCtrl,
-                    // в уроці клавіатура закрила б пасічника - поле відкривають самі
-                    autofocus: !isEdit && l == null,
-                    readOnly: isBase,
-                    style: TextStyle(color: isBase ? AppColors.textMuted : AppColors.text),
-                    // decoration: null прибрав би заливку поля, тож завжди InputDecoration
-                    decoration: InputDecoration(
-                        enabledBorder: nameError ? redFieldBorder() : null,
-                        focusedBorder: nameError ? redFieldBorder() : null),
-                    onChanged: (v) {
-                      if (nameError) {
-                        setD(() {
-                          nameError = false;
-                          formError = null;
-                        });
-                      }
-                      // урок: назву вписали - «Не забудь зберегти»
-                      if (l != null) {
-                        if (v.trim().isNotEmpty) {
-                          l.advance(5, 6);
-                        } else {
-                          l.advance(6, 5);
-                        }
-                      }
-                    },
-                  ),
-                  if (isBase)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(tr.paramBaseNameLocked, style: muted),
-                    ),
-                  const SizedBox(height: 10),
-                  Text(tr.unit, style: muted),
-                  const SizedBox(height: 4),
-                  TextField(controller: unitCtrl, style: TextStyle(color: AppColors.text)),
-                  const SizedBox(height: 10),
-                  Text(tr.dataType, style: muted),
-                  const SizedBox(height: 6),
-                  DataTypePicker(
-                    value: type,
-                    // тип змінюється, поки немає записів
-                    onChanged: typeLocked ? null : (t) => setD(() => type = t),
-                  ),
-                  // «Список»: які варіанти обиратимуть під час огляду
-                  if (type == DataTypes.choice) ...[
-                    const SizedBox(height: 12),
-                    Text(tr.listOptions, style: muted),
-                    const SizedBox(height: 6),
-                    OptionsEditor(
-                      options: options,
-                      controller: optionCtrl,
-                      error: optionsError,
-                      onChanged: (o) => setD(() {
-                        options = o;
-                        formError = null;
-                        optionsError = false;
-                      }),
-                    ),
-                  ],
-                  if (formError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(formError!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.danger, fontSize: 12.5)),
-                    ),
-                  const SizedBox(height: 6),
-                  Text(
-                    isBase
-                        ? tr.paramBaseTypeLocked
-                        : typeLocked
-                            ? tr.paramTypeLocked
-                            : tr.paramTypeFree,
-                    textAlign: TextAlign.center,
-                    style: note,
-                  ),
-                  if (isEdit && !isBase) ...[
-                    const SizedBox(height: 8),
-                    PillButton(
-                      text: tr.paramMoveHistoryDots,
-                      bg: AppColors.neutralBtn,
-                      fg: AppColors.text,
-                      height: 38,
-                      fontSize: 13,
-                      onPressed: () => Navigator.pop(ctx, 'port'),
-                    ),
-                    // налаштувань із характеристиками більше немає - видаляють тут
-                    if (!widget.catalog) ...[
-                      const SizedBox(height: 8),
-                      PillButton(
-                        text: tr.paramDelete,
-                        bg: AppColors.danger,
-                        height: 38,
-                        fontSize: 13,
-                        onPressed: () => Navigator.pop(ctx, 'delete'),
-                      ),
-                    ],
-                  ],
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            Row(children: [
-              Expanded(
-                child: LessonTarget(
-                  lesson: l,
-                  name: 'form-cancel',
-                  radius: 14,
-                  child: PillButton(
-                      text: tr.cancel,
-                      bg: AppColors.neutralBtn,
-                      fg: AppColors.text,
-                      onPressed: () => Navigator.pop(ctx)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: LessonTarget(
-                  lesson: l,
-                  name: 'form-save',
-                  radius: 14,
-                  child: PillButton(
-                  text: tr.save,
-                  bg: AppColors.accent,
-                  onPressed: () {
-                    if (nameCtrl.text.trim().isEmpty) {
-                      setD(() {
-                        nameError = true;
-                        formError = tr.paramNeedName;
-                      });
-                      return;
-                    }
-                    if (type == DataTypes.choice) {
-                      // недописаний варіант у полі — теж додаємо
-                      final pending = optionCtrl.text.trim();
-                      if (pending.isNotEmpty &&
-                          !options.any((o) => o.toLowerCase() == pending.toLowerCase())) {
-                        options = [...options, pending];
-                        optionCtrl.clear();
-                      }
-                      if (options.length < 2) {
-                        setD(() {
-                          optionsError = true;
-                          formError = tr.paramNeedTwoOptions;
-                        });
-                        return;
-                      }
-                    }
-                    Navigator.pop(ctx, 'save');
-                  },
-                ),
-                ),
-              ),
-            ]),
-          ],
-        ));
-      }),
+      barrierColor: Colors.black54,
+      barrierLabel: '',
+      transitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (_, _, _) => ParamForm(
+        param: param,
+        presetName: presetName,
+        presetUnit: presetUnit,
+        typeLocked: typeLocked,
+        canDelete: !widget.catalog,
+        lesson: l,
+      ),
     );
-    // контролери не звільняємо одразу: діалог ще анімує закриття й
-    // користується ними (їх прибере збирач сміття)
+    if (!mounted) return null;
+    final action = res?.action;
     if (action == 'port' && param != null) {
       await _portFlow(param);
       return null;
@@ -466,11 +283,10 @@ class _ParametersScreenState extends State<ParametersScreen> {
       await _delete(param);
       return null;
     }
-    // урок: форму закрили («назад» системи) - знову крок «Створити параметр»
+    // урок: форму закрили («Скасувати» чи «назад» системи) - знову крок «Створити параметр»
     if (l != null && action != 'save' && l.step >= 4 && l.step <= 6) l.go(3);
-    final name = nameCtrl.text.trim();
-    final unit = unitCtrl.text.trim();
-    if (action != 'save' || name.isEmpty) return null;
+    if (res == null || action != 'save' || res.name.isEmpty) return null;
+    final name = res.name, unit = res.unit, type = res.type, options = res.options;
 
     String? created;
     if (isEdit) {
@@ -486,7 +302,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
           unit: unit.isEmpty ? null : unit,
           dataType: type,
           options: type == DataTypes.choice ? options : const []);
-      // новостворений параметр одразу позначаємо обраним
+      // новостворений параметр одразу увімкнено
       if (!widget.catalog) selected.add(created);
       if (l != null) {
         l.setData('param', name);
@@ -638,179 +454,37 @@ class _ParametersScreenState extends State<ParametersScreen> {
     ));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final list = params;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _back();
-      },
-      child: Scaffold(
-      body: SafeArea(
-        child: Stack(children: [
-          ScreenColumn(children: [
-            if (!widget.embedded)
-            TopBar(
-              title: widget.catalog ? tr.characteristics : tr.paramTable,
-              onBack: _back,
-              decorateBack: _lesson == null
-                  ? null
-                  : (b) => LessonTarget(lesson: _lesson, name: 'params-back', child: b),
-              trailing: LessonTarget(
-                lesson: _lesson,
-                name: 'param-create',
-                child: CircleIconButton(
-                  icon: 'plus_circle',
-                  bg: AppColors.accent,
-                  size: 34,
-                  tooltip: tr.paramCreate,
-                  onPressed: () => _openForm(),
-                ),
-              ),
-            ),
-            if (!widget.catalog && !widget.embedded)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-                child: Row(children: [
-                  for (final (i, t) in tr.paramTabs.indexed) ...[
-                    if (i > 0) const SizedBox(width: 6),
-                    Expanded(
-                      child: LessonTarget(
-                        lesson: _lesson,
-                        name: i == 1 ? 'tab-constructor' : 'tab-list',
-                        radius: 14,
-                        child: PillButton(
-                          text: t,
-                          bg: _tab == i ? AppColors.accent : AppColors.darkBtn,
-                          fg: _tab == i ? Colors.white : AppColors.text,
-                          height: 38,
-                          fontSize: 13,
-                          onPressed: () => _setTab(i),
-                        ),
-                      ),
-                    ),
-                  ],
-                ]),
-              ),
-            Expanded(
-              child: TabSwipe(
-              index: _tab,
-              count: widget.catalog ? 1 : 2,
-              onChanged: _setTab,
-              child: list == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : (!widget.catalog && _tab == 1)
-                      ? _constructor(list)
-                  : list.isEmpty
-                      ? Center(
-                          child: Text(tr.paramNoneYet,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.textMuted)),
-                        )
-                      : widget.catalog
-                          ? ListView.separated(
-                              padding: const EdgeInsets.all(12),
-                              itemCount: list.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 10),
-                              itemBuilder: (_, i) => _card(list[i]),
-                            )
-                          : _orderList(list),
-              ),
-            ),
-            // у «Налаштуваннях» створення - кнопкою знизу
-            if (widget.embedded)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: PillButton(
-                  text: tr.characteristicCreate,
-                  bg: AppColors.accent,
-                  height: 46,
-                  width: double.infinity,
-                  onPressed: () => _openForm(),
-                ),
-              ),
-            // кому застосувати набір і порядок: вулику, таким самим вуликам, усій пасіці
-            if (!widget.catalog && _canApplyToAll && (_lesson == null || _lesson!.step >= 11))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                child: LessonTarget(
-                  lesson: _lesson,
-                  name: 'apply-scope',
-                  radius: 16,
-                  child: ApplyScopeSwitch(
-                    value: _scope,
-                    kind: kindOf(widget.element!.label),
-                    onChanged: (v) => setState(() => _scope = v),
-                  ),
-                ),
-              ),
-            // урок: місце під пасічника з хмаркою
-            if (_lesson != null) const SizedBox(height: kLessonReserve),
-            const SizedBox(height: 12),
-          ]),
-          if (!widget.embedded) const Positioned.fill(child: ScreenFrame()),
-          if (_lesson != null) Positioned.fill(child: LessonLayer(lesson: _lesson!, screen: 'params')),
-        ]),
-      ),
-    ),
-    );
+
+  // ---------------------------------------------------------------------
+  // Групи
+  // ---------------------------------------------------------------------
+
+  /// Групи пишемо одразу (вони спільні для всіх вуликів і каталогу; урок,
+  /// який перервали, продовжиться з ними).
+  void _groupsChanged() {
+    repo.setParamGroups(groups);
+    final l = _lesson;
+    if (l == null) return;
+    final g = groups.where((x) => x.name.trim().toLowerCase() == kVisitsGroup.toLowerCase()).firstOrNull;
+    if (g != null && _lessonVisit != null && g.ids.contains(_lessonVisit)) l.advance(12, 13);
   }
 
-  // ---------------------------------------------------------------------
-  // Конструктор: групи й параметри під ними
-  // ---------------------------------------------------------------------
-
-  /// Кинути параметр у групу [groupId] (null - зняти з груп) на позицію [at].
-  void _drop(String paramId, String? groupId, {int? at}) {
+  /// Перенести параметр у групу [groupId] (null - «Без групи»), у кінець.
+  void _moveToGroup(String paramId, String? groupId) {
     setState(() {
       for (final g in groups) {
         g.ids.remove(paramId);
       }
-      if (groupId != null) {
-        final g = groups.firstWhere((x) => x.id == groupId);
-        // позиція рахується серед ВИДИМИХ (обраних), у повному списку - до id перед нею
-        if (at == null || at >= g.ids.length) {
-          g.ids.add(paramId);
-        } else {
-          g.ids.insert(at, paramId);
-        }
-      }
-      _dragOver = null;
+      if (groupId != null) groups.firstWhere((x) => x.id == groupId).ids.add(paramId);
+      _collapsed.remove(groupId ?? '');
     });
-    _lessonGroupsChanged();
+    _groupsChanged();
   }
 
-  /// Урок: групи пишемо одразу (щоб перерваний урок продовжився з ними) і
-  /// дивимось, чи три характеристики обходу вже в «Обходах».
-  void _lessonGroupsChanged() {
+  /// Нова група; [moveId] - параметр, який одразу перенести в неї.
+  Future<void> _addGroup({String? moveId}) async {
     final l = _lesson;
-    if (l == null) return;
-    repo.setParamGroups(groups);
-    final g = groups.where((x) => x.name.trim().toLowerCase() == kVisitsGroup.toLowerCase()).firstOrNull;
-    if (g != null && _visitIds.isNotEmpty && _visitIds.every(g.ids.contains)) l.advance(10, 11);
-  }
-
-  /// Переставити параметр усередині групи (за ручку): [from]/[to] - серед
-  /// видимих (обраних) параметрів групи.
-  void _reorderInGroup(ParamGroup g, List<String> visible, int from, int to) {
-    if (to > from) to -= 1;
-    if (from < 0 || from >= visible.length) return;
-    to = to.clamp(0, visible.length - 1);
-    if (to == from) return;
-    setState(() {
-      final ids = [...visible];
-      final moved = ids.removeAt(from);
-      ids.insert(to, moved);
-      // приховані (не обрані тут) id групи лишаються в кінці
-      g.ids = [...ids, ...g.ids.where((id) => !ids.contains(id))];
-    });
-    _lessonGroupsChanged();
-  }
-
-  Future<void> _addGroup() async {
-    final l = _lesson;
-    l?.advance(8, 9);
+    if (moveId == null) l?.advance(8, 9);
     final name = await showTextPrompt(
       context,
       title: tr.groupNew,
@@ -822,7 +496,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
           : (v) => v.toLowerCase() == kVisitsGroup.toLowerCase()
               ? null
               : tr.groupNameIt(kVisitsGroup),
-      wrap: l == null ? null : (d) => lessonDialog(l, 'group-form', d),
+      wrap: l == null ? null : (d) => lessonDialog(l, 'group-form', d, bottomInset: _lift(context, safe: false)),
       decorate: l == null
           ? null
           : (which, b) => LessonTarget(lesson: l, name: 'group-$which', radius: 14, child: b),
@@ -831,441 +505,879 @@ class _ParametersScreenState extends State<ParametersScreen> {
       l?.advance(9, 8); // урок: вікно закрили - знову «Нова група»
       return;
     }
-    setState(() => groups.add(ParamGroup(id: 'g${DateTime.now().microsecondsSinceEpoch}', name: name.trim())));
+    final g = ParamGroup(id: 'g${DateTime.now().microsecondsSinceEpoch}', name: name.trim());
+    setState(() => groups.add(g));
     l?.advance(9, 10);
-    _lessonGroupsChanged();
+    if (moveId != null) {
+      _moveToGroup(moveId, g.id);
+    } else {
+      _groupsChanged();
+    }
   }
 
   Future<void> _renameGroup(ParamGroup g) async {
     final name = await showTextPrompt(context, title: tr.groupName, initial: g.name);
     if (name == null || !mounted) return;
     setState(() => g.name = name);
-    _lessonGroupsChanged();
+    _groupsChanged();
   }
 
   void _deleteGroup(ParamGroup g) {
     setState(() => groups.remove(g));
-    _lessonGroupsChanged();
+    _groupsChanged();
   }
 
-  // поки параметр тягнуть до краю конструктора - список сам гортається
-  final _consScroll = ScrollController();
-  final _consBox = GlobalKey();
-  Timer? _autoScroll;
-  double _dragY = 0;
-
-  void _dragMoved(DragUpdateDetails d) {
-    _dragY = d.globalPosition.dy;
-    _autoScroll ??= Timer.periodic(const Duration(milliseconds: 16), (_) => _autoScrollTick());
-  }
-
-  void _dragStopped() {
-    _autoScroll?.cancel();
-    _autoScroll = null;
-  }
-
-  void _autoScrollTick() {
-    final box = _consBox.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.hasSize || !_consScroll.hasClients) return;
-    final top = box.localToGlobal(Offset.zero).dy;
-    final bottom = top + box.size.height;
-    const edge = 56.0, speed = 10.0;
-    double v = 0;
-    if (_dragY < top + edge) {
-      v = -speed * ((top + edge - _dragY) / edge).clamp(0.0, 1.0);
-    } else if (_dragY > bottom - edge) {
-      v = speed * ((_dragY - bottom + edge) / edge).clamp(0.0, 1.0);
+  /// Переставити параметр усередині розділу (ручкою чи довгим дотиком).
+  void _reorderIn(ParamGroup? g, List<Parameter> members, int from, int to) {
+    if (to > from) to -= 1;
+    if (g != null) {
+      if (from < 0 || from >= members.length) return;
+      to = to.clamp(0, members.length - 1);
+      if (to == from) return;
+      setState(() {
+        final ids = [for (final p in members) p.id];
+        ids.insert(to, ids.removeAt(from));
+        // невідомі тут id групи (напр., базові іншого типу) лишаються в кінці
+        g.ids = [...ids, ...g.ids.where((id) => !ids.contains(id))];
+      });
+      _groupsChanged();
+      return;
     }
-    if (v == 0) return;
-    final p = _consScroll.position;
-    final to = (p.pixels + v).clamp(p.minScrollExtent, p.maxScrollExtent);
-    if (to != p.pixels) _consScroll.jumpTo(to);
+    // «Без групи»: порядок мають лише увімкнені (вони вгорі розділу)
+    final on = [for (final p in members) if (selected.contains(p.id)) p.id];
+    if (from < 0 || from >= on.length) return;
+    to = to.clamp(0, on.length - 1);
+    if (to == from) return;
+    setState(() {
+      on.insert(to, on.removeAt(from));
+      selected = [...on, ...selected.where((id) => !on.contains(id))];
+    });
   }
 
-  Widget _dragChip(Parameter p, Widget child) => LongPressDraggable<String>(
-        data: p.id,
-        onDragUpdate: _dragMoved,
-        onDragEnd: (_) => _dragStopped(),
-        onDraggableCanceled: (_, _) => _dragStopped(),
-        onDragCompleted: _dragStopped,
-        // майже одразу після дотику (не 0,5 с), але гортання списку ще працює
-        delay: const Duration(milliseconds: 120),
-        feedback: Material(
-          color: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            decoration: BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.hive, width: 1.5),
+  // ---------------------------------------------------------------------
+  // Вікна знизу: дії з параметром і вибір групи
+  // ---------------------------------------------------------------------
+
+  /// Вікно знизу з заголовком [title] і рядками [rows]. В уроці - зі своїм
+  /// кроком [screen] (пасічник під вікном).
+  Future<T?> _sheet<T>(String screen, String title, List<Widget> Function(BuildContext) rows) {
+    final l = _lesson;
+    return showGeneralDialog<T>(
+      context: context,
+      barrierDismissible: l == null,
+      barrierColor: Colors.black54,
+      barrierLabel: tr.close,
+      transitionDuration: const Duration(milliseconds: 180),
+      transitionBuilder: (_, a, _, child) => SlideTransition(
+        position: Tween(begin: const Offset(0, 0.25), end: Offset.zero)
+            .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+        child: FadeTransition(opacity: a, child: child),
+      ),
+      pageBuilder: (ctx, _, _) => lessonDialog(
+        l,
+        screen,
+        bottomInset: _lift(ctx, safe: false),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Material(
+            color: AppColors.popupBg,
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+            clipBehavior: Clip.antiAlias,
+            child: SafeArea(
+              top: false,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.8),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Center(
+                      child: Container(
+                          width: 44,
+                          height: 5,
+                          decoration: BoxDecoration(
+                              color: AppColors.darkBtn, borderRadius: BorderRadius.circular(3))),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
+                      child: Text(title,
+                          style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w700)),
+                    ),
+                    ...rows(ctx),
+                  ]),
+                ),
+              ),
             ),
-            child: Text(p.nameWithUnit,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ),
-        childWhenDragging: Opacity(opacity: 0.3, child: child),
-        child: child,
-      );
-
-  /// Вкладка «Конструктор»: у ній лише параметри, обрані у вкладці «Список».
-  Widget _constructor(List<Parameter> all) {
-    final byId = {for (final p in all) p.id: p};
-    final chosen = [for (final id in selected) if (byId[id] != null) byId[id]!];
-    final chosenIds = {for (final p in chosen) p.id};
-    final grouped = <String>{for (final g in groups) ...g.ids.where(chosenIds.contains)};
-    final loose = [for (final p in chosen) if (!grouped.contains(p.id)) p];
-    const honeyDark = Color(0xFF2B1A08);
-
-    Widget groupCard(ParamGroup g) {
-      final members = [for (final id in g.ids) if (byId[id] != null && chosenIds.contains(id)) byId[id]!];
-      return DragTarget<String>(
-        onWillAcceptWithDetails: (_) {
-          if (_dragOver != g.id) setState(() => _dragOver = g.id);
-          return true;
-        },
-        onLeave: (_) {
-          if (_dragOver == g.id) setState(() => _dragOver = null);
-        },
-        onAcceptWithDetails: (d) => _drop(d.data, g.id),
-        builder: (_, _, _) {
-          final over = _dragOver == g.id;
-          return Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            decoration: BoxDecoration(
-              color: AppColors.popupBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                  color: over ? AppColors.hive : AppColors.hive.withValues(alpha: 0.5),
-                  width: over ? 2 : 1.5),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              // назва групи - заокруглена медова плашка
-              Container(
-                height: 46,
-                margin: const EdgeInsets.fromLTRB(6, 6, 6, 4),
-                decoration: BoxDecoration(
-                    color: AppColors.hive, borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.only(left: 14, right: 6),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(g.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: honeyDark, fontSize: 16, fontWeight: FontWeight.bold)),
-                  ),
-                  IconButton(
-                    tooltip: tr.groupName,
-                    icon: const Icon(TablerIcons.pencil, color: honeyDark, size: 20),
-                    onPressed: () => _renameGroup(g),
-                  ),
-                  IconButton(
-                    tooltip: tr.groupDelete,
-                    icon: const Icon(TablerIcons.trash, color: honeyDark, size: 22),
-                    onPressed: () => _deleteGroup(g),
-                  ),
-                ]),
-              ),
-              // параметри групи: ручка ліворуч - переставити місцями (як у «Списку»),
-              // довгий дотик до назви - перенести в іншу групу
-              ReorderableListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                itemCount: members.length,
-                onReorder: (from, to) =>
-                    _reorderInGroup(g, [for (final p in members) p.id], from, to),
-                itemBuilder: (_, i) {
-                  final p = members[i];
-                  return DragTarget<String>(
-                    key: ValueKey('${g.id}/${p.id}'),
-                    onWillAcceptWithDetails: (d) => d.data != p.id,
-                    onAcceptWithDetails: (d) => _drop(d.data, g.id, at: g.ids.indexOf(p.id)),
-                    builder: (_, _, _) => Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                          color: AppColors.popupBg,
-                          border: Border(
-                              top: BorderSide(color: AppColors.hive.withValues(alpha: 0.22)))),
-                      child: Row(children: [
-                        ReorderableDragStartListener(
-                          index: i,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Icon(TablerIcons.grip_vertical, color: AppColors.textMuted, size: 24),
-                          ),
-                        ),
-                        Expanded(
-                          child: _dragChip(
-                            p,
-                            Container(
-                              height: 44,
-                              alignment: Alignment.centerLeft,
-                              padding: const EdgeInsets.only(right: 14),
-                              child: Text(p.nameWithUnit,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: AppColors.text, fontSize: 14)),
-                            ),
-                          ),
-                        ),
-                      ]),
-                    ),
-                  );
-                },
-              ),
-              if (members.isEmpty || over)
-                Container(
-                  height: 44,
-                  alignment: Alignment.center,
-                  color: over ? AppColors.hive.withValues(alpha: 0.14) : null,
-                  child: Text(over ? tr.dropHere : tr.dragParamsHere,
-                      style: TextStyle(
-                          color: over ? AppColors.hive : AppColors.textMuted, fontSize: 13)),
-                ),
-            ]),
-          );
-        },
-      );
-    }
-
-    return KeyedSubtree(
-      key: _consBox,
-      child: ListView(
-        key: _lesson?.key('constructor'),
-        controller: _consScroll,
-        cacheExtent: _lesson != null ? 4000 : null,
-        padding: const EdgeInsets.all(12),
-        children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-        child: Text(
-            chosen.isEmpty
-                ? tr.builderEmpty
-                : tr.builderHint,
-            style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
       ),
-      for (final g in groups) groupCard(g),
+    );
+  }
+
+  /// Рядок вікна знизу: значок у кружечку й підпис; [on] - поточний (галочка).
+  Widget _sheetRow(BuildContext ctx, String target, IconData icon, String label, Object value,
+          {bool on = false}) =>
       LessonTarget(
         lesson: _lesson,
-        name: 'new-group',
-        radius: 24,
-        child: AddButton(
-          text: tr.groupNewButton,
-          onPressed: _addGroup,
-        ),
-      ),
-      const SizedBox(height: 14),
-      DragTarget<String>(
-        onWillAcceptWithDetails: (_) {
-          if (_dragOver != '') setState(() => _dragOver = '');
-          return true;
-        },
-        onLeave: (_) {
-          if (_dragOver == '') setState(() => _dragOver = null);
-        },
-        onAcceptWithDetails: (d) => _drop(d.data, null),
-        builder: (_, _, _) => Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.panel,
-            borderRadius: BorderRadius.circular(16),
-            border: _dragOver == '' ? Border.all(color: AppColors.hive, width: 2) : null,
+        name: target,
+        radius: 14,
+        child: InkWell(
+          key: ValueKey(target),
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Navigator.pop(ctx, value),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            child: Row(children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: AppColors.darkBtn, shape: BoxShape.circle),
+                child: Icon(icon, size: 20, color: on ? AppColors.create : AppColors.text),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(label,
+                    style: TextStyle(
+                        color: on ? AppColors.create : AppColors.text,
+                        fontSize: 16,
+                        fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
+              ),
+              if (on) Icon(TablerIcons.check, color: AppColors.create, size: 22),
+            ]),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr.chosenNoGroup,
-                style: TextStyle(
-                    color: AppColors.text, fontSize: 14, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(loose.isEmpty ? tr.allGrouped : tr.dragToGroup,
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-            if (loose.isNotEmpty) const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final p in loose)
-                _dragChip(
-                  p,
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: AppColors.darkBtn,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.neutralBtn),
+        ),
+      );
+
+  /// Тап по параметру - вікно дій.
+  Future<void> _actions(Parameter p, {required bool canOrder}) async {
+    final l = _lesson;
+    // урок: лише характеристика обходу на своєму кроці
+    if (l != null) {
+      if (l.step != 10 || p.id != _lessonVisit) return;
+      l.advance(10, 11);
+    }
+    final hasRecords = p.isBase ? true : await repo.parameterHasRecords(p.id);
+    if (!mounted) return;
+    final acts = <_Act>[
+      (id: 'history', icon: TablerIcons.history, label: tr.paramActHistory),
+      (id: 'move', icon: TablerIcons.arrows_exchange, label: tr.paramActMove),
+      // у каталозі - уся форма; у вулика - лише назва, поки немає записів
+      if (!p.isBase && widget.catalog)
+        (id: 'edit', icon: TablerIcons.pencil, label: tr.editAction)
+      else if (!p.isBase && !hasRecords)
+        (id: 'edit', icon: TablerIcons.pencil, label: tr.paramActRename),
+      if (canOrder) (id: 'order', icon: TablerIcons.arrows_sort, label: tr.paramActOrder),
+      if (widget.catalog && !p.isBase) (id: 'delete', icon: TablerIcons.trash, label: tr.delete),
+    ];
+    final act = await _sheet<String>(
+      'param-actions',
+      p.name,
+      (ctx) => [for (final a in acts) _sheetRow(ctx, 'act-${a.id}', a.icon, a.label, a.id)],
+    );
+    if (!mounted) return;
+    if (l != null && act != 'move') {
+      l.advance(11, 10); // урок: вікно закрили - знову «Натисни на …»
+      return;
+    }
+    switch (act) {
+      case 'history':
+        await _history(p);
+      case 'move':
+        await _pickGroup(p);
+      case 'edit':
+        await _openForm(p);
+      case 'order':
+        final key = groups.where((g) => g.ids.contains(p.id)).firstOrNull?.id ?? '';
+        setState(() {
+          _reorder = key;
+          _collapsed.remove(key);
+        });
+      case 'delete':
+        await _delete(p);
+    }
+  }
+
+  /// «Перенести в групу»: групи (поточна з галочкою), «Без групи», «Нова група…».
+  Future<void> _pickGroup(Parameter p) async {
+    final l = _lesson;
+    l?.advance(11, 12);
+    final current = groups.where((g) => g.ids.contains(p.id)).firstOrNull?.id ?? '';
+    final pick = await _sheet<String>(
+      'param-move',
+      tr.paramMoveTitle(p.name),
+      (ctx) => [
+        for (final g in groups)
+          _sheetRow(
+              ctx,
+              l != null && g.name.trim().toLowerCase() == kVisitsGroup.toLowerCase()
+                  ? 'move-visits'
+                  : 'move-${g.id}',
+              TablerIcons.folder,
+              g.name,
+              g.id,
+              on: g.id == current),
+        _sheetRow(ctx, 'move-none', TablerIcons.folder_off, tr.paramNoGroup, '', on: current == ''),
+        _sheetRow(ctx, 'move-new', TablerIcons.folder_plus, tr.groupNewDots, '+'),
+      ],
+    );
+    if (!mounted) return;
+    if (pick == null) {
+      l?.advance(12, 10); // урок: вікно закрили - знову «Натисни на …»
+      return;
+    }
+    if (pick == '+') {
+      await _addGroup(moveId: p.id);
+    } else if (pick != current) {
+      _moveToGroup(p.id, pick.isEmpty ? null : pick);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = params;
+    final l = _lesson;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Stack(children: [
+            ScreenColumn(children: [
+              if (!widget.embedded)
+                TopBar(
+                  title: widget.catalog
+                      ? tr.characteristics
+                      : targetType == 'hive'
+                          ? tr.paramTable
+                          : tr.paramTableOther,
+                  onBack: _back,
+                  decorateBack: l == null
+                      ? null
+                      : (b) => LessonTarget(lesson: l, name: 'params-back', child: b),
+                  trailing: LessonTarget(
+                    lesson: l,
+                    name: 'param-create',
+                    child: CircleIconButton(
+                      icon: 'plus_circle',
+                      bg: AppColors.accent,
+                      size: 34,
+                      tooltip: tr.paramCreate,
+                      onPressed: () => _openForm(),
                     ),
-                    child: Text(p.nameWithUnit,
-                        style: TextStyle(color: AppColors.text, fontSize: 13)),
                   ),
                 ),
+              // кому застосувати набір і порядок: вулику, таким самим вуликам, усій пасіці
+              if (!widget.catalog && _canApplyToAll && (l == null || l.step >= 13))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+                  child: LessonTarget(
+                    lesson: l,
+                    name: 'apply-scope',
+                    radius: 16,
+                    child: ApplyScopeSwitch(
+                      value: _scope,
+                      kind: kindOf(widget.element!.label),
+                      onChanged: (v) => setState(() => _scope = v),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: list == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : _list(list),
+              ),
+              // у «Налаштуваннях» створення - кнопкою знизу
+              if (widget.embedded)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: PillButton(
+                    text: tr.characteristicCreate,
+                    bg: AppColors.accent,
+                    width: double.infinity,
+                    onPressed: () => _openForm(),
+                  ),
+                ),
+              // урок: місце під пасічника з хмаркою
+              if (l != null) SizedBox(height: kLessonReserve + _lift(context)),
+              const SizedBox(height: 12),
             ]),
+            if (!widget.embedded) const Positioned.fill(child: ScreenFrame()),
+            if (l != null)
+              Positioned.fill(child: LessonLayer(lesson: l, screen: 'params', bottomInset: _lift(context))),
           ]),
         ),
       ),
-    ]),
     );
   }
 
-  /// Вибір для вулика / шаблону: обрані — вгорі в їхньому порядку, їх можна
-  /// перетягувати за ручку (порядок показу на панелі; у шаблоні — для всіх
-  /// майбутніх екземплярів); нижче — решта каталогу.
-  Widget _orderList(List<Parameter> all) {
+  /// Урок: картка на всіх кроках на одному рівні - як у формі параметра, над її
+  /// кнопками. [safe] - шар лежить у SafeArea (системний відступ знизу вже є).
+  static double _lift(BuildContext context, {bool safe = true}) =>
+      ParamForm.lessonLift + (safe ? 0 : MediaQuery.paddingOf(context).bottom);
+
+  /// Розділи-групи, «Без групи» і «＋ Група».
+  Widget _list(List<Parameter> all) {
     final byId = {for (final p in all) p.id: p};
-    final chosen = [for (final id in selected) if (byId[id] != null) byId[id]!];
-    final rest = [for (final p in all) if (!selected.contains(p.id)) p];
-    final items = [...chosen, ...rest];
-    // в уроці порядок не міняють (і копія картки під пальцем дублювала б ціль уроку)
-    final reorder = _lesson == null;
-    return ReorderableListView.builder(
+    final inGroups = <String>{for (final g in groups) ...g.ids.where(byId.containsKey)};
+    // «Без групи»: увімкнені - вгорі в своєму порядку, далі решта
+    final loose = [
+      for (final id in selected)
+        if (byId[id] != null && !inGroups.contains(id)) byId[id]!,
+      for (final p in all)
+        if (!inGroups.contains(p.id) && !selected.contains(p.id)) p,
+    ];
+    return ListView(
       key: _lesson?.key('list'),
-      // урок: усі картки одразу - ціль уроку існує, навіть коли нижче екрана
+      // урок: усі рядки одразу - ціль уроку існує, навіть коли нижче екрана
       cacheExtent: _lesson != null ? 4000 : null,
-      padding: const EdgeInsets.all(12),
-      buildDefaultDragHandles: false,
-      itemCount: items.length,
-      onReorder: (from, to) {
-        if (to > from) to -= 1;
-        if (from >= chosen.length) return; // необрані не впорядковуються
-        to = to.clamp(0, chosen.length - 1);
-        if (to == from) return;
-        setState(() {
-          final moved = chosen[from].id;
-          final ids = [for (final p in chosen) p.id]..removeAt(from);
-          ids.insert(to, moved);
-          // невідомі каталогу id (напр., ще не завантажені) — лишаються в кінці
-          selected = [...ids, ...selected.where((id) => !ids.contains(id))];
-        });
-      },
-      itemBuilder: (_, i) {
-        final card = _card(items[i], dragIndex: reorder && i < chosen.length ? i : null);
-        return Padding(
-          key: ValueKey(items[i].id),
-          padding: const EdgeInsets.only(bottom: 10),
-          // обраний можна тягнути й за саму картку (довгим дотиком), не лише за ручку
-          child: reorder && i < chosen.length
-              ? ReorderableDelayedDragStartListener(index: i, child: card)
-              : card,
-        );
-      },
+      // знизу запас: ободок останньої кнопки не обрізається
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 24),
+      children: [
+        if (all.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text(tr.paramNoneYet,
+                textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
+          ),
+        for (final g in groups)
+          _section(g.id, g.name, g, [for (final id in g.ids) if (byId[id] != null) byId[id]!]),
+        if (loose.isNotEmpty || groups.isNotEmpty) _section('', tr.paramNoGroup, null, loose),
+        LessonTarget(
+          lesson: _lesson,
+          name: 'new-group',
+          radius: 24,
+          child: AddButton(text: tr.groupNewButton, onPressed: _addGroup),
+        ),
+      ],
     );
   }
 
-  /// Тап по параметру - перейменувати (поки в нього немає жодного запису).
-  Future<void> _renameIfFree(Parameter p) async {
-    if (p.isBase) return;
-    if (await repo.parameterHasRecords(p.id)) {
-      if (!mounted) return;
-      await showInfo(context,
-          tr.paramHasRecordsNoRename(p.name),
-          title: tr.cannotRename);
-      return;
-    }
-    if (!mounted) return;
-    await _openForm(p);
-  }
-
-  Widget _card(Parameter p, {int? dragIndex}) {
-    final locked = _lockedBase(p);
-    var subtitle = DataTypes.label(p.dataType);
-    if (p.unit != null && p.unit!.isNotEmpty) subtitle += ' · ${p.unit}';
-    if (locked) subtitle += tr.requiredSuffix;
-    return ListCard(
-      height: 66,
-      child: Row(children: [
-        // ручка перетягування — лише в обраних (без підказки: її довгий дотик
-        // заважав почати перетягування)
-        if (dragIndex != null) ...[
-          ReorderableDragStartListener(
-            index: dragIndex,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Icon(TablerIcons.grip_vertical, color: AppColors.textMuted, size: 26),
+  /// Розділ-гармошка: назва (▾ / ▸), у групи ✎ і 🗑; під нею рядки параметрів.
+  Widget _section(String key, String title, ParamGroup? g, List<Parameter> members) {
+    final open = !_collapsed.contains(key);
+    final ordering = _reorder == key && _lesson == null;
+    // «Без групи»: порядок - лише в увімкнених (у каталогу вибору немає)
+    final orderable = g != null ? members.length : (widget.catalog ? 0 : members.where((p) => selected.contains(p.id)).length);
+    final muted = TextStyle(color: AppColors.textMuted, fontSize: 13);
+    return Container(
+      key: ValueKey('param-section-$key'),
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: AppColors.popupBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.hive.withValues(alpha: g == null ? 0.18 : 0.4)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+          button: true,
+          expanded: open,
+          child: InkWell(
+            onTap: () => setState(() => open ? _collapsed.add(key) : _collapsed.remove(key)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
+                child: Row(children: [
+                  Icon(open ? TablerIcons.chevron_down : TablerIcons.chevron_right,
+                      color: AppColors.textMuted, size: 22),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: g == null ? AppColors.textMuted : AppColors.text,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold)),
+                  ),
+                  if (!open) Padding(padding: const EdgeInsets.only(left: 6, right: 8), child: Text('${members.length}', style: muted)),
+                  if (ordering)
+                    TextButton(
+                      onPressed: () => setState(() => _reorder = null),
+                      child: Text(tr.done, style: TextStyle(color: AppColors.create, fontWeight: FontWeight.bold)),
+                    )
+                  else if (g != null) ...[
+                    IconButton(
+                      tooltip: tr.groupName,
+                      icon: Icon(TablerIcons.pencil, color: AppColors.textMuted, size: 20),
+                      onPressed: () => _renameGroup(g),
+                    ),
+                    IconButton(
+                      tooltip: tr.groupDelete,
+                      icon: Icon(TablerIcons.trash, color: AppColors.textMuted, size: 20),
+                      onPressed: () => _deleteGroup(g),
+                    ),
+                  ],
+                ]),
+              ),
             ),
           ),
-          const SizedBox(width: 4),
-        ],
-        if (!widget.catalog || p.isBase) ...[
-        if (_pinned(p))
-          const LockMark()
-        else
-        LessonTarget(
-          lesson: p.id == _lesson?.data['param_id'] ? _lesson : null,
-          name: 'lesson-param-check',
-          radius: 8,
-          child: CheckToggle(
-            checked: selected.contains(p.id),
-            onChanged: (v) {
-              setState(() {
-                // тап додає id В КІНЕЦЬ — щойно обраний стає останнім
-                if (v) {
-                  if (!selected.contains(p.id)) selected.add(p.id);
-                } else {
-                  selected.remove(p.id);
-                }
-              });
-              // урок: зайвий параметр вимкнено
-              if (!v && p.id == _lesson?.data['param_id']) _lesson?.advance(12, 13);
+        ),
+        if (open && members.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: Text(tr.groupEmpty, style: muted),
+          ),
+        if (open && members.isNotEmpty)
+          ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+            itemCount: members.length,
+            onReorder: (from, to) => _reorderIn(g, members, from, to),
+            itemBuilder: (_, i) {
+              final p = members[i];
+              final canOrder = i < orderable && _lesson == null;
+              Widget row = ParamRow(
+                param: p,
+                subtitle: _subtitle(p),
+                locked: _pinned(p),
+                switchable: !widget.catalog,
+                on: selected.contains(p.id),
+                grip: ordering && canOrder ? i : null,
+                onTap: () => _actions(p, canOrder: i < orderable),
+                onSwitch: (v) => _switch(p, v),
+                lesson: _lesson,
+                switchTarget: p.id == _lesson?.data['param_id'] ? 'lesson-param-check' : null,
+                rowTarget: p.id == _lessonVisit ? 'lesson-visit-row' : null,
+              );
+              // довгий дотик - переставити (як і ручкою)
+              if (canOrder) row = ReorderableDelayedDragStartListener(index: i, child: row);
+              return Padding(
+                key: ValueKey('$key/${p.id}'),
+                padding: const EdgeInsets.only(bottom: 6),
+                child: row,
+              );
             },
           ),
-        ),
-        const SizedBox(width: 8),
-        ],
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            // у таблиці вулика / шаблону: тап по назві - перейменувати (поки немає записів)
-            onTap: widget.catalog || p.isBase || _lesson != null ? null : () => _renameIfFree(p),
-            child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(p.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      color: AppColors.text, fontSize: 14, height: 1.05, fontWeight: FontWeight.bold)),
-              Text(subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 11, height: 1.05)),
-            ],
-          ),
-          ),
-        ),
-        // історія характеристик у каталозі — окремою вкладкою меню («Історія»)
-        if (!widget.catalog) ...[
-          CircleIconButton(
-              icon: 'history',
-              bg: AppColors.addObject,
-              size: 36,
-              tooltip: tr.history,
-              onPressed: () => _history(p)),
-          const SizedBox(width: 6),
-        ],
-        // редагувати й видаляти параметр можна лише в каталозі (меню →
-        // «Характеристики»); зміни назви одразу видно в усіх вуликах, бо
-        // параметр один на всіх
-        if (widget.catalog && !_pinned(p)) ...[
-          CircleIconButton(
-              icon: 'pencil',
-              bg: AppColors.rename,
-              size: 36,
-              tooltip: tr.editAction,
-              onPressed: () => _openForm(p)),
-          const SizedBox(width: 6),
-        ],
-        if (widget.catalog)
-          CircleIconButton(
-            icon: 'trash',
-            bg: AppColors.danger,
-            size: 36,
-            tooltip: tr.delete,
-            onPressed: () => _delete(p)),
       ]),
     );
+  }
+
+  /// «кг» / «текст»; обов'язкові - « · завжди є».
+  String _subtitle(Parameter p) {
+    final u = p.unit?.trim() ?? '';
+    var s = u.isNotEmpty ? u : DataTypes.label(p.dataType).toLowerCase();
+    if (_lockedBase(p) || (widget.catalog && p.isBase)) s += tr.paramAlwaysSuffix;
+    return s;
+  }
+
+  void _switch(Parameter p, bool v) {
+    setState(() {
+      // увімкнений стає останнім серед увімкнених
+      if (v) {
+        if (!selected.contains(p.id)) selected.add(p.id);
+      } else {
+        selected.remove(p.id);
+      }
+    });
+    // урок: зайвий параметр вимкнено
+    if (!v && p.id == _lesson?.data['param_id']) _lesson?.advance(14, 15);
+  }
+}
+
+/// Рядок параметра: кружечок типу, назва й підпис, праворуч перемикач (є в
+/// картці чи ні) або замочок (обов'язковий). Тап - вікно дій.
+class ParamRow extends StatelessWidget {
+  final Parameter param;
+  final String subtitle;
+  final bool locked;
+  final bool switchable;
+  final bool on;
+  final int? grip;
+  final VoidCallback onTap;
+  final ValueChanged<bool> onSwitch;
+  final LessonController? lesson;
+  final String? switchTarget;
+  final String? rowTarget;
+  const ParamRow({
+    super.key,
+    required this.param,
+    required this.subtitle,
+    required this.locked,
+    required this.switchable,
+    required this.on,
+    required this.onTap,
+    required this.onSwitch,
+    this.grip,
+    this.lesson,
+    this.switchTarget,
+    this.rowTarget,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row = Material(
+      color: AppColors.darkBtn,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: EdgeInsets.fromLTRB(grip != null ? 2 : 10, 6, 6, 6),
+          child: Row(children: [
+            if (grip != null)
+              ReorderableDragStartListener(
+                index: grip!,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                  child: Icon(TablerIcons.grip_vertical, color: AppColors.textMuted, size: 24),
+                ),
+              ),
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: AppColors.typeBtn, shape: BoxShape.circle),
+              child: DataTypePicker.glyph(param.dataType, AppColors.text),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(param.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.bold, height: 1.15)),
+                Text(subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.15)),
+              ]),
+            ),
+            const SizedBox(width: 6),
+            if (locked)
+              const LockMark()
+            else if (switchable)
+              LessonTarget(
+                lesson: switchTarget == null ? null : lesson,
+                name: switchTarget ?? '',
+                radius: 16,
+                child: Semantics(
+                  label: tr.paramShowInCard(param.name),
+                  child: Switch(value: on, onChanged: onSwitch),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (rowTarget != null) {
+      row = LessonTarget(lesson: lesson, name: rowTarget!, radius: 12, child: row);
+    }
+    return row;
+  }
+}
+
+/// Що повернула форма параметра.
+typedef ParamFormResult = ({String action, String name, String unit, String type, List<String> options});
+
+/// Форма «Новий параметр» / «Редагувати параметр» на весь екран (як форма
+/// огляду): угорі назва й хрестик, посередині назва, тип плитками (без
+/// «Кольору» - він лише в мітки матки), одиниця - лише для чисел, варіанти -
+/// для «Списку»; «Скасувати / Зберегти» прикріплені до низу, картка уроку
+/// над ними.
+class ParamForm extends StatefulWidget {
+  final Parameter? param;
+  final String? presetName;
+  final String? presetUnit;
+  final bool typeLocked;
+
+  /// «Видалити параметр» у формі (поза каталогом - там видаляють у вікні дій).
+  final bool canDelete;
+  final LessonController? lesson;
+  const ParamForm({
+    super.key,
+    this.param,
+    this.presetName,
+    this.presetUnit,
+    this.typeLocked = false,
+    this.canDelete = true,
+    this.lesson,
+  });
+
+  /// Висота прикріплених кнопок (картка уроку - над ними).
+  static const actionsHeight = 64.0;
+
+  /// На скільки підняти картку уроку над звичайним місцем, щоб вона стояла
+  /// над кнопками форми (і так само на всіх кроках уроку).
+  static const lessonLift = actionsHeight + 8 - kToggleLessonBottom;
+
+  @override
+  State<ParamForm> createState() => _ParamFormState();
+}
+
+class _ParamFormState extends State<ParamForm> {
+  late final _name = TextEditingController(text: widget.param?.name ?? widget.presetName ?? '');
+  late final _unit = TextEditingController(text: widget.param?.unit ?? widget.presetUnit ?? '');
+  final _option = TextEditingController();
+  late String _type = widget.param?.dataType ?? DataTypes.text;
+  late List<String> _options = [...?widget.param?.options];
+  String? _error;
+  bool _nameError = false;
+  bool _optionsError = false;
+
+  bool get _isEdit => widget.param != null;
+  bool get _isBase => widget.param?.isBase ?? false;
+  LessonController? get _lesson => widget.lesson;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _unit.dispose();
+    _option.dispose();
+    super.dispose();
+  }
+
+  void _close([String? action]) => Navigator.pop<ParamFormResult>(context, (
+        action: action ?? 'cancel',
+        name: _name.text.trim(),
+        unit: _isNumber || (widget.param?.unit ?? '').isNotEmpty ? _unit.text.trim() : '',
+        type: _type,
+        options: _options,
+      ));
+
+  bool get _isNumber => _type == DataTypes.int_ || _type == DataTypes.float_;
+
+  void _save() {
+    if (_name.text.trim().isEmpty) {
+      setState(() {
+        _nameError = true;
+        _error = tr.paramNeedName;
+      });
+      return;
+    }
+    if (_type == DataTypes.choice) {
+      // недописаний варіант у полі — теж додаємо
+      final pending = _option.text.trim();
+      if (pending.isNotEmpty && !_options.any((o) => o.toLowerCase() == pending.toLowerCase())) {
+        _options = [..._options, pending];
+        _option.clear();
+      }
+      if (_options.length < 2) {
+        setState(() {
+          _optionsError = true;
+          _error = tr.paramNeedTwoOptions;
+        });
+        return;
+      }
+    }
+    _close('save');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = TextStyle(color: AppColors.textMuted, fontSize: 13);
+    final l = _lesson;
+    // «Колір» новим не створюють; наявний параметр-колір лишається своїм типом
+    final types = [
+      for (final t in DataTypes.keys)
+        if (t != DataTypes.color || widget.param?.dataType == DataTypes.color) t
+    ];
+    final showUnit = _isNumber || (widget.param?.unit ?? '').isNotEmpty;
+    final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      Text(tr.name, style: muted),
+      const SizedBox(height: 4),
+      TextField(
+        controller: _name,
+        // в уроці клавіатура закрила б пасічника - поле відкривають самі
+        autofocus: !_isEdit && l == null,
+        readOnly: _isBase,
+        textCapitalization: TextCapitalization.sentences,
+        style: TextStyle(color: _isBase ? AppColors.textMuted : AppColors.text),
+        decoration: InputDecoration(
+            enabledBorder: _nameError ? redFieldBorder() : null,
+            focusedBorder: _nameError ? redFieldBorder() : null),
+        onChanged: (v) {
+          if (_nameError) {
+            setState(() {
+              _nameError = false;
+              _error = null;
+            });
+          }
+          // урок: назву вписали - «Не забудь зберегти»
+          if (l != null) {
+            if (v.trim().isNotEmpty) {
+              l.advance(5, 6);
+            } else {
+              l.advance(6, 5);
+            }
+          }
+        },
+      ),
+      if (_isBase)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(tr.paramBaseNameLocked, style: muted),
+        ),
+      const SizedBox(height: 14),
+      Text(tr.dataType, style: muted),
+      const SizedBox(height: 6),
+      DataTypePicker(
+        value: _type,
+        types: types,
+        // тип змінюється, поки немає записів
+        onChanged: widget.typeLocked
+            ? null
+            : (t) => setState(() {
+                  _type = t;
+                  _error = null;
+                }),
+      ),
+      // «Список»: які варіанти обиратимуть під час огляду
+      if (_type == DataTypes.choice) ...[
+        const SizedBox(height: 14),
+        Text(tr.listOptions, style: muted),
+        const SizedBox(height: 6),
+        OptionsEditor(
+          options: _options,
+          controller: _option,
+          error: _optionsError,
+          onChanged: (o) => setState(() {
+            _options = o;
+            _error = null;
+            _optionsError = false;
+          }),
+        ),
+      ],
+      if (showUnit) ...[
+        const SizedBox(height: 14),
+        Text(tr.unit, style: muted),
+        const SizedBox(height: 4),
+        TextField(controller: _unit, style: TextStyle(color: AppColors.text)),
+      ],
+      const SizedBox(height: 10),
+      Text(
+        _isBase
+            ? tr.paramBaseTypeLocked
+            : widget.typeLocked
+                ? tr.paramTypeLocked
+                : tr.paramTypeFree,
+        style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+      ),
+      if (_isEdit && !_isBase) ...[
+        const SizedBox(height: 14),
+        PillButton(
+          text: tr.paramMoveHistoryDots,
+          bg: AppColors.neutralBtn,
+          fg: AppColors.text,
+          width: double.infinity,
+          onPressed: () => _close('port'),
+        ),
+        if (widget.canDelete) ...[
+          const SizedBox(height: 8),
+          PillButton(
+            text: tr.paramDelete,
+            bg: AppColors.danger,
+            width: double.infinity,
+            onPressed: () => _close('delete'),
+          ),
+        ],
+      ],
+    ]);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final form = Material(
+      key: const ValueKey('param-form'),
+      color: AppColors.panel,
+      child: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 6),
+            child: Row(children: [
+              Expanded(
+                child: Text(_isEdit ? tr.paramEdit : tr.paramNew,
+                    maxLines: 2,
+                    style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.bold)),
+              ),
+              CircleIconButton(
+                icon: 'close',
+                bg: AppColors.roundBtn,
+                iconColor: AppColors.text,
+                size: 40,
+                tooltip: tr.close,
+                onPressed: () => _close(),
+              ),
+            ]),
+          ),
+          Expanded(
+            child: ValueListenableBuilder<double>(
+              valueListenable: lessonBubbleTop,
+              // урок: вміст прокручується з-під картки пасічника
+              builder: (context, top, child) => SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    16 +
+                        (l != null && top > 0 && !keyboard
+                            ? math.max(0.0, MediaQuery.sizeOf(context).height - top - ParamForm.actionsHeight)
+                            : 0)),
+                child: child,
+              ),
+              child: fields,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(_error!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.danger, fontSize: 13)),
+                ),
+              Row(children: [
+                Expanded(
+                  child: LessonTarget(
+                    lesson: l,
+                    name: 'form-cancel',
+                    radius: 14,
+                    child: PillButton(
+                        text: tr.cancel,
+                        bg: AppColors.neutralBtn,
+                        fg: AppColors.text,
+                        onPressed: () => _close()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: LessonTarget(
+                    lesson: l,
+                    name: 'form-save',
+                    radius: 14,
+                    child: PillButton(text: tr.save, bg: AppColors.accent, onPressed: _save),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+    );
+    if (l == null) return form;
+    return Stack(children: [
+      Positioned.fill(child: form),
+      // клавіатура закриває низ - картка повернеться, щойно її сховають
+      if (!keyboard)
+        Positioned.fill(
+          child: LessonLayer(
+            lesson: l,
+            screen: 'param-form',
+            bottomInset: ParamForm.lessonLift + MediaQuery.paddingOf(context).bottom,
+          ),
+        ),
+    ]);
   }
 }
 
 /// Перемикач на три положення: кому застосувати набір і порядок параметрів -
 /// цьому вулику (типово), таким самим вуликам (того самого класу) чи всій пасіці.
+/// На великому шрифті, коли написи не вміщуються в третину, - кнопки в два ряди.
 class ApplyScopeSwitch extends StatelessWidget {
   final ApplyScope value;
 
@@ -1274,7 +1386,8 @@ class ApplyScopeSwitch extends StatelessWidget {
   final ValueChanged<ApplyScope> onChanged;
   const ApplyScopeSwitch({super.key, required this.value, required this.kind, required this.onChanged});
 
-  static const _h = 40.0;
+  static const _h = 48.0;
+  static const _style = TextStyle(fontSize: 13, fontWeight: FontWeight.bold);
 
   @override
   Widget build(BuildContext context) {
@@ -1284,69 +1397,92 @@ class ApplyScopeSwitch extends StatelessWidget {
       ApplyScope.apiary: tr.scopeApiary,
     };
     final i = ApplyScope.values.indexOf(value);
+    Widget label(ApplyScope s) => Text(labels[s]!,
+        textAlign: TextAlign.center,
+        style: _style.copyWith(
+            color: s == value ? Colors.white : AppColors.text,
+            fontWeight: s == value ? FontWeight.bold : FontWeight.w500));
+    Widget tap(ApplyScope s, Widget child) => Semantics(
+          button: true,
+          selected: s == value,
+          label: labels[s],
+          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onChanged(s), child: child),
+        );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Padding(
         padding: const EdgeInsets.only(left: 4, bottom: 4),
         child: Text(tr.applyTo, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
       ),
-      Container(
-        height: _h + 8,
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: AppColors.darkBtn,
-          borderRadius: BorderRadius.circular(PillButton.kRadius + 4),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-        ),
-        child: LayoutBuilder(builder: (context, box) {
-          final w = box.maxWidth / 3;
-          return Stack(children: [
-            // медовий повзунок під обраним положенням
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              left: w * i,
-              top: 0,
-              width: w,
-              height: _h,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.accent,
-                  borderRadius: BorderRadius.circular(PillButton.kRadius),
+      LayoutBuilder(builder: (context, box) {
+        final w = (box.maxWidth - 8) / 3;
+        // напис - в один рядок у своїй третині; ні - кнопки в два ряди
+        final fits = labels.values.every((t) => textWidthOf(context, t, _style) + 8 <= w);
+        if (!fits) {
+          final half = (box.maxWidth - 6) / 2;
+          return Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final s in ApplyScope.values)
+              SizedBox(
+                width: textWidthOf(context, labels[s]!, _style) + 24 <= half ? half : box.maxWidth,
+                child: tap(
+                  s,
+                  Container(
+                    constraints: const BoxConstraints(minHeight: _h),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: s == value ? AppColors.accent : AppColors.darkBtn,
+                      borderRadius: BorderRadius.circular(PillButton.kRadius),
+                    ),
+                    child: label(s),
+                  ),
                 ),
               ),
-            ),
-            Row(children: [
-              for (final s in ApplyScope.values)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: s == value,
-                    label: labels[s],
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onChanged(s),
-                      child: SizedBox(
+          ]);
+        }
+        return Container(
+          height: _h + 8,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: AppColors.darkBtn,
+            borderRadius: BorderRadius.circular(PillButton.kRadius + 4),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+          ),
+          child: LayoutBuilder(builder: (context, inner) {
+            final sw = inner.maxWidth / 3;
+            return Stack(children: [
+              // медовий повзунок під обраним положенням
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                left: sw * i,
+                top: 0,
+                width: sw,
+                height: _h,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(PillButton.kRadius),
+                  ),
+                ),
+              ),
+              Row(children: [
+                for (final s in ApplyScope.values)
+                  Expanded(
+                    child: tap(
+                      s,
+                      SizedBox(
                         height: _h,
                         child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Text(labels[s]!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    color: s == value ? Colors.white : AppColors.text,
-                                    fontSize: 13,
-                                    fontWeight: s == value ? FontWeight.bold : FontWeight.w500)),
-                          ),
+                          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: label(s)),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ]),
-          ]);
-        }),
-      ),
+              ]),
+            ]);
+          }),
+        );
+      }),
     ]);
   }
 }

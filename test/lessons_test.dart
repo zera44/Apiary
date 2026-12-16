@@ -16,9 +16,11 @@ import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/grid_view.dart';
+import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:apiary/ui/characteristics_panel.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -78,6 +80,9 @@ void main() {
       if (find.text(title).evaluate().isNotEmpty) return;
       final header = find.descendant(
           of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
+      // список міг бути прокручений до плитки попереднього уроку
+      await tester.ensureVisible(header.first);
+      await settle(tester, 2);
       await tester.tap(header.first);
       await settle(tester, 2);
     }
@@ -104,19 +109,6 @@ void main() {
   bool ringOn(WidgetTester tester, Finder target) => tester
       .widgetList<HoneyRing>(find.ancestor(of: target, matching: find.byType(HoneyRing)))
       .any((r) => r.on);
-
-  Future<void> longDrag(WidgetTester tester, Finder from, Finder to) async {
-    final g = await tester.startGesture(tester.getCenter(from));
-    await tester.pump(const Duration(milliseconds: 400));
-    await g.moveBy(const Offset(0, -8));
-    await tester.pump(const Duration(milliseconds: 20));
-    await g.moveTo(tester.getCenter(to));
-    await tester.pump(const Duration(milliseconds: 20));
-    await g.moveBy(const Offset(0, 2));
-    await tester.pump(const Duration(milliseconds: 20));
-    await g.up();
-    await settle(tester, 3);
-  }
 
   /// Що зараз каже пасічник (для повідомлень про помилку).
   String said(WidgetTester tester) => [
@@ -178,6 +170,27 @@ void main() {
   }
 
   int step(WidgetTester tester) => tester.state<GuideHostState>(find.byType(GuideHost)).step;
+
+  testWidgets('урок «Мої пасіки»: картка не перекриває «+ Карта» (і з панеллю навігації телефона)',
+      (tester) async {
+    await phone(tester);
+    // системна панель навігації знизу (48 логічних пікселів)
+    tester.view.padding = FakeViewPadding(bottom: 48 * tester.view.devicePixelRatio);
+    tester.view.viewPadding = FakeViewPadding(bottom: 48 * tester.view.devicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    await openTutorial(tester);
+    await startGuided(tester, 'Мої пасіки');
+    for (var i = 0; i < 4 && find.textContaining('Нова пасіка').evaluate().isEmpty; i++) {
+      await next(tester);
+    }
+    expect(find.textContaining('Нова пасіка'), findsOneWidget, reason: said(tester));
+    await settle(tester, 4);
+    final add = tester.getRect(find.text('+ Карта').last);
+    final card = tester.getRect(find.byKey(const ValueKey('lesson-bubble')).last);
+    expect(card.bottom, lessThanOrEqualTo(add.top), reason: 'картка $card, кнопка $add');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('урок «Склад»: нова позиція, списання, переоблік', (tester) async {
     await phone(tester);
@@ -360,7 +373,7 @@ void main() {
 
     // 3. «Створити параметр»
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
-    expect(find.text('Таблиця параметрів'), findsOneWidget);
+    expect(find.text('Параметри вулика'), findsOneWidget);
     expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     final create = find.byTooltip('Створити параметр');
     expectLit(tester, create);
@@ -390,14 +403,17 @@ void main() {
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
 
-    // 7. відкрий конструктор
-    expect(find.textContaining('вже додано до конструктора'), findsOneWidget, reason: said(tester));
+    // 7. параметр уже в картці - «Далі»
+    expect(find.textContaining('вже в картці вулика'), findsOneWidget, reason: said(tester));
     expect(find.textContaining('«Сила сім\'ї»'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Конструктор'));
+    expect(find.text('Конструктор'), findsNothing); // вкладок більше немає
+    await tester.tap(find.text('Далі'));
     await settle(tester);
 
     // 8. нова група
     expect(find.textContaining('який безлад'), findsOneWidget, reason: said(tester));
+    await tester.pump(const Duration(milliseconds: 600)); // список доїхав до «+ Група»
+    await settle(tester);
     await tester.tap(find.text('+ Група'));
     await settle(tester);
     // 9. назва - лише «Обходи»
@@ -410,42 +426,53 @@ void main() {
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
 
-    // 10. перетягнути три характеристики обходу в «Обходи»
-    expect(find.textContaining('до нової групи'), findsOneWidget, reason: said(tester));
-    for (final name in ['Періодичність обходу', 'Кількість днів до обходу', 'Дата останнього обходу']) {
-      final chip = find.descendant(
-          of: find.byType(LongPressDraggable<String>), matching: find.textContaining(name));
-      await tester.ensureVisible(chip.first);
-      await settle(tester, 2);
-      await tester.ensureVisible(find.text('Обходи'));
-      await settle(tester, 2);
-      await longDrag(tester, chip.first, find.text('Обходи'));
-    }
+    // 10. тап по «Періодичності обходу» - вікно дій
+    expect(find.textContaining('Натисни на параметр «Дата останнього обходу»'), findsOneWidget, reason: said(tester));
+    final visitRow = find.widgetWithText(ParamRow, 'Дата останнього обходу');
+    expect(ringOn(tester, find.descendant(of: visitRow, matching: find.byType(InkWell)).first), isTrue);
+    // інший рядок - нічого не відкриває (завіса)
+    await tester.tap(find.widgetWithText(ParamRow, 'Сила сім\'ї'), warnIfMissed: false);
+    await settle(tester);
+    expect(find.text('Перенести в групу'), findsNothing);
+    await tester.tap(visitRow);
+    await settle(tester);
+    // 11. «Перенести в групу»; вікно закрили - знову крок 10
+    expect(find.textContaining('Обери «Перенести в групу»'), findsOneWidget, reason: said(tester));
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.textContaining('Натисни на параметр «Дата останнього обходу»'), findsOneWidget, reason: said(tester));
+    await tester.tap(visitRow);
+    await settle(tester);
+    await tester.tap(find.text('Перенести в групу'));
+    await settle(tester);
+    // 12. обрати «Обходи»
+    expect(find.textContaining('обери групу «Обходи»'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byKey(const ValueKey('move-visits')));
     await settle(tester, 4);
     final groups = (await tester.runAsync(() => repo.paramGroups()))!;
     expect(groups, isEmpty); // справжні дані не чіпаємо - усе в пісочниці
 
-    // 11. «Застосувати до» - з «Продовжити»
+    // 13. «Застосувати до» - з «Продовжити»
     expect(find.textContaining('За потреби можна застосувати'), findsOneWidget, reason: said(tester));
     expect(find.byType(ApplyScopeSwitch), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
 
-    // 12. вимкнути зайве - свій параметр
+    // 14. вимкнути зайве - свій параметр
     expect(find.textContaining('Вимкни все зайве'), findsOneWidget, reason: said(tester));
     await tester.pump(const Duration(milliseconds: 500)); // список доїхав до параметра
     final check = find.descendant(
-        of: find.widgetWithText(ListCard, 'Сила сім\'ї'), matching: find.byType(CheckToggle));
+        of: find.widgetWithText(ParamRow, 'Сила сім\'ї'), matching: find.byType(Switch));
     expect(ringOn(tester, check), isTrue);
     await tester.tap(check);
     await settle(tester);
 
-    // 13. назад до вулика
+    // 15. назад до вулика
     expect(find.textContaining('Повернімось до'), findsOneWidget, reason: said(tester));
     await tester.tap(backArrow().first);
     await settle(tester, 10);
 
-    // 14. таблиця на панелі - з групою «Обходи»; «Завершити»
+    // 16. таблиця на панелі - з групою «Обходи»; «Завершити»
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('вона ідеальна'), findsOneWidget, reason: said(tester));
     expect(find.textContaining('Обходи'), findsWidgets);
@@ -489,7 +516,7 @@ void main() {
     expect(find.text('Спочатку'), findsOneWidget);
     await tester.tap(find.text('Продовжити'));
     await settle(tester, 15);
-    // одразу «Таблиця параметрів» вулика уроку
+    // одразу «Параметри вулика» уроку
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
     expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     await tester.binding.handlePopRoute();
@@ -640,47 +667,41 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    // «Зберегти» форми видно (не під пасічником)
+    // «Зберегти» форми видно (прикріплена до низу, картка пасічника - над нею)
     final save = find.widgetWithText(PillButton, 'Зберегти').last;
-    expect(tester.getRect(save).bottom, lessThan(640 - 200));
+    final card = find.byType(LessonCard);
+    expect(tester.getRect(save).bottom, lessThanOrEqualTo(640));
+    expect(tester.getRect(card).bottom, lessThanOrEqualTo(tester.getRect(save).top));
     await tester.enterText(find.byType(TextField).first, 'Сила');
     await settle(tester);
     await tester.tap(save);
     await settle(tester, 8);
-    await tester.tap(find.text('Конструктор'));
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
+    // «+ Група» в ободку - список сам доїжджає до неї
+    await tester.pump(const Duration(milliseconds: 600));
     await settle(tester);
     await tester.tap(find.text('+ Група'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).first, 'Обходи');
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
-    expect(find.textContaining('до нової групи'), findsOneWidget, reason: said(tester));
-    // параметр унизу, група вгорі: тягнемо до верхнього краю - список сам гортається
-    final scroll = find
-        .descendant(of: find.byType(ParametersScreen), matching: find.byType(Scrollable))
-        .first;
-    final chip = find.descendant(
-        of: find.byType(LongPressDraggable<String>), matching: find.textContaining('Мітка матки'));
-    // список будується ліниво: на малому екрані параметр може бути ще не збудований
-    await tester.dragUntilVisible(chip, scroll, const Offset(0, -80));
-    await tester.ensureVisible(chip.first);
-    await settle(tester, 2);
-    final before = tester.state<ScrollableState>(scroll).position.pixels;
-    if (before > 0) {
-      final top = tester.getRect(scroll).top;
-      final d = await tester.startGesture(tester.getCenter(chip.first));
-      await tester.pump(const Duration(milliseconds: 400));
-      await d.moveBy(const Offset(0, -10));
-      await tester.pump(const Duration(milliseconds: 16));
-      await d.moveTo(Offset(tester.getCenter(scroll).dx, top + 6));
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      final after = tester.state<ScrollableState>(scroll).position.pixels;
-      await d.up();
-      await settle(tester);
-      expect(after, lessThan(before));
-    }
+    expect(find.textContaining('Натисни на параметр «Дата останнього обходу»'), findsOneWidget, reason: said(tester));
+    // ціль уроку - у полі зору й не під карткою
+    final row = find.widgetWithText(ParamRow, 'Дата останнього обходу');
+    expect(tester.getRect(row).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard)).top));
+    await tester.tap(row);
+    await settle(tester);
+    // вікно дій і вибір групи вміщуються над карткою
+    final move = find.text('Перенести в групу');
+    expect(tester.getRect(move).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top));
+    await tester.tap(move);
+    await settle(tester);
+    final visits = find.byKey(const ValueKey('move-visits'));
+    expect(tester.getRect(visits).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top));
+    await tester.tap(visits);
+    await settle(tester, 4);
+    expect(find.textContaining('За потреби можна застосувати'), findsOneWidget, reason: said(tester));
     expect(tester.takeException(), isNull);
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
@@ -706,7 +727,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('таблиця параметрів: тап по назві - перейменувати, поки немає записів', (tester) async {
+  testWidgets('параметри: тап по рядку - вікно дій; «Змінити назву» - поки немає записів', (tester) async {
     await phone(tester);
     final aid = (await tester.runAsync(() => repo.addApiary('П')))!;
     final gid = (await tester.runAsync(
@@ -722,10 +743,15 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Вага'));
     await settle(tester);
-    expect(find.text('Не можна перейменувати'), findsOneWidget);
-    await tester.tap(find.text('Гаразд'));
+    expect(find.text('Історія записів'), findsOneWidget);
+    expect(find.text('Перенести в групу'), findsOneWidget);
+    expect(find.text('Змінити назву'), findsNothing); // записи вже є
+    await tester.tapAt(const Offset(200, 80)); // поза вікном - закрити
     await settle(tester);
+    expect(find.text('Історія записів'), findsNothing);
     await tester.tap(find.text('Настрій'));
+    await settle(tester);
+    await tester.tap(find.text('Змінити назву'));
     await settle(tester);
     expect(find.text('Редагувати параметр'), findsOneWidget);
     expect(find.text('Видалити параметр'), findsOneWidget);
@@ -735,6 +761,49 @@ void main() {
     expect(find.text('Настрій бджіл'), findsOneWidget);
     expect((await tester.runAsync(() => repo.getParameter(free)))!.name, 'Настрій бджіл');
     expect((await tester.runAsync(() => repo.getParameter(used)))!.name, 'Вага');
+
+    // «Перенести в групу» → «Нова група…»: група з'являється з параметром
+    await tester.tap(find.text('Настрій бджіл'));
+    await settle(tester);
+    await tester.tap(find.text('Перенести в групу'));
+    await settle(tester);
+    expect(find.text('Перенести «Настрій бджіл» у групу'), findsOneWidget);
+    await tester.tap(find.text('Нова група…'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'Настрої');
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await settle(tester);
+    final groups = (await tester.runAsync(() => repo.paramGroups()))!;
+    expect(groups.single.name, 'Настрої');
+    expect(groups.single.ids, [free]);
+    expect(
+        tester.getTopLeft(find.text('Настрої')).dy, lessThan(tester.getTopLeft(find.text('Настрій бджіл')).dy));
+    // «Змінити порядок» - ручки в розділі, «Готово» прибирає їх
+    await tester.tap(find.text('Настрій бджіл'));
+    await settle(tester);
+    await tester.tap(find.text('Змінити порядок'));
+    await settle(tester);
+    expect(find.byIcon(TablerIcons.grip_vertical), findsWidgets);
+    await tester.tap(find.text('Готово'));
+    await settle(tester);
+    expect(find.byIcon(TablerIcons.grip_vertical), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('новий параметр: без «Кольору», одиниця - лише для чисел', (tester) async {
+    await phone(tester);
+    await tester.pumpWidget(wrap(ParametersScreen.catalog(repo: repo)));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Створити параметр'));
+    await settle(tester);
+    expect(find.text('Новий параметр'), findsOneWidget);
+    expect(find.text('Колір'), findsNothing);
+    expect(find.text('Одиниця виміру'), findsNothing); // «Текст» - без одиниці
+    await tester.tap(find.text('Ціле число'));
+    await settle(tester);
+    expect(find.text('Одиниця виміру'), findsOneWidget);
+    // кнопки прикріплені до низу екрана
+    expect(tester.getRect(find.widgetWithText(PillButton, 'Зберегти')).bottom, greaterThan(915 - 100));
     expect(tester.takeException(), isNull);
   });
 
@@ -752,7 +821,7 @@ void main() {
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
     await settle(tester);
     await tester.tap(find.descendant(
-        of: find.widgetWithText(ListCard, 'Сила'), matching: find.byType(CheckToggle)));
+        of: find.widgetWithText(ParamRow, 'Сила'), matching: find.byType(Switch)));
     await settle(tester);
     expect(find.text('Усі «Лежак»'), findsOneWidget);
     await tester.tap(find.text('Усі «Лежак»'));
@@ -765,7 +834,7 @@ void main() {
     expect(b, isNot(contains(p)));
   });
 
-  testWidgets('вкладки свайпом: «Список» ↔ «Конструктор»', (tester) async {
+  testWidgets('параметри - один екран: «Застосувати до» вгорі, групи розділами', (tester) async {
     await phone(tester);
     final hive = (await tester.runAsync(() async {
       final aid = await repo.addApiary('П');
@@ -774,13 +843,19 @@ void main() {
     }))!;
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
     await settle(tester);
-    expect(find.text('+ Група'), findsNothing);
-    await tester.fling(find.byType(TabSwipe), const Offset(-300, 0), 1200);
-    await settle(tester);
+    expect(find.byType(TabSwipe), findsNothing);
     expect(find.text('+ Група'), findsOneWidget);
-    await tester.fling(find.byType(TabSwipe), const Offset(300, 0), 1200);
+    expect(find.text('Без групи'), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(ApplyScopeSwitch)).dy,
+        lessThan(tester.getTopLeft(find.text('Без групи')).dy));
+    // розділ згортається й розгортається
+    expect(find.byType(ParamRow), findsWidgets);
+    await tester.tap(find.text('Без групи'));
     await settle(tester);
-    expect(find.text('+ Група'), findsNothing);
+    expect(find.byType(ParamRow), findsNothing);
+    await tester.tap(find.text('Без групи'));
+    await settle(tester);
+    expect(find.byType(ParamRow), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }

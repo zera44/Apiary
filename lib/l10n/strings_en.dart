@@ -1145,7 +1145,7 @@ class AppStringsEn extends AppStrings {
   @override
   List<String> get guideApiaries => const [
         'All your apiaries are here.',
-        'Under a map: [pencil] - name, trash - delete.',
+        'Under a map: [pencil] - rename, trash - delete.',
         'A new apiary - [“+ Map”].',
         'Not working alone? [“Add a helper”] gives access to someone else.',
         'The [“≡ My apiaries”] menu - all sections and settings.',
@@ -2133,11 +2133,35 @@ class AppStringsEn extends AppStrings {
   @override
   String paramDeleted(String name) => 'Parameter "$name" deleted';
   @override
-  String get paramTable => 'Parameter table';
+  String get paramTableOther => 'Parameters';
+  @override
+  String get paramNoGroup => 'No group';
+  @override
+  String get paramAlwaysSuffix => ' · always on';
+  @override
+  String get paramActHistory => 'Record history';
+  @override
+  String get paramActMove => 'Move to group';
+  @override
+  String get paramActRename => 'Rename';
+  @override
+  String get paramActOrder => 'Change order';
+  @override
+  String paramMoveTitle(String name) => 'Move «$name» to a group';
+  @override
+  String get groupNewDots => 'New group…';
+  @override
+  String get groupEmpty => 'Empty. Tap a parameter - «Move to group».';
+  @override
+  String paramShowInCard(String name) => '$name: show on the card';
+  @override
+  String get lpAct => 'Choose ';
+  @override
+  String get lpPickGroup => 'Now choose the group ';
+  @override
+  String get paramTable => 'Hive parameters';
   @override
   String get paramCreate => 'Create a parameter';
-  @override
-  List<String> get paramTabs => const ['List', 'Builder'];
   @override
   String get paramNoneYet => 'No parameters yet.\nCreate one with the "+" button at the top.';
   @override
@@ -2151,28 +2175,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get groupDelete => 'Delete group';
   @override
-  String get dropHere => 'Drop here';
-  @override
-  String get dragParamsHere => 'Drag parameters here';
-  @override
-  String get builderEmpty => 'The parameters you choose on the "List" tab will appear here.';
-  @override
-  String get builderHint => 'Hold a parameter and drag it into a group.';
-  @override
   String get groupNewButton => '+ Group';
-  @override
-  String get chosenNoGroup => 'Chosen, but not in a group yet';
-  @override
-  String get allGrouped => 'All parameters are in groups.';
-  @override
-  String get dragToGroup => 'Hold and drag into a group.';
   @override
   String paramHasRecordsNoRename(String name) =>
       '"$name" already has records, so its name cannot be changed. You can create a new parameter and move the history into it.';
   @override
   String get cannotRename => 'Cannot rename';
-  @override
-  String get requiredSuffix => ' · required';
   @override
   String get editAction => 'Edit';
   @override
@@ -2568,7 +2576,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp7a => 'Well done. ';
   @override
-  String get lp7b => ' has already been added to the table builder. Open it';
+  String get lp7b => ' is already on the hive card.';
   @override
   String get lp8a => 'Goodness, what a mess! Quickly create ';
   @override
@@ -2578,11 +2586,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp9b => ' and save your progress!';
   @override
-  String get lp10a => 'Drag ';
-  @override
-  String get lp10b => ' and ';
-  @override
-  String get lp10c => ' into the new group';
+  String get lp10a => 'Tap the parameter ';
   @override
   String get lp11 => 'If needed, you can apply the changes to just 1 hive or to all of them';
   @override

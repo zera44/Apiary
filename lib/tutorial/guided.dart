@@ -117,7 +117,9 @@ class TourTarget extends StatefulWidget {
   /// Верх нижньої панелі екрана (глобально): цілі поза прокруткою, що стоять
   /// унизу одна над одною («+ Карта», «Згенерувати», поле вводу помічника…).
   /// Картка уроку стоїть над нею. Немає панелі - [screenBottom].
-  static double bottomBarTop(double screenBottom) {
+  /// [inset] - системний відступ знизу (панель навігації телефона): кнопка
+  /// над ним усе одно «внизу».
+  static double bottomBarTop(double screenBottom, {double inset = 0}) {
     final rects = <Rect>[];
     for (final t in _all) {
       if (!t.mounted) continue;
@@ -133,7 +135,7 @@ class TourTarget extends StatefulWidget {
     for (var changed = true; changed;) {
       changed = false;
       for (final r in rects) {
-        if (r.top < top && r.bottom >= top - 40) {
+        if (r.top < top && r.bottom >= top - 40 - (top == screenBottom ? inset : 0)) {
           top = r.top;
           changed = true;
         }
@@ -308,7 +310,8 @@ class GuideHostState extends State<GuideHost>
     final self = _self.currentContext?.findRenderObject();
     if (self is RenderBox && self.hasSize) {
       final bottom = self.localToGlobal(Offset(0, self.size.height)).dy;
-      final bar = (bottom - TourTarget.bottomBarTop(bottom)).clamp(0.0, self.size.height / 2);
+      final bar = (bottom - TourTarget.bottomBarTop(bottom, inset: MediaQuery.viewPaddingOf(context).bottom))
+          .clamp(0.0, self.size.height / 2);
       if ((bar - _bar).abs() > 0.5) setState(() => _bar = bar);
       // ціль у прокрутці під карткою - прокрутити вище
       final card = lessonBubbleTop.value;

@@ -315,8 +315,11 @@ List<Widget> lessonPicScene(LessonCue cue,
 
 /// Вікно (діалог) під час уроку: вікно вище, щоб пасічник унизу його не
 /// закривав, і шар уроку зі своїм кроком [screen].
+///
+/// [bottomInset] - підняти картку (і вікно над нею), щоб у всьому уроці вона
+/// стояла на одному рівні.
 Widget lessonDialog(LessonController? lesson, String screen, Widget dialog,
-    {bool drawToggle = true}) {
+    {bool drawToggle = true, double bottomInset = 0}) {
   if (lesson == null) return dialog;
   return Stack(children: [
     // вікно над пасічником; коли відкрита клавіатура (вона й так закриває
@@ -325,12 +328,14 @@ Widget lessonDialog(LessonController? lesson, String screen, Widget dialog,
       child: Builder(builder: (context) {
         final kb = MediaQuery.viewInsetsOf(context).bottom;
         return Padding(
-          padding: EdgeInsets.only(bottom: (kLessonReserve - kb).clamp(0.0, kLessonReserve)),
+          padding: EdgeInsets.only(
+              bottom: (kLessonReserve + bottomInset - kb).clamp(0.0, kLessonReserve + bottomInset)),
           child: dialog,
         );
       }),
     ),
-    Positioned.fill(child: LessonLayer(lesson: lesson, screen: screen, drawToggle: drawToggle)),
+    Positioned.fill(
+        child: LessonLayer(lesson: lesson, screen: screen, drawToggle: drawToggle, bottomInset: bottomInset)),
   ]);
 }
 

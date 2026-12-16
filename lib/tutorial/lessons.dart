@@ -50,6 +50,9 @@ TextSpan _h(String s) => GuideBubble.highlight(s);
 const kVisitKeys = ['visit_period', 'visit_left', 'visit_start'];
 const kVisitsGroup = 'Обходи';
 
+/// Характеристика, яку урок «Групи показників» переносить в «Обходи».
+const kLessonVisitKey = 'visit_start';
+
 // ---------------------------------------------------------------------------
 // 1. Обходи
 // ---------------------------------------------------------------------------
@@ -108,7 +111,7 @@ LessonCue? paramsLessonScript(LessonController c) {
         text: [_t(tr.lp6a), _h(tr.lp6b), _t('!')],
       );
     case 7:
-      return LessonCue(screen: 'params', pic: LessonPic.scheming, highlight: const ['tab-constructor'], text: [
+      return LessonCue(screen: 'params', pic: LessonPic.scheming, onContinue: () => c.go(8), text: [
         _t(tr.lp7a),
         _h(tr.quoted(param)),
         _t(tr.lp7b),
@@ -128,26 +131,35 @@ LessonCue? paramsLessonScript(LessonController c) {
         text: [_t(tr.lp9a), _h(tr.quoted(kVisitsGroup)), _t(tr.lp9b)],
       );
     case 10:
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, allow: const ['constructor'], text: [
+      // характеристика обходу - перенести в «Обходи»: тап по ній - вікно дій
+      return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-visit-row'], text: [
         _t(tr.lp10a),
-        _h('«Періодичність обходу»'),
-        _t(', '),
-        _h('«Кількість днів до обходу»'),
-        _t(tr.lp10b),
-        _h('«Дату останнього обходу»'),
-        _t(tr.lp10c),
+        _h(tr.quoted(c.data['visit'] ?? 'Дата останнього обходу')),
+        _t('.'),
       ]);
     case 11:
+      return LessonCue(screen: 'param-actions', pic: LessonPic.thinking, highlight: const ['act-move'], text: [
+        _t(tr.lpAct),
+        _h(tr.quoted(tr.paramActMove)),
+        _t('.'),
+      ]);
+    case 12:
+      return LessonCue(screen: 'param-move', pic: LessonPic.thinking, highlight: const ['move-visits'], text: [
+        _t(tr.lpPickGroup),
+        _h(tr.quoted(kVisitsGroup)),
+        _t('.'),
+      ]);
+    case 13:
       return LessonCue(
         screen: 'params',
         pic: LessonPic.thinking,
         highlight: const ['apply-scope'],
-        onContinue: () => c.go(12),
+        onContinue: () => c.go(14),
         text: [
           _t(tr.lp11),
         ],
       );
-    case 12:
+    case 14:
       // список можна гортати (на малому екрані параметр уроку нижче)
       return LessonCue(
           screen: 'params',
@@ -158,12 +170,12 @@ LessonCue? paramsLessonScript(LessonController c) {
         _t(tr.lp12a),
         _h(tr.lp12b),
       ]);
-    case 13:
+    case 15:
       return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['params-back'], text: [
         _t(tr.lp13a),
         _h(tr.lp13b),
       ]);
-    case 14:
+    case 16:
       return LessonCue(
         screen: 'map',
         pic: LessonPic.surprised,
@@ -179,7 +191,8 @@ int _paramsCheckpoint(int s) => switch (s) {
       <= 2 => 1,
       >= 3 && <= 6 => 3,
       9 => 8,
-      > 14 => 14,
+      >= 10 && <= 12 => 10,
+      > 16 => 16,
       _ => s,
     };
 
@@ -209,18 +222,17 @@ Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
     final pid = await repo.addParameter(name,
         unit: c.data['param_unit'], dataType: c.data['param_type'] ?? DataTypes.text);
     c.data['param_id'] = pid;
-    if (step < 13) {
+    if (step < 15) {
       final ids = await repo.attachedParameterIds(hive.entity, elType: 'hive');
       await repo.setAttachedParameters([...ids, pid], hive.entity);
     }
   }
   if (step >= 10) {
+    // «Дата останнього обходу» перенесена в «Обходи» (крок 12)
     final ids = <String>[];
-    if (step >= 11) {
-      for (final k in kVisitKeys) {
-        final id = await repo.baseParameterId('hive', k);
-        if (id != null) ids.add(id);
-      }
+    if (step >= 13) {
+      final id = await repo.baseParameterId('hive', kLessonVisitKey);
+      if (id != null) ids.add(id);
     }
     await repo.setParamGroups([ParamGroup(id: 'lesson-visits', name: kVisitsGroup, ids: ids)]);
   }
@@ -364,7 +376,7 @@ List<LessonDef> get kLessons => [
     script: paramsLessonScript,
     setup: _paramsSetup,
     checkpoint: _paramsCheckpoint,
-    steps: 14,
+    steps: 16,
   ),
   LessonDef(
     id: 'templates',

@@ -556,15 +556,15 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   // уроки модулів - лише встановлених
                   final mods = [for (final g in kGuidedLessons) if (lessonModule(g.id) != null && lessonAvailable(g.id)) g];
                   return ListView(padding: const EdgeInsets.all(12), children: [
-                    section('rounds', tr.tutorialGroupBasics, ['basics', 'params', 'apiaries'], () => grid([
+                    section('rounds', tr.tutorialGroupBasics, ['basics', 'apiaries', 'params'], () => grid([
                           _LessonTile(
                             title: tr.lessonBasics,
                             image: 'assets/guide/beekeeper.webp',
                             progress: _progress['basics'],
                             onTap: _opening ? null : _basics,
                           ),
-                          plain(lessonDef('params')),
                           guided(guidedLessonById('apiaries')!),
+                          plain(lessonDef('params')),
                         ])),
                     section('settings', tr.tutorialGroupSettings, ['settings', 'templates', 'feedback'], () => grid([
                           guided(guidedLessonById('settings')!),

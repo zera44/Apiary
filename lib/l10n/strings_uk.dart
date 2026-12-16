@@ -1148,7 +1148,7 @@ class AppStringsUk extends AppStrings {
   @override
   List<String> get guideApiaries => const [
         'Тут усі твої пасіки.',
-        'Під картою: [олівець] - назва, кошик - видалити.',
+        'Під картою: [олівець] - змінити назву, кошик - видалити.',
         'Нова пасіка - [«+ Карта»].',
         'Працюєш не сам? [«Додати помічника»] - дасть доступ іншій людині.',
         'Меню [«≡ Мої пасіки»] - усі розділи й налаштування.',
@@ -2133,11 +2133,35 @@ class AppStringsUk extends AppStrings {
   @override
   String paramDeleted(String name) => 'Параметр «$name» видалено';
   @override
-  String get paramTable => 'Таблиця параметрів';
+  String get paramTableOther => 'Параметри';
+  @override
+  String get paramNoGroup => 'Без групи';
+  @override
+  String get paramAlwaysSuffix => ' · завжди є';
+  @override
+  String get paramActHistory => 'Історія записів';
+  @override
+  String get paramActMove => 'Перенести в групу';
+  @override
+  String get paramActRename => 'Змінити назву';
+  @override
+  String get paramActOrder => 'Змінити порядок';
+  @override
+  String paramMoveTitle(String name) => 'Перенести «$name» у групу';
+  @override
+  String get groupNewDots => 'Нова група…';
+  @override
+  String get groupEmpty => 'Порожньо. Тапни параметр - «Перенести в групу».';
+  @override
+  String paramShowInCard(String name) => '$name: показувати в картці';
+  @override
+  String get lpAct => 'Обери ';
+  @override
+  String get lpPickGroup => 'Тепер обери групу ';
+  @override
+  String get paramTable => 'Параметри вулика';
   @override
   String get paramCreate => 'Створити параметр';
-  @override
-  List<String> get paramTabs => const ['Список', 'Конструктор'];
   @override
   String get paramNoneYet => 'Ще немає жодного параметра.\nСтвори його кнопкою «+» вгорі.';
   @override
@@ -2151,28 +2175,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get groupDelete => 'Видалити групу';
   @override
-  String get dropHere => 'Відпусти тут';
-  @override
-  String get dragParamsHere => 'Перетягни сюди параметри';
-  @override
-  String get builderEmpty => 'Тут з\'являться параметри, які ви оберете у вкладці «Список».';
-  @override
-  String get builderHint => 'Затисни параметр і веди в потрібну групу.';
-  @override
   String get groupNewButton => '+ Група';
-  @override
-  String get chosenNoGroup => 'Обрані, але ще без групи';
-  @override
-  String get allGrouped => 'Усі параметри розкладено по групах.';
-  @override
-  String get dragToGroup => 'Затисни й перетягни в групу.';
   @override
   String paramHasRecordsNoRename(String name) =>
       'У «$name» уже є записи, тож назву змінити не можна. Можна створити новий параметр і перенести в нього історію.';
   @override
   String get cannotRename => 'Не можна перейменувати';
-  @override
-  String get requiredSuffix => ' · обов\'язкова';
   @override
   String get editAction => 'Редагувати';
   @override
@@ -2569,7 +2577,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp7a => 'Молодець. ';
   @override
-  String get lp7b => ' вже додано до конструктора таблиці. Відкрий його';
+  String get lp7b => ' вже в картці вулика.';
   @override
   String get lp8a => 'Боже, який безлад! Швиденько створи ';
   @override
@@ -2579,11 +2587,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp9b => ' та збережи свій прогрес!';
   @override
-  String get lp10a => 'Перетягни ';
-  @override
-  String get lp10b => ' та ';
-  @override
-  String get lp10c => ' до нової групи';
+  String get lp10a => 'Натисни на параметр ';
   @override
   String get lp11 =>
       'За потреби можна застосувати зміни як лише до 1 вулика, так і до всіх загалом';

@@ -354,6 +354,10 @@ class LessonCard extends StatelessWidget {
       this.onFinish,
       this.finishHint});
 
+  /// Кнопка виходу - у правому верхньому куті поруч із текстом (рядка
+  /// «Назад» / підпис над пасічником немає).
+  bool get _exitInCorner => onFinish != null && onBack == null && finishHint == null;
+
   @override
   Widget build(BuildContext context) {
     // маскот на зріст - завжди в нижньому лівому куті хмарки: між кроками він
@@ -379,7 +383,9 @@ class LessonCard extends StatelessWidget {
           // угорі: «Назад» ліворуч, «Завершити» праворуч; пасічник завжди внизу
           // хмарки, не стрибає від довжини тексту
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (onBack != null || onFinish != null) ...[
+          // без «Назад» і підпису кнопка виходу - у куті поруч із текстом, без
+          // порожньої смуги над пасічником
+          if (onBack != null || (onFinish != null && finishHint != null)) ...[
             Row(children: [
               if (onBack != null)
                 CircleIconButton(
@@ -433,10 +439,14 @@ class LessonCard extends StatelessWidget {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       heightFactor: 1,
-                      child: IgnorePointer(
+                      child: Padding(
+                        // місце під кнопку виходу в куті
+                        padding: EdgeInsets.only(right: _exitInCorner ? 40 : 0),
+                        child: IgnorePointer(
                         child: WholeWordsText(TextSpan(children: text),
                             textAlign: TextAlign.left,
                             style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
+                      ),
                       ),
                     ),
                   ),
@@ -450,6 +460,20 @@ class LessonCard extends StatelessWidget {
           ]),
           ]),
         ),
+        if (_exitInCorner)
+          Positioned(
+            top: 2,
+            right: 2,
+            child: CircleIconButton(
+              key: const ValueKey('lesson-finish'),
+              icon: 'exit',
+              bg: AppColors.roundBtn,
+              iconColor: AppColors.text,
+              size: 40,
+              tooltip: tr.lessonExit,
+              onPressed: onFinish,
+            ),
+          ),
       ]);
       return ignore ? IgnorePointer(child: card) : card;
     }

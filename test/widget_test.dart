@@ -753,18 +753,21 @@ void main() {
     expect(find.text('Час докупити'), findsOneWidget); // позначка на плитці
   });
 
-  testWidgets('вибір параметрів вулика: обрані вгорі з ручкою перетягування', (tester) async {
+  testWidgets('параметри вулика: увімкнені - з перемикачем, обов\'язкові - із замочком', (tester) async {
     final hive = (await tester.runAsync(() => repo.listElements(apiaryId)))!.firstWhere((e) => e.isHive);
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
     await settle(tester);
     final chosen = (await tester.runAsync(() => repo.attachedParameterIds(hive.entity, elType: 'hive')))!;
-    // ручка — у кожного обраного (базові теж), у необраних — немає
-    expect(find.byIcon(TablerIcons.grip_vertical), findsNWidgets(chosen.length));
-    expect(find.byType(ReorderableListView), findsOneWidget);
+    final on = tester.widgetList<Switch>(find.byType(Switch)).where((s) => s.value).length;
+    final locks = find.byType(LockMark).evaluate().length;
+    // кожен обраний - або увімкнений перемикач, або замочок
+    expect(on + locks, chosen.length);
+    // ручок немає, поки не обрали «Змінити порядок»
+    expect(find.byIcon(TablerIcons.grip_vertical), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('конструктор: групи зберігаються, у вкладці лише обрані параметри', (tester) async {
+  testWidgets('групи: зберігаються й показуються розділами з усіма параметрами', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final hive = (await tester.runAsync(() => repo.listElements(apiaryId)))!.firstWhere((e) => e.isHive);
@@ -776,11 +779,12 @@ void main() {
 
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
     await settle(tester);
-    await tester.tap(find.text('Конструктор'));
-    await settle(tester);
     expect(find.text('Огляд'), findsOneWidget);
-    expect(find.text('Обрані, але ще без групи'), findsOneWidget);
+    expect(find.text('Без групи'), findsOneWidget);
     expect(find.text('+ Група'), findsOneWidget);
+    expect(
+        find.descendant(of: find.byKey(const ValueKey('param-section-g1')), matching: find.byType(ParamRow)),
+        findsNWidgets(chosen.length));
     expect(tester.takeException(), isNull);
   });
 
@@ -834,7 +838,7 @@ void main() {
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
     await settle(tester);
     await tester.tap(find.descendant(
-        of: find.widgetWithText(ListCard, 'Вага'), matching: find.byType(CheckToggle)));
+        of: find.widgetWithText(ParamRow, 'Вага'), matching: find.byType(Switch)));
     await settle(tester);
     await tester.tap(find.descendant(of: find.byType(ApplyScopeSwitch), matching: find.text('Уся пасіка')));
     await settle(tester);

@@ -173,19 +173,6 @@ void main() {
       .widgetList<HoneyRing>(find.ancestor(of: target, matching: find.byType(HoneyRing)))
       .any((r) => r.on);
 
-  Future<void> longDrag(WidgetTester tester, Finder from, Finder to) async {
-    final g = await tester.startGesture(tester.getCenter(from));
-    await tester.pump(const Duration(milliseconds: 400));
-    await g.moveBy(const Offset(0, -8));
-    await tester.pump(const Duration(milliseconds: 20));
-    await g.moveTo(tester.getCenter(to));
-    await tester.pump(const Duration(milliseconds: 20));
-    await g.moveBy(const Offset(0, 2));
-    await tester.pump(const Duration(milliseconds: 20));
-    await g.up();
-    await settle(tester, 3);
-  }
-
   /// Що зараз каже пасічник (для повідомлень про помилку).
   String said(WidgetTester tester) => [
         for (final e in find.byType(RichText).evaluate())
@@ -488,7 +475,7 @@ void main() {
 
     // 3. «Створити параметр»
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
-    expect(find.text('Таблиця параметрів'), findsOneWidget);
+    expect(find.text('Параметри вулика'), findsOneWidget);
     expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     final create = find.byTooltip('Створити параметр');
     expectLit(tester, create);
@@ -518,14 +505,17 @@ void main() {
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
 
-    // 7. відкрий конструктор
-    expect(find.textContaining('вже додано до конструктора'), findsOneWidget, reason: said(tester));
+    // 7. параметр уже в картці - «Далі»
+    expect(find.textContaining('вже в картці вулика'), findsOneWidget, reason: said(tester));
     expect(find.textContaining('«Сила сім\'ї»'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Конструктор'));
+    expect(find.text('Конструктор'), findsNothing); // вкладок більше немає
+    await tester.tap(find.text('Далі'));
     await settle(tester);
 
     // 8. нова група
     expect(find.textContaining('який безлад'), findsOneWidget, reason: said(tester));
+    await tester.pump(const Duration(milliseconds: 600)); // список доїхав до «+ Група»
+    await settle(tester);
     await tester.tap(find.text('+ Група'));
     await settle(tester);
     // 9. назва - лише «Обходи»
@@ -538,42 +528,53 @@ void main() {
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
 
-    // 10. перетягнути три характеристики обходу в «Обходи»
-    expect(find.textContaining('до нової групи'), findsOneWidget, reason: said(tester));
-    for (final name in ['Періодичність обходу', 'Кількість днів до обходу', 'Дата останнього обходу']) {
-      final chip = find.descendant(
-          of: find.byType(LongPressDraggable<String>), matching: find.textContaining(name));
-      await tester.ensureVisible(chip.first);
-      await settle(tester, 2);
-      await tester.ensureVisible(find.text('Обходи'));
-      await settle(tester, 2);
-      await longDrag(tester, chip.first, find.text('Обходи'));
-    }
+    // 10. тап по «Періодичності обходу» - вікно дій
+    expect(find.textContaining('Натисни на параметр «Дата останнього обходу»'), findsOneWidget, reason: said(tester));
+    final visitRow = find.widgetWithText(ParamRow, 'Дата останнього обходу');
+    expect(ringOn(tester, find.descendant(of: visitRow, matching: find.byType(InkWell)).first), isTrue);
+    // інший рядок - нічого не відкриває (завіса)
+    await tester.tap(find.widgetWithText(ParamRow, 'Сила сім\'ї'), warnIfMissed: false);
+    await settle(tester);
+    expect(find.text('Перенести в групу'), findsNothing);
+    await tester.tap(visitRow);
+    await settle(tester);
+    // 11. «Перенести в групу»; вікно закрили - знову крок 10
+    expect(find.textContaining('Обери «Перенести в групу»'), findsOneWidget, reason: said(tester));
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.textContaining('Натисни на параметр «Дата останнього обходу»'), findsOneWidget, reason: said(tester));
+    await tester.tap(visitRow);
+    await settle(tester);
+    await tester.tap(find.text('Перенести в групу'));
+    await settle(tester);
+    // 12. обрати «Обходи»
+    expect(find.textContaining('обери групу «Обходи»'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byKey(const ValueKey('move-visits')));
     await settle(tester, 4);
     final groups = (await tester.runAsync(() => repo.paramGroups()))!;
     expect(groups, isEmpty); // справжні дані не чіпаємо - усе в пісочниці
 
-    // 11. «Застосувати до» - з «Продовжити»
+    // 13. «Застосувати до» - з «Продовжити»
     expect(find.textContaining('За потреби можна застосувати'), findsOneWidget, reason: said(tester));
     expect(find.byType(ApplyScopeSwitch), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
 
-    // 12. вимкнути зайве - свій параметр
+    // 14. вимкнути зайве - свій параметр
     expect(find.textContaining('Вимкни все зайве'), findsOneWidget, reason: said(tester));
     await tester.pump(const Duration(milliseconds: 500)); // список доїхав до параметра
     final check = find.descendant(
-        of: find.widgetWithText(ListCard, 'Сила сім\'ї'), matching: find.byType(CheckToggle));
+        of: find.widgetWithText(ParamRow, 'Сила сім\'ї'), matching: find.byType(Switch));
     expect(ringOn(tester, check), isTrue);
     await tester.tap(check);
     await settle(tester);
 
-    // 13. назад до вулика
+    // 15. назад до вулика
     expect(find.textContaining('Повернімось до'), findsOneWidget, reason: said(tester));
     await tester.tap(backArrow().first);
     await settle(tester, 10);
 
-    // 14. таблиця на панелі - з групою «Обходи»; «Завершити»
+    // 16. таблиця на панелі - з групою «Обходи»; «Завершити»
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('вона ідеальна'), findsOneWidget, reason: said(tester));
     expect(find.textContaining('Обходи'), findsWidgets);
