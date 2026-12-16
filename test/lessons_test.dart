@@ -194,7 +194,7 @@ void main() {
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester, 8);
-    expect(find.textContaining('мінімальний залишок'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('нагадаю докупити'), findsOneWidget, reason: said(tester));
     // «Скасувати» - не глухий кут: урок повертається на «+ Номенклатура»
     await tester.tap(find.text('Скасувати'));
     for (var i = 0; i < 4; i++) {
@@ -203,28 +203,28 @@ void main() {
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester, 8);
-    expect(find.textContaining('мінімальний залишок'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('нагадаю докупити'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Вощина');
     await tester.tap(find.text('кг').last);
     await settle(tester);
     await tester.tap(find.text('Зберегти'));
     await settle(tester, 8);
     expect(find.text('Вощина'), findsOneWidget);
-    expect(find.textContaining('Нова позиція вже на складі'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Позиція на складі'), findsOneWidget, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
     await settle(tester, 8);
     expect(step(tester), 4, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, '2');
     await tester.tap(find.widgetWithText(PillButton, 'Списати').last);
     await settle(tester, 8);
-    expect(find.textContaining('Вкажи кількість'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Списано!'), findsOneWidget, reason: said(tester));
     await next(tester);
     await tester.tap(find.text('Переоблік'));
     await settle(tester);
     await tester.tap(find.text('Списком'));
     await settle(tester);
     expect(find.text('Зберегти переоблік'), findsOneWidget);
-    expect(find.textContaining('Розбіжності я виправлю'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Впиши, скільки є'), findsOneWidget, reason: said(tester));
     await next(tester);
     expect(find.textContaining('сама робить прихід'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
@@ -244,14 +244,14 @@ void main() {
     await phone(tester);
     await openTutorial(tester);
     await startGuided(tester, 'QR-код');
-    expect(find.textContaining('QR-наліпка на вулику'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Наліпка на вулику'), findsOneWidget, reason: said(tester));
     await next(tester);
     await tester.tap(find.text('Згенерувати (3)'));
     await settle(tester, 12);
     expect(find.textContaining('Наліпки готові'), findsOneWidget, reason: said(tester));
     await next(tester);
     await next(tester);
-    expect(find.textContaining('камера одразу чекає'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('камера на наліпку'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
@@ -269,9 +269,9 @@ void main() {
     expect(step(tester), 3, reason: said(tester));
     await tester.tap(find.byTooltip('Нова операція'));
     await settle(tester, 8);
-    // на екрані нової операції: камера й галерея вгорі праворуч
+    // на екрані нової операції: камера вгорі праворуч
     expect(step(tester), 4, reason: said(tester));
-    expect(find.textContaining('камера й галерея'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('вгорі - суму'), findsOneWidget, reason: said(tester));
     expect(TourTarget.rectOf('fin-add-scan'), isNotNull, reason: 'ціль кроку - на екрані');
     await next(tester);
     // далі - заповнити форму: усе на одному екрані
@@ -286,7 +286,7 @@ void main() {
       await settle(tester, 8);
     }
     expect(step(tester), 6, reason: said(tester));
-    expect(find.textContaining('камера] вгорі праворуч'.replaceAll(']', '')), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('одразу зйомка чека'), findsOneWidget, reason: said(tester));
     await next(tester);
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);

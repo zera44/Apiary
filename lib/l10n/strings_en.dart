@@ -782,35 +782,35 @@ class AppStringsEn extends AppStrings {
   String get tourAssistant => ' - type or say what to do: “log an inspection of hive 5”, “how much went on sugar”. Bear and Beekeeper are here to help.';
   @override
   List<String> get guideStock => const [
-        'All your gear lives here: frames, feed, medicine. Each tile is an item with a photo and balance. The red [“Time to buy”] strip means stock hit its minimum.',
+        'All your gear is here. [“Time to buy”] - stock at its minimum.',
         'Bought something new? [“+ Item”].',
-        'Enter a {name and unit}. Set a {minimum balance} and I\'ll remind you to restock. You can record a purchase right away. Then [“Save”].',
-        'The new item is in stock! Used medicine for treatment? [“Write off”].',
-        'Enter the amount and date - done. Next to it, [“Arrival”] - when you buy more. In “List” view (the switch above the items) the “−” and “+” buttons do the same.',
-        'Once a season, check the balances: the [“Stocktaking”] tab.',
-        '[“As a list”] - all items at once, no extra windows.',
-        'Enter what you actually have and [“Save stocktaking”]. I\'ll fix the differences, and the record stays in history.',
-        'One more thing: an expense in “Finances” with a stock category records the purchase by itself. Cancel it in one place - it\'s cancelled in the other too.',
+        'Enter a {name and unit}, optionally a {minimum} - I\'ll remind you to restock. Then [“Save”].',
+        'It\'s in stock! Used medicine for treatment? [“Write off”].',
+        'Written off! Bought more - [“Arrival”].',
+        'Once a season check the balances: [“Stocktaking”].',
+        '[“As a list”] - all items at once.',
+        'Enter what you have and [“Save stocktaking”].',
+        'An expense in “Finances” with the “Items” tile records the stock arrival by itself.',
       ];
   @override
   List<String> get guideQr => const [
-        'An inspection without records is time wasted. A QR label on a hive opens its inspection in a second. [Red ring] - hive selected, no code yet; green - it already has one.',
-        'Tap a hive to remove or add it. Then [“Generate”].',
-        'Labels are ready! [“Print”] - straight to the printer, or “Save PDF” and print later.',
-        'Stick the labels on the hives. Then menu ☰ → “QR code” → [“Link”]: scan a label and tap the hive on the map. A green ring means done.',
-        'During inspection - [“Scan”] in the “QR code” menu. Point the camera at a label - the inspection opens, and after “Save” the camera waits for the next hive.',
+        'A label on a hive opens its inspection in a second. [Red] - no code yet, green - has one.',
+        'Tap [“Generate”].',
+        'Labels are ready! [“Print”] or “Save PDF”.',
+        'Stick the labels, then “QR code” → [“Link”]: scan and tap the hive.',
+        'During rounds - [“Scan”] (on home and on the map): point at a label - the inspection opens.',
       ];
   @override
   List<String> get guideFinance => const [
         'These are the apiary finances. Switch between [“Expenses” and “Income”].',
-        'Period - [day, week, month, year] or your own. Arrows below it move back and forward.',
-        'The ring shows where the money went. Below it are categories: tap any to see its operations.',
+        '[Period] - day, week, month, year or your own.',
+        'The ring shows where the money went, categories are below it.',
         'New expense or income - the yellow [“+”].',
-        'Got a receipt? Top right: [camera and gallery] - take a photo or pick a picture and I\'ll recognise the total and items.',
-        'Tap the {amount} and type it, pick a {category}, and if needed a date and a comment - all on one screen. Then [“Add”].',
-        'And here on the finance screen the [camera] in the top right opens the receipt camera for a new expense right away.',
-        'Accounts, transfers, monthly statistics and categories are in the [“≡ Finances”] menu. Statistics and Operations share one header: the [“Categories / Accounts”] switch on top, then the period and the “Profit” card. Tap the card to open income and expenses. In Operations, tapping a row filters the list; in statistics, tap a category or account row twice to see its operations.',
-        'Tip: long-press the “Finances” tile on the home screen to open a new expense.',
+        'Got a receipt? The [camera] on top - I\'ll recognise the total and items.',
+        'Enter the {amount}, pick a {category} - and [“Add”].',
+        'The [camera] here - straight to a receipt photo.',
+        'Accounts, transfers and statistics - in the [“≡ Finances”] menu.',
+        'Tip: long-press “Finances” on home - a new expense right away.',
       ];
   @override
   String get gotIt => 'Got it';
@@ -1137,33 +1137,33 @@ class AppStringsEn extends AppStrings {
   String get tutorialResetDone => 'Tutorial reset. The app will close. Open it again and everything starts as for the first time.';
   @override
   List<String> get guideApiaries => const [
-        'All your apiaries are here. Tap a map to open an apiary: hives, groups and inspections. Under each map: a pencil (rename) and a trash can (delete).',
-        'A new apiary is [“+ Map”]. Draw it: hives, groups, obstacles.',
-        'Not working alone? [“Add a helper”] at the top gives access to someone you trust.',
-        'This is the [“≡ My apiaries”] menu: settings and the modules you added (stock, finances, QR code, the AI assistant) are here.',
-        'Now you know where to start. Each section will introduce itself.',
+        'All your apiaries are here. Under a map: [pencil] (name) and trash (delete).',
+        'A new apiary - [“+ Map”].',
+        'Not working alone? [“Add a helper”] gives access to someone else.',
+        'The [“≡ My apiaries”] menu - all sections and settings.',
+        'Done! Each section will introduce itself.',
       ];
   @override
   List<String> get guideAssistant => const [
-        'Write to me like to a person: “open stock”, “record an inspection of hive 5”, “which hives are due”. This is only a preview - real chatting happens in the section itself.',
-        'Don\'t feel like typing? Hold the [microphone] and speak.',
-        'Here you choose [who helps] and how deeply they think.',
-        '[“Conversations”] are all your chats with me, and next to it is a new one from a clean sheet.',
-        'Ask: “which parameters do I track” - I\'ll show a table and then let you export the history to Excel. I record inspections, stock and finances only after your approval: a “Yes / No” card appears.',
+        'Write like to a person: “open stock”, “record an inspection of hive 5”.',
+        'Hold the [microphone] and speak.',
+        'Here you choose [who helps].',
+        '[“Conversations”] - history, next to it - a new chat.',
+        'I record only with your approval - “Yes / No”.',
       ];
   @override
   List<String> get guideSettings => const [
-        'Settings are split into sections. Tap [“≡ General”] and you\'ll see them all: General, Modules, Templates, Account and data.',
-        'The app [language] - Ukrainian or English.',
-        '[Font size] - from normal to the largest, for weak eyesight.',
-        '[Notifications] - when to remind about rounds and which days are free. Below, “More”: screen orientation (with icons) and the start screen.',
-        'The rest: “Modules” - add or remove stock, finances, QR code and the AI assistant (assistant settings sit under its card), “Templates” - apiary layouts, “Account and data” - sign-in, sync and backups. “Reset tutorial” is in the “Tutorial” section.',
+        'Settings sections are in the [“≡ General”] menu.',
+        '[Language] - Ukrainian or English.',
+        '[Font size] - up to the largest.',
+        '[Notifications] - when to remind about rounds.',
+        'Modules, templates and account - in the same menu.',
       ];
   @override
   List<String> get guideFeedback => const [
-        'Write to the developer here: what doesn\'t work, what is missing, what you liked.',
-        'Tap [“Send”] - the reply will come right here. A badge on the mailbox hive and a notification tell you about a new one.',
-        'Any thought helps: that\'s how the app gets better for beekeepers.',
+        'Write to the developer: what\'s wrong, what\'s missing.',
+        '[“Send”] - the reply comes right here.',
+        'Thanks! That\'s how the app gets better.',
       ];
 
   // ---- QR-коди ----
