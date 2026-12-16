@@ -28,7 +28,7 @@ class AppIntroScreen extends StatefulWidget {
 }
 
 class _AppIntroScreenState extends State<AppIntroScreen> {
-  // розкрита картка (опис, у «Модулях» - ще й плашки): 0 карта, 1 обходи,
+  // розкрита картка (опис): 0 карта, 1 обходи,
   // 2 модулі, -1 - жодна; дотик по відкритій - згортає
   int _open = -1;
 
@@ -42,12 +42,6 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
       (TablerIcons.map_pin, tr.introTileMap, tr.introTileMapText),
       (TablerIcons.clipboard_check, tr.introTileVisits, tr.introTileVisitsText),
       (TablerIcons.puzzle, tr.introTileModules, tr.introAppModulesLead),
-    ];
-    final chips = [
-      (TablerIcons.box, tr.introChipStock, tr.introChipStockText),
-      (TablerIcons.coin, tr.introChipFinance, tr.introChipFinanceText),
-      (TablerIcons.sparkles, tr.introChipAi, tr.introChipAiText),
-      (TablerIcons.qrcode, tr.introChipQr, tr.introChipQrText),
     ];
     return Scaffold(
       body: SafeArea(
@@ -79,26 +73,13 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                     key: const ValueKey('intro-app-question'),
                     style: TextStyle(color: AppColors.textMuted, fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
-                // три картки; розкрита показує опис під шапкою, модулі - списком
+                // три картки; розкрита показує опис під шапкою
                 _row(0, tiles[0].$1, tiles[0].$2, tiles[0].$3),
                 const SizedBox(height: 8),
                 _row(1, tiles[1].$1, tiles[1].$2, tiles[1].$3),
                 const SizedBox(height: 8),
-                _card(
-                    2,
-                    Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      _head(2, tiles[2].$1, tiles[2].$2),
-                      if (_open == 2) ...[
-                        const SizedBox(height: 8),
-                        Text(tiles[2].$3,
-                            key: const ValueKey('intro-tile-text-2'),
-                            style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.3)),
-                        // модулі списком: усе зсувається вниз, шапка стоїть на місці
-                        for (var c = 0; c < chips.length; c++)
-                          _module(c, chips[c].$1, chips[c].$2, chips[c].$3),
-                      ],
-                    ]),
-                ),
+                // «Модулі» - лише текст: подробиці в розділі «Навчання» → «Модулі»
+                _row(2, tiles[2].$1, tiles[2].$2, tiles[2].$3),
                 const SizedBox(height: 14),
                 Text(tr.introAppSlogan,
                     style: TextStyle(color: AppColors.create, fontSize: 17, height: 1.4, fontWeight: FontWeight.w800)),
@@ -165,28 +146,6 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
         Icon(_open == i ? TablerIcons.chevron_up : TablerIcons.chevron_down,
             color: AppColors.create, size: 24),
       ]);
-
-  /// Рядок модуля у списку: значок, назва й опис.
-  Widget _module(int c, IconData icon, String label, String text) => Padding(
-        key: ValueKey('intro-module-$c'),
-        padding: const EdgeInsets.only(top: 10),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.typeBtn, shape: BoxShape.circle),
-            child: Icon(icon, color: AppColors.create, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800)),
-              Text(text, style: TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.3)),
-            ]),
-          ),
-        ]),
-      );
 }
 
 

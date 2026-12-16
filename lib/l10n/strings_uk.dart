@@ -837,14 +837,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get introAppQuestion => 'Що всередині?';
   @override
-  String get introChipStockText => 'Облік рамок і матеріалів';
-  @override
-  String get introChipFinanceText => 'Облік витрат і доходів';
-  @override
-  String get introChipAiText => 'Поради з книг про бджільництво';
-  @override
-  String get introChipQrText => 'Відкриття вулика скануванням';
-  @override
   String get introTileMap => 'Карта';
   @override
   String get introTileMapText => 'Розставляйте вулики на карті пасіки.';
@@ -855,15 +847,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get introTileModules => 'Модулі';
   @override
-  String get introChipStock => 'Склад';
-  @override
-  String get introChipFinance => 'Фінанси';
-  @override
-  String get introChipAi => 'Помічник ШІ';
-  @override
-  String get introChipQr => 'QR-коди';
-  @override
   String get introAppSlogan => 'Мінімум дотиків - максимум користі.';
+  @override
+  String get introTitle => 'Знайомство';
   @override
   String get introAppModulesLead => 'Хочете більше можливостей - додайте модулі. Детально в розділі навчання «Модулі».';
   @override

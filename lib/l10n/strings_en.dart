@@ -835,14 +835,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get introAppQuestion => "What's inside?";
   @override
-  String get introChipStockText => 'Tracking frames and supplies';
-  @override
-  String get introChipFinanceText => 'Tracking expenses and income';
-  @override
-  String get introChipAiText => 'Advice from beekeeping books';
-  @override
-  String get introChipQrText => 'Opening a hive by scanning';
-  @override
   String get introTileMap => 'Map';
   @override
   String get introTileMapText => 'Place hives on the apiary map.';
@@ -853,15 +845,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get introTileModules => 'Modules';
   @override
-  String get introChipStock => 'Stock';
-  @override
-  String get introChipFinance => 'Finances';
-  @override
-  String get introChipAi => 'AI assistant';
-  @override
-  String get introChipQr => 'QR codes';
-  @override
   String get introAppSlogan => 'Fewest taps - most value.';
+  @override
+  String get introTitle => 'Getting started';
   @override
   String get introAppModulesLead => 'Want more features - add modules. Details in the "Modules" tutorial section.';
   @override

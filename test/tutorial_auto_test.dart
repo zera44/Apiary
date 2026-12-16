@@ -352,9 +352,8 @@ void main() {
       }
       expect(find.text('Карта'), findsOneWidget);
       expect(find.text('Обходи'), findsOneWidget);
-      // описи сховані; дотик по картці розкриває, у «Модулях» - ще й список
+      // описи сховані; дотик по картці розкриває
       expect(find.byKey(const ValueKey('intro-tile-text-0')), findsNothing);
-      expect(find.byKey(const ValueKey('intro-module-0')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('intro-tile-0')));
       await settle(tester, 4);
       expect(find.byKey(const ValueKey('intro-tile-text-0')), findsOneWidget);
@@ -363,12 +362,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('intro-tile-2')));
       await settle(tester, 4);
       expect(find.byKey(const ValueKey('intro-tile-text-0')), findsNothing);
-      expect(find.byKey(const ValueKey('intro-module-0')), findsOneWidget);
-      // модулі - списком з описами, нічого не вилазить за край
-      for (final c in [0, 1, 2, 3]) {
-        expect(find.byKey(ValueKey('intro-module-$c')), findsOneWidget);
-      }
-      expect(find.descendant(of: find.byKey(const ValueKey('intro-module-0')), matching: find.text('Облік рамок і матеріалів')), findsOneWidget);
+      // «Модулі» - лише текст із відсиланням до «Навчання», без списку модулів
+      expect(find.byKey(const ValueKey('intro-tile-text-2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('intro-module-0')), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('intro-app-next')));
       expect(next, 1);

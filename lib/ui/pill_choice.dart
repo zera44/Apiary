@@ -110,8 +110,7 @@ InlineSpan _pillWord(String label, Color color, VoidCallback? onTap, String keyN
   );
 }
 
-/// Пасічник «як Нео» при першому «Почати» - на тлі порожнього екрана «Мої
-/// пасіки»: true - синя (навчання), false - червона (без навчання), null -
+/// Пасічник «як Нео» при першому «Почати» - екран «Знайомство»: true - синя (навчання), false - червона (без навчання), null -
 /// передумали («назад»).
 /// [onLearn] — екран навчання: синя пігулка ставить його на місце цієї
 /// сторінки миттєво (без мигання головного екрана між ними).
@@ -137,7 +136,7 @@ Future<bool?> showPillChoice(NavigatorState nav, {WidgetBuilder? onLearn}) {
         body: SafeArea(
           child: Stack(children: [
             Column(children: [
-              TopBar(title: tr.myApiaries, onBack: () => Navigator.of(ctx).pop()),
+              TopBar(title: tr.introTitle, onBack: () => Navigator.of(ctx).pop()),
             ]),
             ...lessonScene(
               pose: LessonPose.pills,
