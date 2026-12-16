@@ -747,6 +747,8 @@ void main() {
     expect(find.textContaining('«Скеля»'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
+    await tester.tap(find.widgetWithText(PillButton, 'Так'));
+    await settle(tester, 8);
     expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
     final real = (await tester.runAsync(() => repo.listTemplates()))!;
     final t = real.where((t) => t.name == 'Скеля').single;

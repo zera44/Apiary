@@ -231,6 +231,20 @@ void main() {
     expect(find.textContaining('Пішли ліки'), findsOneWidget, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
     await settle(tester, 8);
+    // у вікні списання - «Впиши, скільки пішло», «Списати» в медовому ободку
+    expect(step(tester), 6, reason: said(tester));
+    expect(find.textContaining('скільки пішло'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Списано!'), findsNothing, reason: said(tester));
+    expect(ringOn(tester, find.widgetWithText(PillButton, 'Списати').last), isTrue);
+    // «Скасувати» - нічого не списано: урок на крок назад, без «Списано!»
+    await tester.tap(find.text('Скасувати'));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester, 8);
+    }
+    expect(find.textContaining('Пішли ліки'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Списано!'), findsNothing, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
+    await settle(tester, 8);
     expect(step(tester), 6, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, '2');
     await tester.tap(find.widgetWithText(PillButton, 'Списати').last);
@@ -289,7 +303,21 @@ void main() {
     // у фіналі кнопки виходу немає, на інших кроках - є
     expect(find.byKey(const ValueKey('lesson-finish')), findsOneWidget);
     await next(tester);
+    // спершу «Вийти з уроку?»: «Лишитися» - урок іде далі на тому ж кроці
     await tester.tap(find.byKey(const ValueKey('lesson-finish')));
+    await settle(tester, 4);
+    expect(find.text('Вийти з уроку?'), findsOneWidget);
+    expect(find.text('Прогрес збережеться.'), findsOneWidget);
+    final at = step(tester);
+    await tester.tap(find.widgetWithText(PillButton, 'Лишитися'));
+    await settle(tester, 8);
+    expect(find.text('Вийти з уроку?'), findsNothing);
+    expect(find.byType(GuideHost), findsOneWidget);
+    expect(step(tester), at);
+    // «Вийти» - урок закрито, не пройдено
+    await tester.tap(find.byKey(const ValueKey('lesson-finish')));
+    await settle(tester, 4);
+    await tester.tap(find.widgetWithText(PillButton, 'Вийти'));
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
     expect((await tester.runAsync(() => lessonProgress(repo, 'qr')))!, lessThan(100));
@@ -650,11 +678,43 @@ void main() {
     expect(find.textContaining('«Скеля»'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
+    // шаблон з уроку - собі лише за згодою
+    expect(find.text('Залишити шаблон «Скеля» собі?'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Так'));
+    await settle(tester, 8);
     expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
     final real = (await tester.runAsync(() => repo.listTemplates()))!;
     final t = real.where((t) => t.name == 'Скеля').single;
     expect(t.cells.length, 4);
     expect(await tester.runAsync(() => repo.getMeta('lesson_templates')), isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('урок «Шаблони»: «Ні» - шаблон з уроку у свої не потрапляє', (tester) async {
+    await phone(tester);
+    final before = (await repo.listTemplates()).length;
+    // урок перервано на останньому кроці: шаблон «Скеля» вже зроблено
+    await repo.setMeta('lesson_templates', '{"step":15,"data":{"template":"Скеля"}}');
+    await openTutorial(tester);
+    await openSectionWith(tester, 'Шаблони');
+    await tester.ensureVisible(find.text('Шаблони').last);
+    await settle(tester, 2);
+    await tester.tap(find.text('Шаблони').last);
+    await settle(tester);
+    await tester.tap(find.text('Продовжити'));
+    await settle(tester, 12);
+    expect(find.textContaining('швидко вчишся'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('Завершити'));
+    await settle(tester, 8);
+    expect(find.text('Залишити шаблон «Скеля» собі?'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Ні'));
+    await settle(tester, 8);
+    expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
+    final real = (await tester.runAsync(() => repo.listTemplates()))!;
+    expect(real.where((t) => t.name.startsWith('Скеля')), isEmpty);
+    expect(real.length, before);
+    // урок однаково пройдено
+    expect(await tester.runAsync(() => repo.getMeta(lessonDoneKey('templates'))), '1');
     expect(tester.takeException(), isNull);
   });
 

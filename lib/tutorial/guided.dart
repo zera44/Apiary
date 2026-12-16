@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../ui/common.dart';
 import '../ui/fin_stack_row.dart' show finBigFont;
 import '../ui/guide_bubble.dart';
 import '../ui/mode_toggle.dart';
@@ -191,6 +192,23 @@ class _TourTargetState extends State<TourTarget> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Ціль уроку-екскурсії у вікні поверх уроку (форма списання тощо): затемнення
+/// уроку туди не сягає, тож медовий ободок малює сама ціль - коли поточний
+/// крок вказує на неї ([GuideHost.ringTarget]).
+class TourRing extends StatelessWidget {
+  final String name;
+  final Widget child;
+  final double radius;
+  const TourRing(this.name, {super.key, required this.child, this.radius = 999});
+
+  @override
+  Widget build(BuildContext context) => TourTarget(name,
+      child: ValueListenableBuilder<String?>(
+          valueListenable: GuideHost.ringTarget,
+          builder: (_, t, c) => HoneyRing(on: t == name, radius: radius, child: c!),
+          child: child));
+}
+
 /// Урок-екскурсія з плиток «Навчання».
 class GuidedLesson {
   final String id;
@@ -243,6 +261,9 @@ class GuideHost extends StatefulWidget {
     this.onStep,
   });
 
+  /// Ціль поточного кроку (для [TourRing]); без уроку - null.
+  static final ringTarget = ValueNotifier<String?>(null);
+
   @override
   State<GuideHost> createState() => GuideHostState();
 }
@@ -278,11 +299,13 @@ class GuideHostState extends State<GuideHost>
     _ticker = createTicker(_tick)..start();
     LessonSlack.height.value = kLessonReserve;
     LessonLevel.reset(); // новий урок - картка з першого кроку на своєму рівні
+    GuideHost.ringTarget.value = _cur.target;
   }
 
   @override
   void dispose() {
     LessonSlack.height.value = 0;
+    GuideHost.ringTarget.value = null;
     _ticker.dispose();
     super.dispose();
   }
@@ -344,6 +367,7 @@ class GuideHostState extends State<GuideHost>
       _formSeen = false;
       _formGone = null;
     });
+    GuideHost.ringTarget.value = _cur.target;
     widget.onStep?.call(i, widget.steps.length);
   }
 

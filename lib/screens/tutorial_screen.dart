@@ -119,6 +119,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
     // перерваний урок: продовжити з початку блоку (вулик поставлено / огляд зроблено…)
     String? stage;
     final real0 = widget.realRepo;
+    // урок уже проходили: наприкінці спитати, чи зберегти пасіку з уроку
+    final wasDone = real0 != null && await real0.getMeta(lessonDoneKey('basics')) == '1';
     if (real0 != null && !widget.autoStart) {
       final pct = await lessonProgress(real0, 'basics');
       if (basicsResumeStage(pct) != null) {
@@ -177,6 +179,35 @@ class _TutorialScreenState extends State<TutorialScreen> {
             final existing = replay
                 ? (await real.startApiary() ?? (await real.listApiaries()).firstOrNull)
                 : null;
+            if (existing == null &&
+                (wasDone || (await real.listApiaries()).isNotEmpty)) {
+              // повтор уроку: нову «Пасіку N» - лише за згодою (перше
+              // проходження переносить її саме)
+              final keep = nav.mounted &&
+                  await showConfirm(nav.context,
+                      title: tr.lessonKeepApiaryAsk,
+                      text: tr.lessonKeepApiaryText,
+                      cancelText: tr.answerNo,
+                      confirmText: tr.lessonKeepApiaryYes,
+                      danger: false);
+              if (!keep) {
+                if (!nav.mounted) return;
+                // нічого не переносимо - назад до «Навчання»
+                if (lessonsRoute != null && lessonsRoute.isActive) {
+                  nav.popUntil((r) => r == lessonsRoute);
+                } else {
+                  nav.popUntil((r) => r.isFirst);
+                }
+                final next = TutorialRequests.afterIntro;
+                TutorialRequests.afterIntro = null;
+                if (next != null) {
+                  nav.push(MaterialPageRoute<void>(
+                      builder: (_) => TutorialScreen(
+                          realRepo: real, openSandbox: widget.openSandbox, startLessonId: next)));
+                }
+                return;
+              }
+            }
             if (existing != null) {
               a = existing;
             } else {
@@ -324,10 +355,18 @@ class _TutorialScreenState extends State<TutorialScreen> {
           await real?.setMeta(metaKey, null);
           await real?.setMeta(lessonDoneKey(def.id), '1');
           if (def.id == 'templates') {
-            // створений шаблон лишається у справжніх шаблонах - розміщувати сам
+            // створений шаблон - у справжні шаблони, лише якщо людина хоче
             final name = c.data['template'];
             final t = (await sb.listTemplates()).where((t) => t.name == name).firstOrNull;
-            if (t != null && real != null) {
+            if (t != null &&
+                real != null &&
+                nav.mounted &&
+                await showConfirm(nav.context,
+                    title: tr.lessonKeepTemplateAsk(t.name),
+                    text: tr.lessonKeepTemplateText,
+                    cancelText: tr.answerNo,
+                    confirmText: tr.answerYes,
+                    danger: false)) {
               // така назва вже є у своїх шаблонах - додаємо номер
               final taken = {for (final x in await real.listTemplates()) x.name};
               var name = t.name;

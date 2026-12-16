@@ -773,6 +773,7 @@ class AppStringsUk extends AppStrings {
         'Впиши {назву й одиницю} і [«Зберегти»].',
         'Позиція на складі!',
         'Пішли ліки на обробку? [«Списати»].',
+        'Впиши, скільки пішло, і натисни [«Списати»].',
         'Списано! Залишок зменшився.',
         'Докупив? [«Прихід»].',
         'Раз на сезон звір залишки: [«Переоблік»].',
@@ -1211,6 +1212,28 @@ class AppStringsUk extends AppStrings {
   String get lessonExit => 'Завершити урок';
   @override
   String get lessonExitHint => 'Завершити урок можна будь-коли';
+  @override
+  String get lessonExitAsk => 'Вийти з уроку?';
+  @override
+  String get lessonExitAskText => 'Прогрес збережеться.';
+  @override
+  String get lessonStay => 'Лишитися';
+  @override
+  String get lessonLeave => 'Вийти';
+  @override
+  String get lessonKeepApiaryAsk => 'Зберегти цю пасіку собі?';
+  @override
+  String get lessonKeepApiaryText => 'Вона з\'явиться в «Моїх пасіках».';
+  @override
+  String get lessonKeepApiaryYes => 'Так, зберегти';
+  @override
+  String lessonKeepTemplateAsk(String name) => 'Залишити шаблон «$name» собі?';
+  @override
+  String get lessonKeepTemplateText => 'Він з\'явиться в «Шаблонах».';
+  @override
+  String get answerYes => 'Так';
+  @override
+  String get answerNo => 'Ні';
   @override
   String get mapTapPlusA => 'Натисни ';
   @override
@@ -2596,7 +2619,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt15a => 'Вау, швидко вчишся! Шаблон ';
   @override
-  String get lt15b => ' вже у твоїх шаблонах - розміщуй його на карті сам.';
+  String get lt15b => ' готовий! Натисни «Завершити» - і вирішиш, чи залишити його собі.';
   @override
   String get lessonParamsTitle => 'Групи показників';
 

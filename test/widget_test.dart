@@ -30,6 +30,7 @@ import 'package:apiary/services/qr_labels.dart';
 import 'package:apiary/screens/template_editor_screen.dart';
 import 'package:apiary/screens/templates_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
+import 'package:apiary/tutorial/auto_lessons.dart' show basicsPercent;
 import 'package:apiary/ui/app_drawer.dart';
 import 'package:apiary/ui/fill_values_dialog.dart';
 import 'package:apiary/ui/first_hints.dart';
@@ -1146,6 +1147,11 @@ void main() {
     // основа - кінець уроку: лише «Завершити», без «Далі»
     expect(find.text('Далі'), findsNothing);
     await tester.tap(find.text('Завершити'));
+    await settle(tester);
+    // своя пасіка вже є - пасіку з уроку переносимо лише за згодою
+    expect(find.text('Зберегти цю пасіку собі?'), findsOneWidget);
+    expect(find.text('Вона з\'явиться в «Моїх пасіках».'), findsOneWidget);
+    await tester.tap(find.text('Так, зберегти'));
     for (var i = 0; i < 5; i++) {
       await settle(tester);
     }
@@ -1176,6 +1182,44 @@ void main() {
     expect(find.byTooltip('Меню'), findsOneWidget); // уже справжня карта, не урок
     // меню вже показали - більше пасічник не з'являється
     expect(find.textContaining('Наостанок покажу меню'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('навчання: повтор «Базових понять» - «Ні» на «Зберегти цю пасіку собі?» нічого не переносить',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // своя пасіка вже є; урок перервали на «основі Vulyk»
+    await tester.runAsync(() => repo.setMeta('lesson_basics_progress', '${basicsPercent(10)}'));
+    await tester.pumpWidget(wrap(TutorialScreen(
+      realRepo: repo,
+      openSandbox: () async {
+        final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
+        await r.prepareLikeFreshInstall();
+        return r;
+      },
+    )));
+    await settle(tester);
+    await tester.tap(find.text('Базові поняття'));
+    await settle(tester);
+    await tester.tap(find.text('Продовжити'));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester);
+    }
+    expect(find.textContaining('основа Vulyk'), findsOneWidget);
+    await tester.tap(find.text('Завершити'));
+    await settle(tester);
+    expect(find.text('Зберегти цю пасіку собі?'), findsOneWidget);
+    await tester.tap(find.text('Ні'));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester);
+    }
+    // пасік як було, урок пройдено, знову «Навчання»
+    expect((await tester.runAsync(() => repo.listApiaries()))!.length, 1);
+    expect(await tester.runAsync(() => repo.getMeta('lesson_basics_done')), '1');
+    expect(find.byType(MapScreen), findsNothing);
+    expect(find.byType(TutorialScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('lessons-section-rounds')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

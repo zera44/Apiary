@@ -770,6 +770,7 @@ class AppStringsEn extends AppStrings {
         'Enter a {name and unit} and [“Save”].',
         'It\'s in stock!',
         'Used medicine for treatment? [“Write off”].',
+        'Enter how much was used and tap [“Write off”].',
         'Written off! The balance went down.',
         'Bought more? [“Arrival”].',
         'Once a season check the balances: [“Stocktaking”].',
@@ -1207,6 +1208,28 @@ class AppStringsEn extends AppStrings {
   String get lessonExit => 'End the lesson';
   @override
   String get lessonExitHint => 'You can end the lesson any time';
+  @override
+  String get lessonExitAsk => 'Leave the lesson?';
+  @override
+  String get lessonExitAskText => 'Your progress will be saved.';
+  @override
+  String get lessonStay => 'Stay';
+  @override
+  String get lessonLeave => 'Leave';
+  @override
+  String get lessonKeepApiaryAsk => 'Keep this apiary?';
+  @override
+  String get lessonKeepApiaryText => 'It will appear in “My apiaries”.';
+  @override
+  String get lessonKeepApiaryYes => 'Yes, keep it';
+  @override
+  String lessonKeepTemplateAsk(String name) => 'Keep the template “$name”?';
+  @override
+  String get lessonKeepTemplateText => 'It will appear in “Templates”.';
+  @override
+  String get answerYes => 'Yes';
+  @override
+  String get answerNo => 'No';
   @override
   String get mapTapPlusA => 'Tap ';
   @override
@@ -2593,7 +2616,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt15a => 'Wow, you learn fast! The template ';
   @override
-  String get lt15b => ' is already in your templates - place it on the map yourself.';
+  String get lt15b => ' is ready! Tap “Finish” and decide whether to keep it.';
   @override
   String get lessonParamsTitle => 'Indicator groups';
 

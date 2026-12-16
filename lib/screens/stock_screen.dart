@@ -148,11 +148,17 @@ class _StockScreenState extends State<StockScreen> {
         await _reload();
       });
 
+  /// Списання щойно записане: урок «Склад» іде далі лише тоді
+  /// (позначка `stock-written-off`), а не після «Скасувати».
+  bool _wroteOff = false;
+
   /// Операція з номенклатурою: прихід, списання або переоблік.
   Future<void> _move(StockItem it, StockOp op) => _guard(() async {
+        if (_wroteOff) setState(() => _wroteOff = false);
         final m = await showDialog<_Move>(
           context: context,
-          builder: (_) => _MoveDialog(item: it, op: op),
+          // ціль уроку «Склад»: форму закрили - урок на крок назад
+          builder: (_) => TourTarget('stock-move-form', child: _MoveDialog(item: it, op: op)),
         );
         if (m == null) return;
         try {
@@ -161,6 +167,7 @@ class _StockScreenState extends State<StockScreen> {
               await repo.receiveStock(it.id, m.amount, total: m.total!, date: m.date, comment: m.comment);
             case StockOp.writeOff:
               await repo.writeOffStock(it.id, m.amount, date: m.date, comment: m.comment);
+              if (mounted) setState(() => _wroteOff = true);
             case StockOp.inventory:
               await repo.inventoryStock(it.id, m.amount, date: m.date, comment: m.comment);
           }
@@ -508,6 +515,8 @@ class _StockScreenState extends State<StockScreen> {
                 )),
               ),
           ]),
+          // урок «Склад»: списання справді записане (не «Скасувати»)
+          if (_wroteOff) const TourTarget('stock-written-off', child: SizedBox.shrink()),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),
@@ -1225,7 +1234,8 @@ class _MoveDialogState extends State<_MoveDialog> {
               bg: AppColors.neutralBtn,
               fg: AppColors.text,
               onPressed: () => Navigator.pop(context)),
-          PillButton(text: button, bg: color, onPressed: _save),
+          // урок «Склад» підсвічує «Списати» прямо у вікні
+          TourRing('stock-move-save', radius: 14, child: PillButton(text: button, bg: color, onPressed: _save)),
         ]),
       ],
     );
