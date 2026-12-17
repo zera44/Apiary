@@ -1150,7 +1150,7 @@ class AppStringsUk extends AppStrings {
         'Дякую! Так застосунок стає кращим.',
       ];
 
-  // ---- QR-коди ----
+  // ---- QR-код ----
   @override
   String get qrRegenTitle => 'Перегенерувати коди?';
   @override
@@ -1303,7 +1303,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get mapAllHaveQr => 'У всіх вуликів цієї пасіки вже є QR-коди.';
   @override
-  String get qrCodes => 'QR-коди';
+  String get qrCodes => 'QR-код';
   @override
   String get qrInUse => 'Код уже використовується';
   @override
@@ -2256,7 +2256,7 @@ class AppStringsUk extends AppStrings {
   // ---- Відгук ----
   @override
   String get feedbackIntro =>
-      'Бажаєте поділитись чимось цінним, запропонувати ідею чи поскаржитися на проблеми з додатком? Напишіть, для нас це цінно.';
+      'Бажаєте поділитись чимось цінним, запропонувати ідею чи поскаржитися на проблеми із застосунком? Напишіть, для нас це цінно.';
   @override
   String get feedbackTooShort => 'Напишіть хоча б кілька слів';
   @override
@@ -2829,7 +2829,7 @@ class AppStringsUk extends AppStrings {
   @override
   String cardInspectionUndo(String hive) => 'Огляд: $hive';
   @override
-  String get visitDate => 'Дата обходу';
+  String get visitDate => 'Дата огляду';
   @override
   String cardStockMove(bool receive, String name) => '${receive ? 'Прихід' : 'Списання'}: $name';
   @override

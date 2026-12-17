@@ -1298,7 +1298,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get mapAllHaveQr => 'All hives in this apiary already have QR codes.';
   @override
-  String get qrCodes => 'QR codes';
+  String get qrCodes => 'QR code';
   @override
   String get qrInUse => 'The code is already in use';
   @override
@@ -2826,7 +2826,7 @@ class AppStringsEn extends AppStrings {
   @override
   String cardInspectionUndo(String hive) => 'Inspection: $hive';
   @override
-  String get visitDate => 'Round date';
+  String get visitDate => 'Inspection date';
   @override
   String cardStockMove(bool receive, String name) =>
       '${receive ? 'Arrival' : 'Write-off'}: $name';

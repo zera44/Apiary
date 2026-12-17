@@ -68,7 +68,7 @@ class MainSettingsTab extends StatelessWidget {
       );
 }
 
-/// Налаштування помічника: показується в «Модулях» під карткою модуля «Помічник ШІ».
+/// Налаштування помічника: показується в «Модулях» під карткою модуля «ШІ-помічник».
 class AssistantSettingsBlock extends StatelessWidget {
   final Repository repo;
   const AssistantSettingsBlock({super.key, required this.repo});
