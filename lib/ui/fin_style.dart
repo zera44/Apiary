@@ -6,7 +6,6 @@ import '../logic/stock_format.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'theme.dart';
-import 'whole_words.dart';
 import '../l10n/l10n.dart';
 
 /// Значки категорій фінансів (ключ зберігається в базі). Значення: [IconData]
@@ -603,39 +602,18 @@ class FinSegment extends StatelessWidget {
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onChanged;
-
-  /// Слово не вміщується у свою частку - положення одне під одним (вікно вибору
-  /// в редакторі карти: «Перешкоди» на великому шрифті).
-  final bool stackIfTight;
   const FinSegment(
-      {super.key,
-      required this.labels,
-      required this.selected,
-      required this.onChanged,
-      this.stackIfTight = false});
-
-  static const _style = TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700);
+      {super.key, required this.labels, required this.selected, required this.onChanged});
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
             color: AppColors.darkBtn, borderRadius: BorderRadius.circular(24)),
-        // слово не вміщується в свою частку («Перешкод|и» на великому шрифті) -
-        // положення одне під одним на всю ширину
-        child: LayoutBuilder(builder: (context, box) {
-          final w = box.maxWidth / labels.length - 8;
-          final row = !stackIfTight || labels.every((l) => widestWordOf(context, l, _style) + 2 <= w);
-          final items = [
-            for (var i = 0; i < labels.length; i++) _item(i),
-          ];
-          return row
-              ? Row(children: [for (final it in items) Expanded(child: it)])
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: items);
-        }),
-      );
-
-  Widget _item(int i) => GestureDetector(
+        child: Row(children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged(i),
                 // 44 - зона дотику перемикача (була 38); великий шрифт - росте
@@ -648,14 +626,16 @@ class FinSegment extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(labels[i],
-                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: i == selected ? AppColors.bg : AppColors.textMuted,
                         fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
                         fontSize: 14.5,
                       )),
                 ),
-              );
+              ),
+            ),
+        ]),
+      );
 }
 
 /// Підпис суми операції: витрата червоно-теракотова з «−», дохід зелений з «+».

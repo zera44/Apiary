@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -16,6 +17,7 @@ import '../ui/grid_view.dart';
 import '../ui/guide_bubble.dart' show rectOfKey, kEditorLessonInset;
 import '../ui/icons.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 import '../tutorial/lesson.dart';
 import 'parameters_screen.dart';
 import '../l10n/l10n.dart';
@@ -545,10 +547,19 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
           for (final (key, label) in obstacleVariants)
             choice(key, AppColors.obstacle, label, () => Navigator.pop(ctx, ('obstacle', key))),
         ];
+        // «Вулики / Перешкоди»: слово не вміщується в пів вікна (великий шрифт) - вікно
+        // ширше (менші поля), щоб «Перешкоди» не рвалось
+        const segStyle = TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700);
+        final need = math.max(widestWordOf(ctx, tr.hives, segStyle), widestWordOf(ctx, tr.obstacles, segStyle)) + 2;
+        final usual = math.min(300.0, MediaQuery.sizeOf(ctx).width - 80 - 48);
+        final wide = need > (usual - 8) / 2 - 8;
         return lessonDialog(l, 'editor-picker', AlertDialog(
           title: Text(tr.drawType),
+          insetPadding: wide ? const EdgeInsets.symmetric(horizontal: 8, vertical: 24) : null,
+          titlePadding: wide ? const EdgeInsets.fromLTRB(12, 24, 12, 0) : null,
+          contentPadding: wide ? const EdgeInsets.fromLTRB(12, 16, 12, 24) : null,
           content: SizedBox(
-            width: 300,
+            width: wide ? math.max(300.0, MediaQuery.sizeOf(ctx).width - 16 - 24) : 300,
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -560,7 +571,6 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
                     radius: 24,
                     child: FinSegment(
                       labels: [tr.hives, tr.obstacles],
-                      stackIfTight: true,
                       selected: tab,
                       onChanged: (i) => pages.animateToPage(i,
                           duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic),

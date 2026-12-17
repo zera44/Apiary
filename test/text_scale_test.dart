@@ -366,11 +366,10 @@ void main() {
               padding: const EdgeInsets.all(12),
               child: ApplyScopeSwitch(value: ApplyScope.kind, kind: 'Вулик', onChanged: (_) {}),
             ),
-            // вікно вибору в редакторі карти: 300 у вікні з відступами
+            // вікно вибору в редакторі карти на великому шрифті - на всю ширину без полів 8 і 12
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 44),
-              child: FinSegment(
-                  labels: [tr.hives, tr.obstacles], selected: 1, stackIfTight: true, onChanged: (_) {}),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: FinSegment(labels: [tr.hives, tr.obstacles], selected: 1, onChanged: (_) {}),
             ),
           ]),
         ),
