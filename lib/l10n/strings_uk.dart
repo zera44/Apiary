@@ -1410,7 +1410,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get unit => 'Одиниця виміру';
   @override
-  String get unitOther => 'інша…';
+  String get unitOther => 'інша';
   @override
   String get unitOwn => 'Своя одиниця';
   @override

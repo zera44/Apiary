@@ -1406,7 +1406,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get unit => 'Unit';
   @override
-  String get unitOther => 'other…';
+  String get unitOther => 'other';
   @override
   String get unitOwn => 'Custom unit';
   @override

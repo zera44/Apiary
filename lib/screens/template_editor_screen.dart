@@ -560,6 +560,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
                     radius: 24,
                     child: FinSegment(
                       labels: [tr.hives, tr.obstacles],
+                      stackIfTight: true,
                       selected: tab,
                       onChanged: (i) => pages.animateToPage(i,
                           duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic),

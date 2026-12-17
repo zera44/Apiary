@@ -693,9 +693,10 @@ class TopBar extends StatelessWidget {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(TablerIcons.menu_2, size: 20, color: AppColors.create),
                         const SizedBox(width: 8),
+                        // на великому шрифті назва - у два рядки цілими словами, а не «Зворотний зв'яз…»
                         Flexible(
                           child: Text(title,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold)),
