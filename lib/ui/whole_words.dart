@@ -191,3 +191,43 @@ double widestWordOf(BuildContext context, String text, TextStyle style) => Whole
 /// Адреса пошти, яку можна переносити після «@» і крапок (а не посеред слова
 /// «exam|ple»): невидимий пробіл нульової ширини після них.
 String breakableEmail(String email) => email.replaceAllMapped(RegExp(r'[@.]'), (m) => '${m[0]}\u200B');
+
+/// Поле вводу з підписом, що не обрізається («Мінімальний залиш…»): підпис
+/// уміщується в поле - звичайний `labelText`; ні (великий шрифт, вузьке поле) -
+/// підпис стоїть над полем цілими словами, а поле без нього.
+/// [field] будує поле з тим підписом, який йому дістався (або null).
+/// [reserve] - ширина, яку в полі ще забирає щось поруч із підписом (значок тощо).
+class FitLabelField extends StatelessWidget {
+  final String label;
+  final Widget Function(String? labelText) field;
+  final double reserve;
+  const FitLabelField({super.key, required this.label, required this.field, this.reserve = 0});
+
+  /// Чи вміщується [label] у поле шириною [width] (підпис усередині порожнього
+  /// поля - розміру тексту поля, з відступами по 12 з боків).
+  static bool fits(BuildContext context, String label, double width, {double reserve = 0}) =>
+      widthFor(context, label) + reserve <= width;
+
+  /// Найменша ширина поля, у якій [label] стоїть у ньому цілим.
+  static double widthFor(BuildContext context, String label) {
+    final theme = Theme.of(context);
+    final st = (theme.textTheme.bodyLarge ?? const TextStyle(fontSize: 16))
+        .merge(theme.inputDecorationTheme.labelStyle);
+    // відступи поля (12 з боків) і проміжки підпису (по 4)
+    return textWidthOf(context, label, st) + 24 + 8 + 4;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        if (!box.maxWidth.isFinite || fits(context, label, box.maxWidth, reserve: reserve)) {
+          return field(label);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 4),
+            child: Text(label, style: TextStyle(color: Theme.of(context).inputDecorationTheme.labelStyle?.color, fontSize: 13)),
+          ),
+          field(null),
+        ]);
+      });
+}

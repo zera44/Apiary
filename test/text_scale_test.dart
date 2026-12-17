@@ -28,7 +28,10 @@ import 'package:apiary/ui/start_screen.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:apiary/ui/hive_postbox.dart';
+import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/ui/fin_style.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -296,6 +299,90 @@ void main() {
     });
   }
 
+  // склад на кожному рівні шрифту: «Нова номенклатура» (одиниці, мінімальний залишок,
+  // кількість), списання й переоблік - підписи цілими словами, без «…»
+  testWidgets('склад: підписи форм цілими словами на всіх рівнях шрифту', (tester) async {
+    tester.view.physicalSize = const Size(360, 780) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final problems = <String>[];
+    // вміст вікна (заголовок у тестах малюється тестовим шрифтом, ширшим за справжній)
+    Future<void> check(String where) async {
+      for (final t in cutTexts(
+          tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(SingleChildScrollView)))) {
+        problems.add('${AppTextScale.value.value} $where: $t');
+      }
+    }
+
+    for (final scale in AppTextScale.levels) {
+      AppTextScale.value.value = scale;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app(StockScreen(repo: repo)));
+      await settle(tester);
+      // нова номенклатура, своя одиниця
+      await tester.tap(find.byType(AddButton));
+      await settle(tester);
+      await check('нова номенклатура');
+      await tester.tap(find.text(tr.unitOther));
+      await settle(tester);
+      await check('нова номенклатура, своя одиниця');
+      await tester.tap(find.widgetWithText(PillButton, tr.cancel));
+      await settle(tester);
+      // списання цукру
+      final out = find.byWidgetPredicate((w) => w is TourTarget && w.name == 'stock-out-0');
+      await tester.ensureVisible(out);
+      await tester.tap(find.descendant(of: out, matching: find.byType(PillButton)));
+      await settle(tester);
+      await check('списання');
+      await tester.tap(find.widgetWithText(PillButton, tr.cancel));
+      await settle(tester);
+      // переоблік списком
+      await tester.tap(find.text(tr.stocktake));
+      await settle(tester);
+      await tester.tap(find.text(tr.asList));
+      await settle(tester);
+      for (final t in cutTexts(tester, find.byType(StockScreen))) {
+        problems.add('$scale переоблік: $t');
+      }
+    }
+    AppTextScale.value.value = 1.0;
+    expect(problems, isEmpty, reason: problems.join('\n'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('найбільший шрифт: «Зворотний зв\'язок», «Перешкоди», «Усі «Вулик»» - цілими словами', (tester) async {
+    tester.view.physicalSize = const Size(360, 780) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final problems = <String>[];
+    for (final scale in AppTextScale.levels) {
+      AppTextScale.value.value = scale;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app(Scaffold(
+        body: SafeArea(
+          child: Column(children: [
+            TopBar(title: tr.feedbackTitle, onTitleTap: () {}),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: ApplyScopeSwitch(value: ApplyScope.kind, kind: 'Вулик', onChanged: (_) {}),
+            ),
+            // вікно вибору в редакторі карти на великому шрифті - на всю ширину без полів 8 і 12
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: FinSegment(labels: [tr.hives, tr.obstacles], selected: 1, onChanged: (_) {}),
+            ),
+          ]),
+        ),
+      )));
+      await settle(tester);
+      for (final t in cutTexts(tester, find.byType(Scaffold))) {
+        problems.add('$scale: $t');
+      }
+    }
+    AppTextScale.value.value = 1.0;
+    expect(problems, isEmpty, reason: problems.join('\n'));
+  });
+
   testWidgets('планшет: списки й форми - по центру, не на всю ширину', (tester) async {
     tester.view.physicalSize = const Size(1280, 800) * 2;
     tester.view.devicePixelRatio = 2;
@@ -337,6 +424,36 @@ void main() {
 
 /// Справжній шрифт Roboto (як на Android) замість тестового з квадратиків -
 /// інакше ширина тексту не та й переповнення не ті.
+/// Тексти всередині [within], що обрізані («…», зайві рядки) або розірвані
+/// посеред слова.
+List<String> cutTexts(WidgetTester tester, Finder within) {
+  final out = <String>[];
+  for (final el in find.descendant(of: within, matching: find.byType(RichText)).evaluate()) {
+    final p = el.renderObject! as RenderParagraph;
+    if (!p.hasSize) continue;
+    final text = p.text.toPlainText();
+    if (p.didExceedMaxLines) {
+      out.add('обрізано «$text»');
+      continue;
+    }
+    if (text.contains('\uFFFC')) continue;
+    // початок кожного рядка (крім першого) - за розкладкою самого абзацу
+    final tops = {
+      for (final b in p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: text.length)))
+        b.top.roundToDouble(),
+    }.toList()
+      ..sort();
+    for (final top in tops.skip(1)) {
+      final i = p.getPositionForOffset(Offset(-1000, top + 2)).offset;
+      if (i <= 0 || i >= text.length) continue;
+      final before = text[i - 1], after = text[i];
+      bool sep(String c) => c.trim().isEmpty || '-‑–—/\u200B'.contains(c);
+      if (!sep(before) && !sep(after)) out.add('слово розірвано «$text» (${text.substring(0, i)}|)');
+    }
+  }
+  return out;
+}
+
 Future<void> _loadRealFonts() async {
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root == null) return;
@@ -344,8 +461,9 @@ Future<void> _loadRealFonts() async {
   if (!dir.existsSync()) return;
   final roboto = FontLoader('Roboto');
   for (final f in dir.listSync().whereType<File>()) {
-    final name = f.uri.pathSegments.last;
-    if (name.startsWith('Roboto-') && name.endsWith('.ttf') && !name.contains('Italic')) {
+    // у кеші Flutter назви бувають і з малої («roboto-bold.ttf»)
+    final name = f.uri.pathSegments.last.toLowerCase();
+    if (name.startsWith('roboto-') && name.endsWith('.ttf') && !name.contains('italic')) {
       roboto.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
     }
   }

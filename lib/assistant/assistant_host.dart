@@ -114,7 +114,7 @@ class _AssistantHostState extends State<AssistantHost> {
             Modules.notifier,
           ]),
           builder: (context, _) {
-            // без модуля «Помічник ШІ» ні плашки, ні панелі
+            // без модуля «ШІ-помічник» ні плашки, ні панелі
             final q = Modules.has(AppModule.ai) ? AssistantQueue.current : null;
             final docked = wide && AssistantHost.dockOpen.value && q != null;
             final mq = MediaQuery.of(context);

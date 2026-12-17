@@ -256,30 +256,36 @@ class _StockScreenState extends State<StockScreen> {
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) {
           final it = list[i];
+          final info = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(it.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
+            Text(tr.byRecords('${formatAmount(it.quantity ?? 0)} ${it.unit}'),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+          ]);
+          final field = TextField(
+            controller: _actualFor(it),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textAlign: TextAlign.end,
+            style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
+            decoration: InputDecoration(isDense: true, labelText: tr.actually, suffixText: it.unit),
+          );
           return ListCard(
             height: 64,
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(it.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
-                  Text(tr.byRecords('${formatAmount(it.quantity ?? 0)} ${it.unit}'),
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                ]),
-              ),
-              SizedBox(
-                width: 110,
-                child: TextField(
-                  controller: _actualFor(it),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  textAlign: TextAlign.end,
-                  style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
-                  decoration: InputDecoration(isDense: true, labelText: tr.actually, suffixText: it.unit),
-                ),
-              ),
-            ]),
+            // поле «Фактично» - праворуч, поки підпис у нього вміщується; на великому
+            // шрифті поле ширше, а не влазить - під назвою на всю ширину («Факти…» - ні)
+            child: LayoutBuilder(builder: (context, box) {
+              final fw = math.max(110.0, FitLabelField.widthFor(context, tr.actually));
+              if (fw <= box.maxWidth * 0.5) {
+                return Row(children: [Expanded(child: info), SizedBox(width: fw, child: field)]);
+              }
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                info,
+                const SizedBox(height: 8),
+                field,
+              ]);
+            }),
           );
         },
       );
@@ -872,6 +878,8 @@ class _ItemDialogState extends State<_ItemDialog> {
     Navigator.pop(context, _ItemResult(name, _unitValue, _photo, min: min, receive: receive));
   }
 
+  static const _chipStyle = TextStyle(fontSize: 14);
+
   /// Одиниця виміру - плитка, як тип даних параметра: обрана медова.
   Widget _chip(String label, String value) {
     final selected = _unit == value;
@@ -886,18 +894,17 @@ class _ItemDialogState extends State<_ItemDialog> {
           _error = null;
         }),
         child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
                 color: selected ? AppColors.create : AppColors.hive.withValues(alpha: 0.25)),
           ),
           child: Text(label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  color: fg, fontSize: 14, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+              textAlign: TextAlign.center,
+              style: _chipStyle.copyWith(color: fg, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
         ),
       ),
     );
@@ -927,12 +934,22 @@ class _ItemDialogState extends State<_ItemDialog> {
             const SizedBox(height: 14),
             Text(tr.unit, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
             const SizedBox(height: 6),
-            // плитки по три в ряд
+            // плитки по три в ряд; на великому шрифті найдовша одиниця («упаковка»)
+            // не вміщується - по дві чи по одній (слово не рветься)
             LayoutBuilder(builder: (context, box) {
-              final w = (box.maxWidth - 16) / 3;
+              final labels = [...kStockUnits, tr.unitOther];
+              final need = labels
+                      .map((u) => widestWordOf(context, u, _chipStyle.copyWith(fontWeight: FontWeight.w700)))
+                      .reduce(math.max) +
+                  18;
+              var cols = 3;
+              while (cols > 1 && (box.maxWidth - 8 * (cols - 1)) / cols < need) {
+                cols--;
+              }
+              final w = (box.maxWidth - 8 * (cols - 1)) / cols;
               return Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final u in kStockUnits) SizedBox(width: w, height: 42, child: _chip(u, u)),
-                SizedBox(width: w, height: 42, child: _chip(tr.unitOther, '')),
+                for (final u in kStockUnits) SizedBox(width: w, child: _chip(u, u)),
+                SizedBox(width: w, child: _chip(tr.unitOther, '')),
               ]);
             }),
             const SizedBox(height: 4),
@@ -945,47 +962,62 @@ class _ItemDialogState extends State<_ItemDialog> {
                 onChanged: (_) => setState(() => _error = null),
               ),
             const SizedBox(height: 10),
-            TextField(
-              controller: _min,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: thousandsInput,
-              style: TextStyle(color: AppColors.text),
-              decoration: InputDecoration(
-                labelText: tr.stockMin,
-                helperText: tr.stockMinHelper,
-                suffixText: _unitValue.isEmpty ? null : _unitValue,
+            FitLabelField(
+              label: tr.stockMin,
+              field: (label) => TextField(
+                controller: _min,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: thousandsInput,
+                style: TextStyle(color: AppColors.text),
+                decoration: InputDecoration(
+                  labelText: label,
+                  helperText: tr.stockMinHelper,
+                  helperMaxLines: 3,
+                  suffixText: _unitValue.isEmpty ? null : _unitValue,
+                ),
+                onChanged: (_) => setState(() => _error = null),
               ),
-              onChanged: (_) => setState(() => _error = null),
             ),
             if (!edit) ...[
               const SizedBox(height: 14),
               Text(tr.stockInNow,
                   style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-              Row(children: [
-                Expanded(
-                  child: TextField(
+              // кількість і вартість поруч; підпис не вміщується в пів ширини - одне під одним
+              LayoutBuilder(builder: (context, box) {
+                final amount = FitLabelField(
+                  label: tr.quantity,
+                  field: (label) => TextField(
                     controller: _recvAmount,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: thousandsInput,
                     style: TextStyle(color: AppColors.text),
                     decoration: InputDecoration(
-                        labelText: tr.quantity,
+                        labelText: label,
                         suffixText: _unitValue.isEmpty ? null : _unitValue),
                     onChanged: (_) => setState(() => _error = null),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
+                );
+                final cost = FitLabelField(
+                  label: tr.cost,
+                  field: (label) => TextField(
                     controller: _recvTotal,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: thousandsInput,
                     style: TextStyle(color: AppColors.text),
-                    decoration: InputDecoration(labelText: tr.cost, suffixText: tr.currency),
+                    decoration: InputDecoration(labelText: label, suffixText: tr.currency),
                     onChanged: (_) => setState(() => _error = null),
                   ),
-                ),
-              ]),
+                );
+                final half = (box.maxWidth - 10) / 2;
+                if (FitLabelField.fits(context, tr.quantity, half) && FitLabelField.fits(context, tr.cost, half)) {
+                  return Row(children: [Expanded(child: amount), const SizedBox(width: 10), Expanded(child: cost)]);
+                }
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  amount,
+                  const SizedBox(height: 10),
+                  cost,
+                ]);
+              }),
             ],
             const SizedBox(height: 14),
             Row(children: [
@@ -1144,7 +1176,7 @@ class _MoveDialogState extends State<_MoveDialog> {
     Navigator.pop(context, _Move(v, _date, total: total, comment: c.isEmpty ? null : c));
   }
 
-  InputDecoration _dec(String label, {String? suffix}) =>
+  InputDecoration _dec(String? label, {String? suffix}) =>
       InputDecoration(labelText: label, suffixText: suffix, isDense: true);
 
   @override
@@ -1186,25 +1218,31 @@ class _MoveDialogState extends State<_MoveDialog> {
             ]),
             const SizedBox(height: 10),
             // 2. кількість
-            TextField(
-              controller: _amount,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: numeric,
-              style: TextStyle(color: AppColors.text),
-              decoration: _dec(op == StockOp.inventory ? tr.actualQuantity : tr.quantity, suffix: it.unit),
-              onChanged: (_) => setState(() => _error = null),
+            FitLabelField(
+              label: op == StockOp.inventory ? tr.actualQuantity : tr.quantity,
+              field: (label) => TextField(
+                controller: _amount,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: numeric,
+                style: TextStyle(color: AppColors.text),
+                decoration: _dec(label, suffix: it.unit),
+                onChanged: (_) => setState(() => _error = null),
+              ),
             ),
             const SizedBox(height: 10),
             // 3. загальна вартість (лише прихід) — ціну за одиницю рахує система
             if (op == StockOp.receive) ...[
-              TextField(
-                controller: _total,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: numeric,
-                style: TextStyle(color: AppColors.text),
-                decoration: _dec(tr.totalCostDefault0, suffix: tr.currency),
-                onChanged: (_) => setState(() => _error = null),
+              FitLabelField(
+                label: tr.totalCostDefault0,
+                field: (label) => TextField(
+                  controller: _total,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: numeric,
+                  style: TextStyle(color: AppColors.text),
+                  decoration: _dec(label, suffix: tr.currency),
+                  onChanged: (_) => setState(() => _error = null),
+                ),
               ),
               if (price != null)
                 Padding(
@@ -1215,10 +1253,13 @@ class _MoveDialogState extends State<_MoveDialog> {
               const SizedBox(height: 10),
             ],
             // 4. коментар
-            TextField(
-              controller: _comment,
-              style: TextStyle(color: AppColors.text),
-              decoration: _dec(tr.commentOptional),
+            FitLabelField(
+              label: tr.commentOptional,
+              field: (label) => TextField(
+                controller: _comment,
+                style: TextStyle(color: AppColors.text),
+                decoration: _dec(label),
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),

@@ -78,7 +78,7 @@ void main() {
   }
   /// Вибір шаблону: на порожній карті він відкривається сам, інакше — «+».
   Future<void> openTemplates(WidgetTester tester) async {
-    if (find.text('Оберіть шаблон').evaluate().isNotEmpty ||
+    if (find.text('Обери шаблон').evaluate().isNotEmpty ||
         find.text('Ще немає жодного шаблону.').evaluate().isNotEmpty) {
       return;
     }
@@ -160,7 +160,7 @@ void main() {
     // без назви не зберігається
     await tester.tap(find.text('Зберегти'));
     await settle(tester);
-    expect(find.text('Вкажіть назву'), findsOneWidget);
+    expect(find.text('Вкажи назву'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Цукор');
     await tester.tap(find.text('кг'));
     await settle(tester);
@@ -188,7 +188,7 @@ void main() {
     await tester.tap(find.text('Зберегти'));
     await settle(tester);
     // вартість необов'язкова - без неї 0 грн
-    expect(find.text('Вкажіть загальну вартість приходу'), findsNothing);
+    expect(find.text('Вкажи загальну вартість приходу'), findsNothing);
     expect(find.text('7,5 кг'), findsOneWidget);
 
     // списання: не більше залишку; поля — дата, кількість, коментар
@@ -407,7 +407,7 @@ void main() {
       await settle(tester);
     }
     // обхід сканом: далі знову сканер (тут - введення коду вручну)
-    expect(find.text('Введіть код (посилання) вручну'), findsOneWidget);
+    expect(find.text('Введи код (посилання) вручну'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -476,7 +476,7 @@ void main() {
     final g = await tester.startGesture(tester.getCenter(find.byType(InfiniteGrid)) + const Offset(-17, -17));
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byTooltip("Додати об'єкт"), findsOneWidget); // режим редагування
-    expect(find.text('Оберіть шаблон'), findsNothing); // без вибору шаблону
+    expect(find.text('Обери шаблон'), findsNothing); // без вибору шаблону
     await g.moveBy(const Offset(0, 120));
     await tester.pump();
     await g.up();
@@ -915,7 +915,7 @@ void main() {
     // підказка не заважає натиснути саму кнопку
     await tester.tap(find.byTooltip('Редагування'));
     await settle(tester);
-    expect(find.text('Оберіть шаблон'), findsOneWidget);
+    expect(find.text('Обери шаблон'), findsOneWidget);
     // як після встановлення: готові шаблони вже є
     expect(find.byTooltip('Вулик (1×1)'), findsOneWidget);
     // пасічник називає готові шаблони
@@ -1027,14 +1027,14 @@ void main() {
     expect(back, findsNothing, reason: 'перший крок на карті - без «Назад»');
     await tester.tap(find.byTooltip('Редагування'));
     await settle(tester);
-    expect(find.text('Оберіть шаблон'), findsOneWidget);
+    expect(find.text('Обери шаблон'), findsOneWidget);
     guided('вибір шаблону');
     await tester.tap(find.byTooltip('Вулик (1×1)'));
     await settle(tester);
     expect(find.textContaining('Торкнись карти'), findsOneWidget);
     // назад з «Торкнись карти» - знову вікно вибору з пасічником
     await goBack('торкнись карти');
-    expect(find.text('Оберіть шаблон'), findsOneWidget);
+    expect(find.text('Обери шаблон'), findsOneWidget);
     await tester.tap(find.byTooltip('Вулик (1×1)'));
     await settle(tester);
     final spot = tester.getCenter(find.byType(InfiniteGrid)) - const Offset(150, 150);
@@ -1468,7 +1468,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('Зберегти'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Додайте хоча б одну клітинку'), findsOneWidget);
+    expect(find.text('Додай хоча б одну клітинку'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2)); // таймер попередження
     final list = (await tester.runAsync(() => repo.listTemplates()))!;
     expect(list.length, 1); // лише шаблон із setUp
@@ -1804,7 +1804,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
-    expect(find.textContaining('Торкніться вулика'), findsOneWidget);
+    expect(find.textContaining('Торкнись вулика'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -2059,7 +2059,7 @@ void main() {
       onRetry: () async {},
     ));
     expect(find.text('Не вдалося відкрити дані пасіки'), findsOneWidget);
-    expect(find.textContaining('Оновіть застосунок'), findsOneWidget);
+    expect(find.textContaining('Онови застосунок'), findsOneWidget);
     expect(find.text('Спробувати ще раз'), findsNothing);
   });
 
@@ -2091,7 +2091,7 @@ void main() {
 
       await tester.tap(find.text('Надіслати'));
       await tester.pump();
-      expect(find.text('Напишіть хоча б кілька слів'), findsOneWidget);
+      expect(find.text('Напиши хоча б кілька слів'), findsOneWidget);
       expect(sent, isEmpty);
 
       await tester.enterText(find.byType(TextField), 'Додайте темну тему');
@@ -2099,7 +2099,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(sent, ['Додайте темну тему']);
       // повідомлення внизу, без вікна «Гаразд»; екран закрився сам
-      expect(find.text('Дякуємо! Ваше повідомлення надіслано.'), findsOneWidget);
+      expect(find.text('Дякуємо! Твоє повідомлення надіслано.'), findsOneWidget);
       expect(find.text('Гаразд'), findsNothing);
       expect(find.byType(FeedbackScreen), findsNothing);
     });
@@ -2129,12 +2129,12 @@ void main() {
     await tester.tap(find.byTooltip('Редагування'));
     await settle(tester);
     await openTemplates(tester); // на непорожній карті шаблон - кнопкою «+»
-    expect(find.text('Оберіть шаблон'), findsOneWidget);
+    expect(find.text('Обери шаблон'), findsOneWidget);
     expect(find.byTooltip('Лежак (2×2)'), findsOneWidget);
     // закрили вибір, нічого не обравши — лишаємось у редагуванні
     await tester.tapAt(const Offset(12, 300));
     await settle(tester);
-    expect(find.text('Оберіть шаблон'), findsNothing);
+    expect(find.text('Обери шаблон'), findsNothing);
     expect(find.byTooltip("Додати об'єкт"), findsOneWidget);
     // «Готово» — назад до перегляду; знову «Редагувати» й обрали шаблон — розміщення
     await tester.tap(find.byTooltip('Робочий режим'));

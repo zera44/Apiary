@@ -40,7 +40,7 @@ Future<void> runModuleLesson(NavigatorState nav, Repository repo, AppModule m) a
 class ModulesTab extends StatefulWidget {
   final Repository repo;
 
-  /// Налаштування помічника під карткою модуля «Помічник ШІ» (коли він доданий).
+  /// Налаштування помічника під карткою модуля «ШІ-помічник» (коли він доданий).
   final Widget Function()? aiExtra;
   const ModulesTab({super.key, required this.repo, this.aiExtra});
 

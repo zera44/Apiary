@@ -264,7 +264,7 @@ void main() {
       expect(r['status'], 'підтверджено');
       final card = cards.single;
       expect(card.title, contains('Вулик 5'));
-      expect([for (final f in card.fields) f.label], ['Сила (вуличок)', 'Нотатка', 'Дата обходу']);
+      expect([for (final f in card.fields) f.label], ['Сила (вуличок)', 'Нотатка', 'Дата огляду']);
       final e = EntityRef.element(hive5);
       final visit = (await repo.baseParameterId('hive', 'visit_start'))!;
       expect((await repo.latestParameterValues(e))[force], '9');

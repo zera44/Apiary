@@ -1427,9 +1427,10 @@ class ApplyScopeSwitch extends StatelessWidget {
         child: Text(tr.applyTo, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
       ),
       LayoutBuilder(builder: (context, box) {
-        final w = (box.maxWidth - 8) / 3;
-        // напис - в один рядок у своїй третині; ні - кнопки в два ряди
-        final fits = labels.values.every((t) => textWidthOf(context, t, _style) + 8 <= w);
+        // третина смуги всередині (поля 4 і ободок 1 з боків) без відступів напису (по 4);
+        // напис - в один рядок у своїй третині з запасом; ні - кнопки в два ряди
+        final w = (box.maxWidth - 10) / 3 - 8;
+        final fits = labels.values.every((t) => textWidthOf(context, t, _style) + 4 <= w);
         if (!fits) {
           final half = (box.maxWidth - 6) / 2;
           return Wrap(spacing: 6, runSpacing: 6, children: [
