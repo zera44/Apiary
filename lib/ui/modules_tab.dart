@@ -219,10 +219,14 @@ class _ModulesTabState extends State<ModulesTab> {
               width: double.infinity,
               onPressed: () => _add(m))
         else
-          Row(children: [
-            Expanded(
-                child: Text('✓ ${tr.modulesInstalled}',
-                    style: TextStyle(color: AppColors.grass, fontSize: 15, fontWeight: FontWeight.w800))),
+          // великий шрифт: «Встановлено» над кнопкою, а не розірване поруч з нею
+          Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 8,
+              children: [
+            Text('✓ ${tr.modulesInstalled}',
+                style: TextStyle(color: AppColors.grass, fontSize: 15, fontWeight: FontWeight.w800)),
             PillButton(
                 key: ValueKey('module-remove-${m.id}'),
                 text: tr.modulesRemoveBtn,

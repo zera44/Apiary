@@ -26,7 +26,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get settingsSecLook => 'General';
   @override
-  String get settingsSecAssistant => 'Assistant';
+  String get settingsSecAssistant => 'AI assistant';
   @override
   String get settingsSecAccount => 'Account and data';
   @override
@@ -553,7 +553,7 @@ class AppStringsEn extends AppStrings {
   String get assistantNoUkVoice =>
       'The phone\'s text-to-speech has no Ukrainian voice - replies will not be read aloud';
   @override
-  String get assistantSection => 'Assistant (Little Bear and Beekeeper)';
+  String get assistantSection => 'AI assistant (Little Bear and Beekeeper)';
   @override
   String get assistantSpeakSetting => 'Read replies aloud';
 
@@ -883,7 +883,7 @@ class AppStringsEn extends AppStrings {
       'Set a minimum stock level - I will remind you when it is time to buy more.',
       'The apiary report in Excel is in the apiary settings: tap the apiary name on the map.',
       'The square at the bottom right of the map shows days until the apiary round. Tap it to set the interval.',
-      'If a hive needs a different round interval, tap "Next inspection" on its card.',
+      'If a hive needs inspecting more or less often, tap "Next inspection" on its card.',
       ];
   @override
   String get dueToday => 'Inspect today';
@@ -1849,7 +1849,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get aiAssistant => 'AI assistant';
   @override
-  String get assistantBubbleSetting => 'Show the assistant bubble';
+  String get assistantBubbleSetting => 'Show the AI assistant bubble';
   @override
   String get assistantBubbleHint => 'Drag the bubble anywhere. When off, open the assistant from the "AI assistant" menu item';
   @override
@@ -2849,7 +2849,7 @@ class AppStringsEn extends AppStrings {
   @override
   String cardInspectionUndo(String hive) => 'Inspection: $hive';
   @override
-  String get visitDate => 'Round date';
+  String get visitDate => 'Inspection date';
   @override
   String cardStockMove(bool receive, String name) =>
       '${receive ? 'Arrival' : 'Write-off'}: $name';

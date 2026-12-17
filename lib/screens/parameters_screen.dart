@@ -1039,10 +1039,15 @@ class ParamRow extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(param.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.bold, height: 1.15)),
+                // великий шрифт: стандартна назва («Кількість вуличок з бджолами») - цілком,
+                // у три рядки; ще довша своя - повна утриманням
+                Tooltip(
+                  message: param.name,
+                  child: Text(param.name,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.bold, height: 1.15)),
+                ),
                 Text(subtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
