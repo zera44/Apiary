@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:convert';
 
@@ -547,8 +548,10 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
         ];
         return lessonDialog(l, 'editor-picker', AlertDialog(
           title: Text(tr.drawType),
+          // ширше, ніж типово: на великому шрифті «Вулики / Перешкоди» вміщуються поруч
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           content: SizedBox(
-            width: 300,
+            width: math.min(360.0, MediaQuery.sizeOf(ctx).width - 16 * 2 - 24 * 2),
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -559,6 +562,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
                     name: 'picker-tabs',
                     radius: 24,
                     child: FinSegment(
+                      stackIfTight: true,
                       labels: [tr.hives, tr.obstacles],
                       selected: tab,
                       onChanged: (i) => pages.animateToPage(i,

@@ -790,6 +790,10 @@ void main() {
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Додати'));
     await settle(tester);
+    // перемикач на малому екрані з великим тестовим шрифтом - у два ряди,
+    // «Перешкоди» може бути прокручено: спершу показати
+    await tester.ensureVisible(find.text('Перешкоди'));
+    await settle(tester);
     await tester.tap(find.text('Перешкоди'));
     await settle(tester);
     expect(find.textContaining('Обери будь-яку'), findsOneWidget, reason: said(tester));
