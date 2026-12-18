@@ -2,6 +2,7 @@ import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
+import 'package:apiary/screens/fin_add_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/map_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
@@ -335,7 +336,7 @@ void main() {
     expect((await tester.runAsync(() => lessonProgress(repo, 'qr')))!, 100);
   });
 
-  testWidgets('урок «Налаштування»: меню справжнє - відкрити й обрати «Загальне»; «Назад» закриває меню (системний)',
+  testWidgets('урок «Налаштування»: меню справжнє - відкрити й обрати «Загальне»; «Назад» закриває меню',
       (tester) async {
     await phone(tester);
     await openTutorial(tester);
@@ -350,12 +351,22 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(step(tester), 0, reason: said(tester));
     expect(find.textContaining('Торкнись'), findsOneWidget, reason: said(tester));
+    // перший крок уроку - без «Назад»
+    expect(find.byKey(const ValueKey('lesson-back')), findsNothing);
     final menu = find.byWidgetPredicate((w) => w is TourTarget && w.name == 'settings-menu');
     await tester.tap(menu);
     await settle(tester, 8);
     expect(step(tester), 1, reason: said(tester));
     expect(find.byType(Drawer), findsOneWidget);
-    // «Назад» (системний) - меню закривається, знову крок «Торкнись меню»
+    // «Назад» на картці - меню закривається, знову крок «Торкнись меню»
+    await tester.tap(find.byKey(const ValueKey('lesson-back')));
+    await settle(tester, 8);
+    expect(find.byType(Drawer), findsNothing);
+    expect(step(tester), 0, reason: said(tester));
+    // системна «назад» - так само
+    await tester.tap(menu);
+    await settle(tester, 8);
+    expect(find.byType(Drawer), findsOneWidget);
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
     expect(find.byType(Drawer), findsNothing);
@@ -386,6 +397,14 @@ void main() {
     expect(step(tester), 5, reason: said(tester));
     expect(find.byType(FinHistoryScreen), findsOneWidget);
     expect(find.textContaining('усі операції цієї категорії'), findsOneWidget, reason: said(tester));
+    // «Назад» на картці - операції закриваються, знову крок «Торкнись категорії»
+    await tester.tap(find.byKey(const ValueKey('lesson-back')));
+    await settle(tester, 8);
+    expect(find.byType(FinHistoryScreen), findsNothing);
+    expect(step(tester), 4, reason: said(tester));
+    await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'fin-cat-0'));
+    await settle(tester, 8);
+    expect(step(tester), 5, reason: said(tester));
     // «Далі» - назад до фінансів
     await next(tester);
     expect(find.byType(FinHistoryScreen), findsNothing);
@@ -400,8 +419,8 @@ void main() {
     // далі - заповнити форму: усе на одному екрані
     expect(step(tester), 8, reason: said(tester));
     expect(find.textContaining('обери категорію'), findsOneWidget, reason: said(tester));
-    // повернулись без запису - урок іде далі, щойно знову видно кільце
-    await tester.tap(backArrow());
+    // повернулись без запису (стрілка екрана, не «Назад» картки) - урок іде далі, щойно знову видно кільце
+    await tester.tap(find.descendant(of: find.byType(FinAddScreen), matching: backArrow()));
     await settle(tester, 8);
     final leave = find.text('Вийти');
     if (leave.evaluate().isNotEmpty) {

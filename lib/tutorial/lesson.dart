@@ -282,7 +282,11 @@ class _LessonLayerState extends State<LessonLayer> {
 /// праворуч угорі). Завжди внизу, не стрибає нагору.
 /// [drawToggle] лишено для сумісності: копії перемикача карти в уроках немає.
 List<Widget> lessonPicScene(LessonCue cue,
-    {double bottomInset = 0, bool drawToggle = true, VoidCallback? onFinish, bool finishHint = false}) {
+    {double bottomInset = 0,
+    bool drawToggle = true,
+    VoidCallback? onFinish,
+    bool finishHint = false,
+    VoidCallback? onBack}) {
   final buttons = <Widget>[
     if (cue.onDone != null)
       LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: cue.onDone!)
@@ -305,6 +309,8 @@ List<Widget> lessonPicScene(LessonCue cue,
             buttons: buttons,
             ignore: buttons.isEmpty && exit == null,
             mascot: true,
+            // стрілочка «Назад» зліва вгорі (на першому кроці уроку її немає)
+            onBack: onBack,
             // кнопка виходу «Завершити урок» - у хмарці праворуч угорі
             onFinish: exit,
             finishHint: finishHint && exit != null ? tr.lessonExitHint : null,

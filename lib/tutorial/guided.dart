@@ -484,7 +484,10 @@ class GuideHostState extends State<GuideHost>
       clipBehavior: Clip.none,
       // є нижня панель - картка й «Завершити» одразу над нею
       children: lessonPicScene(cue,
-          onFinish: _exit, finishHint: _exitHint && _step == 0, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
+          onFinish: _exit,
+          finishHint: _exitHint && _step == 0,
+          // «Назад» - з другого кроку: повертає крок разом із тим, що він відкрив
+          onBack: _step > 0 ? _back : null, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
     );
     return PopScope(
       canPop: false,
