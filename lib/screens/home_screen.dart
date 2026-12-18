@@ -61,7 +61,9 @@ Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = fals
     // Позначку повтору (intro_replay) знімає кінець уроку: за нею пасіка з уроку
     // вдруге не переноситься
     await repo.setMeta('intro_done', '1');
-    // знайомство йде з найбільшим шрифтом (див. AppTextScale.intro)
+    // знайомство (після встановлення чи «Скинути навчання») ставить найбільший шрифт
+    // насовсім: він лишається й після уроку, менший людина обирає сама в налаштуваннях
+    await AppTextScale.set(repo, AppTextScale.levels.last);
     AppTextScale.startIntro();
     // спершу - що це за застосунок (один екран, «Далі»), потім вибір;
     // «назад» на виборі - знову екран про застосунок, а не вихід зі знайомства

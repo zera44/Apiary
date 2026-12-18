@@ -1309,7 +1309,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Урок: під вікном вибору шаблону — пасічник: «Я трохи про тебе
   /// потурбувався. Створив «Вулик» і «Лежак». Обери «Вулик»» (назви
   /// шаблонів — жирним медовим).
-  Widget _withTutorialGuide(List<ApiaryTemplate> templates, Widget dialog) {
+  Widget _withTutorialGuide(List<ApiaryTemplate> templates, Widget dialog, {VoidCallback? onBack}) {
     if (!widget.tutorial || templates.isEmpty) return dialog;
     final names = [for (final t in templates) t.name];
     final pick = names.contains('Вулик') ? 'Вулик' : names.first;
@@ -1332,7 +1332,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       // те саме місце, що й на карті: і карта, і вікно (showDialog) — у SafeArea,
       // тож системний відступ знизу вже врахований
       ...lessonScene(
-          pose: LessonPose.leaning, text: spans, onFinish: _finishLesson),
+          pose: LessonPose.leaning, text: spans, onFinish: _finishLesson,
+          // «Назад»: вікно закривається, урок - на крок раніше (знову «Увімкни «Редагування»»)
+          // (вибір шаблону - ніколи не перший крок: перед ним «Увімкни «Редагування»»)
+          onBack: onBack),
     ]);
   }
 
@@ -1350,6 +1353,18 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       builder: (ctx) => PopScope(
           canPop: lessonPick == null,
           child: _withTutorialGuide(
+          onBack: () {
+            Navigator.pop(ctx);
+            if (_canLessonBack) {
+              _lessonBack();
+            } else {
+              // знімок кроку вибору ще не зроблено - просто знову перегляд
+              setState(() {
+                selectMode = false;
+                pendingTemplate = null;
+              });
+            }
+          },
           templates,
           AlertDialog(
         // ширше за звичайне вікно — щоб плитки шаблонів по 2 в ряд були більшими

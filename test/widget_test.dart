@@ -44,6 +44,7 @@ import 'package:apiary/ui/theme.dart';
 import 'dart:io';
 
 import 'package:apiary/logic/modules.dart';
+import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -145,6 +146,9 @@ void main() {
 
   tearDown(() async {
     HomeScreen.signedInMail = null;
+    // знайомство ставить найбільший шрифт насовсім - наступному тесту звичайний
+    AppTextScale.value.value = AppTextScale.levels.first;
+    AppTextScale.endIntro();
     await repo.db.close();
   });
 
@@ -1033,6 +1037,13 @@ void main() {
     await settle(tester);
     expect(find.text('Обери шаблон'), findsOneWidget);
     guided('вибір шаблону');
+    // назад з вибору шаблону - вікно закрите, знову «Увімкни «Редагування»»
+    await goBack('вибір шаблону');
+    expect(find.text('Обери шаблон'), findsNothing);
+    expect(back, findsNothing, reason: 'знову перший крок на карті');
+    await tester.tap(find.byTooltip('Редагування'));
+    await settle(tester);
+    expect(find.text('Обери шаблон'), findsOneWidget);
     await tester.tap(find.byTooltip('Вулик (1×1)'));
     await settle(tester);
     expect(find.textContaining('Торкнись карти'), findsOneWidget);

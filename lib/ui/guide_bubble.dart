@@ -409,16 +409,26 @@ class LessonCard extends StatelessWidget {
                   tooltip: tr.back,
                   onPressed: onBack,
                 ),
-              const Spacer(),
-              // підпис біля кнопки виходу - на першому кроці «Базових понять»
+              // підпис біля кнопки виходу - на першому кроці «Базових понять»: уся ширина
+              // рядка йому (одним рядком), а не половина
               if (onFinish != null && finishHint != null) ...[
-                Flexible(
-                  child: Text(finishHint!,
-                      textAlign: TextAlign.right,
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                Expanded(
+                  // одним рядком (так просив власник): не вміщується - підпис дрібніший
+                  child: LayoutBuilder(builder: (context, box) {
+                    final style = TextStyle(color: AppColors.textMuted, fontSize: 13);
+                    final w = textWidthOf(context, finishHint!, style);
+                    final fit = w <= box.maxWidth ? style : style.copyWith(fontSize: 13 * box.maxWidth / w * 0.98);
+                    return Text(finishHint!,
+                        key: const ValueKey('lesson-exit-hint'),
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.right,
+                        style: fit);
+                  }),
                 ),
                 const SizedBox(width: 6),
-              ],
+              ] else
+                const Spacer(),
               if (onFinish != null)
                 CircleIconButton(
                   key: const ValueKey('lesson-finish'),

@@ -262,6 +262,9 @@ void main() {
       await settle(tester, 8);
       // спершу короткий вступ про застосунок, лише потім вибір пігулок
       expect(find.byKey(const ValueKey('intro-app-name')), findsOneWidget);
+      // шрифт після скидання - найбільший насовсім (менший людина обирає сама)
+      expect(AppTextScale.value.value, AppTextScale.levels.last);
+      expect(await repo.getMeta(AppTextScale.key), '${AppTextScale.levels.last}');
       expect(find.byKey(const ValueKey('pill-word-blue')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('intro-app-next')));
       await settle(tester, 8);
