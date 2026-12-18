@@ -335,6 +335,7 @@ class _FillDialogState extends State<_FillDialog> {
 
   final _queenKey = GlobalKey();
   final _framesKey = GlobalKey();
+  final _absentKey = GlobalKey();
 
   /// Урок: блок кроку (матка, вулички) нижчий за картку пасічника - прокрутити
   /// так, щоб став над нею (але не вище за верх прокрутки).
@@ -352,8 +353,16 @@ class _FillDialogState extends State<_FillDialog> {
       final top = box.localToGlobal(Offset.zero).dy;
       final viewTop = view.localToGlobal(Offset.zero).dy;
       final by = math.min(top + box.size.height + 12 - limit, top - viewTop - 14);
-      if (by <= 0) return;
-      final to = (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      var to = by <= 0 ? pos.pixels : (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      // блок не вміщується над карткою: «Немає матки» не визирає з-під неї
+      // наполовину - або видно всю, або картка закриває її повністю (кольори видно)
+      final absent = _step == 0 ? _absentKey.currentContext?.findRenderObject() : null;
+      if (absent is RenderBox && absent.attached) {
+        final aTop = absent.localToGlobal(Offset.zero).dy - (to - pos.pixels);
+        if (aTop < limit && aTop + absent.size.height > limit) {
+          to = (to - (limit - aTop)).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+        }
+      }
       if (to != pos.pixels) pos.jumpTo(to);
     });
   }
@@ -723,15 +732,17 @@ class _FillDialogState extends State<_FillDialog> {
             return Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: swatches);
           }),
           const SizedBox(height: 12),
-          PillButton(
-            key: const ValueKey('queen-absent'),
+          KeyedSubtree(
+            key: _absentKey,
+            child: PillButton(
+              key: const ValueKey('queen-absent'),
             text: tr.queenAbsent,
             bg: absent ? AppColors.accent : AppColors.darkBtn,
             fg: absent ? Colors.white : AppColors.text,
             height: 48,
             radius: 14,
             onPressed: queenOff ? null : () => setQueen(kQueenAbsent),
-          ),
+          )),
         ]),
       ),
     );
