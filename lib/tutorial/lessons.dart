@@ -29,6 +29,9 @@ class LessonDef {
   /// Скільки кроків в уроці (для відсотка проходження).
   final int steps;
 
+  /// «Назад» з кроку (див. [LessonBackPlan]); на першому кроці - null.
+  final LessonBackPlan? Function(int step)? back;
+
   const LessonDef({
     required this.id,
     required this.title,
@@ -38,6 +41,7 @@ class LessonDef {
     this.setup,
     this.checkpoint = _same,
     this.steps = 1,
+    this.back,
   });
 
   static int _same(int s) => s;
@@ -200,6 +204,28 @@ int _paramsCheckpoint(int s) => switch (s) {
       _ => s,
     };
 
+/// «Назад» в уроці «Групи показників»: крок повертається разом із тим, що він
+/// відкрив (вікно закривається) чи змінив у пісочниці (урок наново з того кроку).
+LessonBackPlan? _paramsBack(int s) {
+  const pop = LessonBackMode.popWindow, same = LessonBackMode.inPlace, re = LessonBackMode.relaunch;
+  return switch (s) {
+    2 => lessonBack(1, re), // панель вулика закрита
+    3 => lessonBack(2, pop), // «Таблиця параметрів» закрита, панель відкрита
+    4 => lessonBack(3, pop), // форма нового параметра закрита
+    5 || 6 => lessonBack(s - 1, same),
+    7 => lessonBack(3, re), // створеного параметра ще немає
+    8 => lessonBack(7, same),
+    9 => lessonBack(8, pop), // вікно нової групи закрите
+    10 => lessonBack(8, re), // групи «Обходи» ще немає
+    11 || 12 => lessonBack(10, pop), // вікно дій / вибору групи закрите
+    13 => lessonBack(10, re), // характеристика ще не в «Обходах»
+    14 => lessonBack(13, same),
+    15 => lessonBack(14, re), // параметр знову в картці
+    16 => lessonBack(15, re), // знову «Таблиця параметрів»
+    _ => null,
+  };
+}
+
 /// Карта уроку 1: 3 вулики й 2 лежаки; зроблене до кроку - уже зроблено.
 Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
   final aid = await repo.addApiary('Пасіка');
@@ -349,6 +375,23 @@ LessonCue? templatesLessonScript(LessonController c) {
   return null;
 }
 
+/// «Назад» в уроці «Шаблони»: вікна закриваються, редактор сам повертає свої
+/// плитки (знімок на початку кроку), збережений шаблон знову в редакторі.
+LessonBackPlan? _templatesBack(int s) {
+  const pop = LessonBackMode.popWindow, same = LessonBackMode.inPlace, scr = LessonBackMode.screen;
+  return switch (s) {
+    2 || 4 => lessonBack(s - 1, same),
+    3 => lessonBack(2, pop), // «Налаштування» закриті
+    5 => lessonBack(4, pop), // редактор закритий
+    6 => lessonBack(5, pop), // вікно вибору плиток закрите
+    7 => lessonBack(6, scr, fallback: 5), // вікно гортається назад до вуликів
+    >= 8 && <= 13 => lessonBack(s - 1, scr, fallback: 5),
+    14 => lessonBack(13, pop), // вікно назви закрите
+    15 => lessonBack(13, scr, fallback: 5), // шаблон знову в редакторі, ще не збережений
+    _ => null,
+  };
+}
+
 int _templatesCheckpoint(int s) => switch (s) {
       < 1 => 1,
       >= 5 && <= 14 => 5,
@@ -381,6 +424,7 @@ List<LessonDef> get kLessons => [
     setup: _paramsSetup,
     checkpoint: _paramsCheckpoint,
     steps: 16,
+    back: _paramsBack,
   ),
   LessonDef(
     id: 'templates',
@@ -390,6 +434,7 @@ List<LessonDef> get kLessons => [
     setup: _templatesSetup,
     checkpoint: _templatesCheckpoint,
     steps: 15,
+    back: _templatesBack,
   ),
   // QR-код, Склад, Фінанси - уроки-екскурсії (guided_lessons.dart)
 ];

@@ -1791,7 +1791,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       await _loadPanel(h);
       if (!mounted) return;
       setState(() => panelOpen = true);
-      if (l.step >= 3 && l.step <= 13) await _panelEditParams();
+      // «Таблиця параметрів» - з кроку 3 до виходу з неї (крок 15)
+      if (l.step >= 3 && l.step <= 15) await _panelEditParams();
     } else if (l.id == 'templates') {
       if (l.step >= 3) await _openSettings();
     }

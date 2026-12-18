@@ -39,7 +39,11 @@ class TemplateEditorScreen extends StatefulWidget {
 
   /// Урок «Шаблони».
   final LessonController? lesson;
-  const TemplateEditorScreen({super.key, required this.repo, this.templateId, this.lesson});
+
+  /// Новий шаблон, уже намальований (урок: «Назад» після збереження - шаблон
+  /// знову в редакторі, ще не збережений).
+  final ApiaryTemplate? draft;
+  const TemplateEditorScreen({super.key, required this.repo, this.templateId, this.lesson, this.draft});
   @override
   State<TemplateEditorScreen> createState() => _TemplateEditorScreenState();
 }
@@ -48,6 +52,16 @@ class _Snapshot {
   final Map<Cell, CellValue> cells;
   final Set<Cell> selected;
   _Snapshot(this.cells, this.selected);
+}
+
+/// Урок «Шаблони»: стан редактора на початку кроку (для «Назад»).
+class _LessonEdSnap {
+  final Map<Cell, CellValue> cells;
+  final Set<Cell> selected, square;
+  final String mode, obstacleVariant;
+  final bool adding, moving;
+  _LessonEdSnap(this.cells, this.selected, this.square, this.mode, this.obstacleVariant, this.adding,
+      this.moving);
 }
 
 class _EditorDrag {
@@ -117,10 +131,58 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 320))
       ..addListener(() => setState(() {}));
     _load();
+    final l = _lesson;
+    if (l != null) {
+      l.addListener(_snapLessonStep);
+      l.addBackHandler(_lessonBackTo);
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // урок «Шаблони»: «Назад» повертає плитки й режими редактора
+  // ---------------------------------------------------------------------
+
+  final _lessonSnaps = <int, _LessonEdSnap>{};
+
+  /// Новий крок - знімок редактора на його початку (після перебудови: крок
+  /// міняється до того, як редактор застосує вибір).
+  void _snapLessonStep() {
+    final s = _lesson?.step ?? 0;
+    if (s < 5 || s > 13) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _lesson?.step != s) return;
+      _lessonSnaps[s] = _LessonEdSnap(Map.of(cells), Set.of(selected), Set.of(_lessonSquare), mode,
+          obstacleVariant, addingMode, moveMode);
+    });
+  }
+
+  bool _lessonBackTo(int to) {
+    // крок «обери перешкоду» - знову вікно вибору, на перешкодах
+    final snap = _lessonSnaps[to == 7 ? 5 : to];
+    if (snap == null || to < 7 || to > 13) return false;
+    setState(() {
+      cells = Map.of(snap.cells);
+      selected = Set.of(snap.selected);
+      _lessonSquare = Set.of(snap.square);
+      mode = snap.mode;
+      obstacleVariant = snap.obstacleVariant;
+      addingMode = snap.adding;
+      moveMode = snap.moving;
+      _drag = null;
+    });
+    _afterChange();
+    if (to == 7) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_onAddType(startPage: 1));
+      });
+    }
+    return true;
   }
 
   @override
   void dispose() {
+    _lesson?.removeListener(_snapLessonStep);
+    _lesson?.removeBackHandler(_lessonBackTo);
     _shake.dispose();
     _blockedTimer?.cancel();
     _warnTimer?.cancel();
@@ -130,8 +192,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
 
   Future<void> _load() async {
     final id = widget.templateId;
-    if (id != null) {
-      final t = await repo.getTemplate(id);
+    if (id != null || widget.draft != null) {
+      final t = id != null ? await repo.getTemplate(id) : widget.draft;
       if (t != null) {
         final h = t.height <= 0 ? 1 : t.height;
         final loaded = <Cell, CellValue>{};
@@ -151,6 +213,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     final (cx, cy) = _cellsCenter();
     grid.centerOnGrid(cx, cy);
     setState(() {});
+    _snapLessonStep(); // урок: знімок першого кроку в редакторі - з уже завантаженими плитками
   }
 
   (double, double) _cellsCenter() {
@@ -488,7 +551,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
   // кнопки
   // ---------------------------------------------------------------------
 
-  Future<void> _onAddType() async {
+  Future<void> _onAddType({int startPage = 0}) async {
     final l = _lesson;
     if (addingMode) {
       setState(() {
@@ -502,8 +565,16 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     l?.advance(5, 6);
     // картка «Вулики» (за замовчуванням) і свайпом - «Перешкоди»;
     // перемикач угорі показує, де ми, і теж гортає
-    var tab = 0;
-    final pages = PageController();
+    var tab = startPage;
+    final pages = PageController(initialPage: startPage);
+    // урок: «Назад» з «обери перешкоду» - вікно гортається назад до вуликів
+    bool backToHives(int to) {
+      if (to != 6 || !pages.hasClients) return false;
+      pages.animateToPage(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      return true;
+    }
+
+    l?.addBackHandler(backToHives);
     final pageScroll = {'picker-hive': ScrollController(), 'picker-obstacle': ScrollController()};
     final hiveIcons = AppIcons.pickableIn('objects');
     final picked = await showDialog<(String, String?)>(
@@ -623,6 +694,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
         ), drawToggle: false);
       }),
     );
+    l?.removeBackHandler(backToHives);
     pages.dispose();
     if (picked == null) {
       // урок: вікно закрили - знову «+»

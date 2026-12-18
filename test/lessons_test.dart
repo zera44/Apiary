@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
@@ -8,6 +10,8 @@ import 'package:apiary/screens/map_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
 import 'package:apiary/tutorial/auto_lessons.dart';
 import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/tutorial/lessons.dart';
+import 'package:apiary/tutorial/lesson.dart';
 import 'package:apiary/screens/parameters_screen.dart';
 import 'package:apiary/screens/settings_screen.dart';
 import 'package:apiary/screens/template_editor_screen.dart';
@@ -581,6 +585,180 @@ void main() {
     expect(find.text('Обходи'), findsOneWidget);
     // пройдено - наступного разу спочатку, без питання
     expect(await tester.runAsync(() => repo.getMeta('lesson_params')), isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  // «Назад» на картці - у всіх уроках, крім першого кроку: крок повертається з тим, що він відкрив
+  // чи змінив, і на екрані знову картка пасічника (без глухих станів)
+  for (final (id, title, steps, data) in [
+    ('params', 'Групи показників', [3, 7, 8, 10, 13, 14, 15, 16], {'param': 'Сила сім\'ї'}),
+    ('templates', 'Шаблони', [2, 3, 4, 5, 15], {'template': 'Гора'}),
+  ]) {
+    for (final n in steps) {
+      testWidgets('урок «$title»: «Назад» з кроку $n - попередній крок, картка на місці', (tester) async {
+        await phone(tester);
+        await tester.runAsync(() => repo.setMeta('lesson_$id', jsonEncode({'step': n, 'data': data})));
+        await openTutorial(tester);
+        await openSectionWith(tester, title);
+        await tester.ensureVisible(find.text(title).last);
+        await tester.tap(find.text(title).last);
+        await settle(tester);
+        await tester.tap(find.text('Продовжити'));
+        await settle(tester, 15);
+        LessonController lesson() => tester.widget<LessonLayer>(find.byType(LessonLayer).last).lesson;
+        expect(lesson().step, n, reason: said(tester));
+        // картка на екрані зверху (не на закритому іншим екраном маршруті)
+        int cards() => find
+            .byKey(const ValueKey('lesson-bubble'))
+            .evaluate()
+            .where((e) => ModalRoute.of(e)?.isCurrent ?? true)
+            .length;
+        Matcher one(String why) => predicate((_) => cards() == 1, why);
+        expect(null, one('крок $n: картка'), reason: said(tester));
+        final back = find.byKey(const ValueKey('lesson-back')).hitTestable();
+        expect(back, findsOneWidget, reason: 'крок $n: «Назад»');
+        final to = kLessons.firstWhere((d) => d.id == id).back!(n)!.to;
+        await tester.tap(back);
+        for (var i = 0; i < 4; i++) {
+          await settle(tester, 8);
+        }
+        expect(lesson().step, to, reason: said(tester));
+        expect(null, one('після «Назад» з кроку $n - картка пасічника на екрані'), reason: said(tester));
+        // перший крок уроку - без «Назад»
+        if (to == 1) expect(back, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  // «Назад» усередині вікон уроків: вікно, яке відкрив крок, закривається (чи вертається
+  // на свою сторінку), крок - попередній, картка пасічника на екрані
+  Future<LessonController Function()> resumeAt(WidgetTester tester, String id, String title, int n,
+      Map<String, String> data) async {
+    await phone(tester);
+    await tester.runAsync(() => repo.setMeta('lesson_$id', jsonEncode({'step': n, 'data': data})));
+    await openTutorial(tester);
+    await openSectionWith(tester, title);
+    await tester.ensureVisible(find.text(title).last);
+    await tester.tap(find.text(title).last);
+    await settle(tester);
+    await tester.tap(find.text('Продовжити'));
+    await settle(tester, 15);
+    LessonController lesson() => tester.widget<LessonLayer>(find.byType(LessonLayer).last).lesson;
+    expect(lesson().step, n, reason: said(tester));
+    return lesson;
+  }
+
+  Future<void> tapBack(WidgetTester tester, LessonController Function() lesson, int to) async {
+    final from = lesson().step;
+    await tester.tap(find.byKey(const ValueKey('lesson-back')).hitTestable());
+    for (var i = 0; i < 4; i++) {
+      await settle(tester, 8);
+    }
+    expect(lesson().step, to, reason: 'з кроку $from: ${said(tester)}');
+    final cards = find
+        .byKey(const ValueKey('lesson-bubble'))
+        .evaluate()
+        .where((e) => ModalRoute.of(e)?.isCurrent ?? true);
+    expect(cards.length, 1, reason: 'з кроку $from - картка пасічника на екрані');
+  }
+
+  testWidgets('урок «Групи показників»: «Назад» у формі параметра й групи', (tester) async {
+    final lesson = await resumeAt(tester, 'params', 'Групи показників', 3, {});
+    final create = find.byTooltip('Створити параметр');
+    await tester.tap(create);
+    await settle(tester);
+    expect(lesson().step, 4, reason: said(tester));
+    await tapBack(tester, lesson, 3);
+    expect(find.byType(ParamForm), findsNothing); // форму закрито
+    await tester.tap(create);
+    await settle(tester);
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
+    expect(lesson().step, 5, reason: said(tester));
+    await tapBack(tester, lesson, 4);
+    expect(find.byType(ParamForm), findsOneWidget); // форма та сама
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
+    await tester.ensureVisible(find.text('Текст'));
+    await tester.tap(find.text('Текст'));
+    await settle(tester);
+    expect(lesson().step, 6, reason: said(tester));
+    await tapBack(tester, lesson, 5);
+    await tester.tap(find.text('Текст'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await settle(tester, 8);
+    expect(lesson().step, 7, reason: said(tester));
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 600));
+    await settle(tester);
+    await tester.tap(find.text('+ Група'));
+    await settle(tester);
+    expect(lesson().step, 9, reason: said(tester));
+    await tapBack(tester, lesson, 8);
+    expect(find.textContaining('Назви її'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('урок «Групи показників»: «Назад» у вікні дій параметра', (tester) async {
+    final lesson = await resumeAt(tester, 'params', 'Групи показників', 10, {'param': 'Сила сім\'ї'});
+    final visitRow = find.widgetWithText(ParamRow, 'Періодичність обходу');
+    await tester.tap(visitRow);
+    await settle(tester);
+    expect(lesson().step, 11, reason: said(tester));
+    await tapBack(tester, lesson, 10);
+    expect(find.text('Перенести в групу'), findsNothing);
+    await tester.tap(visitRow);
+    await settle(tester);
+    await tester.tap(find.text('Перенести в групу'));
+    await settle(tester);
+    expect(lesson().step, 12, reason: said(tester));
+    await tapBack(tester, lesson, 10);
+    expect(find.byKey(const ValueKey('move-visits')), findsNothing);
+    await tester.tap(visitRow);
+    await settle(tester);
+    expect(lesson().step, 11, reason: said(tester));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('урок «Шаблони»: «Назад» у вікні вибору й на полотні редактора', (tester) async {
+    final lesson = await resumeAt(tester, 'templates', 'Шаблони', 5, {});
+    await tester.tap(find.byTooltip('Додати'));
+    await settle(tester);
+    expect(lesson().step, 6, reason: said(tester));
+    await tapBack(tester, lesson, 5);
+    expect(find.byType(PageView), findsNothing); // вікно вибору закрито
+    await tester.tap(find.byTooltip('Додати'));
+    await settle(tester);
+    await tester.drag(find.byType(PageView), const Offset(-250, 0));
+    await settle(tester);
+    expect(lesson().step, 7, reason: said(tester));
+    await tapBack(tester, lesson, 6);
+    expect(find.byTooltip('Стільник'), findsOneWidget); // знову вулики
+    await tester.drag(find.byType(PageView), const Offset(-250, 0));
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byTooltip(AppIcons.obstacleVariants.first.$2).last);
+    await settle(tester);
+    expect(lesson().step, 8, reason: said(tester));
+    await tapBack(tester, lesson, 7);
+    // вікно вибору знову відкрите - на перешкодах
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byTooltip(AppIcons.obstacleVariants.first.$2).last);
+    await settle(tester);
+    expect(lesson().step, 8, reason: said(tester));
+    final gridRect = tester.getRect(find.byType(InfiniteGrid));
+    await tester.tapAt(gridRect.topLeft + Offset(gridRect.width * 0.3, gridRect.height * 0.25));
+    await settle(tester);
+    expect(lesson().step, 9, reason: said(tester));
+    await tapBack(tester, lesson, 8);
+    // плитку прибрано: поставити можна знову
+    await tester.tapAt(gridRect.topLeft + Offset(gridRect.width * 0.3, gridRect.height * 0.25));
+    await settle(tester);
+    expect(lesson().step, 9, reason: said(tester));
     expect(tester.takeException(), isNull);
   });
 

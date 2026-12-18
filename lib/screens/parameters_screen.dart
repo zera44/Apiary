@@ -1131,9 +1131,25 @@ class _ParamFormState extends State<ParamForm> {
   bool get _isEdit => widget.param != null;
   bool get _isBase => widget.param?.isBase ?? false;
   LessonController? get _lesson => widget.lesson;
+  late int _lessonStep = widget.lesson?.step ?? 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.lesson?.addListener(_onLesson);
+  }
+
+  /// «Назад» з «Не забудь зберегти» (6) на «Створи свій параметр» (5) скасовує останню дію -
+  /// обраний тип: інакше на кроці 5 уже нічого робити.
+  void _onLesson() {
+    final s = widget.lesson!.step;
+    if (_lessonStep == 6 && s == 5 && _type.isNotEmpty && mounted) setState(() => _type = '');
+    _lessonStep = s;
+  }
 
   @override
   void dispose() {
+    widget.lesson?.removeListener(_onLesson);
     _name.dispose();
     _unit.dispose();
     _option.dispose();

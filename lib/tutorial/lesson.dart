@@ -74,6 +74,30 @@ class LessonCue {
 
 typedef LessonScript = LessonCue? Function(LessonController c);
 
+/// Як «Назад» повертає крок уроку.
+enum LessonBackMode {
+  /// Той самий екран, нічого не змінено - лише попередній крок.
+  inPlace,
+
+  /// Закрити вікно (форму), відкрите кроком; екран під ним - попередній крок.
+  popWindow,
+
+  /// Екран сам повертає свій стан ([LessonController.addBackHandler]: редактор
+  /// шаблону, вікно вибору плиток).
+  screen,
+
+  /// Урок наново з кроку [LessonBackPlan.to]: пісочниця й екрани - як на його
+  /// початку (зроблене пізніше в пісочниці зникає).
+  relaunch,
+}
+
+/// Куди веде «Назад» з кроку: на крок [to] способом [mode]; [fallback] - з
+/// якого кроку почати урок наново, якщо екран сам не повернув ([LessonBackMode.screen]).
+typedef LessonBackPlan = ({int to, LessonBackMode mode, int? fallback});
+
+LessonBackPlan lessonBack(int to, LessonBackMode mode, {int? fallback}) =>
+    (to: to, mode: mode, fallback: fallback);
+
 /// Хід уроку: номер кроку, дані (назва створеного параметра, шаблону…) і
 /// ключі віджетів, які урок підсвічує. Один на весь урок - передається
 /// кожному екрану, через який іде урок.
@@ -83,6 +107,12 @@ class LessonController extends ChangeNotifier {
 
   /// Зберегти поступ (щоб наступного разу запропонувати «Продовжити»).
   final void Function(LessonController c) onSave;
+
+  /// «Назад» з кроку (null - на кроці «Назад» немає: перший крок уроку).
+  final LessonBackPlan? Function(int step)? backPlan;
+
+  /// Почати урок наново з кроку (з даними уроку на той крок) - для [LessonBackMode.relaunch].
+  void Function(int step, Map<String, String> data)? onRelaunch;
 
   /// «завершити» - вийти з уроку (поступ лишається).
   final VoidCallback onExit;
@@ -100,11 +130,62 @@ class LessonController extends ChangeNotifier {
     required this.onSave,
     required this.onExit,
     required this.onComplete,
+    this.backPlan,
+    this.onRelaunch,
     Map<String, String>? data,
   })  : _step = step,
         _hintStep = LessonExitHint.take() ? step : null,
         data = data ?? {} {
     LessonLevel.reset(id); // новий урок - картка з першого кроку на своєму рівні
+    _dataAt[step] = Map.of(this.data);
+  }
+
+  /// Дані уроку на початку кожного пройденого кроку (для «Назад» з перезапуском).
+  final _dataAt = <int, Map<String, String>>{};
+
+  /// Екрани, що самі повертають свій стан на «Назад» ([LessonBackMode.screen]):
+  /// true - повернули на крок `to`.
+  final _backHandlers = <bool Function(int to)>[];
+  void addBackHandler(bool Function(int to) h) => _backHandlers.add(h);
+  void removeBackHandler(bool Function(int to) h) => _backHandlers.remove(h);
+
+  /// Чи є «Назад» на поточному кроці.
+  bool get canBack => !_finishing && backPlan?.call(_step) != null;
+
+  /// «Назад»: крок повертається разом із тим, що він відкрив чи змінив.
+  /// [context] - шар уроку, з якого натиснули (його вікно й закривається).
+  void back(BuildContext context) {
+    final p = backPlan?.call(_step);
+    if (p == null || _finishing) return;
+    switch (p.mode) {
+      case LessonBackMode.inPlace:
+        go(p.to);
+      case LessonBackMode.popWindow:
+        final from = _step;
+        Navigator.of(context).pop();
+        // вікно закрили - екран під ним зазвичай сам повертає крок; якщо ні - тут
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_finishing && _step == from) go(p.to);
+        });
+      case LessonBackMode.screen:
+        for (final h in _backHandlers.reversed.toList()) {
+          if (h(p.to)) {
+            go(p.to);
+            return;
+          }
+        }
+        _relaunch(p.fallback ?? p.to);
+      case LessonBackMode.relaunch:
+        _relaunch(p.to);
+    }
+  }
+
+  void _relaunch(int to) {
+    final r = onRelaunch;
+    if (r == null) return go(to);
+    // цей урок закінчено: екрани, що закриваються, кроків уже не міняють
+    _finishing = true;
+    r(to, Map.of(_dataAt[to] ?? data));
   }
 
   /// Крок, на якому біля кнопки виходу підпис «завершити урок можна будь-коли» (перший
@@ -118,6 +199,7 @@ class LessonController extends ChangeNotifier {
     // урок уже закрито (вийшли чи пройшли) - пізні кроки не пишемо
     if (s == _step || _finishing) return;
     _step = s;
+    _dataAt[s] = Map.of(data);
     onSave(this);
     notifyListeners();
   }
@@ -270,6 +352,8 @@ class _LessonLayerState extends State<LessonLayer> {
             drawToggle: widget.drawToggle,
             onFinish: widget.lesson.exit,
             finishHint: widget.lesson.exitHint,
+            // «Назад» - з другого кроку уроку
+            onBack: widget.lesson.canBack ? () => widget.lesson.back(context) : null,
           ),
         ]);
       },

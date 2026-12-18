@@ -34,6 +34,32 @@ class TemplatesScreenState extends State<TemplatesScreen> {
   void initState() {
     super.initState();
     _reload();
+    widget.lesson?.addBackHandler(_lessonBackTo);
+  }
+
+  @override
+  void dispose() {
+    widget.lesson?.removeBackHandler(_lessonBackTo);
+    super.dispose();
+  }
+
+  /// Урок «Шаблони», останній крок: «Назад» - збережений шаблон знову в
+  /// редакторі (ще не збережений), крок «збережи».
+  bool _lessonBackTo(int to) {
+    final l = widget.lesson;
+    final t = templates?.where((t) => t.name == l?.data['template']).firstOrNull;
+    if (l == null || to != 13 || l.step != 15 || t == null) return false;
+    () async {
+      await widget.repo.deleteTemplate(t.id);
+      await _reload();
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => TemplateEditorScreen(repo: widget.repo, lesson: l, draft: t),
+      ));
+      if (!mounted || l.finished) return;
+      await _reload();
+    }();
+    return true;
   }
 
   // шаблони, що видаляються (чекають кінця «Відмінити»): _reload їх не повертає

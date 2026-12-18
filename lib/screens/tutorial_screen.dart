@@ -299,7 +299,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
   /// Урок із [kLessons]: пісочниця, карта уроку, пасічник веде крок за кроком.
   /// Перерваний урок («завершити» чи вихід) запам'ятовується - наступного
   /// разу пропонуємо продовжити або почати спочатку.
-  Future<void> _startLesson(LessonDef def) async {
+  ///
+  /// [at] - урок наново з цього кроку (без питання «Продовжити?»): «Назад»,
+  /// що повертає зроблене в пісочниці ([LessonBackMode.relaunch]).
+  Future<void> _startLesson(LessonDef def, {(int, Map<String, String>)? at}) async {
     if (def.soon) {
       await showInfo(context, tr.lessonSoon, title: def.title);
       return;
@@ -307,9 +310,9 @@ class _TutorialScreenState extends State<TutorialScreen> {
     if (_opening || def.script == null || def.setup == null) return;
     final real = widget.realRepo;
     final metaKey = 'lesson_${def.id}';
-    var step = 1;
-    var data = <String, String>{};
-    final saved = real == null ? null : await real.getMeta(metaKey);
+    var step = at?.$1 ?? 1;
+    var data = at?.$2 ?? <String, String>{};
+    final saved = real == null || at != null ? null : await real.getMeta(metaKey);
     if (saved != null) {
       try {
         final j = jsonDecode(saved) as Map;
@@ -330,10 +333,11 @@ class _TutorialScreenState extends State<TutorialScreen> {
         }
       }
     }
-    if (step <= 1) await restartLessonProgress(real, def.id);
+    if (step <= 1 && at == null) await restartLessonProgress(real, def.id);
     if (!mounted) return;
     setState(() => _opening = true);
     Repository? sandbox;
+    (int, Map<String, String>)? relaunch;
     try {
       sandbox = await widget.openSandbox();
       if (!mounted) return;
@@ -343,8 +347,14 @@ class _TutorialScreenState extends State<TutorialScreen> {
       final lesson = LessonController(
         id: def.id,
         script: def.script!,
-        step: def.checkpoint(step),
+        // «Назад» з перезапуском - саме з того кроку; «Продовжити» - з кроку, з якого видно, що робити
+        step: at != null ? step : def.checkpoint(step),
         data: data,
+        backPlan: def.back,
+        onRelaunch: (s, d) {
+          relaunch = (s, d);
+          nav.popUntil((r) => r == lessonsRoute);
+        },
         onSave: (c) {
           real?.setMeta(metaKey, jsonEncode({'step': c.step, 'data': c.data}));
           saveLessonProgress(real, def.id, math.min(99, (c.step - 1) * 100 ~/ def.steps));
@@ -388,12 +398,17 @@ class _TutorialScreenState extends State<TutorialScreen> {
       lesson.onSave(lesson);
       await nav.push(MaterialPageRoute<void>(
           builder: (_) => MapScreen(repo: sb, apiary: apiary, lesson: lesson)));
-      if (widget.startLessonId != null && mounted && (lessonsRoute?.isActive ?? false)) nav.pop();
+      if (relaunch == null && widget.startLessonId != null && mounted && (lessonsRoute?.isActive ?? false)) {
+        nav.pop();
+      }
     } finally {
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
       unawaited(_loadProgress());
     }
+    // «Назад»: урок наново з попереднього кроку - нова пісочниця, як на його початку
+    final r = relaunch;
+    if (r != null && mounted) await _startLesson(def, at: r);
   }
 
   /// Урок-екскурсія: пісочниця з прикладом даних, справжні екрани, пасічник
