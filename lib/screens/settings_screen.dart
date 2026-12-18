@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -7,6 +9,7 @@ import '../ui/modules_tab.dart';
 import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/settings_part.dart';
+import '../ui/guide_bubble.dart' show lessonBubbleTop;
 import '../ui/theme.dart';
 import '../tutorial/lesson.dart';
 import 'settings_main_tab.dart';
@@ -126,8 +129,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         SettingsPart.account => AccountHubTab(key: ValueKey(_part), repo: widget.repo),
                       },
               ),
-              // місце під пасічника з хмаркою
-              if (l != null) const SizedBox(height: kLessonReserve),
+              // місце під картку пасічника: не менше звичайного, а коли репліка довга
+              // (великий шрифт) - до верху картки, щоб «Створити шаблон» не ховалась під нею
+              if (l != null)
+                ValueListenableBuilder<double>(
+                  valueListenable: lessonBubbleTop,
+                  builder: (context, top, _) {
+                    final mq = MediaQuery.of(context);
+                    final bottom = mq.size.height - mq.padding.bottom;
+                    final need = top > 0 ? bottom - top + 8 : 0.0;
+                    return SizedBox(height: math.max(kLessonReserve, need));
+                  },
+                ),
             ]),
             const Positioned.fill(child: ScreenFrame()),
             if (l != null) Positioned.fill(child: LessonLayer(lesson: l, screen: 'settings')),
