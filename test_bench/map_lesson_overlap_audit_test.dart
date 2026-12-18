@@ -242,8 +242,6 @@ void main() {
     await snap(tester, l, 'картка вулика');
     await tap(tester, find.text('Оглянути'), 8);
     await snap(tester, l, 'форма огляду');
-    await tap(tester, find.byKey(const ValueKey('tile-queen')));
-    await snap(tester, l, 'вибір матки');
     await tap(tester, find.byKey(const ValueKey('queen-color-Білий')));
     await snap(tester, l, 'матку обрано');
     final frames = find.byKey(const ValueKey('tile-frames'));

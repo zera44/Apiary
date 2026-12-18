@@ -1120,8 +1120,10 @@ void main() {
     expect(find.byKey(const ValueKey('tile-date')), findsOneWidget);
     // періодичності у формі немає (як і в справжньому огляді)
     expect(find.text('Періодичність обходу (днів)'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('tile-queen')));
-    await settle(tester);
+    // матка - вибір прямо у формі: кольори й «Немає матки» видно одразу, без вікна
+    expect(find.descendant(of: find.byKey(const ValueKey('tile-queen')), matching: find.byKey(const ValueKey('queen-absent'))),
+        findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
     await tester.tap(find.byKey(const ValueKey('queen-color-Білий')));
     await settle(tester);
     final frames = find.byKey(const ValueKey('tile-frames'));

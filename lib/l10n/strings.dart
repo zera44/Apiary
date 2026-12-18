@@ -1456,6 +1456,7 @@ abstract class AppStrings {
   String get fillLessonSaveB;
   String get saveInspection;
   String get fillDateLabel;
+  String get fillQueenMarkPrompt;
   String get fillQueenLabel;
   String get queenNoMark;
   String get notChosen;

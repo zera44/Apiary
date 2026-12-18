@@ -235,8 +235,6 @@ void main() {
     expect(find.byKey(const ValueKey('tile-date')), findsOneWidget);
     // періодичності у формі немає (як і в справжньому огляді)
     expect(find.text('Періодичність обходу (днів)'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('tile-queen')));
-    await settle(tester);
     await tester.tap(find.byKey(const ValueKey('queen-color-Білий')));
     await settle(tester);
     final frames = find.byKey(const ValueKey('tile-frames'));

@@ -3011,9 +3011,9 @@ class AppStringsEn extends AppStrings {
   @override
   String modulesDownloading(String a, String b) => 'Downloading: $a of $b MB';
   @override
-  String get fillLessonIntroA => 'An inspection takes 30 seconds. Tap «Queen» and ';
+  String get fillLessonIntroA => 'An inspection takes 30 seconds. In «Queen», ';
   @override
-  String get fillLessonIntroB => 'choose the mark';
+  String get fillLessonIntroB => 'choose the mark colour';
   @override
   String get fillLessonIntroC => 'Use «−» and «+» to set ';
   @override
@@ -3026,6 +3026,8 @@ class AppStringsEn extends AppStrings {
   String get saveInspection => 'Save';
   @override
   String get fillDateLabel => 'Date';
+  @override
+  String get fillQueenMarkPrompt => 'Queen present - mark colour:';
   @override
   String get fillQueenLabel => 'Queen';
   @override

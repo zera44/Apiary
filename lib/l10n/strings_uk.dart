@@ -3013,9 +3013,9 @@ class AppStringsUk extends AppStrings {
   @override
   String modulesDownloading(String a, String b) => 'Завантаження: $a з $b МБ';
   @override
-  String get fillLessonIntroA => 'Огляд - це 30 секунд. Торкнись «Матка» й ';
+  String get fillLessonIntroA => 'Огляд - це 30 секунд. У блоці «Матка» ';
   @override
-  String get fillLessonIntroB => 'обери мітку';
+  String get fillLessonIntroB => 'обери колір мітки';
   @override
   String get fillLessonIntroC => 'Кнопками «−» і «+» вкажи, ';
   @override
@@ -3028,6 +3028,8 @@ class AppStringsUk extends AppStrings {
   String get saveInspection => 'Зберегти';
   @override
   String get fillDateLabel => 'Дата';
+  @override
+  String get fillQueenMarkPrompt => 'Є матка - колір мітки:';
   @override
   String get fillQueenLabel => 'Матка';
   @override
