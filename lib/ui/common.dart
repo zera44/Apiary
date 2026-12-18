@@ -590,6 +590,9 @@ class TopBar extends StatelessWidget {
 
   /// Якщо задано - зліва плашка «≡ назва ⌄» відкриває меню (замість стрілки «назад»).
   final VoidCallback? onTitleTap;
+
+  /// Обгортка плашки меню (урок: ціль - сама плашка, а не вся шапка).
+  final Widget Function(Widget pill)? decorateTitle;
   const TopBar(
       {super.key,
       required this.title,
@@ -597,7 +600,8 @@ class TopBar extends StatelessWidget {
       this.trailing,
       this.onMenu,
       this.decorateBack,
-      this.onTitleTap});
+      this.onTitleTap,
+      this.decorateTitle});
 
   @override
   Widget build(BuildContext context) =>
@@ -677,7 +681,7 @@ class TopBar extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Semantics(
+                child: (decorateTitle ?? (w) => w)(Semantics(
                   button: true,
                   label: tr.menu,
                   child: InkWell(
@@ -706,7 +710,7 @@ class TopBar extends StatelessWidget {
                       ]),
                     ),
                   ),
-                ),
+                )),
               ),
             )
           else

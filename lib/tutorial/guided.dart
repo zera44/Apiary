@@ -45,16 +45,21 @@ class GuideStep {
   /// малює інше (у «Фінансах» - смуга замість кільця).
   final String? bigFontText;
 
+  /// «Далі» спершу закриває екран, відкритий попереднім кроком (повертає назад).
+  final bool popOnNext;
+
   const GuideStep.tap(this.target, this.text, {this.pic = LessonPic.smile})
     : tap = true,
       free = false,
       waitFor = null,
       form = null,
       done = false,
-      bigFontText = null;
+      bigFontText = null,
+      popOnNext = false;
 
   /// Пасічник розповідає (ціль, якщо є, - лише підсвічена), «Продовжити».
-  const GuideStep.look(this.text, {this.target, this.pic = LessonPic.smile, this.bigFontText})
+  const GuideStep.look(this.text,
+      {this.target, this.pic = LessonPic.smile, this.bigFontText, this.popOnNext = false})
     : tap = false,
       free = false,
       waitFor = null,
@@ -71,7 +76,8 @@ class GuideStep {
   }) : tap = false,
        free = true,
        done = false,
-       bigFontText = null;
+       bigFontText = null,
+       popOnNext = false;
 
   const GuideStep.done(this.text, {this.target, this.pic = LessonPic.smile})
     : tap = false,
@@ -79,7 +85,8 @@ class GuideStep {
       waitFor = null,
       form = null,
       done = true,
-      bigFontText = null;
+      bigFontText = null,
+      popOnNext = false;
 }
 
 /// Текст хмарки з розміткою: [кнопка] - виділено, {завдання} - напівжирно.
@@ -190,6 +197,32 @@ class _TourTargetState extends State<TourTarget> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Вікно (форма) в уроці-екскурсії: відкривається всередині уроку
+/// ([showLessonDialog]), тож картка пасічника лежить над ним і не ховається;
+/// саме вікно стискається над карткою (вміст прокручується), щоб картка
+/// нічого в ньому не закривала. Поза уроком - звичайне вікно.
+Future<T?> showLessonDialog<T>({required BuildContext context, required WidgetBuilder builder}) {
+  final inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+  return showDialog<T>(
+    context: context,
+    useRootNavigator: !inLesson,
+    builder: (c) => !inLesson
+        ? builder(c)
+        : ValueListenableBuilder<double>(
+            valueListenable: lessonBubbleTop,
+            builder: (c, top, child) => LayoutBuilder(builder: (c, box) {
+              // вікно уроку - на весь екран: низ області = низ екрана
+              final h = box.maxHeight;
+              final keyboard = MediaQuery.viewInsetsOf(c).bottom;
+              // клавіатура відкрита - вікно над нею (картка під клавіатурою)
+              final room = top > 0 && keyboard == 0 ? (h - top + 4).clamp(0.0, h / 2) : 0.0;
+              return Padding(padding: EdgeInsets.only(bottom: room), child: child);
+            }),
+            child: Builder(builder: builder),
+          ),
+  );
 }
 
 /// Ціль уроку-екскурсії у вікні поверх уроку (форма списання тощо): затемнення
@@ -386,6 +419,15 @@ class GuideHostState extends State<GuideHost>
   /// «Назад» в уроці: закриває відкритий екран і повертає на попередній крок
   /// (той, чия ціль знову на екрані); на першому екрані - крок назад, а з
   /// першого кроку - вихід із уроку.
+  void _next() {
+    if (!_cur.popOnNext) return _go(_step + 1);
+    final from = _step;
+    _nav.currentState?.maybePop();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _step == from) _go(from + 1);
+    });
+  }
+
   void _back() {
     if (_finished) return;
     final nav = _nav.currentState;
@@ -433,7 +475,7 @@ class GuideHostState extends State<GuideHost>
       screen: '',
       text: guideSpans(s.bigFontText != null && finBigFont(context) ? s.bigFontText! : s.text),
       pic: s.pic,
-      onContinue: !s.tap && !s.free && !s.done ? () => _go(_step + 1) : null,
+      onContinue: !s.tap && !s.free && !s.done ? _next : null,
       onDone: s.done ? _done : null,
     );
     final pad = MediaQuery.paddingOf(context);

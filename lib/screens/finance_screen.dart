@@ -775,14 +775,15 @@ class _FinanceScreenState extends State<FinanceScreen> {
               child: Text(tr.finNothingInPeriod,
                   style: TextStyle(color: AppColors.textMuted))),
         ),
-      for (final e in items)
+      for (final (i, e) in items.indexed)
         Builder(builder: (_) {
           final c = e.key == null ? null : _cats[e.key];
           final pct = total > 0 ? (e.value / total * 100).round() : 0;
           final name = e.key == null
               ? kFinStockCategoryName
               : (c?.name ?? tr.noCategory);
-          return Container(
+          // ціль уроку «Фінанси»: перша категорія - торкнись, її операції
+          return TourTarget('fin-cat-$i', child: Container(
             margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(
                 color: AppColors.card, borderRadius: BorderRadius.circular(16)),
@@ -837,7 +838,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 }),
               ),
             ),
-          );
+          ));
         }),
     ];
     return Scaffold(
@@ -1434,7 +1435,15 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               trailing: _scoped ? null : _exportButton(),
             ),
-            if (_scoped) ..._scopedHeader(inScope, shown) else ..._opsHeader(),
+            // ціль уроку «Фінанси»: операції обраної категорії (шапка з назвою й сумою)
+            if (_scoped)
+              TourTarget('fin-history-list',
+                  child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _scopedHeader(inScope, shown)))
+            else
+              ..._opsHeader(),
             Expanded(
               child: !_loaded
                   ? const Center(child: CircularProgressIndicator())

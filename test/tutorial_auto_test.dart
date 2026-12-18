@@ -142,8 +142,16 @@ void main() {
         final first = await def.start(sb);
         await tester.pumpWidget(wrap(first));
         await settle(tester);
-        for (final st in def.steps()) {
+        final steps = def.steps();
+        for (var i = 0; i < steps.length; i++) {
+          final st = steps[i];
           if (st.target == null) continue;
+          // ціль з'являється від дотику попереднього кроку (меню «Налаштувань») - торкнутися
+          final prev = i > 0 && steps[i - 1].tap ? TourTarget.rectOf(steps[i - 1].target!) : null;
+          if (TourTarget.rectOf(st.target!) == null && prev != null) {
+            await tester.tapAt(prev.center);
+            await settle(tester);
+          }
           expect(TourTarget.rectOf(st.target!), isNotNull, reason: '$id: немає цілі ${st.target}');
         }
         expect(tester.takeException(), isNull);

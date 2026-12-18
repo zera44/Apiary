@@ -794,7 +794,8 @@ class AppStringsEn extends AppStrings {
         'Switch between [“Expenses” and “Income”].',
         '[Period] - day, week, month, year or your own.',
         'The ring shows where the money went.',
-        'Below it - totals by category.',
+        'Below - totals by category. Tap a [category].',
+        'Here are all operations of this category. “Next” - back to finances.',
         'New expense or income - the yellow [“+”].',
         'Got a receipt? The [camera] on top - I\'ll recognise the total and items.',
         'Enter the {amount}, pick a {category} - and [“Add”].',
@@ -805,7 +806,6 @@ class AppStringsEn extends AppStrings {
   @override
   List<String> get guideFinanceBar => const [
         'The bar shows where the money went.',
-        'Below it - totals by category.',
       ];
   @override
   String get gotIt => 'Got it';
@@ -1134,7 +1134,8 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Settings sections are in the [“≡ General”] menu.',
+        'Settings sections are in the menu. Tap [“≡ General”].',
+        'Choose [“General”]: language, font, notifications.',
         '[Language] - Ukrainian or English.',
         '[Font size] - up to the largest.',
         '[Notifications] - when to remind about rounds.',

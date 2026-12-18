@@ -112,7 +112,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Stack(children: [
             ScreenColumn(children: [
               l == null
-                  ? TourTarget('settings-menu', child: NavTopBar(title: _part.label))
+                  ? NavTopBar(title: _part.label, decorateTitle: (w) => TourTarget('settings-menu', child: w))
                   : TopBar(title: SettingsPart.templates.label, onBack: _back),
               Expanded(
                 child: l != null

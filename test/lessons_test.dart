@@ -335,24 +335,70 @@ void main() {
     expect((await tester.runAsync(() => lessonProgress(repo, 'qr')))!, 100);
   });
 
+  testWidgets('урок «Налаштування»: меню справжнє - відкрити й обрати «Загальне»; «Назад» закриває меню (системний)',
+      (tester) async {
+    await phone(tester);
+    await openTutorial(tester);
+    // заголовок розділу «Налаштування» збігається з назвою уроку - спершу розгорнути розділ
+    final header = find.descendant(
+        of: find.byKey(const ValueKey('lessons-section-settings')), matching: find.byType(InkWell));
+    await tester.ensureVisible(header.first);
+    await settle(tester, 2);
+    await tester.tap(header.first);
+    await settle(tester, 2);
+    await startGuided(tester, 'Налаштування');
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(step(tester), 0, reason: said(tester));
+    expect(find.textContaining('Торкнись'), findsOneWidget, reason: said(tester));
+    final menu = find.byWidgetPredicate((w) => w is TourTarget && w.name == 'settings-menu');
+    await tester.tap(menu);
+    await settle(tester, 8);
+    expect(step(tester), 1, reason: said(tester));
+    expect(find.byType(Drawer), findsOneWidget);
+    // «Назад» (системний) - меню закривається, знову крок «Торкнись меню»
+    await tester.binding.handlePopRoute();
+    await settle(tester, 8);
+    expect(find.byType(Drawer), findsNothing);
+    expect(step(tester), 0, reason: said(tester));
+    await tester.tap(menu);
+    await settle(tester, 8);
+    await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'nav-set-look'));
+    await settle(tester, 8);
+    expect(find.byType(Drawer), findsNothing);
+    expect(step(tester), 2, reason: said(tester));
+    expect(find.textContaining('українська чи англійська'), findsOneWidget, reason: said(tester));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('урок «Фінанси»: нова витрата - і назад до кільця', (tester) async {
     await phone(tester);
     await openTutorial(tester);
     await startGuided(tester, 'Фінанси');
     expect(find.byType(FinanceScreen), findsOneWidget);
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 4; i++) {
       await next(tester);
     }
+    // категорія під кільцем - справжня: дотик відкриває її операції
+    expect(step(tester), 4, reason: said(tester));
+    expect(find.textContaining('Торкнись категорії'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'fin-cat-0'));
+    await settle(tester, 8);
     expect(step(tester), 5, reason: said(tester));
+    expect(find.byType(FinHistoryScreen), findsOneWidget);
+    expect(find.textContaining('усі операції цієї категорії'), findsOneWidget, reason: said(tester));
+    // «Далі» - назад до фінансів
+    await next(tester);
+    expect(find.byType(FinHistoryScreen), findsNothing);
+    expect(step(tester), 6, reason: said(tester));
     await tester.tap(find.byTooltip('Нова операція'));
     await settle(tester, 8);
     // на екрані нової операції: камера вгорі праворуч
-    expect(step(tester), 6, reason: said(tester));
+    expect(step(tester), 7, reason: said(tester));
     expect(find.textContaining('вгорі - суму'), findsOneWidget, reason: said(tester));
     expect(TourTarget.rectOf('fin-add-scan'), isNotNull, reason: 'ціль кроку - на екрані');
     await next(tester);
     // далі - заповнити форму: усе на одному екрані
-    expect(step(tester), 7, reason: said(tester));
+    expect(step(tester), 8, reason: said(tester));
     expect(find.textContaining('обери категорію'), findsOneWidget, reason: said(tester));
     // повернулись без запису - урок іде далі, щойно знову видно кільце
     await tester.tap(backArrow());
@@ -362,7 +408,7 @@ void main() {
       await tester.tap(leave);
       await settle(tester, 8);
     }
-    expect(step(tester), 8, reason: said(tester));
+    expect(step(tester), 9, reason: said(tester));
     expect(find.textContaining('одразу зйомка чека'), findsOneWidget, reason: said(tester));
     await next(tester);
     await next(tester);

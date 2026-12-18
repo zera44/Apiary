@@ -88,13 +88,15 @@ List<GuideStep> _financeSteps() {
     // на великому шрифті замість кільця - смуга
     GuideStep.look(_t(t, 3), target: 'fin-donut', pic: LessonPic.surprised,
         bigFontText: _t(tr.guideFinanceBar, 0)),
-    GuideStep.look(_t(t, 4), pic: LessonPic.surprised, bigFontText: _t(tr.guideFinanceBar, 1)),
-    GuideStep.tap('fin-add', _t(t, 5), pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 6), target: 'fin-add-scan', pic: LessonPic.laptop),
-    GuideStep.free(_t(t, 7), waitFor: 'fin-donut', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 8), target: 'fin-receipt', pic: LessonPic.laptop),
-    GuideStep.look(_t(t, 9), target: 'fin-menu', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 10)),
+    // категорія справжня: торкнись - її операції, «Далі» - назад до фінансів
+    GuideStep.tap('fin-cat-0', _t(t, 4), pic: LessonPic.surprised),
+    GuideStep.look(_t(t, 5), target: 'fin-history-list', pic: LessonPic.surprised, popOnNext: true),
+    GuideStep.tap('fin-add', _t(t, 6), pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 7), target: 'fin-add-scan', pic: LessonPic.laptop),
+    GuideStep.free(_t(t, 8), waitFor: 'fin-donut', pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 9), target: 'fin-receipt', pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 10), target: 'fin-menu', pic: LessonPic.thinking),
+    GuideStep.done(_t(t, 11)),
   ];
 }
 
@@ -137,11 +139,13 @@ List<GuideStep> _assistantSteps() {
 List<GuideStep> _settingsSteps() {
   final t = tr.guideSettings;
   return [
-    GuideStep.look(_t(t, 0), target: 'settings-menu', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 1), target: 'settings-language', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 2), target: 'settings-textsize', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 3), target: 'settings-notifications', pic: LessonPic.templates),
-    GuideStep.done(_t(t, 4), pic: LessonPic.templates),
+    // меню справжнє: відкрити й обрати «Загальне»
+    GuideStep.tap('settings-menu', _t(t, 0), pic: LessonPic.templates),
+    GuideStep.tap('nav-set-look', _t(t, 1), pic: LessonPic.templates),
+    GuideStep.look(_t(t, 2), target: 'settings-language', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 3), target: 'settings-textsize', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 4), target: 'settings-notifications', pic: LessonPic.templates),
+    GuideStep.done(_t(t, 5), pic: LessonPic.templates),
   ];
 }
 
