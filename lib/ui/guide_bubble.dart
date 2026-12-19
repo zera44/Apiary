@@ -75,7 +75,7 @@ class GuideBubble extends StatelessWidget {
   final double imageLeft;
 
   /// Знак (до 2 символів без літер і цифр: «+», «≡», «−») не відривається від
-  /// наступного слова: «+ Карта» не рветься на «+» і «Карта» (нерозривний пробіл).
+  /// наступного слова: «Додати карту» не рветься на «+» і «Карта» (нерозривний пробіл).
   static String keepShort(String s) => s.replaceAllMapped(
       RegExp(r'(^|\s)([^\p{L}\p{N}\s]{1,2}) ', unicode: true), (m) => '${m[1]}${m[2]}\u00A0');
 
@@ -269,6 +269,7 @@ List<Widget> lessonScene({
                       onBack: onBack,
                       onFinish: cardFinish,
                       finishHint: finishHint ? tr.lessonExitHint : null,
+                      steady: true,
                     ),
                   ),
                 ),
@@ -324,8 +325,38 @@ class MascotBust extends StatelessWidget {
   }
 }
 
-/// Нижній край хмарки уроку: над перемикачем режимів (і над «+ Карта»).
+/// Нижній край хмарки уроку: над перемикачем режимів (і над «Додати карту»).
 const kLessonBubbleBottom = kToggleLessonBottom + kToggleH + 10;
+
+/// Запам'ятовує найвищу картку уроку ([LessonLevel.cardHeight]) і віддає її
+/// висоту як мінімальну - усі кроки уроку мають картку однакової висоти.
+class _CardHeightMemo extends StatefulWidget {
+  final bool steady;
+  final Widget Function(BuildContext context, double memo) builder;
+  const _CardHeightMemo({required this.steady, required this.builder});
+
+  @override
+  State<_CardHeightMemo> createState() => _CardHeightMemoState();
+}
+
+class _CardHeightMemoState extends State<_CardHeightMemo> {
+  void _measure() {
+    if (!mounted || !widget.steady) return;
+    final b = context.findRenderObject();
+    if (b is RenderBox && b.attached && b.hasSize) {
+      // клавіатура стискає місце, а не картку; міряємо лише справжню висоту
+      if (b.size.height > LessonLevel.cardHeight + 0.5) {
+        setState(() => LessonLevel.cardHeight = b.size.height);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return widget.builder(context, widget.steady ? LessonLevel.cardHeight : 0.0);
+  }
+}
 
 /// Хмарка уроку на всю ширину: персонаж кружечком ліворуч, текст, кнопки знизу праворуч.
 class LessonCard extends StatelessWidget {
@@ -347,6 +378,9 @@ class LessonCard extends StatelessWidget {
 
   /// Підпис ліворуч від кнопки виходу (пояснення, що ним можна вийти).
   final String? finishHint;
+
+  /// Картка уроку: однакової висоти на всіх кроках ([LessonLevel.cardHeight]).
+  final bool steady;
   const LessonCard(
       {required this.avatar,
       this.text,
@@ -357,7 +391,8 @@ class LessonCard extends StatelessWidget {
       this.mascot = false,
       this.onBack,
       this.onFinish,
-      this.finishHint});
+      this.finishHint,
+      this.steady = false});
 
   /// Кнопки «Назад» (ліворуч) і виходу (праворуч) - у кутах хмарки, текст іде
   /// поруч із ними, а не під окремим рядком (хмарка нижча). Лише коли є підпис біля
@@ -366,6 +401,23 @@ class LessonCard extends StatelessWidget {
 
   /// Місце під «Назад» над пасічником (кутова «Назад» лежить над ним).
   double get _backRoom => _exitInCorner && onBack != null ? 46.0 : 0.0;
+
+  /// Мінімальна висота поля тексту: вся висота картки праворуч від пасічника.
+  double _fieldMin(double memo) => math.max(
+      MascotBust.height + _backRoom,
+      memo - 20 - (!_exitInCorner && (onBack != null || (onFinish != null && finishHint != null)) ? 46.0 : 0.0));
+
+  /// Висота репліки за ширини [width] (для вибору: по центру чи над «Далі»).
+  double _textHeight(BuildContext context, double width) {
+    final tp = TextPainter(
+      text: TextSpan(children: text, style: TextStyle(fontSize: 15, height: 1.35)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width);
+    final h = tp.height;
+    tp.dispose();
+    return h;
+  }
 
   /// Кнопка виходу: спершу «Вийти з уроку?» («Лишитися» - головна). Фінальна
   /// «Завершити ✓» не питає.
@@ -398,9 +450,9 @@ class LessonCard extends StatelessWidget {
             ),
           ),
         ),
-        Container(
+        _CardHeightMemo(steady: steady, builder: (context, memo) => Container(
           padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-          constraints: BoxConstraints(minHeight: MascotBust.height + 20 + _backRoom),
+          constraints: BoxConstraints(minHeight: math.max(MascotBust.height + 20 + _backRoom, memo)),
           // угорі: «Назад» ліворуч, «Завершити» праворуч; пасічник завжди внизу
           // хмарки, не стрибає від довжини тексту
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -458,40 +510,56 @@ class LessonCard extends StatelessWidget {
             ]),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: Stack(children: [
                 if (text != null)
-                  // репліка - по середині висоти поруч із пасічником (над кнопками),
-                  // рядки від лівого краю
+                  // поле тексту - на всю висоту картки праворуч від пасічника, текст по
+                  // центру; «Далі» лежить у нижньому правому куті цього ж поля
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                        minHeight: (below != null || buttons.isNotEmpty
-                                ? math.max(0.0, MascotBust.height - 10 - PillButton.snapHeight(15))
-                                : MascotBust.height) +
-                            _backRoom),
+                        minHeight: _fieldMin(memo)),
                     child: Align(
                       alignment: Alignment.centerLeft,
                       heightFactor: 1,
-                      child: Padding(
-                        // місце під кнопку виходу в куті
-                        padding: EdgeInsets.only(right: _exitInCorner ? 40 : 0),
-                        child: IgnorePointer(
-                        child: WholeWordsText(TextSpan(children: text),
-                            textAlign: TextAlign.left,
-                            style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
-                      ),
-                      ),
+                      child: LayoutBuilder(builder: (context, box) {
+                        // поле тексту - уся площа праворуч від пасічника, крім двох виїмок:
+                        // кнопки виходу (вгорі праворуч) й «Далі» (внизу праворуч). Текст
+                        // вміщається в середню смугу між ними - по центру на всю ширину;
+                        // забагато - звужується й іде над «Далі», праворуч від виходу вільно
+                        final btn = buttons.isNotEmpty ? PillButton.snapHeight(15) + 8 : 0.0;
+                        final top = _exitInCorner ? 46.0 : 0.0;
+                        final band = _fieldMin(memo) - 2 * math.max(top, btn);
+                        final fits = below == null && _textHeight(context, box.maxWidth) <= band;
+                        return Padding(
+                          padding: fits
+                              ? EdgeInsets.zero
+                              : EdgeInsets.only(right: _exitInCorner ? 40 : 0, bottom: btn),
+                          child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                IgnorePointer(
+                                  child: WholeWordsText(TextSpan(children: text),
+                                      textAlign: TextAlign.left,
+                                      style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
+                                ),
+                                if (below != null) ...[const SizedBox(height: 10), below!],
+                              ]),
+                        );
+                      }),
                     ),
                   ),
-                if (below != null) ...[const SizedBox(height: 10), below!],
-                if (buttons.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
-                ],
+                if (text == null && below != null) below!,
+                if (buttons.isNotEmpty)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
+                  ),
               ]),
             ),
           ]),
           ]),
-        ),
+        )),
         if (_exitInCorner && onBack != null)
           Positioned(
             top: 2,
@@ -915,10 +983,15 @@ const kEditorLessonInset = 96.0;
 abstract final class LessonLevel {
   static double floor = 0;
 
+  /// Найвища картка уроку (з маскотом) на екрані: усі кроки уроку - тієї ж висоти,
+  /// щоб картка не «скакала» від довжини тексту; лише росте, поки йде урок.
+  static double cardHeight = 0;
+
   /// Новий урок [lesson]: рівень - над перемикачем режимів (з системною
   /// панеллю) або, якщо урок далі піде вище (редактор шаблону з нижньою
   /// панеллю), - одразу там, щоб перші кроки не були нижчими.
   static void reset([String? lesson]) {
+    cardHeight = 0;
     final views = WidgetsBinding.instance.platformDispatcher.views;
     final pad = views.isEmpty ? 0.0 : views.first.padding.bottom / views.first.devicePixelRatio;
     final seed = switch (lesson) {

@@ -221,7 +221,7 @@ void main() {
     await openTutorial(tester);
     await tap(tester, find.text('Базові поняття'), 10);
     await snap(tester, l, 'старт');
-    await tap(tester, find.text('+ Карта'), 12);
+    await tap(tester, find.text('Додати карту'), 12);
     await snap(tester, l, 'карта');
     await tap(tester, find.byTooltip('Редагування'));
     await snap(tester, l, 'редагування');

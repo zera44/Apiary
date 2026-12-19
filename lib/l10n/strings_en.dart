@@ -915,7 +915,7 @@ class AppStringsEn extends AppStrings {
   String get apiaryListHello =>
       'Well hello, newbie, sting me a bee! Where is your apiary? That will not do... Tap ';
   @override
-  String get createMapQuoted => '"+ Map"';
+  String get createMapQuoted => '"Add map"';
   @override
   String get deleteApiaryTitle => 'Delete the apiary?';
   @override
@@ -926,7 +926,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get noApiariesYet => 'No apiaries yet.\nCreate one with the button below.';
   @override
-  String get createMapButton => '+ Map';
+  String get createMapButton => 'Add map';
   @override
   String get open => 'Open';
   @override
@@ -1124,7 +1124,7 @@ class AppStringsEn extends AppStrings {
   List<String> get guideApiaries => const [
         'All your apiaries are here.',
         'Under a map: [pencil] - rename, trash - delete.',
-        'A new apiary - [“+ Map”].',
+        'A new apiary - [“Add map”].',
         'Not working alone? [the helper icon] at the top right gives access to someone else.',
         'The [“≡ My apiaries”] menu - all sections and settings. {Tap the menu}.',
         'Want to learn more about each feature? Take [“Tutorial”].',

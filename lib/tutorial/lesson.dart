@@ -429,6 +429,7 @@ Widget _cardAt(LessonCue cue, List<Widget> buttons, VoidCallback? exit,
             buttons: buttons,
             ignore: buttons.isEmpty && exit == null,
             mascot: true,
+            steady: true,
             // стрілочка «Назад» зліва вгорі (на першому кроці уроку її немає)
             onBack: onBack,
             // кнопка виходу «Завершити урок» - у хмарці праворуч угорі

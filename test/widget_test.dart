@@ -915,7 +915,7 @@ void main() {
     await tester.tap(find.text('Базові поняття'));
     await settle(tester);
     await settle(tester);
-    await tester.tap(find.text('+ Карта'));
+    await tester.tap(find.text('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -1029,7 +1029,7 @@ void main() {
     }
 
     expect(back, findsNothing, reason: 'перший крок - без «Назад»');
-    await tester.tap(find.text('+ Карта'));
+    await tester.tap(find.text('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -1098,7 +1098,7 @@ void main() {
     await tester.tap(find.text('Базові поняття'));
     await settle(tester);
     await settle(tester);
-    await tester.tap(find.text('+ Карта'));
+    await tester.tap(find.text('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -1473,7 +1473,7 @@ void main() {
     await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth()));
     await settle(tester);
     await toApiaries(tester);
-    await tester.tap(find.text('+ Карта'));
+    await tester.tap(find.text('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }

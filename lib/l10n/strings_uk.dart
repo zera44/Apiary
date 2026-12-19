@@ -918,7 +918,7 @@ class AppStringsUk extends AppStrings {
   String get apiaryListHello =>
       'Здоров був, новачок, укуси мене бджола! А де твоя пасіка? Непорядок... Натисни ';
   @override
-  String get createMapQuoted => '«+ Карта»';
+  String get createMapQuoted => '«Додати карту»';
   @override
   String get deleteApiaryTitle => 'Видалити пасіку?';
   @override
@@ -929,7 +929,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get noApiariesYet => 'Ще немає жодної пасіки.\nСтвори її кнопкою нижче.';
   @override
-  String get createMapButton => '+ Карта';
+  String get createMapButton => 'Додати карту';
   @override
   String get open => 'Відкрити';
   @override
@@ -1128,7 +1128,7 @@ class AppStringsUk extends AppStrings {
   List<String> get guideApiaries => const [
         'Тут усі твої пасіки.',
         'Під картою: [олівець] - змінити назву, кошик - видалити.',
-        'Нова пасіка - [«+ Карта»].',
+        'Нова пасіка - [«Додати карту»].',
         'Працюєш не сам? [значок помічника] вгорі праворуч - дасть доступ іншій людині.',
         'Меню [«≡ Мої пасіки»] - усі розділи й налаштування. {Натисни на меню}.',
         'Хочеш дізнатись більше про кожну функцію? Пройди [«Навчання»].',

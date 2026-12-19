@@ -56,7 +56,7 @@ class TutorialScreen extends StatefulWidget {
   final String? startLessonId;
 
   /// Щойно пройдено «Базові поняття»: пасічник пропонує урок «Мої пасіки»
-  /// («Пізніше» / «Почати»), поки його не пройдено; після «Моїх пасік» - «Групи показників».
+  /// («Пізніше»; урок відкриває плитка в ободку), поки його не пройдено; після «Моїх пасік» - «Групи показників».
   final bool offerApiaries;
   const TutorialScreen(
       {super.key,
@@ -607,7 +607,12 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         image: g.image,
                         ring: ring,
                         progress: _progress[g.id],
-                        onTap: _opening ? null : () => _startGuided(g),
+                        onTap: _opening
+                            ? null
+                            : () {
+                                if (ring) setState(() => _offer = null);
+                                _startGuided(g);
+                              },
                       );
                   _LessonTile plain(LessonDef def, {bool ring = false}) => _LessonTile(
                         key: ring ? _offerTileKey : null,
@@ -616,7 +621,12 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         soon: def.soon,
                         ring: ring,
                         progress: _progress[def.id],
-                        onTap: _opening ? null : () => _startLesson(def),
+                        onTap: _opening
+                            ? null
+                            : () {
+                                if (ring) setState(() => _offer = null);
+                                _startLesson(def);
+                              },
                       );
                   LessonDef lessonDef(String id) => kLessons.firstWhere((d) => d.id == id);
                   // уроки модулів - лише встановлених
@@ -693,20 +703,6 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   buttons: [
                     LessonBubbleButton(
                         label: tr.later, quiet: true, onPressed: () => setState(() => _offer = null)),
-                    LessonBubbleButton(
-                        key: ValueKey('lesson-open-$_offer'),
-                        label: tr.openLesson,
-                        icon: TablerIcons.chevron_right,
-                        yellow: true,
-                        onPressed: () {
-                          final which = _offer;
-                          setState(() => _offer = null);
-                          if (which == 'apiaries') {
-                            _startGuided(guidedLessonById('apiaries')!);
-                          } else {
-                            _startLesson(kLessons.firstWhere((d) => d.id == 'params'));
-                          }
-                        }),
                   ],
                 ),
               ),

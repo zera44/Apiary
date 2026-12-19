@@ -28,7 +28,7 @@ class ApiaryListScreen extends StatefulWidget {
   final Future<void> Function(String apiaryId)? onLessonDone;
   final void Function(int percent)? onLessonProgress;
 
-  /// Назва пасіки, яку створює «+ Карта» (урок: як стане справжньою); без
+  /// Назва пасіки, яку створює «Додати карту» (урок: як стане справжньою); без
   /// неї - «Пасіка N» за пасіками [repo].
   final String? newApiaryName;
   const ApiaryListScreen(
@@ -192,11 +192,11 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                   ? const Center(child: CircularProgressIndicator())
                   : list.isEmpty && widget.tutorial
                       // привітання: репліка згори, пасічник (beekeeper.webp; «укуси мене
-                      // бджола») на зріст займає решту екрана над «+ Карта»
+                      // бджола») на зріст займає решту екрана над «Додати карту»
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
                           child: LayoutBuilder(builder: (context, box) => Column(
-                              // репліка згори, пасічник - прямо над «+ Карта»
+                              // репліка згори, пасічник - прямо над «Додати карту»
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             // тісний екран і найбільший шрифт: репліка зменшується, а не

@@ -178,7 +178,7 @@ void main() {
 
   int step(WidgetTester tester) => tester.state<GuideHostState>(find.byType(GuideHost)).step;
 
-  testWidgets('урок «Мої пасіки»: картка не перекриває «+ Карта» (і з панеллю навігації телефона)',
+  testWidgets('урок «Мої пасіки»: картка не перекриває «Додати карту» (і з панеллю навігації телефона)',
       (tester) async {
     await phone(tester);
     // системна панель навігації знизу (48 логічних пікселів)
@@ -193,7 +193,7 @@ void main() {
     }
     expect(find.textContaining('Нова пасіка'), findsOneWidget, reason: said(tester));
     await settle(tester, 4);
-    final add = tester.getRect(find.text('+ Карта').last);
+    final add = tester.getRect(find.text('Додати карту').last);
     final card = tester.getRect(find.byKey(const ValueKey('lesson-bubble')).last);
     expect(card.bottom, lessThanOrEqualTo(add.top), reason: 'картка $card, кнопка $add');
     expect(tester.takeException(), isNull);
@@ -225,7 +225,8 @@ void main() {
     expect(find.byType(GuideHost), findsNothing,
         reason: 'ціль $nav2 (було $nav), хост $host, ${said(tester)}');
     expect(find.textContaining('Не вистачає параметрів'), findsOneWidget, reason: said(tester));
-    expect(find.byKey(const ValueKey('lesson-open-params')), findsOneWidget);
+    expect(find.text('Пізніше'), findsOneWidget);
+    expect(find.text('Почати'), findsNothing, reason: 'у пропозиції одна кнопка «Пізніше», урок - плитка');
     await tester.tap(find.text('Пізніше'));
     await settle(tester);
     expect(find.textContaining('Не вистачає параметрів'), findsNothing);
