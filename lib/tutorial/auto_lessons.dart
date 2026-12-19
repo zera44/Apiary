@@ -75,20 +75,21 @@ Future<int> lessonProgress(Repository real, String lessonId) async {
   return int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
 }
 
-/// «Базові поняття»: 10 екранів уроку (поставити вулик - 5, відкрити вулик,
-/// картка вулика, форма огляду, параметри, «основа Vulyk»). Відсоток = пройдені
-/// екрани до всіх: на екрані з номером [passed] (з нуля) пройдено [passed] із 10.
-const kBasicsScreens = 10;
+/// «Базові поняття»: 11 екранів уроку (поставити вулик - 5, відкрити вулик,
+/// картка вулика, форма огляду, періодичність обходу, параметри, «основа Vulyk»). Відсоток = пройдені
+/// екрани до всіх: на екрані з номером [passed] (з нуля) пройдено [passed] із 11.
+const kBasicsScreens = 11;
 
 int basicsPercent(int passed) => (passed * 100 / kBasicsScreens).round().clamp(0, 99);
 
 /// З якого блоку «Продовжити» (за відсотком): вулик поставлено (екран 5) -
-/// 'openHive', огляд зроблено (8) - 'params', параметри (9) - 'core'.
+/// 'openHive', огляд зроблено (8) - 'round', періодичність (9) - 'params', параметри (10) - 'core'.
 /// null - продовжувати нема з чого (урок на початку чи пройдений).
-/// Відсотки, збережені ще за 11 екранів, потрапляють у ті самі блоки.
+/// Відсотки, збережені за старих схем екранів, потрапляють у найближчі блоки.
 String? basicsResumeStage(int pct) {
   if (pct < basicsPercent(5) || pct >= 100) return null;
-  return pct < basicsPercent(8) ? 'openHive' : (pct < basicsPercent(9) ? 'params' : 'core');
+  if (pct < basicsPercent(8)) return 'openHive';
+  return pct < basicsPercent(9) ? 'round' : (pct < basicsPercent(10) ? 'params' : 'core');
 }
 
 /// Одноразово, на запуску: «Базові поняття», пройдені ще до відсотків (вступ є,

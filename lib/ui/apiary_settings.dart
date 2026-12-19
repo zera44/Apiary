@@ -11,7 +11,9 @@ import '../l10n/l10n.dart';
 /// Налаштування пасіки: назва й періодичність обходу всієї пасіки (вулик із
 /// власною періодичністю її перекриває). Відкривається з карти - торкнутися
 /// назви чи олівця біля неї. Повертає true, якщо щось змінили.
-Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a) async {
+/// [lesson] - у «Базових поняттях»: курсор у полі періодичності, без звіту в Excel.
+Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
+    {bool lesson = false}) async {
     final nameCtrl = TextEditingController(text: a.name);
     final periodCtrl = TextEditingController(text: a.visitPeriod?.toString() ?? '');
     final res = await showDialog<(String, int?)>(
@@ -28,13 +30,14 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a)
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             TextField(
               controller: nameCtrl,
-              autofocus: true,
+              autofocus: !lesson,
               style: TextStyle(color: AppColors.text),
               decoration: InputDecoration(labelText: tr.name),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: periodCtrl,
+              autofocus: lesson,
               keyboardType: TextInputType.number,
               style: TextStyle(color: AppColors.text),
               decoration: InputDecoration(labelText: tr.roundEvery, hintText: tr.roundEveryHint),
@@ -43,15 +46,17 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a)
             const SizedBox(height: 8),
             Text(tr.roundEveryNote,
                 style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              icon: Icon(TablerIcons.table, color: AppColors.create),
-              label: Text(tr.apiaryReportExcel),
-              onPressed: () {
-                Navigator.pop(ctx);
-                showApiaryReport(context, repo, a);
-              },
-            ),
+            if (!lesson) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                icon: Icon(TablerIcons.table, color: AppColors.create),
+                label: Text(tr.apiaryReportExcel),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  showApiaryReport(context, repo, a);
+                },
+              ),
+            ],
           ]),
           actions: [
             Row(children: [

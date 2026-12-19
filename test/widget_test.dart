@@ -1156,6 +1156,17 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
+    // крок про періодичність: квадрат із днями - тап, число, «Зберегти»
+    expect(find.textContaining('квадрата з днями'), findsOneWidget);
+    expect(find.byKey(const ValueKey('map-round-days')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('map-round-days')));
+    await settle(tester);
+    expect(find.text('Звіт по пасіці (Excel)'), findsNothing); // у вікні уроку звіту немає
+    await tester.enterText(find.byType(TextField).last, '7');
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
     // крок про параметри: «Пізніше» - далі основа
     expect(find.textContaining('Не вистачає параметрів'), findsOneWidget);
     await tester.tap(find.text('Пізніше'));

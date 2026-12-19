@@ -850,7 +850,10 @@ void main() {
     await settle(tester, 12);
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('Натисни на вулик'), findsOneWidget, reason: said(tester));
-    await tester.tap(backArrow().first);
+    // вихід з уроку - значком у картці (угорі на карті плашка, як поза уроком)
+    await tester.tap(find.byKey(const ValueKey('lesson-finish')));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(PillButton, 'Вийти'));
     await settle(tester, 8);
     expect(find.byType(MapScreen), findsNothing, reason: said(tester));
     expect(tester.takeException(), isNull);

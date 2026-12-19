@@ -1463,6 +1463,9 @@ abstract class AppStrings {
   String get queenNoMark;
   String get notChosen;
   String get fillOtherDate;
+  String get basicsRoundA;
+  String get basicsRoundB;
+  String get basicsRoundC;
   String get basicsParamsA;
   String get openLesson;
   String get basicsCoreA;

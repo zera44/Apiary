@@ -3044,6 +3044,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get fillOtherDate => 'Інша дата';
   @override
+  String get basicsRoundA => 'Огляд зроблено! Тепер скажи застосунку, як часто ходити на обхід: торкнись ';
+  @override
+  String get basicsRoundB => 'квадрата з днями';
+  @override
+  String get basicsRoundC => ' внизу праворуч і вкажи, через скільки днів обхід.';
+  @override
   String get basicsParamsA => 'Не вистачає параметрів? Їх можна додати. Пройди навчання ';
   @override
   String get openLesson => 'Почати';
