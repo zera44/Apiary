@@ -1137,7 +1137,7 @@ void main() {
     await startLesson(tester, 'Шаблони');
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    await tester.tap(find.text('Далі')); // пасічник відкриває «Налаштування»
+    await tester.tap(find.byIcon(TablerIcons.menu_2).first); // людина сама торкається плашки меню
     await settle(tester, 8);
     await tester.tap(find.text('Далі'));
     await settle(tester);

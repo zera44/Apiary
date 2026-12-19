@@ -147,7 +147,10 @@ void main() {
           final st = steps[i];
           if (st.target == null) continue;
           // ціль з'являється від дотику попереднього кроку (меню «Налаштувань») - торкнутися
-          final prev = i > 0 && steps[i - 1].tap ? TourTarget.rectOf(steps[i - 1].target!) : null;
+          final p = i > 0 ? steps[i - 1] : null;
+          final prev = p != null && p.target != null && (p.tap || (p.free && p.waitFor == st.target))
+              ? TourTarget.rectOf(p.target!)
+              : null;
           if (TourTarget.rectOf(st.target!) == null && prev != null) {
             await tester.tapAt(prev.center);
             await settle(tester);

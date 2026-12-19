@@ -1716,7 +1716,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// меню») - веде в «Налаштування»; в інших уроках не натискається.
   VoidCallback? _pillMenuTap(BuildContext ctx) {
     final l = widget.lesson;
-    if (l != null && l.id == 'templates' && l.step == 2) return () => l.go(3);
+    // крок читаємо в момент дотику (плашку не перебудовують між кроками уроку)
+    if (l != null && l.id == 'templates') return () {
+          if (l.step == 2) l.go(3);
+        };
     return _guided ? null : () => Scaffold.of(ctx).openDrawer();
   }
 
