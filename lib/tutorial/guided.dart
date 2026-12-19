@@ -547,6 +547,15 @@ class GuideHostState extends State<GuideHost>
                 ),
               ),
               Positioned.fill(child: LessonGate(allow: _allows)),
+              // «торкнись, щоб завершити»: ворота дотик не пропускають, тож його ловимо
+              // над ними (сама ціль, напр. «Навчання» в меню, не спрацьовує)
+              if (s.tapToFinish)
+                Positioned.fill(
+                  child: Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerUp: _onUp,
+                  ),
+                ),
               if (!s.free)
                 Positioned.fill(
                   child: IgnorePointer(
