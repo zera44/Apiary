@@ -345,7 +345,9 @@ class _CardHeightMemoState extends State<_CardHeightMemo> {
     final b = context.findRenderObject();
     if (b is RenderBox && b.attached && b.hasSize) {
       // клавіатура стискає місце, а не картку; міряємо лише справжню висоту
-      if (b.size.height > LessonLevel.cardHeight + 0.5) {
+      // запобіжник: поле не вище за пів екрана (інакше - зайва висота, не текст)
+      final cap = MediaQuery.sizeOf(context).height / 2;
+      if (b.size.height > LessonLevel.cardHeight + 0.5 && b.size.height <= cap) {
         setState(() => LessonLevel.cardHeight = b.size.height);
       }
     }
@@ -403,9 +405,8 @@ class LessonCard extends StatelessWidget {
   double get _backRoom => _exitInCorner && onBack != null ? 46.0 : 0.0;
 
   /// Мінімальна висота поля тексту: вся висота картки праворуч від пасічника.
-  double _fieldMin(double memo) => math.max(
-      MascotBust.height + _backRoom,
-      memo - 20 - (!_exitInCorner && (onBack != null || (onFinish != null && finishHint != null)) ? 46.0 : 0.0));
+  /// [memo] - найвище поле тексту в цьому уроці (поле не нижче за нього: картка не скаче).
+  double _fieldMin(double memo) => math.max(MascotBust.height + _backRoom, memo);
 
   /// Висота репліки за ширини [width] (для вибору: по центру чи над «Далі»).
   double _textHeight(BuildContext context, double width) {
@@ -450,9 +451,9 @@ class LessonCard extends StatelessWidget {
             ),
           ),
         ),
-        _CardHeightMemo(steady: steady, builder: (context, memo) => Container(
+        Container(
           padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-          constraints: BoxConstraints(minHeight: math.max(MascotBust.height + 20 + _backRoom, memo)),
+          constraints: BoxConstraints(minHeight: MascotBust.height + 20 + _backRoom),
           // угорі: «Назад» ліворуч, «Завершити» праворуч; пасічник завжди внизу
           // хмарки, не стрибає від довжини тексту
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -514,7 +515,7 @@ class LessonCard extends StatelessWidget {
                 if (text != null)
                   // поле тексту - на всю висоту картки праворуч від пасічника, текст по
                   // центру; «Далі» лежить у нижньому правому куті цього ж поля
-                  ConstrainedBox(
+                  _CardHeightMemo(steady: steady, builder: (context, memo) => ConstrainedBox(
                     constraints: BoxConstraints(
                         minHeight: _fieldMin(memo)),
                     child: Align(
@@ -547,7 +548,7 @@ class LessonCard extends StatelessWidget {
                         );
                       }),
                     ),
-                  ),
+                  )),
                 if (text == null && below != null) below!,
                 if (buttons.isNotEmpty)
                   Positioned(
@@ -559,7 +560,7 @@ class LessonCard extends StatelessWidget {
             ),
           ]),
           ]),
-        )),
+        ),
         if (_exitInCorner && onBack != null)
           Positioned(
             top: 2,
@@ -983,7 +984,7 @@ const kEditorLessonInset = 96.0;
 abstract final class LessonLevel {
   static double floor = 0;
 
-  /// Найвища картка уроку (з маскотом) на екрані: усі кроки уроку - тієї ж висоти,
+  /// Найвище поле тексту картки уроку (з маскотом): усі кроки уроку - тієї ж висоти,
   /// щоб картка не «скакала» від довжини тексту; лише росте, поки йде урок.
   static double cardHeight = 0;
 
