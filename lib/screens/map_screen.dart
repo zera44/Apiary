@@ -481,7 +481,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     // увесь урок пасічник спирається на перемикач режимів
     const pose = LessonPose.leaning;
     final msg = _lessonMessage();
-    const up = 0.0;
+    // квадрат із днями (62) стоїть праворуч навпроти перемикача і вищий за нього:
+    // картка над ним (з запасом на медовий ободок), а не поверх
+    const up = 62 - (kToggleH - 62) / 2 + kToggleLessonBottom + 14 - kLessonOnButtonBottom;
     // картка вулика на весь екран: хмарка над її кнопками «Оглянути / Без змін»
     final double? over = panelOpen && panelData != null
         ? kCardActionsHeight

@@ -32,6 +32,8 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
         }
 
         final dialog = AlertDialog(
+          // мало місця (клавіатура, великий шрифт) - вміст прокручується, а не налазить на кнопки
+          scrollable: true,
           title: Text(tr.apiarySettings),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             TextField(
@@ -92,7 +94,10 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
         // з відкритою клавіатурою картка ховається (її не видно під нею)
         final keyboard = MediaQuery.viewInsetsOf(ctx).bottom > 0;
         return Stack(children: [
-          Positioned.fill(child: Padding(padding: const EdgeInsets.only(bottom: 150), child: Center(child: dialog))),
+          // з клавіатурою картки немає, а вікно саме підіймається над нею
+          Positioned.fill(
+              child: Padding(
+                  padding: EdgeInsets.only(bottom: keyboard ? 0 : 150), child: Center(child: dialog))),
           if (!keyboard)
             ...lessonScene(
               pose: LessonPose.leaning,
