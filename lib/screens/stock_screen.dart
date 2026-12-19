@@ -837,8 +837,6 @@ class _ItemDialogState extends State<_ItemDialog> {
       ? null
       : (kStockUnits.contains(widget.item!.unit) ? widget.item!.unit : '');
   late String? _photo = widget.item?.photo;
-  final _recvAmount = TextEditingController();
-  final _recvTotal = TextEditingController();
   late final _min = TextEditingController(
       text: widget.item?.minQuantity == null ? '' : formatAmount(widget.item!.minQuantity!));
   String? _error;
@@ -867,8 +865,6 @@ class _ItemDialogState extends State<_ItemDialog> {
     _name.dispose();
     _custom.dispose();
     _min.dispose();
-    _recvAmount.dispose();
-    _recvTotal.dispose();
     super.dispose();
   }
 
@@ -913,52 +909,174 @@ class _ItemDialogState extends State<_ItemDialog> {
       setState(() => _error = tr.stockMinBad);
       return;
     }
-    // нова номенклатура: одразу прихід (якщо вказали кількість)
-    ({double amount, double total})? receive;
-    if (widget.item == null && _recvAmount.text.trim().isNotEmpty) {
-      final a = parseAmount(_recvAmount.text);
-      final t = parseAmount(_recvTotal.text);
-      if (a == null || a <= 0) {
-        setState(() => _error = tr.stockInQtyBad);
-        return;
-      }
-      if (t == null) {
-        setState(() => _error = tr.stockInCostBad);
-        return;
-      }
-      receive = (amount: a, total: t);
-    }
-    Navigator.pop(context, _ItemResult(name, _unitValue, _photo, min: min, receive: receive));
+    Navigator.pop(context, _ItemResult(name, _unitValue, _photo, min: min));
   }
 
-  /// Одиниця виміру - плитка, як тип даних параметра: обрана медова.
-  Widget _chip(String label, String value) {
-    final selected = _unit == value;
-    final fg = selected ? Colors.white : AppColors.text;
-    return Material(
-      color: selected ? AppColors.accent : AppColors.darkBtn,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => setState(() {
-          _unit = value;
-          _error = null;
-        }),
-        child: Container(
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-                color: selected ? AppColors.create : AppColors.hive.withValues(alpha: 0.25)),
+  /// Три найчастіші одиниці одним рядком, решта - за «⋯» (вікно знизу).
+  static const _quick = ['шт', 'кг', 'л'];
+
+  Widget _seg(String label, bool on, VoidCallback onTap, {String? tip}) => Material(
+        color: on ? AppColors.accent : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Tooltip(
+            message: tip ?? '',
+            child: SizedBox(
+              height: 48,
+              child: Center(
+                child: Text(label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                        color: on ? Colors.white : AppColors.text,
+                        fontSize: 15,
+                        fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
+              ),
+            ),
           ),
-          child: Text(label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  color: fg, fontSize: 14, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+        ),
+      );
+
+  Future<void> _moreUnits() async {
+    final rest = [for (final u in kStockUnits) if (!_quick.contains(u)) u];
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr.unit, style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final u in rest)
+                SizedBox(
+                    height: 48,
+                    child: _chipFor(ctx, stockUnit(u), u)),
+              SizedBox(height: 48, child: _chipFor(ctx, tr.unitOther, '')),
+            ]),
+          ]),
         ),
       ),
+    );
+    if (v != null && mounted) {
+      setState(() {
+        _unit = v;
+        _error = null;
+      });
+    }
+  }
+
+  Widget _chipFor(BuildContext ctx, String label, String value) => Material(
+        color: _unit == value ? AppColors.accent : AppColors.darkBtn,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => Navigator.pop(ctx, value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Center(
+                widthFactor: 1,
+                child: Text(label,
+                    style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w600))),
+          ),
+        ),
+      );
+
+  /// Одиниця: шт, кг, л і «⋯» (обрана з решти - підписана на місці «⋯»). Не вміщується
+  /// одним рядком (великий шрифт, довга одиниця) - «⋯» другим рядком на всю ширину.
+  Widget _units(BuildContext context) {
+    final inRest = _unit != null && !_quick.contains(_unit);
+    final more = !inRest
+        ? '⋯'
+        : _unit == ''
+            ? (_custom.text.trim().isEmpty ? tr.unitOther : _custom.text.trim())
+            : stockUnit(_unit!);
+    final quick = [
+      for (final u in _quick)
+        Expanded(
+          child: u == kStockUnits.first
+              // урок «Склад» підсвічує «шт»
+              ? TourRing('stock-unit-pcs', radius: 10, child: _seg(stockUnit(u), _unit == u, () => setState(() {
+                    _unit = u;
+                    _error = null;
+                  })))
+              : _seg(stockUnit(u), _unit == u, () => setState(() {
+                    _unit = u;
+                    _error = null;
+                  })),
+        ),
+    ];
+    final moreSeg = _seg(more, inRest, _moreUnits, tip: tr.unitOther);
+    return LayoutBuilder(builder: (context, box) {
+      const st = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+      final need = [..._quick.map(stockUnit), more].map((t) => textWidthOf(context, t, st) + 16).reduce(math.max);
+      final oneRow = need * 4 <= box.maxWidth - 6;
+      final bg = BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(12));
+      if (oneRow) {
+        return Container(
+          padding: const EdgeInsets.all(3),
+          decoration: bg,
+          child: Row(children: [...quick, Expanded(child: moreSeg)]),
+        );
+      }
+      return Column(children: [
+        Container(padding: const EdgeInsets.all(3), decoration: bg, child: Row(children: quick)),
+        const SizedBox(height: 6),
+        Container(padding: const EdgeInsets.all(3), decoration: bg, child: moreSeg),
+      ]);
+    });
+  }
+
+  /// Мінімальний залишок кнопками −/+ (крок 1) і полем посередині (можна вписати).
+  Widget _minStepper() {
+    void bump(int d) {
+      final v = parseAmount(_min.text) ?? 0;
+      final n = math.max(0.0, v + d);
+      setState(() {
+        _min.text = n == 0 ? '' : formatAmount(n);
+        _error = null;
+      });
+    }
+
+    Widget btn(IconData icon, int d, String tip) => Material(
+          color: AppColors.neutralBtn,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => bump(d),
+            child: Tooltip(
+                message: tip,
+                child: SizedBox(width: 48, height: 48, child: Icon(icon, color: AppColors.text))),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        btn(TablerIcons.minus, -1, tr.stockMin),
+        Expanded(
+          child: TextField(
+            controller: _min,
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: thousandsInput,
+            style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w600),
+            decoration: InputDecoration(
+              hintText: '0',
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
+              isDense: true,
+              suffixText: _unitValue.isEmpty ? null : stockUnit(_unitValue),
+            ),
+            onChanged: (_) => setState(() => _error = null),
+          ),
+        ),
+        btn(TablerIcons.plus, 1, tr.stockMin),
+      ]),
     );
   }
 
@@ -994,31 +1112,9 @@ class _ItemDialogState extends State<_ItemDialog> {
             const SizedBox(height: 14),
             Text(tr.unit, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
             const SizedBox(height: 6),
-            // плитки по три в ряд
-            // великий шрифт: найдовша одиниця («упаковка») не вміщується в третину -
-            // по дві в ряд, а не розірване слово
-            LayoutBuilder(builder: (context, box) {
-              const st = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
-              final widest = [...kStockUnits.map(stockUnit), tr.unitOther]
-                  .map((u) => textWidthOf(context, u, st))
-                  .reduce(math.max);
-              final cols = widest + 14 <= (box.maxWidth - 16) / 3 ? 3 : 2;
-              final w = (box.maxWidth - 8 * (cols - 1)) / cols;
-              final h = math.max(42.0, MediaQuery.textScalerOf(context).scale(14) * 1.3 + 16);
-              return Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final u in kStockUnits)
-                  SizedBox(
-                      width: w,
-                      height: h,
-                      // урок «Склад» підсвічує «шт»
-                      child: u == kStockUnits.first
-                          ? TourRing('stock-unit-pcs', radius: 12, child: _chip(stockUnit(u), u))
-                          : _chip(stockUnit(u), u)),
-                SizedBox(width: w, height: h, child: _chip(tr.unitOther, '')),
-              ]);
-            }),
-            const SizedBox(height: 4),
-            if (_unit == '')
+            _units(context),
+            if (_unit == '') ...[
+              const SizedBox(height: 8),
               TextField(
                 controller: _custom,
                 autofocus: true,
@@ -1026,61 +1122,17 @@ class _ItemDialogState extends State<_ItemDialog> {
                 decoration: InputDecoration(labelText: tr.unitOwn),
                 onChanged: (_) => setState(() => _error = null),
               ),
-            const SizedBox(height: 10),
-            LabeledField(
-              label: tr.stockMin,
-              suffix: stockUnit(_unitValue),
-              field: (label) => TextField(
-                controller: _min,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: thousandsInput,
-                style: TextStyle(color: AppColors.text),
-                decoration: InputDecoration(
-                  labelText: label,
-                  helperText: tr.stockMinHelper,
-                  suffixText: _unitValue.isEmpty ? null : stockUnit(_unitValue),
-                ),
-                onChanged: (_) => setState(() => _error = null),
-              ),
-            ),
-            if (!edit) ...[
-              const SizedBox(height: 14),
-              Text(tr.stockInNow,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-              Row(children: [
-                Expanded(
-                  child: LabeledField(
-                    label: tr.quantity,
-                    suffix: stockUnit(_unitValue),
-                    field: (label) => TextField(
-                      controller: _recvAmount,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: thousandsInput,
-                      style: TextStyle(color: AppColors.text),
-                      decoration: InputDecoration(
-                          labelText: label,
-                          suffixText: _unitValue.isEmpty ? null : stockUnit(_unitValue)),
-                      onChanged: (_) => setState(() => _error = null),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: LabeledField(
-                    label: tr.cost,
-                    suffix: tr.currency,
-                    field: (label) => TextField(
-                      controller: _recvTotal,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: thousandsInput,
-                      style: TextStyle(color: AppColors.text),
-                      decoration: InputDecoration(labelText: label, suffixText: tr.currency),
-                      onChanged: (_) => setState(() => _error = null),
-                    ),
-                  ),
-                ),
-              ]),
             ],
+            const SizedBox(height: 14),
+            Text(tr.stockMin, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 6),
+            _minStepper(),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(tr.stockMinHelper, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            ),
+            // фото - у картці позиції (нова форма вміщується без прокрутки)
+            if (edit) ...[
             const SizedBox(height: 14),
             Row(children: [
               ClipRRect(
@@ -1130,6 +1182,7 @@ class _ItemDialogState extends State<_ItemDialog> {
                 ]),
               ),
             ]),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 10),
               Text(_error!, style: TextStyle(color: AppColors.danger, fontSize: 13)),
