@@ -216,10 +216,14 @@ void main() {
     expect(find.textContaining('Пройди «Навчання»'), findsOneWidget, reason: said(tester));
     final nav = TourTarget.rectOf('nav-tutorial');
     expect(nav, isNotNull, reason: 'у меню є ціль «Навчання»');
-    await tester.tapAt(nav!.center);
+    await settle(tester, 8);
+    final nav2 = TourTarget.rectOf('nav-tutorial')!;
+    final host = tester.getRect(find.byType(GuideHost));
+    await tester.tapAt(nav2.center);
     await settle(tester, 12);
     // урок пройдено: «Навчання» знову, пасічник пропонує «Групи показників»
-    expect(find.byType(GuideHost), findsNothing, reason: said(tester));
+    expect(find.byType(GuideHost), findsNothing,
+        reason: 'ціль $nav2 (було $nav), хост $host, ${said(tester)}');
     expect(find.textContaining('Не вистачає параметрів'), findsOneWidget, reason: said(tester));
     expect(find.byKey(const ValueKey('lesson-open-params')), findsOneWidget);
     await tester.tap(find.text('Пізніше'));
