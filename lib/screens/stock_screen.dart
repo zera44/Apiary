@@ -112,8 +112,6 @@ class _StockScreenState extends State<StockScreen> {
               photo: res.photo != null ? (res.photo,) : null,
               minQuantity: res.min != null ? (res.min,) : null);
         }
-        final r = res.receive;
-        if (r != null) await repo.receiveStock(id, r.amount, total: r.total);
         await _reload();
       });
 
@@ -815,10 +813,7 @@ class _ItemResult {
   final String? photo;
   final double? min;
   final bool delete;
-
-  /// Нова номенклатура: одразу оприбуткувати (кількість і загальна вартість).
-  final ({double amount, double total})? receive;
-  const _ItemResult(this.name, this.unit, this.photo, {this.min, this.delete = false, this.receive});
+  const _ItemResult(this.name, this.unit, this.photo, {this.min, this.delete = false});
 }
 
 /// Створення/зміна номенклатури: назва, одиниця виміру, фото.
