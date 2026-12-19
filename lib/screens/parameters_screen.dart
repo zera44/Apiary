@@ -136,6 +136,11 @@ class _ParametersScreenState extends State<ParametersScreen> {
   // перемикач «Застосувати до» з'являється на своєму кроці
   void _onLesson() {
     if (mounted) setState(() {});
+    // новий крок: його ціль - над карткою (картка бува вища за ту, що була на кроці раніше)
+    _keepTargetAbove();
+    Future.delayed(const Duration(milliseconds: 400), () {
+      if (mounted) _keepTargetAbove();
+    });
   }
 
   Future<void> _init() async {
