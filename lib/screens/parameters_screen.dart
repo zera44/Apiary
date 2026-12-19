@@ -865,7 +865,8 @@ class _ParametersScreenState extends State<ParametersScreen> {
             builder: (context, top, _) {
               final mq = MediaQuery.of(context);
               final real = top > 0 ? mq.size.height - mq.padding.bottom - top : 0.0;
-              return SizedBox(height: real > 0 ? real : kLessonReserve + _lift(context));
+              // +40: на малому екрані список ще можна підняти, щоб ціль не лишилась під вищою карткою
+              return SizedBox(height: real > 0 ? real + 40 : kLessonReserve + _lift(context));
             },
           ),
       ],
