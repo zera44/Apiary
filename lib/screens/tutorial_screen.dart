@@ -15,6 +15,7 @@ import '../tutorial/guided.dart';
 import '../tutorial/guided_lessons.dart';
 import '../tutorial/lessons.dart';
 import '../ui/common.dart';
+import '../ui/guide_bubble.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/text_scale.dart';
 import '../ui/theme.dart';
@@ -53,12 +54,17 @@ class TutorialScreen extends StatefulWidget {
 
   /// Одразу відкрити урок з [kLessons] з таким id (напр., з кроку знайомства).
   final String? startLessonId;
+
+  /// Щойно пройдено «Базові поняття»: пасічник пропонує урок «Групи показників»
+  /// («Пізніше» / «Почати»), поки його не пройдено.
+  final bool offerParams;
   const TutorialScreen(
       {super.key,
       this.openSandbox = openSandboxRepository,
       this.realRepo,
       this.autoStart = false,
-      this.startLessonId});
+      this.startLessonId,
+      this.offerParams = false});
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
@@ -66,6 +72,9 @@ class TutorialScreen extends StatefulWidget {
 
 class _TutorialScreenState extends State<TutorialScreen> {
   bool _opening = false;
+
+  /// Картка пасічника з пропозицією «Груп показників» (див. [TutorialScreen.offerParams]).
+  late bool _offer = widget.offerParams;
 
   /// Розгорнутий розділ «Навчання» (rounds / settings / modules); null - усі згорнуті.
   String? _openSection = 'rounds';
@@ -82,9 +91,13 @@ class _TutorialScreenState extends State<TutorialScreen> {
       out[id] = await lessonProgress(real, id);
     }
     if (!mounted) return;
-    setState(() => _progress
-      ..clear()
-      ..addAll(out));
+    setState(() {
+      _progress
+        ..clear()
+        ..addAll(out);
+      // «Групи показників» уже пройдено - пропонувати нічого
+      if ((out['params'] ?? 0) >= 100) _offer = false;
+    });
   }
 
   @override
@@ -204,6 +217,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   nav.push(MaterialPageRoute<void>(
                       builder: (_) => TutorialScreen(
                           realRepo: real, openSandbox: widget.openSandbox, startLessonId: next)));
+                } else if (mounted) {
+                  // назад у це «Навчання»: пасічник пропонує «Групи показників»
+                  setState(() => _offer = true);
+                  unawaited(_loadProgress());
                 }
                 return;
               }
@@ -236,7 +253,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
             } else {
               // після першого уроку - одразу «Навчання»: усі уроки відкриті
               nav.push(MaterialPageRoute<void>(
-                  builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox)));
+                  builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox, offerParams: true)));
             }
       }
       // пасіка з уроку зветься так, як зватиметься справжня (наступний вільний номер)
@@ -569,10 +586,11 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         progress: _progress[g.id],
                         onTap: _opening ? null : () => _startGuided(g),
                       );
-                  _LessonTile plain(LessonDef def) => _LessonTile(
+                  _LessonTile plain(LessonDef def, {bool ring = false}) => _LessonTile(
                         title: def.title,
                         image: def.image,
                         soon: def.soon,
+                        ring: ring,
                         progress: _progress[def.id],
                         onTap: _opening ? null : () => _startLesson(def),
                       );
@@ -588,7 +606,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                             onTap: _opening ? null : _basics,
                           ),
                           guided(guidedLessonById('apiaries')!),
-                          plain(lessonDef('params')),
+                          plain(lessonDef('params'), ring: _offer),
                         ])),
                     section('settings', tr.tutorialGroupSettings, ['settings', 'templates', 'feedback'], () => grid([
                           guided(guidedLessonById('settings')!),
@@ -620,11 +638,44 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           onPressed: _resetTutorial,
                         ),
                       ),
+                    // місце під картку пасічника: нижні плитки не ховаються під нею
+                    if (_offer) const SizedBox(height: 260),
                   ]);
                 },
               ),
             ),
           ]),
+          // «Базові поняття» пройдено: пасічник пропонує «Групи показників»
+          if (_offer)
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 8,
+              child: Material(
+                type: MaterialType.transparency,
+                child: LessonCard(
+                  avatar: kLessonBeekeeper,
+                  mascot: true,
+                  text: [
+                    TextSpan(text: tr.basicsParamsA),
+                    GuideBubble.highlight(tr.quoted(tr.lessonParamsTitle)),
+                  ],
+                  buttons: [
+                    LessonBubbleButton(
+                        label: tr.later, quiet: true, onPressed: () => setState(() => _offer = false)),
+                    LessonBubbleButton(
+                        key: const ValueKey('lesson-open-params'),
+                        label: tr.openLesson,
+                        icon: TablerIcons.chevron_right,
+                        yellow: true,
+                        onPressed: () {
+                          setState(() => _offer = false);
+                          _startLesson(kLessons.firstWhere((d) => d.id == 'params'));
+                        }),
+                  ],
+                ),
+              ),
+            ),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),
@@ -646,6 +697,9 @@ class _LessonTile extends StatelessWidget {
   final int? progress;
   /// Рядком: малюнок ліворуч, назва й відсоток праворуч (одна колонка).
   final bool row;
+
+  /// Медовий ободок: на плитку вказує пасічник (пропозиція уроку).
+  final bool ring;
   const _LessonTile(
       {super.key,
       required this.title,
@@ -653,10 +707,11 @@ class _LessonTile extends StatelessWidget {
       this.onTap,
       this.soon = false,
       this.progress,
-      this.row = false});
+      this.row = false,
+      this.ring = false});
 
-  _LessonTile asRow() =>
-      _LessonTile(key: key, title: title, image: image, onTap: onTap, soon: soon, progress: progress, row: true);
+  _LessonTile asRow() => _LessonTile(
+      key: key, title: title, image: image, onTap: onTap, soon: soon, progress: progress, row: true, ring: ring);
 
   static const titleStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.bold);
 
@@ -708,7 +763,10 @@ class _LessonTile extends StatelessWidget {
       ]);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ring ? HoneyRing(on: true, radius: 18, child: _tile(context)) : _tile(context);
+
+  Widget _tile(BuildContext context) {
     if (row) {
       return Material(
         color: AppColors.card,

@@ -21,7 +21,10 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
     final res = await showDialog<(String, int?)>(
       context: context,
       barrierDismissible: !lesson,
-      builder: (ctx) {
+      // урок: вікно перебудовується з полем - є число, далі «Натисни «Зберегти»»
+      builder: (_) => ListenableBuilder(listenable: periodCtrl, builder: (ctx, _) {
+        final p0 = int.tryParse(periodCtrl.text.trim());
+        final ready = p0 != null && p0 > 0;
         void save() {
           final n = nameCtrl.text.trim();
           final p = int.tryParse(periodCtrl.text.trim());
@@ -39,7 +42,7 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
             ),
             const SizedBox(height: 12),
             HoneyRing(
-              on: lesson,
+              on: lesson && !ready,
               radius: 8,
               child: TextField(
                 key: const ValueKey('round-days-field'),
@@ -76,7 +79,11 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
                     onPressed: () => Navigator.pop(ctx)),
               ),
               const SizedBox(width: 8),
-              Expanded(child: PillButton(text: tr.save, bg: AppColors.accent, onPressed: save)),
+              Expanded(
+                  child: HoneyRing(
+                      on: lesson && ready,
+                      radius: 24,
+                      child: PillButton(text: tr.save, bg: AppColors.accent, onPressed: save))),
             ]),
           ],
         );
@@ -91,18 +98,26 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
               pose: LessonPose.leaning,
               overBottom: MediaQuery.paddingOf(ctx).bottom + 12,
               bottomInset: MediaQuery.paddingOf(ctx).bottom,
-              text: [TextSpan(text: tr.basicsRoundField)],
+              // етап 3 - вписати дні, етап 4 - «Зберегти»
+              text: ready
+                  ? [
+                      TextSpan(text: tr.fillLessonSaveA),
+                      GuideBubble.highlight(tr.quoted(tr.save)),
+                      const TextSpan(text: '.'),
+                    ]
+                  : [TextSpan(text: tr.basicsRoundField)],
               // «Назад» - закрити вікно: знову крок «Торкнись квадрата з днями»
               onBack: () => Navigator.of(ctx).pop(),
               onFinish: () => Navigator.of(ctx).popUntil((r) => r.isFirst),
             ),
         ]);
-      },
+      }),
     );
     if (res == null) return false;
     final name = res.$1 == a.name ? null : res.$1;
     final period = res.$2 == a.visitPeriod ? null : (res.$2,);
-    if (name == null && period == null) return false;
+    // урок: періодичність уже стояла й лишилась та сама - крок однаково пройдено
+    if (name == null && period == null) return lesson && res.$2 != null;
     await repo.updateApiary(a.id, name: name, visitPeriod: period);
     return true;
 }

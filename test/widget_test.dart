@@ -1167,14 +1167,18 @@ void main() {
     expect(find.text('Звіт по пасіці (Excel)'), findsNothing); // у вікні уроку звіту немає
     expect(find.textContaining('як часто тобі треба робити обхід'), findsOneWidget); // крок 3: картка над вікном
     await tester.enterText(find.byType(TextField).last, '7');
+    await settle(tester);
+    // крок 4: число є - «Натисни «Зберегти»»
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    expect(find.textContaining('як часто тобі треба робити обхід'), findsNothing);
+    expect(find.textContaining('«Зберегти»'), findsOneWidget);
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
-    // крок про параметри: «Пізніше» - далі основа
-    expect(find.textContaining('Не вистачає параметрів'), findsOneWidget);
-    await tester.tap(find.text('Пізніше'));
-    await settle(tester);
+    // кроку про параметри немає: одразу основа («Групи показників» пропонує «Навчання»)
+    expect(find.textContaining('Не вистачає параметрів'), findsNothing);
     // базові поняття пройдено - спершу «основа Vulyk», без вибору пігулок
     expect(find.textContaining('Синя пігулка'), findsNothing);
     expect(find.textContaining('основа Vulyk'), findsOneWidget);
@@ -1208,6 +1212,12 @@ void main() {
     expect(find.byKey(const ValueKey('lessons-section-rounds')), findsOneWidget);
     expect(find.byKey(const ValueKey('lessons-section-settings')), findsOneWidget);
     expect(find.byKey(const ValueKey('lessons-section-modules')), findsOneWidget);
+    // пасічник пропонує «Групи показників»: «Пізніше» прибирає картку
+    expect(find.textContaining('Не вистачає параметрів'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lesson-open-params')), findsOneWidget);
+    await tester.tap(find.text('Пізніше'));
+    await settle(tester);
+    expect(find.textContaining('Не вистачає параметрів'), findsNothing);
     Navigator.of(tester.element(find.byType(TutorialScreen))).pop();
     for (var i = 0; i < 3; i++) {
       await settle(tester);
@@ -1224,7 +1234,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     // своя пасіка вже є; урок перервали на «основі Vulyk»
-    await tester.runAsync(() => repo.setMeta('lesson_basics_progress', '${basicsPercent(10)}'));
+    await tester.runAsync(() => repo.setMeta('lesson_basics_progress', '${basicsPercent(9)}'));
     await tester.pumpWidget(wrap(TutorialScreen(
       realRepo: repo,
       openSandbox: () async {

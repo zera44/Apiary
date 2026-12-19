@@ -72,9 +72,9 @@ void main() {
     expect(await lessonProgress(repo, 'basics'), 100);
   });
 
-  test('«Базові поняття»: відсоток = пройдені екрани до всіх (11), росте рівно', () {
+  test('«Базові поняття»: відсоток = пройдені екрани до всіх (10), росте рівно', () {
     expect([for (var i = 0; i < kBasicsScreens; i++) basicsPercent(i)],
-        [0, 9, 18, 27, 36, 45, 55, 64, 73, 82, 91]);
+        [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]);
     // ніколи не 100: це лише «Завершити» в кінці
     expect(basicsPercent(kBasicsScreens), 99);
     // кожен наступний екран - більший відсоток
@@ -89,15 +89,14 @@ void main() {
     expect(basicsResumeStage(basicsPercent(5)), 'openHive');
     expect(basicsResumeStage(basicsPercent(7)), 'openHive');
     expect(basicsResumeStage(basicsPercent(8)), 'round');
-    expect(basicsResumeStage(basicsPercent(9)), 'params');
-    expect(basicsResumeStage(basicsPercent(10)), 'core');
+    expect(basicsResumeStage(basicsPercent(9)), 'core');
     expect(basicsResumeStage(100), isNull);
     // відсотки, збережені раніше, потрапляють у найближчий блок
     expect(basicsResumeStage(36), isNull);
     expect(basicsResumeStage(55), 'openHive');
     expect(basicsResumeStage(64), 'openHive');
-    expect(basicsResumeStage(73), 'round');
-    expect(basicsResumeStage(82), 'params');
+    expect(basicsResumeStage(73), 'openHive');
+    expect(basicsResumeStage(82), 'round');
     expect(basicsResumeStage(91), 'core');
   });
 }

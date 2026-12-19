@@ -155,7 +155,7 @@ const kLessonPanelBottom = 290.0;
 const kCardActionsHeight = 70.0;
 
 /// Кроки уроку «Базові поняття» на карті.
-enum _Lesson { place, openHive, inspect, round, params, core }
+enum _Lesson { place, openHive, inspect, round, core }
 
 /// Знімок кроку уроку «Базові поняття»: що було на екрані й у пісочниці на
 /// початку кроку (для кнопки «Назад»).
@@ -280,7 +280,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       case _Lesson.round:
         if (!_inspectRead) return false; // спершу хмарка з «Далі»
         return inKey(_roundKey); // квадрат із днями до обходу
-      case _Lesson.params:
       case _Lesson.core:
         return false; // відповідь — у хмарці пасічника
     }
@@ -321,7 +320,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     ];
   }
   /// Урок «Натисни на свій вулик»: медове сяйво навколо вулика.
-  static const _backable = {_Lesson.place, _Lesson.openHive, _Lesson.inspect, _Lesson.round, _Lesson.params, _Lesson.core};
+  static const _backable = {_Lesson.place, _Lesson.openHive, _Lesson.inspect, _Lesson.round, _Lesson.core};
 
   String _stepKey() =>
       '${_lesson.index}|$selectMode|${pendingTemplate?.name}|$_lessonPlaced|$_lessonMoved|$panelOpen|$_fillSaved|'
@@ -342,10 +341,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         return basicsPercent(_lessonFormOpen ? 7 : 6);
       case _Lesson.round:
         return basicsPercent(8);
-      case _Lesson.params:
-        return basicsPercent(9);
       case _Lesson.core:
-        return basicsPercent(10);
+        return basicsPercent(9);
     }
   }
 
@@ -497,38 +494,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         pose: pose, bottomInset: selectMode ? 0 : up, onFinish: finish, overBottom: over);
     }
     final (text, onTap) = msg;
-    if (_lesson == _Lesson.params && !selectMode) {
-      // не вистачає параметрів - урок «Групи показників» одразу або згодом
-      return lessonScene(
-        onBack: _canLessonBack ? _lessonBack : null,
-        overBottom: over,
-        pose: pose,
-        bottomInset: up,
-        text: text,
-        onFinish: finish,
-        // «Пізніше» і «Почати» - в один рядок (за браку місця рядок зменшується)
-        below: Align(
-          alignment: Alignment.centerRight,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-          LessonBubbleButton(
-              label: tr.later, quiet: true, onPressed: () => setState(() => _lesson = _Lesson.core)),
-          const SizedBox(width: 8),
-          LessonBubbleButton(
-              key: const ValueKey('lesson-open-params'),
-              label: tr.openLesson,
-              icon: TablerIcons.chevron_right,
-              yellow: true,
-              onPressed: () {
-                TutorialRequests.afterIntro = 'params';
-                widget.onLessonDone?.call(widget.apiary.id);
-              }),
-            ]),
-          ),
-        ),
-      );
-    }
     if (_lesson == _Lesson.core && !selectMode) {
       // основа Vulyk названа: далі - огляд модулів по одному й вибір
       return lessonScene(
@@ -617,14 +582,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           ],
           null
         );
-      case _Lesson.params:
-        return (
-          [
-            TextSpan(text: tr.basicsParamsA),
-            GuideBubble.highlight(tr.quoted(tr.lessonParamsTitle)),
-          ],
-          null
-        );
       case _Lesson.core:
         return (
           [
@@ -699,7 +656,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (widget.tutorial && widget.resumeLesson != null) {
       _lesson = switch (widget.resumeLesson) {
         'round' => _Lesson.round,
-        'params' => _Lesson.params,
+        'params' => _Lesson.core, // старий збережений блок (кроку про параметри вже немає)
         'core' => _Lesson.core,
         _ => _Lesson.openHive,
       };
@@ -2738,9 +2695,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (!changed || !mounted) return;
     final fresh = await repo.getApiary(widget.apiary.id);
     if (fresh != null && mounted) setState(() => _apiaryName = fresh.name);
-    // урок: період обходу задано - далі параметри
+    // урок: період обходу задано - далі основа Vulyk («Групи показників» пропонує «Навчання»)
     if (widget.tutorial && _lesson == _Lesson.round && fresh?.visitPeriod != null && mounted) {
-      setState(() => _lesson = _Lesson.params);
+      setState(() => _lesson = _Lesson.core);
     }
     await _refreshOverdue(); // періодичність пасіки - квадрат і кружечки
   }
