@@ -74,6 +74,30 @@ class LessonCue {
 
 typedef LessonScript = LessonCue? Function(LessonController c);
 
+/// Як «Назад» повертає крок уроку.
+enum LessonBackMode {
+  /// Той самий екран, нічого не змінено - лише попередній крок.
+  inPlace,
+
+  /// Закрити вікно (форму), відкрите кроком; екран під ним - попередній крок.
+  popWindow,
+
+  /// Екран сам повертає свій стан ([LessonController.addBackHandler]: редактор
+  /// шаблону, вікно вибору плиток).
+  screen,
+
+  /// Урок наново з кроку [LessonBackPlan.to]: пісочниця й екрани - як на його
+  /// початку (зроблене пізніше в пісочниці зникає).
+  relaunch,
+}
+
+/// Куди веде «Назад» з кроку: на крок [to] способом [mode]; [fallback] - з
+/// якого кроку почати урок наново, якщо екран сам не повернув ([LessonBackMode.screen]).
+typedef LessonBackPlan = ({int to, LessonBackMode mode, int? fallback});
+
+LessonBackPlan lessonBack(int to, LessonBackMode mode, {int? fallback}) =>
+    (to: to, mode: mode, fallback: fallback);
+
 /// Хід уроку: номер кроку, дані (назва створеного параметра, шаблону…) і
 /// ключі віджетів, які урок підсвічує. Один на весь урок - передається
 /// кожному екрану, через який іде урок.
@@ -83,6 +107,12 @@ class LessonController extends ChangeNotifier {
 
   /// Зберегти поступ (щоб наступного разу запропонувати «Продовжити»).
   final void Function(LessonController c) onSave;
+
+  /// «Назад» з кроку (null - на кроці «Назад» немає: перший крок уроку).
+  final LessonBackPlan? Function(int step)? backPlan;
+
+  /// Почати урок наново з кроку (з даними уроку на той крок) - для [LessonBackMode.relaunch].
+  void Function(int step, Map<String, String> data)? onRelaunch;
 
   /// «завершити» - вийти з уроку (поступ лишається).
   final VoidCallback onExit;
@@ -100,11 +130,62 @@ class LessonController extends ChangeNotifier {
     required this.onSave,
     required this.onExit,
     required this.onComplete,
+    this.backPlan,
+    this.onRelaunch,
     Map<String, String>? data,
   })  : _step = step,
         _hintStep = LessonExitHint.take() ? step : null,
         data = data ?? {} {
     LessonLevel.reset(id); // новий урок - картка з першого кроку на своєму рівні
+    _dataAt[step] = Map.of(this.data);
+  }
+
+  /// Дані уроку на початку кожного пройденого кроку (для «Назад» з перезапуском).
+  final _dataAt = <int, Map<String, String>>{};
+
+  /// Екрани, що самі повертають свій стан на «Назад» ([LessonBackMode.screen]):
+  /// true - повернули на крок `to`.
+  final _backHandlers = <bool Function(int to)>[];
+  void addBackHandler(bool Function(int to) h) => _backHandlers.add(h);
+  void removeBackHandler(bool Function(int to) h) => _backHandlers.remove(h);
+
+  /// Чи є «Назад» на поточному кроці.
+  bool get canBack => !_finishing && backPlan?.call(_step) != null;
+
+  /// «Назад»: крок повертається разом із тим, що він відкрив чи змінив.
+  /// [context] - шар уроку, з якого натиснули (його вікно й закривається).
+  void back(BuildContext context) {
+    final p = backPlan?.call(_step);
+    if (p == null || _finishing) return;
+    switch (p.mode) {
+      case LessonBackMode.inPlace:
+        go(p.to);
+      case LessonBackMode.popWindow:
+        final from = _step;
+        Navigator.of(context).pop();
+        // вікно закрили - екран під ним зазвичай сам повертає крок; якщо ні - тут
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_finishing && _step == from) go(p.to);
+        });
+      case LessonBackMode.screen:
+        for (final h in _backHandlers.reversed.toList()) {
+          if (h(p.to)) {
+            go(p.to);
+            return;
+          }
+        }
+        _relaunch(p.fallback ?? p.to);
+      case LessonBackMode.relaunch:
+        _relaunch(p.to);
+    }
+  }
+
+  void _relaunch(int to) {
+    final r = onRelaunch;
+    if (r == null) return go(to);
+    // цей урок закінчено: екрани, що закриваються, кроків уже не міняють
+    _finishing = true;
+    r(to, Map.of(_dataAt[to] ?? data));
   }
 
   /// Крок, на якому біля кнопки виходу підпис «завершити урок можна будь-коли» (перший
@@ -118,7 +199,16 @@ class LessonController extends ChangeNotifier {
     // урок уже закрито (вийшли чи пройшли) - пізні кроки не пишемо
     if (s == _step || _finishing) return;
     _step = s;
+    _dataAt[s] = Map.of(data);
     onSave(this);
+    notifyListeners();
+  }
+
+  /// Скільки разів екрану нагадували, що «Далі» натиснуто, а крок ще не виконано
+  /// (форма показує, чого бракує).
+  int nudges = 0;
+  void nudge() {
+    nudges++;
     notifyListeners();
   }
 
@@ -158,6 +248,36 @@ class LessonController extends ChangeNotifier {
       _keys.putIfAbsent(name, () => GlobalKey(debugLabel: 'lesson-$name'));
 
   LessonCue? get cue => script(this);
+
+  /// Підсвічена ціль нижча за верх картки [limit] (картка стала вищою) - прокрутити
+  /// список так, щоб ціль стала над карткою.
+  void scrollHighlightedAbove(double limit) {
+    final c = cue;
+    if (c == null || limit <= 0) return;
+    for (final n in c.highlight) {
+      final ctx = key(n).currentContext;
+      final box = ctx?.findRenderObject();
+      if (ctx == null || box is! RenderBox || !box.attached || !box.hasSize) continue;
+      // найближчий вертикальний прокручуваний предок (вкладені списки без прокрутки пропускаємо)
+      ScrollPosition? pos;
+      ctx.visitAncestorElements((e) {
+        if (e is StatefulElement && e.state is ScrollableState) {
+          final p = (e.state as ScrollableState).position;
+          if (p.axis == Axis.vertical && p.maxScrollExtent > p.minScrollExtent) {
+            pos = p;
+            return false;
+          }
+        }
+        return true;
+      });
+      final sp = pos;
+      if (sp == null) continue;
+      final by = box.localToGlobal(Offset.zero).dy + box.size.height + 12 - limit;
+      if (by <= 0) continue;
+      final to = (sp.pixels + by).clamp(sp.minScrollExtent, sp.maxScrollExtent);
+      if (to != sp.pixels) sp.jumpTo(to);
+    }
+  }
 
   LessonCue? cueFor(String screen) {
     final c = cue;
@@ -270,6 +390,8 @@ class _LessonLayerState extends State<LessonLayer> {
             drawToggle: widget.drawToggle,
             onFinish: widget.lesson.exit,
             finishHint: widget.lesson.exitHint,
+            // «Назад» - з другого кроку уроку
+            onBack: widget.lesson.canBack ? () => widget.lesson.back(context) : null,
           ),
         ]);
       },
@@ -282,7 +404,11 @@ class _LessonLayerState extends State<LessonLayer> {
 /// праворуч угорі). Завжди внизу, не стрибає нагору.
 /// [drawToggle] лишено для сумісності: копії перемикача карти в уроках немає.
 List<Widget> lessonPicScene(LessonCue cue,
-    {double bottomInset = 0, bool drawToggle = true, VoidCallback? onFinish, bool finishHint = false}) {
+    {double bottomInset = 0,
+    bool drawToggle = true,
+    VoidCallback? onFinish,
+    bool finishHint = false,
+    VoidCallback? onBack}) {
   final buttons = <Widget>[
     if (cue.onDone != null)
       LessonBubbleButton(label: tr.finish, icon: TablerIcons.check, onPressed: cue.onDone!)
@@ -290,8 +416,36 @@ List<Widget> lessonPicScene(LessonCue cue,
       LessonBubbleButton(label: tr.nextAction, icon: TablerIcons.chevron_right, onPressed: cue.onContinue!),
   ];
   final exit = cue.onDone == null ? onFinish : null;
+  // відкрите вікно з полями - репліка хмаринкою без пасічника вгорі екрана,
+  // вікно під нею (клавіатура знизу нічого не ховає)
   return [
-    Positioned(
+    Positioned.fill(
+      child: ValueListenableBuilder<int>(
+        valueListenable: lessonDialogOpen,
+        builder: (context, open, card) => open <= 0
+            ? card!
+            : Stack(clipBehavior: Clip.none, children: [
+                Positioned(
+                  left: 8,
+                  right: 8,
+                  top: MediaQuery.paddingOf(context).top + 6,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: LessonHint(text: cue.text, buttons: buttons, onBack: onBack, onFinish: exit),
+                  ),
+                ),
+              ]),
+        child: Stack(clipBehavior: Clip.none, children: [
+          _cardAt(cue, buttons, exit, bottomInset: bottomInset, finishHint: finishHint, onBack: onBack),
+        ]),
+      ),
+    ),
+  ];
+}
+
+Widget _cardAt(LessonCue cue, List<Widget> buttons, VoidCallback? exit,
+    {double bottomInset = 0, bool finishHint = false, VoidCallback? onBack}) {
+  return Positioned(
       left: 8,
       right: 8,
       bottom: kToggleLessonBottom + bottomInset,
@@ -305,14 +459,16 @@ List<Widget> lessonPicScene(LessonCue cue,
             buttons: buttons,
             ignore: buttons.isEmpty && exit == null,
             mascot: true,
+            steady: true,
+            // стрілочка «Назад» зліва вгорі (на першому кроці уроку її немає)
+            onBack: onBack,
             // кнопка виходу «Завершити урок» - у хмарці праворуч угорі
             onFinish: exit,
             finishHint: finishHint && exit != null ? tr.lessonExitHint : null,
           ),
         ),
       ),
-    ),
-  ];
+    );
 }
 
 /// Вікно (діалог) під час уроку: вікно вище, щоб пасічник унизу його не
@@ -321,8 +477,16 @@ List<Widget> lessonPicScene(LessonCue cue,
 /// [bottomInset] - підняти картку (і вікно над нею), щоб у всьому уроці вона
 /// стояла на одному рівні.
 Widget lessonDialog(LessonController? lesson, String screen, Widget dialog,
-    {bool drawToggle = true, double bottomInset = 0}) {
+    {bool drawToggle = true, double bottomInset = 0, bool hint = false}) {
   if (lesson == null) return dialog;
+  // вікно з полем (назва шаблону, групи): репліка - хмаринкою вгорі, вікно під нею
+  if (hint) {
+    return Stack(children: [
+      Positioned.fill(child: LessonDialogScope(child: dialog)),
+      Positioned.fill(
+          child: LessonLayer(lesson: lesson, screen: screen, drawToggle: drawToggle, bottomInset: bottomInset)),
+    ]);
+  }
   return Stack(children: [
     // вікно над пасічником; коли відкрита клавіатура (вона й так закриває
     // пасічника) - не стискаємо вікно ще й відступом
@@ -343,11 +507,6 @@ Widget lessonDialog(LessonController? lesson, String screen, Widget dialog,
 
 /// Місце внизу екрана під пасічника з хмаркою (щоб його кнопки не ховались).
 const kLessonReserve = 300.0;
-
-/// Уроки, перевірені вручну на телефоні від початку до кінця (зелена галочка
-/// на плитці в «Навчанні»). 'basics' - знайомство «Базові поняття»; решта - id
-/// уроків розділів.
-const kVerifiedLessons = <String>{'basics'};
 
 /// Що відкрити, коли знайомство скінчиться (напр., 'params' - урок «Групи показників»
 /// з кроку 12 знайомства). Читає й очищає [TutorialScreen].

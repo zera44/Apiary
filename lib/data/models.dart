@@ -250,8 +250,14 @@ class Parameter {
 
   static String encodeOptions(List<String> options) => jsonEncode(options);
 
-  String get nameWithUnit =>
-      (unit != null && unit!.isNotEmpty) ? '$name ($unit)' : name;
+  /// «Вага (кг)»; назва вже містить одиницю («Кількість днів до обходу»,
+  /// днів) - без повтору в дужках.
+  String get nameWithUnit {
+    final u = unit?.trim() ?? '';
+    if (u.isEmpty) return name;
+    final words = name.toLowerCase().split(RegExp(r'[^\p{L}\p{N}]+', unicode: true));
+    return words.contains(u.toLowerCase()) ? name : '$name ($unit)';
+  }
 }
 
 /// Пасіка — окрема карта зі своїми вуликами/перешкодами. Застосунок

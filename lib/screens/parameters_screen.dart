@@ -115,18 +115,29 @@ class _ParametersScreenState extends State<ParametersScreen> {
   void initState() {
     super.initState();
     _lesson?.addListener(_onLesson);
+    if (_lesson != null) lessonBubbleTop.addListener(_keepTargetAbove);
     _init();
   }
 
   @override
   void dispose() {
     _lesson?.removeListener(_onLesson);
+    if (_lesson != null) lessonBubbleTop.removeListener(_keepTargetAbove);
     super.dispose();
+  }
+
+  // картка уроку стала вищою - ціль кроку не лишається під нею
+  void _keepTargetAbove() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _lesson?.scrollHighlightedAbove(lessonBubbleTop.value);
+    });
   }
 
   // перемикач «Застосувати до» з'являється на своєму кроці
   void _onLesson() {
     if (mounted) setState(() {});
+    // новий крок: його ціль - над карткою (картка бува вища за ту, що була на кроці раніше)
+    _keepTargetAbove();
   }
 
   Future<void> _init() async {
@@ -496,7 +507,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
           : (v) => v.toLowerCase() == kVisitsGroup.toLowerCase()
               ? null
               : tr.groupNameIt(kVisitsGroup),
-      wrap: l == null ? null : (d) => lessonDialog(l, 'group-form', d, bottomInset: _lift(context, safe: false)),
+      wrap: l == null ? null : (d) => lessonDialog(l, 'group-form', d, bottomInset: _lift(context, safe: false), hint: true),
       decorate: l == null
           ? null
           : (which, b) => LessonTarget(lesson: l, name: 'group-$which', radius: 14, child: b),
@@ -799,8 +810,6 @@ class _ParametersScreenState extends State<ParametersScreen> {
                     onPressed: () => _openForm(),
                   ),
                 ),
-              // урок: місце під пасічника з хмаркою
-              if (l != null) SizedBox(height: kLessonReserve + _lift(context)),
               const SizedBox(height: 12),
             ]),
             if (!widget.embedded) const Positioned.fill(child: ScreenFrame()),
@@ -850,6 +859,18 @@ class _ParametersScreenState extends State<ParametersScreen> {
           radius: 24,
           child: AddButton(text: tr.groupNewButton, onPressed: _addGroup),
         ),
+        // урок: список іде під картку пасічника (без чорних смуг над і під нею),
+        // у кінці - запас на висоту картки, щоб останні рядки виїжджали над неї
+        if (_lesson != null)
+          ValueListenableBuilder<double>(
+            valueListenable: lessonBubbleTop,
+            builder: (context, top, _) {
+              final mq = MediaQuery.of(context);
+              final real = top > 0 ? mq.size.height - mq.padding.bottom - top : 0.0;
+              // +40: на малому екрані список ще можна підняти, щоб ціль не лишилась під вищою карткою
+              return SizedBox(height: real > 0 ? real + 40 : kLessonReserve + _lift(context));
+            },
+          ),
       ],
     );
   }
@@ -1039,10 +1060,15 @@ class ParamRow extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(param.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.bold, height: 1.15)),
+                // великий шрифт: стандартна назва («Кількість вуличок з бджолами») - цілком,
+                // у три рядки; ще довша своя - повна утриманням
+                Tooltip(
+                  message: param.name,
+                  child: Text(param.name,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: FontWeight.bold, height: 1.15)),
+                ),
                 Text(subtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -1111,11 +1137,39 @@ class ParamForm extends StatefulWidget {
   State<ParamForm> createState() => _ParamFormState();
 }
 
-class _ParamFormState extends State<ParamForm> {
+class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
   late final _name = TextEditingController(text: widget.param?.name ?? widget.presetName ?? '');
+
+  /// Урок: назву вписано й поле покинули («Готово» на клавіатурі чи дотик деінде) -
+  /// етап «тип даних» (кнопки «Далі» в цьому кроці немає).
+  late final FocusNode _nameFocus = FocusNode()
+    ..addListener(() {
+      if (!_nameFocus.hasFocus) _lessonNameDone();
+    });
+
+  /// Урок: одиниці вписано й поле покинули - етап «Не забудь зберегти».
+  late final FocusNode _unitFocus = FocusNode()
+    ..addListener(() {
+      if (!_unitFocus.hasFocus) _lessonUnitDone();
+    });
+
+  void _lessonUnitDone() {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    final l = _lesson;
+    if (l == null || l.step != 5) return;
+    if (_name.text.trim().isNotEmpty && _type.isNotEmpty && _unit.text.trim().isNotEmpty) l.go(6);
+  }
+
+  void _lessonNameDone() {
+    // форму закривають («Скасувати», «Назад») - поле теж втрачає фокус: не крок уперед
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (_name.text.trim().isNotEmpty) _lesson?.advance(4, 5);
+  }
   late final _unit = TextEditingController(text: widget.param?.unit ?? widget.presetUnit ?? '');
   final _option = TextEditingController();
-  late String _type = widget.param?.dataType ?? DataTypes.text;
+  /// Урок «Групи показників»: тип нового параметра обирають самі (крок 5 каже,
+  /// що назва й тип обов'язкові) - спершу жоден не обрано.
+  late String _type = widget.param?.dataType ?? (widget.lesson != null ? '' : DataTypes.text);
   late List<String> _options = [...?widget.param?.options];
   String? _error;
   bool _nameError = false;
@@ -1124,10 +1178,61 @@ class _ParamFormState extends State<ParamForm> {
   bool get _isEdit => widget.param != null;
   bool get _isBase => widget.param?.isBase ?? false;
   LessonController? get _lesson => widget.lesson;
+  int _lessonStep = 0;
+  int _nudges = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _nudges = widget.lesson?.nudges ?? 0;
+    _lessonStep = widget.lesson?.step ?? 0;
+    widget.lesson?.addListener(_onLesson);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Урок: клавіатуру закрили (кнопка «назад», «Готово» голосового вводу), а поле
+  /// лишилося в фокусі - це теж кінець введення: крок іде далі.
+  @override
+  void didChangeMetrics() {
+    if (_lesson == null || !mounted) return;
+    final view = View.maybeOf(context);
+    if (view == null || view.viewInsets.bottom > 0) return;
+    if (_nameFocus.hasFocus) {
+      _nameFocus.unfocus();
+    } else if (_unitFocus.hasFocus) {
+      _unitFocus.unfocus();
+    }
+  }
+
+  /// «Назад» з «Не забудь зберегти» (6) на «Створи свій параметр» (5) скасовує останню дію -
+  /// обраний тип: інакше на кроці 5 уже нічого робити.
+  void _onLesson() {
+    final l = widget.lesson!;
+    final s = l.step;
+    if (_lessonStep == 6 && s == 5 && _type.isNotEmpty && mounted) {
+      setState(() => _type = '');
+      l.data['ptype'] = ''; // знову етап «тип значення»
+    }
+    _lessonStep = s;
+    // «Далі» на кроці «назва», а назви ще немає - форма каже, чого бракує
+    if (l.nudges != _nudges) {
+      _nudges = l.nudges;
+      if (mounted && _name.text.trim().isEmpty) {
+        setState(() {
+          _nameError = true;
+          _error = tr.paramNeedName;
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.lesson?.removeListener(_onLesson);
     _name.dispose();
+    _nameFocus.dispose();
+    _unitFocus.dispose();
     _unit.dispose();
     _option.dispose();
     super.dispose();
@@ -1143,12 +1248,45 @@ class _ParamFormState extends State<ParamForm> {
 
   bool get _isNumber => _type == DataTypes.int_ || _type == DataTypes.float_;
 
+  /// Урок, два етапи: 4 - назва (далі - «Готово» на клавіатурі чи тип даних), 5 - тип даних, 6 - «Не забудь зберегти».
+  /// Назву стерли - знову етап назви; тип обрано (і назва є) - етап «зберегти».
+  void _lessonFilled() {
+    final l = _lesson;
+    if (l == null) return;
+    final nameOk = _name.text.trim().isNotEmpty;
+    l.data['pname'] = _name.text.trim();
+    // вписано саме назву з репліки (набрано чи надиктовано) - одразу далі
+    if (l.step == 4 && _name.text.trim().toLowerCase() == tr.lessonFramesParam.toLowerCase()) {
+      _nameFocus.unfocus();
+      _lessonNameDone();
+    }
+    // етап 5 - спершу тип («Ціле число»), потім одиниці («шт»); картка читає ptype
+    final typeBefore = l.data['ptype'] ?? '';
+    l.data['ptype'] = _type;
+    final unitOk = !_isNumber || _unit.text.trim().isNotEmpty;
+    if (!nameOk) {
+      l.advance(5, 4);
+      l.advance(6, 4);
+    } else if (_type.isEmpty || !unitOk) {
+      l.advance(6, 5);
+      if (typeBefore != _type) l.nudge(); // та сама 5: перемалювати картку (тип → одиниці)
+    } else if (!_unitFocus.hasFocus) {
+      // тип обрали знову, а одиниці вже вписано («Назад» з «зберегти») - одразу далі
+      l.advance(5, 6);
+    }
+    // одиниці вписано - далі «Готово» на клавіатурі чи дотик повз поле ([_lessonUnitDone])
+  }
+
   void _save() {
     if (_name.text.trim().isEmpty) {
       setState(() {
         _nameError = true;
         _error = tr.paramNeedName;
       });
+      return;
+    }
+    if (_type.isEmpty) {
+      setState(() => _error = tr.paramNeedType);
       return;
     }
     if (_type == DataTypes.choice) {
@@ -1182,8 +1320,17 @@ class _ParamFormState extends State<ParamForm> {
     final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Text(tr.name, style: muted),
       const SizedBox(height: 4),
-      TextField(
+      LessonTarget(
+        lesson: l,
+        name: 'form-name',
+        radius: 14,
+        child: TextField(
         controller: _name,
+        focusNode: _nameFocus,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _lessonNameDone(),
+        // урок: дотик повз поле ховає клавіатуру - і далі, до типу даних
+        onTapOutside: l == null ? null : (_) => _nameFocus.unfocus(),
         // в уроці клавіатура закрила б пасічника - поле відкривають самі
         autofocus: !_isEdit && l == null,
         readOnly: _isBase,
@@ -1199,16 +1346,9 @@ class _ParamFormState extends State<ParamForm> {
               _error = null;
             });
           }
-          // урок: назву вписали - «Не забудь зберегти»
-          if (l != null) {
-            if (v.trim().isNotEmpty) {
-              l.advance(5, 6);
-            } else {
-              l.advance(6, 5);
-            }
-          }
+          _lessonFilled();
         },
-      ),
+      )),
       if (_isBase)
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -1217,17 +1357,30 @@ class _ParamFormState extends State<ParamForm> {
       const SizedBox(height: 14),
       Text(tr.dataType, style: muted),
       const SizedBox(height: 6),
-      DataTypePicker(
+      LessonTarget(
+        lesson: l,
+        name: 'form-type',
+        radius: 14,
+        child: DataTypePicker(
         value: _type,
         types: types,
+        // урок: обводимо саме «Ціле число» (кількість рамок - ціле число)
+        decorate: l == null
+            ? null
+            : (t, tile) => t == DataTypes.int_
+                ? LessonTarget(lesson: l, name: 'form-type-int', radius: 14, child: tile)
+                : tile,
         // тип змінюється, поки немає записів
         onChanged: widget.typeLocked
             ? null
-            : (t) => setState(() {
+            : (t) {
+                setState(() {
                   _type = t;
                   _error = null;
-                }),
-      ),
+                });
+                _lessonFilled();
+              },
+      )),
       // «Список»: які варіанти обиратимуть під час огляду
       if (_type == DataTypes.choice) ...[
         const SizedBox(height: 14),
@@ -1248,7 +1401,20 @@ class _ParamFormState extends State<ParamForm> {
         const SizedBox(height: 14),
         Text(tr.unit, style: muted),
         const SizedBox(height: 4),
-        TextField(controller: _unit, style: TextStyle(color: AppColors.text)),
+        LessonTarget(
+          lesson: l,
+          name: 'form-unit',
+          radius: 14,
+          child: TextField(
+            controller: _unit,
+            focusNode: _unitFocus,
+            textInputAction: TextInputAction.done,
+            style: TextStyle(color: AppColors.text),
+            onChanged: (_) => _lessonFilled(),
+            onSubmitted: (_) => _lessonUnitDone(),
+            onTapOutside: l == null ? null : (_) => _unitFocus.unfocus(),
+          ),
+        ),
       ],
       const SizedBox(height: 10),
       Text(

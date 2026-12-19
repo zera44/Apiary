@@ -8,10 +8,8 @@ import '../screens/tutorial_screen.dart' show SandboxOpener, openSandboxReposito
 import 'guided.dart';
 import 'guided_lessons.dart';
 
-/// Режим навчання по розділах: `on` - при першому відкритті розділу його урок
-/// стартує сам. Ставиться з вибором на першому запуску («червона» - `on`,
-/// «синя» - `off`) і вмикається перемикачем у «Навчанні». У тих, хто вже
-/// пройшов перший запуск раніше, не заданий - тобто вимкнений.
+/// Вибір пігулки в знайомстві: `on` - пройти навчання, `off` - без навчання
+/// (див. [migrateBasicsMarks]). Уроки розділів самі не стартують - лише з «Навчання».
 const kTutorialModeKey = 'tutorial_mode';
 
 /// Навчання скинуто кнопкою в акаунті: знайомство треба пройти знову, хоч дані
@@ -54,7 +52,7 @@ Future<bool> introPending(Repository repo) async {
 }
 
 /// Скинути навчання: знайомство, уроки (пройдені, запущені, перервані),
-/// підказки й режим «по розділах» - усе як на першому запуску. Дані
+/// підказки й вибір пігулки - усе як на першому запуску. Дані
 /// (пасіки, склад, фінанси, нотатки) не чіпаються. Після цього застосунок
 /// треба перезапустити: знайомство почнеться, як уперше.
 Future<void> resetTutorial(Repository repo) async {
@@ -77,25 +75,27 @@ Future<int> lessonProgress(Repository real, String lessonId) async {
   return int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
 }
 
-/// «Базові поняття»: 11 екранів уроку (поставити вулик - 5, вітання, відкрити
-/// вулик, огляд - 2, параметри, «основа Vulyk»). Відсоток = пройдені екрани
-/// до всіх: на екрані з номером [passed] (з нуля) пройдено [passed] із 11.
-const kBasicsScreens = 11;
+/// «Базові поняття»: 10 екранів уроку (поставити вулик - 5, відкрити вулик,
+/// картка вулика, форма огляду, періодичність обходу, «основа Vulyk»). Відсоток = пройдені
+/// екрани до всіх: на екрані з номером [passed] (з нуля) пройдено [passed] із 10.
+const kBasicsScreens = 10;
 
 int basicsPercent(int passed) => (passed * 100 / kBasicsScreens).round().clamp(0, 99);
 
-/// З якого блоку «Продовжити» (за відсотком): вулик поставлено (екран 6) -
-/// 'openHive', огляд зроблено (9) - 'params', параметри (10) - 'core'.
+/// З якого блоку «Продовжити» (за відсотком): вулик поставлено (екран 5) -
+/// 'openHive', огляд зроблено (8) - 'round', періодичність задано (9) - 'core'.
 /// null - продовжувати нема з чого (урок на початку чи пройдений).
+/// Відсотки, збережені за старих схем екранів, потрапляють у найближчі блоки.
 String? basicsResumeStage(int pct) {
-  if (pct < basicsPercent(6) || pct >= 100) return null;
-  return pct < basicsPercent(9) ? 'openHive' : (pct < basicsPercent(10) ? 'params' : 'core');
+  if (pct < basicsPercent(5) || pct >= 100) return null;
+  if (pct < basicsPercent(8)) return 'openHive';
+  return pct < basicsPercent(9) ? 'round' : 'core';
 }
 
 /// Одноразово, на запуску: «Базові поняття», пройдені ще до відсотків (вступ є,
 /// позначок уроку немає).
-///  * обрали «синю» (режим навчання вимкнено) - урок не проходили: 0%;
-///  * «червона» і є справжня пасіка - її дає кінець уроку: пройдено (100%);
+///  * обрали «без навчання» - урок не проходили: 0%;
+///  * обрали навчання і є справжня пасіка - її дає кінець уроку: пройдено (100%);
 ///  * пасіки немає - урок кинули посередині: пісочниця жила лише в пам'яті й
 ///    зникла, тож скільки пройдено, вже не відновити - 0%.
 /// Позначка '0' каже, що урок запускали (далі відсоток росте як завжди).
@@ -105,8 +105,8 @@ Future<void> migrateBasicsMarks(Repository real) async {
   if (await real.getMeta('intro_done') == null) return;
   if (await real.getMeta(lessonDoneKey('basics')) != null) return;
   if (await real.getMeta(lessonProgressKey('basics')) != null) return;
-  final blue = await real.getMeta(kTutorialModeKey) == 'off';
-  if (!blue && (await real.listApiaries()).isNotEmpty) {
+  final skipped = await real.getMeta(kTutorialModeKey) == 'off';
+  if (!skipped && (await real.listApiaries()).isNotEmpty) {
     await real.setMeta(lessonDoneKey('basics'), '1');
   } else {
     await real.setMeta(lessonProgressKey('basics'), '0');
@@ -127,9 +127,6 @@ Future<void> saveLessonProgress(Repository? real, String lessonId, int percent) 
   final cur = int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
   if (p > cur) await real.setMeta(lessonProgressKey(lessonId), '$p');
 }
-
-/// Урок уже запускався сам (проходив чи ні) - удруге сам не стартує.
-String lessonSeenKey(String lessonId) => 'lesson_${lessonId}_seen';
 
 /// Розділи меню, у яких є свій урок: розділ -> id уроку з [kGuidedLessons].
 /// «Навчання» уроку не має (це сам список уроків), «Історія» сховано.
@@ -179,15 +176,9 @@ bool lessonAvailable(String lessonId) {
   return m == null || Modules.has(m);
 }
 
-/// Чим відкривати пісочницю, коли урок стартує сам (з екрана розділу); у тестах
-/// підміняється (там базу відкривають зі своєю фабрикою).
+/// Чим відкривати пісочницю для уроку-екскурсії; у тестах підміняється (там базу
+/// відкривають зі своєю фабрикою).
 SandboxOpener defaultSandboxOpener = openSandboxRepository;
-
-/// Автозапуск уроків розділів вимкнено (зараз сам стартує лише вступ);
-/// уроки відкриваються тільки з розділу «Навчання». Увімкнути - `true`.
-bool autoSectionLessonsEnabled = false;
-
-Future<bool> tutorialModeOn(Repository real) async => await real.getMeta(kTutorialModeKey) == 'on';
 
 Future<void> setTutorialMode(Repository real, bool on) =>
     real.setMeta(kTutorialModeKey, on ? 'on' : 'off');
@@ -238,32 +229,4 @@ Future<void> runGuidedLesson(
   } finally {
     await sandbox?.db.close();
   }
-}
-
-/// Режим навчання ввімкнено, урок цього розділу ще не запускався сам -
-/// запускає його й повертає true, коли він закрився. Інакше - false.
-Future<bool> maybeAutoLesson(
-  NavigatorState nav,
-  Repository real,
-  String section, {
-  SandboxOpener? openSandbox,
-}) async {
-  if (!autoSectionLessonsEnabled || !sectionAvailable(section)) return false;
-  final id = kSectionLessons[section];
-  final def = id == null ? null : guidedLessonById(id);
-  if (def == null || !await tutorialModeOn(real)) return false;
-  if (await real.getMeta(lessonSeenKey(def.id)) != null) return false;
-  await real.setMeta(lessonSeenKey(def.id), '1'); // раз на розділ, як би не закрили
-  if (!nav.mounted) return false;
-  await runGuidedLesson(nav, def, real: real, openSandbox: openSandbox);
-  return true;
-}
-
-/// Екран розділу щойно відкрито: у режимі навчання - його урок (раз).
-/// Викликається з `initState` екрана розділу; без режиму нічого не робить.
-void autoLessonOnOpen(BuildContext context, Repository repo, String section) {
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!context.mounted) return;
-    maybeAutoLesson(Navigator.of(context), repo, section).ignore();
-  });
 }

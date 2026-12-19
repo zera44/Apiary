@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -7,11 +9,11 @@ import '../ui/modules_tab.dart';
 import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/settings_part.dart';
+import '../ui/guide_bubble.dart' show lessonBubbleTop;
 import '../ui/theme.dart';
 import '../tutorial/lesson.dart';
 import 'settings_main_tab.dart';
 import 'templates_screen.dart';
-import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart';
 
 /// Шестерня «Налаштування» (головний екран; на карті - пункт меню ☰).
@@ -41,9 +43,9 @@ class GearButton extends StatelessWidget {
   }
 }
 
-/// «Налаштування»: вкладки «Головне» (розмір шрифту), «Шаблони» і «Акаунт»
-/// (вхід, синхронізація, резервні копії, видалення акаунта; свайпом теж).
-/// В уроці вкладки «Акаунт» немає (там - справжні дані). Параметри створюються й перейменовуються в
+/// «Налаштування»: розділи з меню ☰ (Загальне, Модулі, Шаблони, Акаунт).
+/// Урок «Шаблони» - одразу справжній розділ «Шаблони» (меню в уроці немає,
+/// у шапці стрілка «назад»). Параметри створюються й перейменовуються в
 /// «Таблиці параметрів» вулика. Історії тут немає - вона лише по картах.
 class SettingsScreen extends StatefulWidget {
   final Repository repo;
@@ -64,7 +66,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  int _tab = 0;
   late SettingsPart _part = widget.part;
   final _templates = GlobalKey<TemplatesScreenState>();
 
@@ -74,27 +75,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     final l = _lesson;
-    if (l == null) autoLessonOnOpen(context, widget.repo, 'settings');
     if (l != null) {
-      _tab = l.step >= 4 ? 1 : 0;
-      l.addListener(_onLesson);
       // продовжений урок: шаблон малювали - знову редактор
       if (l.step >= 5 && l.step <= 11) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _templates.currentState?.openNew());
       }
     }
-  }
-
-  @override
-  void dispose() {
-    _lesson?.removeListener(_onLesson);
-    super.dispose();
-  }
-
-  /// Урок сам гортає вкладки: «Головне» → «Шаблони».
-  void _onLesson() {
-    final want = (_lesson?.step ?? 0) >= 4 ? 1 : 0;
-    if (mounted && want != _tab) setState(() => _tab = want);
   }
 
   void _back() {
@@ -104,17 +90,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     Navigator.maybePop(context);
   }
-
-  Widget _tabButton(String text, int i) => Expanded(
-        child: PillButton(
-          text: text,
-          bg: _tab == i ? AppColors.accent : AppColors.darkBtn,
-          fg: _tab == i ? Colors.white : AppColors.text,
-          height: 40,
-          fontSize: 13,
-          onPressed: () => setState(() => _tab = i),
-        ),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -136,24 +111,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [
-              l == null
-                  ? TourTarget('settings-menu', child: NavTopBar(title: _part.label))
-                  : TopBar(title: tr.settingsTitle, onBack: _back),
-              if (l != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-                  child: Row(children: [
-                    _tabButton(tr.settingsTabMain, 0),
-                    const SizedBox(width: 8),
-                    _tabButton(tr.settingsTabTemplates, 1),
-                  ]),
-                ),
+              // той самий вигляд, що й без уроку (плашка меню); вийти з уроку - кнопкою виходу в картці
+              NavTopBar(
+                  title: l == null ? _part.label : SettingsPart.templates.label,
+                  decorateTitle: (w) => TourTarget('settings-menu', child: w)),
               Expanded(
                 child: l != null
-                    ? (_tab == 0
-                        ? MainSettingsTab(repo: widget.repo)
-                        : TemplatesScreen(
-                            key: _templates, repo: widget.repo, embedded: true, lesson: l))
+                    ? TemplatesScreen(
+                        key: _templates,
+                        repo: widget.repo,
+                        embedded: true,
+                        lesson: l,
+                        // місце під картку - над кнопкою «Створити шаблон», що лишається внизу
+                        lessonReserve: ValueListenableBuilder<double>(
+                          valueListenable: lessonBubbleTop,
+                          builder: (context, top, _) {
+                            final mq = MediaQuery.of(context);
+                            final bottom = mq.size.height - mq.padding.bottom - 72;
+                            final need = top > 0 ? bottom - top + 8 : 0.0;
+                            return SizedBox(height: math.max(kLessonReserve - 72, need));
+                          },
+                        ))
                     : switch (_part) {
                         SettingsPart.look =>
                           MainSettingsTab(key: ValueKey(_part), repo: widget.repo, part: _part),
@@ -166,8 +144,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         SettingsPart.account => AccountHubTab(key: ValueKey(_part), repo: widget.repo),
                       },
               ),
-              // місце під пасічника з хмаркою
-              if (l != null) const SizedBox(height: kLessonReserve),
             ]),
             const Positioned.fill(child: ScreenFrame()),
             if (l != null) Positioned.fill(child: LessonLayer(lesson: l, screen: 'settings')),

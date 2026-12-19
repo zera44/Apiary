@@ -14,7 +14,6 @@ import '../ui/whole_words.dart';
 import '../ui/theme.dart';
 import 'helpers_screen.dart';
 import 'map_screen.dart';
-import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart';
 
 /// Список пасік застосунку: тап відкриває карту, "+" — створює нову.
@@ -26,10 +25,10 @@ class ApiaryListScreen extends StatefulWidget {
   final bool tutorial;
 
   /// Урок: що робити наприкінці (див. [MapScreen.onLessonDone]).
-  final Future<void> Function(bool magic, String apiaryId)? onLessonDone;
+  final Future<void> Function(String apiaryId)? onLessonDone;
   final void Function(int percent)? onLessonProgress;
 
-  /// Назва пасіки, яку створює «+ Карта» (урок: як стане справжньою); без
+  /// Назва пасіки, яку створює «Додати карту» (урок: як стане справжньою); без
   /// неї - «Пасіка N» за пасіками [repo].
   final String? newApiaryName;
   const ApiaryListScreen(
@@ -58,7 +57,6 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
     super.initState();
     widget.repo.mapChanges.addListener(_reload);
     _reload();
-    if (!widget.tutorial) autoLessonOnOpen(context, widget.repo, 'apiaries');
   }
 
   @override
@@ -161,54 +159,44 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
       body: SafeArea(
         child: Stack(children: [
           ScreenColumn(children: [
-            Builder(builder: (bc) => TourTarget('apiaries-menu', child: TopBar(
+            Builder(builder: (bc) => TopBar(
               title: tr.myApiaries,
+              // ціль уроку - лише плашка «≡ Мої пасіки», а не вся шапка
+              decorateTitle: (w) => TourTarget('apiaries-menu', child: w),
               onBack: widget.tutorial ? () => Navigator.of(context).pop() : null,
               onTitleTap: widget.tutorial ? null : () => Scaffold.of(bc).openDrawer(),
               // помічники: запросити, хто вже має доступ (в уроці - ні)
               trailing: widget.tutorial
                   ? null
                   : TourTarget('apiaries-helper', child: Builder(builder: (bc) {
-                      // значок і підпис «Додати помічника» під ним (до двох рядків
-                      // цілими словами); уся пара - одна зона дотику
-                      const cap = TextStyle(fontSize: 11, height: 1.15);
-                      final w = widestWordOf(bc, tr.addHelper, cap) + 4;
+                      // лише значок (без напису під ним); підпис «Додати помічника» -
+                      // для диктора й підказка за довгим дотиком
                       return Tooltip(
                         message: tr.addHelper,
                         child: TapZone(
                           label: tr.addHelper,
                           onTap: () => HelpersScreen.open(context, widget.repo),
-                          child: SizedBox(
-                            width: w < 56 ? 56 : w,
-                            child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              Material(
-                                color: AppColors.roundBtn,
-                                shape: const CircleBorder(),
-                                child: SizedBox.square(
-                                    dimension: 34,
-                                    child: Icon(TablerIcons.user_plus, size: 20, color: AppColors.text)),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(tr.addHelper,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 2,
-                                  style: cap.copyWith(color: AppColors.text)),
-                            ]),
+                          child: Material(
+                            color: AppColors.roundBtn,
+                            shape: const CircleBorder(),
+                            child: SizedBox.square(
+                                dimension: 44,
+                                child: Icon(TablerIcons.user_plus, size: 22, color: AppColors.text)),
                           ),
                         ),
                       );
                     })),
-            ))),
+            )),
             Expanded(
               child: list == null
                   ? const Center(child: CircularProgressIndicator())
                   : list.isEmpty && widget.tutorial
                       // привітання: репліка згори, пасічник (beekeeper.webp; «укуси мене
-                      // бджола») на зріст займає решту екрана над «+ Карта»
+                      // бджола») на зріст займає решту екрана над «Додати карту»
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
                           child: LayoutBuilder(builder: (context, box) => Column(
-                              // репліка згори, пасічник - прямо над «+ Карта»
+                              // репліка згори, пасічник - прямо над «Додати карту»
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             // тісний екран і найбільший шрифт: репліка зменшується, а не

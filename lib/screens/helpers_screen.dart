@@ -213,29 +213,15 @@ class _HelpersScreenState extends State<HelpersScreen> {
                         labelText: tr.helperLogin,
                         hintText: tr.helperLoginHint,
                 // довга підказка - у два рядки, а не обрізана
-                hintMaxLines: 2,
+                hintMaxLines: 3,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _choice(
-                            tr.accessAll,
-                            _all,
-                            on ? () => setState(() => _all = true) : null,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _choice(
-                            tr.accessOne,
-                            !_all,
-                            on && _apiaries.isNotEmpty ? () => setState(() => _all = false) : null,
-                          ),
-                        ),
-                      ],
-                    ),
+                    // не вміщуються поруч (великий шрифт) - одна під одною
+                    ButtonRow(gap: 8, buttons: [
+                      _choice(tr.accessAll, _all, on ? () => setState(() => _all = true) : null),
+                      _choice(tr.accessOne, !_all, on && _apiaries.isNotEmpty ? () => setState(() => _all = false) : null),
+                    ]),
                     if (!_all && _apiaries.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       PickField<String>(
@@ -356,11 +342,11 @@ class _HelpersScreenState extends State<HelpersScreen> {
     ),
   );
 
-  Widget _choice(String text, bool selected, VoidCallback? onTap) => PillButton(
+  PillButton _choice(String text, bool selected, VoidCallback? onTap) => PillButton(
     text: text,
     bg: selected ? AppColors.accent : AppColors.darkBtn,
     fg: selected ? Colors.white : AppColors.text,
-    height: 38,
+    height: 48,
     fontSize: 13,
     onPressed: onTap,
   );

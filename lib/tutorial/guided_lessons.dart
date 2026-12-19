@@ -8,12 +8,12 @@ import '../data/finance.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../screens/apiary_list_screen.dart';
-import '../screens/feedback_screen.dart';
+import '../screens/feedback_chat_screen.dart';
 import '../screens/finance_screen.dart';
 import '../screens/qr_generate_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/stock_screen.dart';
-import '../services/feedback.dart';
+import '../services/feedback_chat.dart';
 import 'guided.dart';
 import 'lesson.dart';
 
@@ -27,32 +27,45 @@ String _t(List<String> texts, int i) => i < texts.length ? texts[i] : '';
 List<GuideStep> _stockSteps() {
   final t = tr.guideStock;
   return [
-    GuideStep.look(_t(t, 0), target: 'stock-tile-0', pic: LessonPic.laptop),
+    // весь екран складу
+    GuideStep.look(_t(t, 0), target: 'stock-screen', pic: LessonPic.laptop),
     GuideStep.look(_t(t, 1), target: 'stock-tile-0', pic: LessonPic.laptop),
     GuideStep.tap('stock-add', _t(t, 2), pic: LessonPic.laptop),
-    GuideStep.free(_t(t, 3), waitFor: 'stock-tile-3', form: 'stock-item-form', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 4), target: 'stock-tile-3', pic: LessonPic.smile),
-    GuideStep.tap('stock-out-0', _t(t, 5)),
-    GuideStep.look(_t(t, 6), target: 'stock-tile-0', pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 7), target: 'stock-in-0', pic: LessonPic.thinking),
-    GuideStep.tap('stock-tab-inventory', _t(t, 8), pic: LessonPic.thinking),
-    GuideStep.tap('stock-mode-list', _t(t, 9), pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 10), target: 'stock-take-save', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 11), pic: LessonPic.laptop),
+    // форма номенклатури - три кроки: назва, одиниця, «Зберегти» (кожен іде далі сам,
+    // щойно зроблено; «Скасувати» - крок назад)
+    GuideStep.free(_t(t, 3), target: 'stock-name', waitFor: 'stock-name-done', form: 'stock-item-form',
+        pic: LessonPic.scheming),
+    GuideStep.free(_t(t, 4), target: 'stock-unit-pcs', waitFor: 'stock-unit-done', form: 'stock-item-form',
+        pic: LessonPic.scheming),
+    GuideStep.free(_t(t, 5), target: 'stock-item-save', waitFor: 'stock-tile-1', form: 'stock-item-form',
+        pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 6), target: 'stock-tile-1', pic: LessonPic.smile),
+    GuideStep.tap('stock-out-0', _t(t, 7)),
+    // списання: кількість, потім «Списати» (далі - лише коли списання справді записане)
+    GuideStep.free(_t(t, 8), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
+    GuideStep.free(_t(t, 9), target: 'stock-move-save', waitFor: 'stock-written-off', form: 'stock-move-form'),
+    GuideStep.look(_t(t, 10), target: 'stock-tile-0', pic: LessonPic.thinking),
+    // прихід - справжній дотик, далі кількість і «Зберегти»
+    GuideStep.tap('stock-in-0', _t(t, 11), pic: LessonPic.thinking),
+    GuideStep.free(_t(t, 12), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
+    GuideStep.free(_t(t, 13), target: 'stock-move-save', waitFor: 'stock-received', form: 'stock-move-form'),
+    GuideStep.look(_t(t, 14), target: 'stock-tile-0', pic: LessonPic.smile),
+    GuideStep.tap('stock-tab-inventory', _t(t, 15), pic: LessonPic.thinking),
+    GuideStep.tap('stock-mode-list', _t(t, 16), pic: LessonPic.thinking),
+    // без виділення: просто пояснення й «Далі»
+    GuideStep.look(_t(t, 17), pic: LessonPic.thinking),
+    GuideStep.done(_t(t, 18), pic: LessonPic.laptop),
   ];
 }
 
-/// Три позиції; ліків менше за мінімум (за назвою «Апістан» - перша плитка).
+/// Одна позиція (з доданою - дві плитки); ліків менше за мінімум (за назвою «Апістан» -
+/// перша плитка): 8 шт при мінімумі 10 - «Час докупити»; урок списує 5 і докуповує 10.
 Future<void> _seedStock(Repository repo) async {
   if ((await repo.listStockItems()).isNotEmpty) return;
-  final meds = await repo.addStockItem('Апістан', 'уп');
-  await repo.receiveStock(meds, 6, total: 900);
-  await repo.writeOffStock(meds, 1, comment: 'Осіння обробка');
+  final meds = await repo.addStockItem('Апістан', 'шт');
+  await repo.receiveStock(meds, 10, total: 900);
+  await repo.writeOffStock(meds, 2, comment: 'Осіння обробка');
   await repo.updateStockItem(meds, minQuantity: (10,));
-  final frames = await repo.addStockItem('Рамки', 'шт');
-  await repo.receiveStock(frames, 40, total: 1600);
-  final sugar = await repo.addStockItem('Цукор', 'кг');
-  await repo.receiveStock(sugar, 12, total: 480);
 }
 
 // ---------------------------------------------------------------------------
@@ -82,14 +95,18 @@ List<GuideStep> _financeSteps() {
     GuideStep.look(_t(t, 0), pic: LessonPic.scheming),
     GuideStep.look(_t(t, 1), target: 'fin-segment', pic: LessonPic.scheming),
     GuideStep.look(_t(t, 2), target: 'fin-period', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 3), target: 'fin-donut', pic: LessonPic.surprised),
-    GuideStep.look(_t(t, 4), pic: LessonPic.surprised),
-    GuideStep.tap('fin-add', _t(t, 5), pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 6), target: 'fin-add-scan', pic: LessonPic.laptop),
-    GuideStep.free(_t(t, 7), waitFor: 'fin-donut', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 8), target: 'fin-receipt', pic: LessonPic.laptop),
-    GuideStep.look(_t(t, 9), target: 'fin-menu', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 10)),
+    // на великому шрифті замість кільця - смуга
+    GuideStep.look(_t(t, 3), target: 'fin-donut', pic: LessonPic.surprised,
+        bigFontText: _t(tr.guideFinanceBar, 0)),
+    // категорія справжня: торкнись - її операції, «Далі» - назад до фінансів
+    GuideStep.tap('fin-cat-0', _t(t, 4), pic: LessonPic.surprised),
+    GuideStep.look(_t(t, 5), target: 'fin-history-list', pic: LessonPic.surprised, popOnNext: true),
+    GuideStep.tap('fin-add', _t(t, 6), pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 7), target: 'fin-add-scan', pic: LessonPic.laptop),
+    GuideStep.free(_t(t, 8), waitFor: 'fin-donut', pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 9), target: 'fin-receipt', pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 10), target: 'fin-menu', pic: LessonPic.thinking),
+    GuideStep.done(_t(t, 11)),
   ];
 }
 
@@ -104,8 +121,9 @@ List<GuideStep> _apiariesSteps() {
     GuideStep.look(_t(t, 1), target: 'apiaries-card-0', pic: LessonPic.smile),
     GuideStep.look(_t(t, 2), target: 'apiaries-new', pic: LessonPic.blueprint),
     GuideStep.look(_t(t, 3), target: 'apiaries-helper', pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 4), target: 'apiaries-menu', pic: LessonPic.professor),
-    GuideStep.done(_t(t, 5), pic: LessonPic.smile),
+    // меню справжнє: відкрити; далі «Навчання» в ньому - урок пройдено
+    GuideStep.tap('apiaries-menu', _t(t, 4), pic: LessonPic.professor),
+    GuideStep.done(_t(t, 5), target: 'nav-tutorial', pic: LessonPic.smile, tapToFinish: true),
   ];
 }
 
@@ -120,7 +138,7 @@ List<GuideStep> _assistantSteps() {
     GuideStep.look(_t(t, 1), target: 'assistant-mic', pic: LessonPic.robot),
     GuideStep.look(_t(t, 2), target: 'assistant-chooser', pic: LessonPic.robot),
     GuideStep.look(_t(t, 3), target: 'assistant-convs', pic: LessonPic.robot),
-    GuideStep.look(_t(t, 4), pic: LessonPic.robot),
+    GuideStep.look(_t(t, 4), target: 'assistant-new-chat', pic: LessonPic.robot),
     GuideStep.done(_t(t, 5), pic: LessonPic.robot),
   ];
 }
@@ -132,11 +150,22 @@ List<GuideStep> _assistantSteps() {
 List<GuideStep> _settingsSteps() {
   final t = tr.guideSettings;
   return [
-    GuideStep.look(_t(t, 0), target: 'settings-menu', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 1), target: 'settings-language', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 2), target: 'settings-textsize', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 3), target: 'settings-notifications', pic: LessonPic.templates),
-    GuideStep.done(_t(t, 4), pic: LessonPic.templates),
+    // меню справжнє: відкрити й обрати «Загальне»
+    GuideStep.tap('settings-menu', _t(t, 0), pic: LessonPic.templates),
+    GuideStep.tap('nav-set-look', _t(t, 1), pic: LessonPic.templates),
+    GuideStep.look(_t(t, 2), target: 'settings-language', pic: LessonPic.templates),
+    // шрифт - справжній вибір: людина сама змінює рівень і торкається «Далі»
+    GuideStep.tryIt(_t(t, 3), target: 'settings-textsize', pic: LessonPic.templates),
+    // сповіщення типово вимкнені: торкнись, увімкни й налаштуй (час і дні), «Зберегти»
+    // крок іде далі, лише коли екран «Сповіщення» справді відкрито (дотик повз плитку,
+    // у її полях, нічого не відкриває й не пропускає кроків)
+    GuideStep.free(_t(t, 4), waitFor: 'notif-enabled', target: 'settings-notifications', pic: LessonPic.templates),
+    GuideStep.tap('notif-enabled', _t(t, 5), pic: LessonPic.templates),
+    GuideStep.look(_t(t, 6), target: 'notif-times', pic: LessonPic.templates),
+    GuideStep.tryIt(_t(t, 7), target: 'notif-days', pic: LessonPic.templates),
+    GuideStep.free(_t(t, 8),
+        waitFor: 'settings-notifications', form: 'notif-save', target: 'notif-save', pic: LessonPic.templates),
+    GuideStep.done(_t(t, 9), pic: LessonPic.templates),
   ];
 }
 
@@ -169,7 +198,8 @@ Future<void> _seedFinance(Repository repo) async {
 
 // ---------------------------------------------------------------------------
 
-/// Уроки-екскурсії в плитках «Навчання» (після уроків з [kLessons]).
+/// Уроки-екскурсії в плитках «Навчання» (після уроків з [kLessons]). Уроки модулів -
+/// у порядку меню: Склад, Фінанси, QR-код, ШІ-помічник.
 List<GuidedLesson> get kGuidedLessons => [
       GuidedLesson(
         id: 'apiaries',
@@ -179,16 +209,6 @@ List<GuidedLesson> get kGuidedLessons => [
         start: (repo) async {
           await seedGuideApiary(repo);
           return ApiaryListScreen(repo: repo);
-        },
-      ),
-      GuidedLesson(
-        id: 'qr',
-        title: () => tr.qrCode,
-        image: 'assets/guide/beekeeper_professor.webp',
-        steps: _qrSteps,
-        start: (repo) async {
-          final a = await seedGuideApiary(repo);
-          return QrGenerateScreen(repo: repo, apiary: a);
         },
       ),
       GuidedLesson(
@@ -209,6 +229,16 @@ List<GuidedLesson> get kGuidedLessons => [
         start: (repo) async {
           await _seedFinance(repo);
           return FinanceScreen(repo: repo);
+        },
+      ),
+      GuidedLesson(
+        id: 'qr',
+        title: () => tr.qrCode,
+        image: 'assets/guide/beekeeper_professor.webp',
+        steps: _qrSteps,
+        start: (repo) async {
+          final a = await seedGuideApiary(repo);
+          return QrGenerateScreen(repo: repo, apiary: a);
         },
       ),
       GuidedLesson(
@@ -234,9 +264,8 @@ List<GuidedLesson> get kGuidedLessons => [
         title: () => tr.feedbackTitle,
         image: 'assets/guide/beekeeper_mailbox_bee.webp',
         steps: _feedbackSteps,
-        // у уроці нічого не надсилається
-        start: (repo) async =>
-            FeedbackScreen(repo: repo, send: (_) async => FeedbackResult.sent),
+        // справжній екран розмови; в уроці нічого не надсилається
+        start: (repo) async => FeedbackChatScreen(chat: FeedbackChat.lesson(repo), repo: repo),
       ),
     ];
 

@@ -3,6 +3,8 @@ import 'package:flutter/scheduler.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../ui/common.dart';
+import '../ui/fin_stack_row.dart' show finBigFont;
 import '../ui/guide_bubble.dart';
 import '../ui/mode_toggle.dart';
 import '../ui/theme.dart';
@@ -39,20 +41,54 @@ class GuideStep {
   /// Останній крок: «Завершити ✓».
   final bool done;
 
+  /// Текст на великому шрифті (від 1.3, [finBigFont]), коли екран там
+  /// малює інше (у «Фінансах» - смуга замість кільця).
+  final String? bigFontText;
+
+  /// «Далі» спершу закриває екран, відкритий попереднім кроком (повертає назад).
+  final bool popOnNext;
+
+  /// Крок «спробуй»: ціль можна торкатися (змінити шрифт тощо), далі - кнопкою «Далі».
+  final bool tryIt;
+
+  /// Останній крок: торкнутися цілі (напр., «Навчання» в меню) - урок пройдено
+  /// (100%); сама ціль поза уроком не спрацьовує - з уроку повертаємось у «Навчання».
+  final bool tapToFinish;
+
   const GuideStep.tap(this.target, this.text, {this.pic = LessonPic.smile})
     : tap = true,
       free = false,
       waitFor = null,
       form = null,
-      done = false;
+      done = false,
+      bigFontText = null,
+      popOnNext = false,
+      tryIt = false,
+      tapToFinish = false;
 
   /// Пасічник розповідає (ціль, якщо є, - лише підсвічена), «Продовжити».
-  const GuideStep.look(this.text, {this.target, this.pic = LessonPic.smile})
+  const GuideStep.look(this.text,
+      {this.target, this.pic = LessonPic.smile, this.bigFontText, this.popOnNext = false})
     : tap = false,
       free = false,
       waitFor = null,
       form = null,
-      done = false;
+      done = false,
+      tryIt = false,
+      tapToFinish = false;
+
+  /// Крок «спробуй»: пасічник просить щось зробити на цілі (її можна торкатися),
+  /// потім «Далі».
+  const GuideStep.tryIt(this.text, {required String this.target, this.pic = LessonPic.smile})
+    : tap = false,
+      free = false,
+      waitFor = null,
+      form = null,
+      done = false,
+      bigFontText = null,
+      popOnNext = false,
+      tryIt = true,
+      tapToFinish = false;
 
   /// Вільний крок: натискати можна все, далі - коли на екрані з'явиться [waitFor].
   const GuideStep.free(
@@ -63,14 +99,21 @@ class GuideStep {
     this.pic = LessonPic.smile,
   }) : tap = false,
        free = true,
-       done = false;
+       done = false,
+       bigFontText = null,
+       popOnNext = false,
+       tryIt = false,
+      tapToFinish = false;
 
-  const GuideStep.done(this.text, {this.target, this.pic = LessonPic.smile})
+  const GuideStep.done(this.text, {this.target, this.pic = LessonPic.smile, this.tapToFinish = false})
     : tap = false,
       free = false,
       waitFor = null,
       form = null,
-      done = true;
+      done = true,
+      bigFontText = null,
+      popOnNext = false,
+      tryIt = false;
 }
 
 /// Текст хмарки з розміткою: [кнопка] - виділено, {завдання} - напівжирно.
@@ -115,7 +158,7 @@ class TourTarget extends StatefulWidget {
   }
 
   /// Верх нижньої панелі екрана (глобально): цілі поза прокруткою, що стоять
-  /// унизу одна над одною («+ Карта», «Згенерувати», поле вводу помічника…).
+  /// унизу одна над одною («Додати карту», «Згенерувати», поле вводу помічника…).
   /// Картка уроку стоїть над нею. Немає панелі - [screenBottom].
   /// [inset] - системний відступ знизу (панель навігації телефона): кнопка
   /// над ним усе одно «внизу».
@@ -183,6 +226,37 @@ class _TourTargetState extends State<TourTarget> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Вікно (форма) в уроці-екскурсії: відкривається всередині уроку
+/// ([showLessonDialog]); поки воно відкрите, репліка - хмаринкою без пасічника
+/// вгорі екрана ([LessonHint]), вікно - під нею, клавіатура знизу нічого з уроку
+/// не ховає. Поза уроком - звичайне вікно.
+Future<T?> showLessonDialog<T>({required BuildContext context, required WidgetBuilder builder}) {
+  final inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+  return showDialog<T>(
+    context: context,
+    useRootNavigator: !inLesson,
+    // в уроці: репліка - хмаринкою вгорі ([LessonHint]), вікно під нею
+    builder: (c) => !inLesson ? builder(c) : LessonDialogScope(child: Builder(builder: builder)),
+  );
+}
+
+/// Ціль уроку-екскурсії у вікні поверх уроку (форма списання тощо): затемнення
+/// уроку туди не сягає, тож медовий ободок малює сама ціль - коли поточний
+/// крок вказує на неї ([GuideHost.ringTarget]).
+class TourRing extends StatelessWidget {
+  final String name;
+  final Widget child;
+  final double radius;
+  const TourRing(this.name, {super.key, required this.child, this.radius = 999});
+
+  @override
+  Widget build(BuildContext context) => TourTarget(name,
+      child: ValueListenableBuilder<String?>(
+          valueListenable: GuideHost.ringTarget,
+          builder: (_, t, c) => HoneyRing(on: t == name, radius: radius, child: c!),
+          child: child));
+}
+
 /// Урок-екскурсія з плиток «Навчання».
 class GuidedLesson {
   final String id;
@@ -235,6 +309,9 @@ class GuideHost extends StatefulWidget {
     this.onStep,
   });
 
+  /// Ціль поточного кроку (для [TourRing]); без уроку - null.
+  static final ringTarget = ValueNotifier<String?>(null);
+
   @override
   State<GuideHost> createState() => GuideHostState();
 }
@@ -270,11 +347,13 @@ class GuideHostState extends State<GuideHost>
     _ticker = createTicker(_tick)..start();
     LessonSlack.height.value = kLessonReserve;
     LessonLevel.reset(); // новий урок - картка з першого кроку на своєму рівні
+    GuideHost.ringTarget.value = _cur.target;
   }
 
   @override
   void dispose() {
     LessonSlack.height.value = 0;
+    GuideHost.ringTarget.value = null;
     _ticker.dispose();
     super.dispose();
   }
@@ -336,6 +415,7 @@ class GuideHostState extends State<GuideHost>
       _formSeen = false;
       _formGone = null;
     });
+    GuideHost.ringTarget.value = _cur.target;
     widget.onStep?.call(i, widget.steps.length);
   }
 
@@ -354,6 +434,15 @@ class GuideHostState extends State<GuideHost>
   /// «Назад» в уроці: закриває відкритий екран і повертає на попередній крок
   /// (той, чия ціль знову на екрані); на першому екрані - крок назад, а з
   /// першого кроку - вихід із уроку.
+  void _next() {
+    if (!_cur.popOnNext) return _go(_step + 1);
+    final from = _step;
+    _nav.currentState?.maybePop();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _step == from) _go(from + 1);
+    });
+  }
+
   void _back() {
     if (_finished) return;
     final nav = _nav.currentState;
@@ -381,11 +470,16 @@ class GuideHostState extends State<GuideHost>
   bool _allows(Offset p) {
     final s = _cur;
     if (s.free) return true;
-    return s.tap && (_target?.contains(p) ?? false);
+    if (s.tapToFinish) return false; // дотик ловить [_onUp]: урок пройдено
+    return (s.tap || s.tryIt) && (_target?.contains(p) ?? false);
   }
 
   void _onUp(PointerUpEvent e) {
     final s = _cur;
+    if (s.tapToFinish) {
+      if (_target?.contains(e.localPosition) ?? false) _done();
+      return;
+    }
     if (!s.tap || !(_target?.contains(e.localPosition) ?? false)) return;
     final from = _step;
     // спершу відпрацює сама кнопка, потім - наступний крок
@@ -399,10 +493,11 @@ class GuideHostState extends State<GuideHost>
     final s = _cur;
     final cue = LessonCue(
       screen: '',
-      text: guideSpans(s.text),
+      text: guideSpans(s.bigFontText != null && finBigFont(context) ? s.bigFontText! : s.text),
       pic: s.pic,
-      onContinue: !s.tap && !s.free && !s.done ? () => _go(_step + 1) : null,
-      onDone: s.done ? _done : null,
+      onContinue: !s.tap && !s.free && !s.done ? _next : null,
+      // крок «торкнись, щоб завершити» - без кнопки: завершує дотик по цілі
+      onDone: s.done && !s.tapToFinish ? _done : null,
     );
     final pad = MediaQuery.paddingOf(context);
     // на весь екран: картка росте вгору від свого місця й ловить дотики цілком
@@ -410,7 +505,10 @@ class GuideHostState extends State<GuideHost>
       clipBehavior: Clip.none,
       // є нижня панель - картка й «Завершити» одразу над нею
       children: lessonPicScene(cue,
-          onFinish: _exit, finishHint: _exitHint && _step == 0, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
+          onFinish: _exit,
+          finishHint: _exitHint && _step == 0,
+          // «Назад» - з другого кроку: повертає крок разом із тим, що він відкрив
+          onBack: _step > 0 ? _back : null, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
     );
     return PopScope(
       canPop: false,
@@ -437,6 +535,15 @@ class GuideHostState extends State<GuideHost>
                 ),
               ),
               Positioned.fill(child: LessonGate(allow: _allows)),
+              // «торкнись, щоб завершити»: ворота дотик не пропускають, тож його ловимо
+              // над ними (сама ціль, напр. «Навчання» в меню, не спрацьовує)
+              if (s.tapToFinish)
+                Positioned.fill(
+                  child: Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerUp: _onUp,
+                  ),
+                ),
               if (!s.free)
                 Positioned.fill(
                   child: IgnorePointer(

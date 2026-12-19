@@ -29,6 +29,9 @@ class LessonDef {
   /// Скільки кроків в уроці (для відсотка проходження).
   final int steps;
 
+  /// «Назад» з кроку (див. [LessonBackPlan]); на першому кроці - null.
+  final LessonBackPlan? Function(int step)? back;
+
   const LessonDef({
     required this.id,
     required this.title,
@@ -38,6 +41,7 @@ class LessonDef {
     this.setup,
     this.checkpoint = _same,
     this.steps = 1,
+    this.back,
   });
 
   static int _same(int s) => s;
@@ -48,10 +52,14 @@ TextSpan _h(String s) => GuideBubble.highlight(s);
 
 /// Ключі медової підказки «Обходи» - три базові характеристики обходу.
 const kVisitKeys = ['visit_period', 'visit_left', 'visit_start'];
-const kVisitsGroup = 'Обходи';
 
-/// Характеристика, яку урок «Групи показників» переносить в «Обходи».
-const kLessonVisitKey = 'visit_start';
+/// Група, яку створює урок «Групи показників» (мовою інтерфейсу).
+String get kVisitsGroup => tr.lessonVisitsGroup;
+
+/// Характеристика, яку урок «Групи показників» переносить в «Обходи»:
+/// періодичність (дата обходу й дні до нього вже на плитках картки вулика -
+/// у групі вони б повторились).
+const kLessonVisitKey = 'visit_period';
 
 // ---------------------------------------------------------------------------
 // 1. Обходи
@@ -80,27 +88,36 @@ LessonCue? paramsLessonScript(LessonController c) {
         _h(tr.lp3b),
       ]);
     case 4:
+      // етап 1 з 2: назва. «Далі» - лише коли назву вписано (інакше форма каже, чого бракує)
       return LessonCue(
         screen: 'param-form',
         pic: LessonPic.blueprint,
-        // «Скасувати» закриває форму, урок повертається на «Створити параметр»
-        allow: const ['form-cancel'],
-        onContinue: () => c.go(5),
-        text: [
-          _t(tr.lp4),
-        ],
+        highlight: const ['form-name'],
+        // «Скасувати» закриває форму, урок повертається на «Створити параметр»;
+        // «Далі» немає: назву вписано - «Готово» на клавіатурі чи вибір типу
+        allow: const ['form-cancel', 'form-name'],
+        // назва параметра - медовим, як назва кнопки
+        text: [_t(tr.lp4a), _h(tr.lp4b), _t(tr.lp4c), _h(tr.quoted(tr.lessonFramesParam)), _t(tr.lp4d)],
       );
     case 5:
+      // тип значення - «Ціле число» (назву ще можна поправити); потім одиниці «шт»;
+      // вписано - «Не забудь зберегти»
+      final isInt = c.data['ptype'] == DataTypes.int_;
+      if (!isInt) {
+        return LessonCue(
+          screen: 'param-form',
+          pic: LessonPic.scheming,
+          highlight: const ['form-type-int'],
+          allow: const ['form-cancel', 'form-name'],
+          text: [_t(tr.lp5a), _h(tr.quoted(tr.lessonFramesParam)), _t(tr.lp5a2), _h(tr.lp5b), _t(tr.lp5c)],
+        );
+      }
       return LessonCue(
         screen: 'param-form',
         pic: LessonPic.scheming,
-        allowAll: true,
-        deny: const ['form-save'],
-        text: [
-          _t(tr.lp5a),
-          GuideBubble.task(tr.lp5b),
-          _t(tr.lp5c),
-        ],
+        highlight: const ['form-unit'],
+        allow: const ['form-cancel', 'form-name', 'form-type-int'],
+        text: [_t(tr.lp5unitA), _h(tr.lp5unitB), _t('.')],
       );
     case 6:
       return LessonCue(
@@ -120,6 +137,8 @@ LessonCue? paramsLessonScript(LessonController c) {
       return LessonCue(screen: 'params', pic: LessonPic.surprised, highlight: const ['new-group'], text: [
         _t(tr.lp8a),
         _h(tr.lp8b),
+        _t(' '),
+        _h(tr.quoted(kVisitsGroup)),
         _t('.'),
       ]);
     case 9:
@@ -134,7 +153,7 @@ LessonCue? paramsLessonScript(LessonController c) {
       // характеристика обходу - перенести в «Обходи»: тап по ній - вікно дій
       return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-visit-row'], text: [
         _t(tr.lp10a),
-        _h(tr.quoted(c.data['visit'] ?? 'Дата останнього обходу')),
+        _h(tr.quoted(c.data['visit'] ?? tr.lessonVisitParam)),
         _t('.'),
       ]);
     case 11:
@@ -196,6 +215,28 @@ int _paramsCheckpoint(int s) => switch (s) {
       _ => s,
     };
 
+/// «Назад» в уроці «Групи показників»: крок повертається разом із тим, що він
+/// відкрив (вікно закривається) чи змінив у пісочниці (урок наново з того кроку).
+LessonBackPlan? _paramsBack(int s) {
+  const pop = LessonBackMode.popWindow, same = LessonBackMode.inPlace, re = LessonBackMode.relaunch;
+  return switch (s) {
+    2 => lessonBack(1, re), // панель вулика закрита
+    3 => lessonBack(2, pop), // «Таблиця параметрів» закрита, панель відкрита
+    4 => lessonBack(3, pop), // форма нового параметра закрита
+    5 || 6 => lessonBack(s - 1, same),
+    7 => lessonBack(3, re), // створеного параметра ще немає
+    8 => lessonBack(7, same),
+    9 => lessonBack(8, pop), // вікно нової групи закрите
+    10 => lessonBack(8, re), // групи «Обходи» ще немає
+    11 || 12 => lessonBack(10, pop), // вікно дій / вибору групи закрите
+    13 => lessonBack(10, re), // характеристика ще не в «Обходах»
+    14 => lessonBack(13, same),
+    15 => lessonBack(14, re), // параметр знову в картці
+    16 => lessonBack(15, re), // знову «Таблиця параметрів»
+    _ => null,
+  };
+}
+
 /// Карта уроку 1: 3 вулики й 2 лежаки; зроблене до кроку - уже зроблено.
 Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
   final aid = await repo.addApiary('Пасіка');
@@ -228,7 +269,7 @@ Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
     }
   }
   if (step >= 10) {
-    // «Дата останнього обходу» перенесена в «Обходи» (крок 12)
+    // «Періодичність обходу» перенесена в «Обходи» (крок 12)
     final ids = <String>[];
     if (step >= 13) {
       final id = await repo.baseParameterId('hive', kLessonVisitKey);
@@ -252,7 +293,7 @@ LessonCue? templatesLessonScript(LessonController c) {
       ]);
     case 2:
       // налаштування - у меню ☰; в уроці меню немає, тож відкриваємо самі
-      return LessonCue(screen: 'map', onContinue: () => c.go(3), text: [
+      return LessonCue(screen: 'map', highlight: const ['map-menu'], allow: const ['map-menu'], text: [
         _t(tr.lt2a),
         _h(tr.settingsQuoted),
         _t(tr.lt2b),
@@ -260,7 +301,7 @@ LessonCue? templatesLessonScript(LessonController c) {
     case 3:
       return LessonCue(screen: 'settings', onContinue: () => c.go(4), text: [
         _t(tr.lt3a),
-        _h(tr.quoted(tr.settingsTabMain)),
+        _h(tr.quoted(tr.templates)),
         _t(tr.lt3b),
       ]);
     case 4:
@@ -345,6 +386,23 @@ LessonCue? templatesLessonScript(LessonController c) {
   return null;
 }
 
+/// «Назад» в уроці «Шаблони»: вікна закриваються, редактор сам повертає свої
+/// плитки (знімок на початку кроку), збережений шаблон знову в редакторі.
+LessonBackPlan? _templatesBack(int s) {
+  const pop = LessonBackMode.popWindow, same = LessonBackMode.inPlace, scr = LessonBackMode.screen;
+  return switch (s) {
+    2 || 4 => lessonBack(s - 1, same),
+    3 => lessonBack(2, pop), // «Налаштування» закриті
+    5 => lessonBack(4, pop), // редактор закритий
+    6 => lessonBack(5, pop), // вікно вибору плиток закрите
+    7 => lessonBack(6, scr, fallback: 5), // вікно гортається назад до вуликів
+    >= 8 && <= 13 => lessonBack(s - 1, scr, fallback: 5),
+    14 => lessonBack(13, pop), // вікно назви закрите
+    15 => lessonBack(13, scr, fallback: 5), // шаблон знову в редакторі, ще не збережений
+    _ => null,
+  };
+}
+
 int _templatesCheckpoint(int s) => switch (s) {
       < 1 => 1,
       >= 5 && <= 14 => 5,
@@ -377,6 +435,7 @@ List<LessonDef> get kLessons => [
     setup: _paramsSetup,
     checkpoint: _paramsCheckpoint,
     steps: 16,
+    back: _paramsBack,
   ),
   LessonDef(
     id: 'templates',
@@ -386,6 +445,7 @@ List<LessonDef> get kLessons => [
     setup: _templatesSetup,
     checkpoint: _templatesCheckpoint,
     steps: 15,
+    back: _templatesBack,
   ),
   // QR-код, Склад, Фінанси - уроки-екскурсії (guided_lessons.dart)
 ];

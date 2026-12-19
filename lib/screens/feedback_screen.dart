@@ -7,7 +7,6 @@ import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/theme.dart';
 import '../l10n/l10n.dart';
-import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart';
 
 /// Зворотний зв'язок (пункт бічного меню): поле для тексту, який
@@ -29,12 +28,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   final _ctrl = TextEditingController();
   String? _error;
   bool _sending = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.repo != null) autoLessonOnOpen(context, widget.repo!, 'feedback');
-  }
 
   @override
   void dispose() {

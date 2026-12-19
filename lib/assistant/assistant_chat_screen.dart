@@ -23,7 +23,6 @@ import 'assistant_queue.dart';
 import 'assistant_store.dart';
 import 'assistant_tools.dart';
 import 'assistant_voice.dart';
-import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart';
 
 /// Чат із помічником «Пасічник»: відповіді - хмарками пасічника,
@@ -146,7 +145,6 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
   @override
   void initState() {
     super.initState();
-    if (!widget.docked) autoLessonOnOpen(context, widget.repo, 'assistant');
     final q = widget.queue;
     // свій великий мікрофон - без загальної смужки «Голосовий ввід»
     VoiceInputHost.ownMicrophone(_input);
@@ -758,12 +756,12 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
           onPressed: _conversations,
           icon: Icon(TablerIcons.messages, color: AppColors.create, size: 26),
         )),
-        IconButton(
+        TourTarget('assistant-new-chat', child: IconButton(
           key: const ValueKey('assistant-new-chat'),
           tooltip: tr.assistantNewChat,
           onPressed: _newChat,
           icon: Icon(TablerIcons.message_plus, color: AppColors.create, size: 28),
-        ),
+        )),
       ],
     ),
   );

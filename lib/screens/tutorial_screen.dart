@@ -15,6 +15,7 @@ import '../tutorial/guided.dart';
 import '../tutorial/guided_lessons.dart';
 import '../tutorial/lessons.dart';
 import '../ui/common.dart';
+import '../ui/guide_bubble.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/text_scale.dart';
 import '../ui/theme.dart';
@@ -53,12 +54,17 @@ class TutorialScreen extends StatefulWidget {
 
   /// Одразу відкрити урок з [kLessons] з таким id (напр., з кроку знайомства).
   final String? startLessonId;
+
+  /// Щойно пройдено «Базові поняття»: пасічник пропонує урок «Мої пасіки»
+  /// («Пізніше»; урок відкриває плитка в ободку), поки його не пройдено; після «Моїх пасік» - «Групи показників».
+  final bool offerApiaries;
   const TutorialScreen(
       {super.key,
       this.openSandbox = openSandboxRepository,
       this.realRepo,
       this.autoStart = false,
-      this.startLessonId});
+      this.startLessonId,
+      this.offerApiaries = false});
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
@@ -67,8 +73,24 @@ class TutorialScreen extends StatefulWidget {
 class _TutorialScreenState extends State<TutorialScreen> {
   bool _opening = false;
 
-  /// Режим «навчання по розділах» (null - ще читається).
-  bool? _mode;
+  /// Картка пасічника з пропозицією уроку: 'apiaries' («Мої пасіки») чи 'params'
+  /// («Групи показників»); null - немає (див. [TutorialScreen.offerApiaries]).
+  late String? _offer = widget.offerApiaries ? 'apiaries' : null;
+
+  /// Плитка, на яку вказує пасічник: прокручується вище за його картку.
+  final _offerTileKey = GlobalKey();
+  String? _offerShown;
+
+  void _showOfferTile() {
+    if (_offer == _offerShown) return;
+    _offerShown = _offer;
+    if (_offer == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _offerTileKey.currentContext;
+      if (!mounted || c == null) return;
+      Scrollable.ensureVisible(c, alignment: 0.0, duration: const Duration(milliseconds: 300));
+    });
+  }
 
   /// Розгорнутий розділ «Навчання» (rounds / settings / modules); null - усі згорнуті.
   String? _openSection = 'rounds';
@@ -85,21 +107,19 @@ class _TutorialScreenState extends State<TutorialScreen> {
       out[id] = await lessonProgress(real, id);
     }
     if (!mounted) return;
-    setState(() => _progress
-      ..clear()
-      ..addAll(out));
+    setState(() {
+      _progress
+        ..clear()
+        ..addAll(out);
+      // запропонований урок уже пройдено - пропонувати нічого
+      if (_offer != null && (out[_offer!] ?? 0) >= 100) _offer = null;
+    });
   }
 
   @override
   void initState() {
     super.initState();
-    final real = widget.realRepo;
     _loadProgress();
-    if (real != null) {
-      tutorialModeOn(real).then((v) {
-        if (mounted) setState(() => _mode = v);
-      });
-    }
     if (widget.autoStart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _basics();
@@ -128,6 +148,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
     // перерваний урок: продовжити з початку блоку (вулик поставлено / огляд зроблено…)
     String? stage;
     final real0 = widget.realRepo;
+    // урок уже проходили: наприкінці спитати, чи зберегти пасіку з уроку
+    final wasDone = real0 != null && await real0.getMeta(lessonDoneKey('basics')) == '1';
     if (real0 != null && !widget.autoStart) {
       final pct = await lessonProgress(real0, 'basics');
       if (basicsResumeStage(pct) != null) {
@@ -164,7 +186,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
       // одразу після вибору пігулки — без анімації переходу: екран «Мої пасіки»
       // уроку стає на місце такого самого порожнього, нічого не смикається
       void onProgress(int p) => saveLessonProgress(widget.realRepo, 'basics', p);
-      Future<void> onDone(bool magic, String apiaryId) async {
+      Future<void> onDone(String apiaryId) async {
             if (finishing) return;
             // Кінець уроку: пасіка з уроку стає справжньою, далі —
             // справжня карта (пасічник уже не веде)
@@ -175,8 +197,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
             }
             finishing = true;
             await real.setMeta(lessonDoneKey('basics'), '1');
-            // після повного огляду меню знайомство скінчилось; «синя» ще покаже меню
-            if (magic) AppTextScale.endIntro();
+            // урок пройдено - знайомство скінчилось, шрифт знову свій
+            AppTextScale.endIntro();
             // початкове навчання пройдено — більше не пропонувати з нуля
             await real.setMeta('intro_done', '1');
             // навчання скинули: дані вже є, пасіку з уроку вдруге не переносимо
@@ -186,6 +208,39 @@ class _TutorialScreenState extends State<TutorialScreen> {
             final existing = replay
                 ? (await real.startApiary() ?? (await real.listApiaries()).firstOrNull)
                 : null;
+            if (existing == null &&
+                (wasDone || (await real.listApiaries()).isNotEmpty)) {
+              // повтор уроку: нову «Пасіку N» - лише за згодою (перше
+              // проходження переносить її саме)
+              final keep = nav.mounted &&
+                  await showConfirm(nav.context,
+                      title: tr.lessonKeepApiaryAsk,
+                      text: tr.lessonKeepApiaryText,
+                      cancelText: tr.answerNo,
+                      confirmText: tr.lessonKeepApiaryYes,
+                      danger: false);
+              if (!keep) {
+                if (!nav.mounted) return;
+                // нічого не переносимо - назад до «Навчання»
+                if (lessonsRoute != null && lessonsRoute.isActive) {
+                  nav.popUntil((r) => r == lessonsRoute);
+                } else {
+                  nav.popUntil((r) => r.isFirst);
+                }
+                final next = TutorialRequests.afterIntro;
+                TutorialRequests.afterIntro = null;
+                if (next != null) {
+                  nav.push(MaterialPageRoute<void>(
+                      builder: (_) => TutorialScreen(
+                          realRepo: real, openSandbox: widget.openSandbox, startLessonId: next)));
+                } else if (mounted) {
+                  // назад у це «Навчання»: пасічник пропонує «Групи показників»
+                  setState(() => _offer = 'apiaries');
+                  unawaited(_loadProgress());
+                }
+                return;
+              }
+            }
             if (existing != null) {
               a = existing;
             } else {
@@ -201,10 +256,9 @@ class _TutorialScreenState extends State<TutorialScreen> {
             final apiary = a;
             if (apiary == null || !nav.mounted) return;
             nav.popUntil((r) => r.isFirst);
-            // «синя пігулка» (magic=false): пасічник ще покаже меню; після повного
-            // огляду меню (magic=true) - одразу справжня карта зі своїм вуликом
+            // справжня карта зі своїм вуликом
             nav.push(MaterialPageRoute(
-                builder: (_) => MapScreen(repo: real, apiary: apiary, menuTour: !magic)));
+                builder: (_) => MapScreen(repo: real, apiary: apiary)));
             // крок 12 знайомства: «Почати» урок «Групи показників» - одразу поверх карти
             final next = TutorialRequests.afterIntro;
             TutorialRequests.afterIntro = null;
@@ -212,10 +266,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
               nav.push(MaterialPageRoute<void>(
                   builder: (_) => TutorialScreen(
                       realRepo: real, openSandbox: widget.openSandbox, startLessonId: next)));
-            } else if (magic) {
+            } else {
               // після першого уроку - одразу «Навчання»: усі уроки відкриті
               nav.push(MaterialPageRoute<void>(
-                  builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox)));
+                  builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox, offerApiaries: true)));
             }
       }
       // пасіка з уроку зветься так, як зватиметься справжня (наступний вільний номер)
@@ -278,7 +332,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
   /// Урок із [kLessons]: пісочниця, карта уроку, пасічник веде крок за кроком.
   /// Перерваний урок («завершити» чи вихід) запам'ятовується - наступного
   /// разу пропонуємо продовжити або почати спочатку.
-  Future<void> _startLesson(LessonDef def) async {
+  ///
+  /// [at] - урок наново з цього кроку (без питання «Продовжити?»): «Назад»,
+  /// що повертає зроблене в пісочниці ([LessonBackMode.relaunch]).
+  Future<void> _startLesson(LessonDef def, {(int, Map<String, String>)? at}) async {
     if (def.soon) {
       await showInfo(context, tr.lessonSoon, title: def.title);
       return;
@@ -286,9 +343,9 @@ class _TutorialScreenState extends State<TutorialScreen> {
     if (_opening || def.script == null || def.setup == null) return;
     final real = widget.realRepo;
     final metaKey = 'lesson_${def.id}';
-    var step = 1;
-    var data = <String, String>{};
-    final saved = real == null ? null : await real.getMeta(metaKey);
+    var step = at?.$1 ?? 1;
+    var data = at?.$2 ?? <String, String>{};
+    final saved = real == null || at != null ? null : await real.getMeta(metaKey);
     if (saved != null) {
       try {
         final j = jsonDecode(saved) as Map;
@@ -309,10 +366,11 @@ class _TutorialScreenState extends State<TutorialScreen> {
         }
       }
     }
-    if (step <= 1) await restartLessonProgress(real, def.id);
+    if (step <= 1 && at == null) await restartLessonProgress(real, def.id);
     if (!mounted) return;
     setState(() => _opening = true);
     Repository? sandbox;
+    (int, Map<String, String>)? relaunch;
     try {
       sandbox = await widget.openSandbox();
       if (!mounted) return;
@@ -322,8 +380,14 @@ class _TutorialScreenState extends State<TutorialScreen> {
       final lesson = LessonController(
         id: def.id,
         script: def.script!,
-        step: def.checkpoint(step),
+        // «Назад» з перезапуском - саме з того кроку; «Продовжити» - з кроку, з якого видно, що робити
+        step: at != null ? step : def.checkpoint(step),
         data: data,
+        backPlan: def.back,
+        onRelaunch: (s, d) {
+          relaunch = (s, d);
+          nav.popUntil((r) => r == lessonsRoute);
+        },
         onSave: (c) {
           real?.setMeta(metaKey, jsonEncode({'step': c.step, 'data': c.data}));
           saveLessonProgress(real, def.id, math.min(99, (c.step - 1) * 100 ~/ def.steps));
@@ -334,10 +398,18 @@ class _TutorialScreenState extends State<TutorialScreen> {
           await real?.setMeta(metaKey, null);
           await real?.setMeta(lessonDoneKey(def.id), '1');
           if (def.id == 'templates') {
-            // створений шаблон лишається у справжніх шаблонах - розміщувати сам
+            // створений шаблон - у справжні шаблони, лише якщо людина хоче
             final name = c.data['template'];
             final t = (await sb.listTemplates()).where((t) => t.name == name).firstOrNull;
-            if (t != null && real != null) {
+            if (t != null &&
+                real != null &&
+                nav.mounted &&
+                await showConfirm(nav.context,
+                    title: tr.lessonKeepTemplateAsk(t.name),
+                    text: tr.lessonKeepTemplateText,
+                    cancelText: tr.answerNo,
+                    confirmText: tr.answerYes,
+                    danger: false)) {
               // така назва вже є у своїх шаблонах - додаємо номер
               final taken = {for (final x in await real.listTemplates()) x.name};
               var name = t.name;
@@ -359,12 +431,17 @@ class _TutorialScreenState extends State<TutorialScreen> {
       lesson.onSave(lesson);
       await nav.push(MaterialPageRoute<void>(
           builder: (_) => MapScreen(repo: sb, apiary: apiary, lesson: lesson)));
-      if (widget.startLessonId != null && mounted && (lessonsRoute?.isActive ?? false)) nav.pop();
+      if (relaunch == null && widget.startLessonId != null && mounted && (lessonsRoute?.isActive ?? false)) {
+        nav.pop();
+      }
     } finally {
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
       unawaited(_loadProgress());
     }
+    // «Назад»: урок наново з попереднього кроку - нова пісочниця, як на його початку
+    final r = relaunch;
+    if (r != null && mounted) await _startLesson(def, at: r);
   }
 
   /// Урок-екскурсія: пісочниця з прикладом даних, справжні екрани, пасічник
@@ -394,12 +471,17 @@ class _TutorialScreenState extends State<TutorialScreen> {
           real: widget.realRepo, openSandbox: widget.openSandbox);
     } finally {
       if (mounted) setState(() => _opening = false);
-      unawaited(_loadProgress());
+      await _loadProgress();
+      // «Мої пасіки» пройдено (дотик по «Навчанню» в меню) - далі «Групи показників»
+      if (mounted && def.id == 'apiaries' && (_progress['apiaries'] ?? 0) >= 100 && (_progress['params'] ?? 0) < 100) {
+        setState(() => _offer = 'params');
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    _showOfferTile();
     // після червоної пігулки: поки відкривається урок — той самий порожній
     // екран «Мої пасіки», що й під пасічником із пігулками
     // урок відкривають одразу (з картки вулика чи знайомства): список «Навчання»
@@ -427,26 +509,6 @@ class _TutorialScreenState extends State<TutorialScreen> {
             widget.realRepo == null
                 ? TopBar(title: tr.tutorial, onBack: () => Navigator.of(context).pop())
                 : NavTopBar(title: tr.tutorial),
-            if (widget.realRepo != null && _mode != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: SwitchListTile(
-                  key: const ValueKey('tutorial-mode'),
-                  contentPadding: EdgeInsets.zero,
-                  activeThumbColor: Colors.white,
-                  activeTrackColor: AppColors.accent,
-                  title: Text(tr.tutorialModeTitle,
-                      style: TextStyle(
-                          color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
-                  subtitle: Text(tr.tutorialModeHint,
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-                  value: _mode!,
-                  onChanged: (v) async {
-                    setState(() => _mode = v);
-                    await setTutorialMode(widget.realRepo!, v);
-                  },
-                ),
-              ),
             Expanded(
               child: ValueListenableBuilder<Set<AppModule>>(
                 valueListenable: Modules.notifier,
@@ -477,8 +539,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           ]);
                         }
                         final w = (box.maxWidth - 10 * (cols - 1)) / cols;
-                        final h = w * 0.62 + _LessonTile.textHeight(context) + 20;
-                        return GridView.count(
+                        final lines = _LessonTile.linesFor(
+                            context, [for (final t in tiles) if (t is _LessonTile) t.title], w);
+                        final h = w * 0.62 + _LessonTile.textHeight(context, lines) + 20;
+                        return _TitleLines(lines: lines, child: GridView.count(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           padding: EdgeInsets.zero,
@@ -487,7 +551,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           crossAxisSpacing: 10,
                           childAspectRatio: w / h,
                           children: tiles,
-                        );
+                        ));
                       });
                   // розділ: заголовок (назва, «N з M», стрілка) і плитки; розгорнутий
                   // лише один, решта згорнуті
@@ -539,18 +603,32 @@ class _TutorialScreenState extends State<TutorialScreen> {
                     );
                   }
 
-                  _LessonTile guided(GuidedLesson g) => _LessonTile(
+                  _LessonTile guided(GuidedLesson g, {bool ring = false}) => _LessonTile(
+                        key: ring ? _offerTileKey : null,
                         title: g.title(),
                         image: g.image,
+                        ring: ring,
                         progress: _progress[g.id],
-                        onTap: _opening ? null : () => _startGuided(g),
+                        onTap: _opening
+                            ? null
+                            : () {
+                                if (ring) setState(() => _offer = null);
+                                _startGuided(g);
+                              },
                       );
-                  _LessonTile plain(LessonDef def) => _LessonTile(
+                  _LessonTile plain(LessonDef def, {bool ring = false}) => _LessonTile(
+                        key: ring ? _offerTileKey : null,
                         title: def.title,
                         image: def.image,
                         soon: def.soon,
+                        ring: ring,
                         progress: _progress[def.id],
-                        onTap: _opening ? null : () => _startLesson(def),
+                        onTap: _opening
+                            ? null
+                            : () {
+                                if (ring) setState(() => _offer = null);
+                                _startLesson(def);
+                              },
                       );
                   LessonDef lessonDef(String id) => kLessons.firstWhere((d) => d.id == id);
                   // уроки модулів - лише встановлених
@@ -563,8 +641,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
                             progress: _progress['basics'],
                             onTap: _opening ? null : _basics,
                           ),
-                          guided(guidedLessonById('apiaries')!),
-                          plain(lessonDef('params')),
+                          guided(guidedLessonById('apiaries')!, ring: _offer == 'apiaries'),
+                          plain(lessonDef('params'), ring: _offer == 'params'),
                         ])),
                     section('settings', tr.tutorialGroupSettings, ['settings', 'templates', 'feedback'], () => grid([
                           guided(guidedLessonById('settings')!),
@@ -596,17 +674,59 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           onPressed: _resetTutorial,
                         ),
                       ),
+                    // місце під картку пасічника: нижні плитки не ховаються під нею
+                    if (_offer != null) const SizedBox(height: 340),
                   ]);
                 },
               ),
             ),
           ]),
+          // пасічник пропонує наступний урок: «Мої пасіки» чи «Групи показників»
+          if (_offer != null)
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 8,
+              child: Material(
+                type: MaterialType.transparency,
+                child: LessonCard(
+                  avatar: kLessonBeekeeper,
+                  mascot: true,
+                  text: _offer == 'apiaries'
+                      ? [
+                          TextSpan(text: tr.offerApiariesA),
+                          GuideBubble.highlight(tr.quoted(tr.myApiaries)),
+                          const TextSpan(text: '.'),
+                        ]
+                      : [
+                          TextSpan(text: tr.basicsParamsA),
+                          GuideBubble.highlight(tr.quoted(tr.lessonParamsTitle)),
+                        ],
+                  buttons: [
+                    LessonBubbleButton(
+                        label: tr.later, quiet: true, onPressed: () => setState(() => _offer = null)),
+                  ],
+                ),
+              ),
+            ),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),
       ),
     );
   }
+}
+
+/// Скільки рядків під назву в плитках сітки (однаково в усіх, без порожнього місця).
+class _TitleLines extends InheritedWidget {
+  final int lines;
+  const _TitleLines({required this.lines, required super.child});
+
+  static int of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_TitleLines>()?.lines ?? 2;
+
+  @override
+  bool updateShouldNotify(_TitleLines old) => old.lines != lines;
 }
 
 /// Плитка уроку: малюнок і назва.
@@ -622,6 +742,9 @@ class _LessonTile extends StatelessWidget {
   final int? progress;
   /// Рядком: малюнок ліворуч, назва й відсоток праворуч (одна колонка).
   final bool row;
+
+  /// Медовий ободок: на плитку вказує пасічник (пропозиція уроку).
+  final bool ring;
   const _LessonTile(
       {super.key,
       required this.title,
@@ -629,18 +752,36 @@ class _LessonTile extends StatelessWidget {
       this.onTap,
       this.soon = false,
       this.progress,
-      this.row = false});
+      this.row = false,
+      this.ring = false});
 
-  _LessonTile asRow() =>
-      _LessonTile(key: key, title: title, image: image, onTap: onTap, soon: soon, progress: progress, row: true);
+  _LessonTile asRow() => _LessonTile(
+      key: key, title: title, image: image, onTap: onTap, soon: soon, progress: progress, row: true, ring: ring);
 
   static const titleStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.bold);
 
-  static double _titleHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(12) * 1.3 * 3;
+  /// Скільки рядків займає найдовша назва в плитках сітки (без порожнього місця під назвою).
+  static int linesFor(BuildContext context, Iterable<String> titles, double tileWidth) {
+    var most = 1;
+    for (final t in titles) {
+      final tp = TextPainter(
+        text: TextSpan(text: t, style: titleStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 3,
+      )..layout(maxWidth: math.max(20.0, tileWidth - 18));
+      most = math.max(most, tp.computeLineMetrics().length);
+      tp.dispose();
+    }
+    return most.clamp(1, 3);
+  }
+
+  static double _titleHeight(BuildContext context, [int lines = 2]) =>
+      MediaQuery.textScalerOf(context).scale(12) * 1.3 * lines;
 
   /// Висота під текст плитки (назва, смужка, відсоток) - для сітки.
-  static double textHeight(BuildContext context) =>
-      4 + _titleHeight(context) + 4 + 4 + 2 + MediaQuery.textScalerOf(context).scale(11) * 1.3;
+  static double textHeight(BuildContext context, [int lines = 2]) =>
+      4 + _titleHeight(context, lines) + 4 + 4 + 2 + MediaQuery.textScalerOf(context).scale(11) * 1.3;
 
   Widget _progressBar({required bool start}) =>
       Column(crossAxisAlignment: start ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
@@ -684,7 +825,10 @@ class _LessonTile extends StatelessWidget {
       ]);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ring ? HoneyRing(on: true, radius: 18, child: _tile(context)) : _tile(context);
+
+  Widget _tile(BuildContext context) {
     if (row) {
       return Material(
         color: AppColors.card,
@@ -730,7 +874,7 @@ class _LessonTile extends StatelessWidget {
             const SizedBox(height: 4),
             // місце під назву однакове в усіх плитках - малюнки однакового розміру
             SizedBox(
-              height: _titleHeight(context),
+              height: _titleHeight(context, _TitleLines.of(context)),
               child: Text(title,
                   textAlign: TextAlign.center,
                   maxLines: 3,

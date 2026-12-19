@@ -110,7 +110,10 @@ class MapTile extends StatelessWidget {
 class MapTileGrid extends StatelessWidget {
   final int itemCount;
   final Widget Function(BuildContext, int) itemBuilder;
-  const MapTileGrid({super.key, required this.itemCount, required this.itemBuilder});
+
+  /// Під останнім рядом, у прокрутці (урок: запас на висоту картки).
+  final Widget? footer;
+  const MapTileGrid({super.key, required this.itemCount, required this.itemBuilder, this.footer});
 
   static const double _pad = 12;
   static const double _gap = 12;
@@ -121,17 +124,30 @@ class MapTileGrid extends StatelessWidget {
     final nameH = scaler.scale(13) * 1.25 * 2;
     return LayoutBuilder(builder: (context, c) {
       final side = (c.maxWidth - _pad * 2 - _gap) / 2;
-      return GridView.builder(
-        padding: const EdgeInsets.all(_pad),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: _gap,
-          crossAxisSpacing: _gap,
-          mainAxisExtent: nameH + 5 + side + MapTile.buttonsHeight,
-        ),
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
+      final delegate = SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: _gap,
+        crossAxisSpacing: _gap,
+        mainAxisExtent: nameH + 5 + side + MapTile.buttonsHeight,
       );
+      if (footer == null) {
+        return GridView.builder(
+          padding: const EdgeInsets.all(_pad),
+          gridDelegate: delegate,
+          itemCount: itemCount,
+          itemBuilder: itemBuilder,
+        );
+      }
+      return CustomScrollView(slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(_pad),
+          sliver: SliverGrid(
+            gridDelegate: delegate,
+            delegate: SliverChildBuilderDelegate(itemBuilder, childCount: itemCount),
+          ),
+        ),
+        SliverToBoxAdapter(child: footer),
+      ]);
     });
   }
 }

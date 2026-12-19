@@ -14,6 +14,7 @@ import '../screens/history_hub_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/stock_screen.dart';
 import '../screens/tutorial_screen.dart';
+import '../tutorial/guided.dart';
 import 'common.dart';
 import 'fin_drawer.dart';
 import 'qr_actions.dart';
@@ -191,7 +192,8 @@ class _NavDrawerState extends State<NavDrawer> {
     Widget setSub(SettingsPart p) {
       final on = p == widget.settingsPart;
       final color = on ? AppColors.text : AppColors.textMuted;
-      return Padding(
+      // ціль уроку «Налаштування»: розділ меню (nav-set-look - «Загальне»)
+      return TourTarget('nav-set-${p.name}', child: Padding(
         padding: const EdgeInsets.fromLTRB(40, 2, 12, 2),
         child: Material(
           color: on ? AppColors.accent : Colors.transparent,
@@ -224,7 +226,7 @@ class _NavDrawerState extends State<NavDrawer> {
             },
           ),
         ),
-      );
+      ));
     }
 
     Widget item(NavSection s, String label, {String? icon, IconData? data}) {
@@ -329,7 +331,7 @@ class _NavDrawerState extends State<NavDrawer> {
                       (key: 'qr', label: tr.qrCode, widget: item(NavSection.qr, tr.qrCode, icon: 'qr')),
                       if (Modules.has(AppModule.ai))
                       (key: 'ai', label: tr.aiAssistant, widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
-                      (key: 'tutorial', label: tr.tutorial, widget: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school)),
+                      (key: 'tutorial', label: tr.tutorial, widget: TourTarget('nav-tutorial', child: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school))),
                       (key: 'set', label: tr.settingsTitle, widget: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings)),
                       (key: 'feedback', label: tr.feedbackTitle, widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
                     ],
@@ -431,12 +433,16 @@ List<Widget> navWithOther({
 class NavTopBar extends StatelessWidget {
   final String title;
   final Widget? trailing;
-  const NavTopBar({super.key, required this.title, this.trailing});
+
+  /// Обгортка плашки меню (урок: ціль - сама плашка; дотик по порожній шапці меню не відкриває).
+  final Widget Function(Widget pill)? decorateTitle;
+  const NavTopBar({super.key, required this.title, this.trailing, this.decorateTitle});
 
   @override
   Widget build(BuildContext context) => TopBar(
     title: title,
     trailing: trailing,
     onTitleTap: () => Scaffold.of(context).openDrawer(),
+    decorateTitle: decorateTitle,
   );
 }

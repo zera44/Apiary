@@ -7,6 +7,7 @@ import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../logic/notify_schedule.dart';
 import '../services/reminders.dart';
+import '../tutorial/guided.dart';
 import '../ui/common.dart';
 import '../ui/date_picker.dart';
 import '../ui/theme.dart';
@@ -24,6 +25,28 @@ class NotifySettingsScreen extends StatefulWidget {
 
 class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
   NotifySchedule? _s;
+
+  /// Стан при відкритті: змінили й не зберегли - перед виходом питаємо.
+  String? _initial;
+
+  static String _sig(NotifySchedule s) =>
+      '${s.enabled}|${s.morning}|${s.repeat}|${s.mode.name}|${s.start}|${(s.custom.toList()..sort()).join(',')}';
+
+  bool get _dirty => _s != null && _initial != null && _sig(_s!) != _initial;
+
+  /// Урок іде в пісочниці: його «Назад» не питає.
+  bool get _inLesson => context.findAncestorStateOfType<GuideHostState>() != null;
+
+  Future<void> _leave() async {
+    if (!_dirty || _inLesson) return Navigator.pop(context);
+    final stay = await showConfirmOrDismiss(context,
+        title: tr.notifUnsavedTitle,
+        text: tr.notifUnsavedText,
+        cancelText: tr.lessonLeave,
+        confirmText: tr.lessonStay,
+        danger: false);
+    if (stay == false && mounted) Navigator.pop(context);
+  }
   late DateTime _month = NotifySchedule.day(DateTime.now());
 
   @override
@@ -33,6 +56,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
       if (!mounted) return;
       setState(() {
         _s = s;
+        _initial = _sig(s);
         final last = s.custom.isEmpty ? null : (s.custom.toList()..sort()).last;
         if (s.mode == NotifyMode.custom && last != null && last.isAfter(DateTime.now())) {
           _month = DateTime(last.year, last.month);
@@ -79,8 +103,13 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
   Future<void> _save() async {
     final s = _s;
     if (s == null) return;
+    // урок іде в пісочниці: справжні сповіщення не чіпаємо
+    final inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
     await s.save(widget.repo);
-    unawaited(ReminderService.instance.reschedule().catchError((Object _) {}));
+    _initial = _sig(s); // збережено - питати про вихід не треба
+    if (!inLesson) {
+      unawaited(ReminderService.instance.reschedule().catchError((Object _) {}));
+    }
     if (mounted) Navigator.pop(context);
   }
 
@@ -244,11 +273,16 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _s;
-    return Scaffold(
+    return PopScope(
+      canPop: !_dirty || _inLesson,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Stack(children: [
           ScreenColumn(children: [
-            TopBar(title: tr.notifTitle, onBack: () => Navigator.pop(context)),
+            TopBar(title: tr.notifTitle, onBack: _leave),
             if (s == null)
               const Expanded(child: Center(child: CircularProgressIndicator()))
             else ...[
@@ -259,27 +293,39 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                       Expanded(
                           child: Text(tr.notifEnabled,
                               style: TextStyle(color: AppColors.text, fontSize: 15))),
-                      Semantics(
-                        label: tr.notifEnabled,
-                        child: Switch(
-                            key: const ValueKey('notif-enabled'),
-                            value: s.enabled,
-                            onChanged: (v) => setState(() => _s = s.copyWith(enabled: v))),
+                      TourTarget(
+                        'notif-enabled',
+                        child: Semantics(
+                          label: tr.notifEnabled,
+                          child: Switch(
+                              key: const ValueKey('notif-enabled'),
+                              value: s.enabled,
+                              onChanged: (v) => setState(() => _s = s.copyWith(enabled: v))),
+                        ),
                       ),
                     ]),
+                    // вимкнено (типово, поки не налаштовували) - лише перемикач;
+                    // увімкнув - з'являються час і дні
                     if (!s.enabled)
                       Text(tr.notifOffNote,
                           style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                    if (s.enabled) ...[
                     const Divider(height: 8),
                     Text(tr.notifWhen, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                    _timeRow(tr.notifRound, tr.notifRoundHint, s.morning,
-                        (m) => _s = s.copyWith(morning: m),
-                        key: const ValueKey('notif-morning')),
-                    _timeRow(tr.notifRepeatName, tr.notifRepeatHint, s.repeat,
-                        (m) => _s = s.copyWith(repeat: m),
-                        key: const ValueKey('notif-repeat')),
+                    TourTarget(
+                      'notif-times',
+                      child: Column(children: [
+                        _timeRow(tr.notifRound, tr.notifRoundHint, s.morning,
+                            (m) => _s = s.copyWith(morning: m),
+                            key: const ValueKey('notif-morning')),
+                        _timeRow(tr.notifRepeatName, tr.notifRepeatHint, s.repeat,
+                            (m) => _s = s.copyWith(repeat: m),
+                            key: const ValueKey('notif-repeat')),
+                      ]),
+                    ),
+                    ],
                   ]),
-                  _card([
+                  if (s.enabled) TourTarget('notif-days', child: _card([
                     Text(tr.notifDays, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     const SizedBox(height: 8),
                     _modeChips(s),
@@ -310,23 +356,28 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                           ]),
                         ),
                       ),
-                  ]),
+                  ])),
                   // «Щодня» - усі дні, календар зайвий; в інших режимах він
                   // показує, у які дні прийдуть сповіщення
-                  if (s.mode != NotifyMode.daily) _card([_calendar(s)]),
+                  if (s.enabled && s.mode != NotifyMode.daily) _card([_calendar(s)]),
+                  // урок: запас на висоту картки пасічника - цілі прокручуються вище за неї
+                  const LessonSlack(),
                 ]),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: PillButton(
-                  key: const ValueKey('notif-save'),
-                  text: tr.notifSave,
-                  bg: AppColors.accent,
-                  height: 52,
-                  radius: 26,
-                  fontSize: 17,
-                  width: double.infinity,
-                  onPressed: _save,
+                child: TourTarget(
+                  'notif-save',
+                  child: PillButton(
+                    key: const ValueKey('notif-save'),
+                    text: tr.notifSave,
+                    bg: AppColors.accent,
+                    height: 52,
+                    radius: 26,
+                    fontSize: 17,
+                    width: double.infinity,
+                    onPressed: _save,
+                  ),
                 ),
               ),
             ],
@@ -334,6 +385,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),
+    ),
     );
   }
 }

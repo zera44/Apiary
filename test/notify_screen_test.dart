@@ -12,6 +12,7 @@ void main() {
   setUp(() async {
     repo = Repository(await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath));
     await repo.init();
+    await repo.setMeta('notif_enabled', '1'); // типово вимкнені
   });
   tearDown(() async => repo.db.close());
 
