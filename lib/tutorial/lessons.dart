@@ -96,7 +96,8 @@ LessonCue? paramsLessonScript(LessonController c) {
         // «Скасувати» закриває форму, урок повертається на «Створити параметр»;
         // «Далі» немає: назву вписано - «Готово» на клавіатурі чи вибір типу
         allow: const ['form-cancel', 'form-name'],
-        text: [_t(tr.lp4a), _h(tr.lp4b), _t(tr.lp4c)],
+        // назва параметра - медовим, як назва кнопки
+        text: [_t(tr.lp4a), _h(tr.lp4b), _t(tr.lp4c), _h(tr.quoted(tr.lessonFramesParam)), _t(tr.lp4d)],
       );
     case 5:
       // тип значення - «Ціле число» (назву ще можна поправити); потім одиниці «шт»;
@@ -108,7 +109,7 @@ LessonCue? paramsLessonScript(LessonController c) {
           pic: LessonPic.scheming,
           highlight: const ['form-type-int'],
           allow: const ['form-cancel', 'form-name'],
-          text: [_t(tr.lp5a), _h(tr.lp5b), _t(tr.lp5c)],
+          text: [_t(tr.lp5a), _h(tr.quoted(tr.lessonFramesParam)), _t(tr.lp5a2), _h(tr.lp5b), _t(tr.lp5c)],
         );
       }
       return LessonCue(

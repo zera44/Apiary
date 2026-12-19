@@ -534,7 +534,7 @@ void main() {
     await settle(tester);
     // 5. етап «тип даних»
     expect(find.textContaining('Тепер обери'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Кількість рамок з медом - '), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('«Кількість рамок з медом» - ціле число'), findsOneWidget, reason: said(tester));
     await tester.ensureVisible(find.text('Ціле число'));
     await tester.tap(find.text('Ціле число'));
     await settle(tester);

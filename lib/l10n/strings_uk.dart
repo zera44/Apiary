@@ -2522,9 +2522,15 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp4b => 'назва';
   @override
-  String get lp4c => '. Торкнись поля й введи «Кількість рамок з медом». Можна надиктувати голосом.';
+  String get lp4c => '. Торкнись поля й введи ';
   @override
-  String get lp5a => 'Тепер обери тип значення. Кількість рамок з медом - ';
+  String get lp4d => '. Можна надиктувати голосом.';
+  @override
+  String get lessonFramesParam => 'Кількість рамок з медом';
+  @override
+  String get lp5a => 'Тепер обери тип значення. ';
+  @override
+  String get lp5a2 => ' - ';
   @override
   String get lp5b => 'ціле число';
   @override
