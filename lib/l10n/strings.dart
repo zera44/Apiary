@@ -1475,6 +1475,8 @@ abstract class AppStrings {
   String get basicsRoundField;
   String get basicsParamsA;
   String get offerApiariesA;
+  String get notifUnsavedTitle;
+  String get notifUnsavedText;
   String get openLesson;
   String get basicsCoreA;
   String get basicsCoreB;

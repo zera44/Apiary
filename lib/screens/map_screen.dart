@@ -1712,6 +1712,14 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     }
   }
 
+  /// Плашка меню: на карті - відкриває меню; в уроці «Шаблони» (крок «Торкнись плашки
+  /// меню») - веде в «Налаштування»; в інших уроках не натискається.
+  VoidCallback? _pillMenuTap(BuildContext ctx) {
+    final l = widget.lesson;
+    if (l != null && l.id == 'templates' && l.step == 2) return () => l.go(3);
+    return _guided ? null : () => Scaffold.of(ctx).openDrawer();
+  }
+
   void _onLessonStep() {
     final l = widget.lesson!;
     if (l.id == 'templates' && l.step == 3 && mounted) unawaited(_openSettings());
@@ -2807,7 +2815,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Builder(
-                    builder: (ctx) => Container(
+                    builder: (ctx) => LessonTarget(
+                      lesson: widget.lesson,
+                      name: 'map-menu',
+                      radius: 24,
+                      child: Container(
                       constraints: const BoxConstraints(minHeight: 48),
                       decoration: BoxDecoration(
                           color: AppColors.popupBg,
@@ -2819,7 +2831,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                         Flexible(
                           child: InkWell(
                             borderRadius: const BorderRadius.horizontal(left: Radius.circular(24)),
-                            onTap: _guided ? null : () => Scaffold.of(ctx).openDrawer(),
+                            onTap: _pillMenuTap(ctx),
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -2868,7 +2880,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                           child: InkWell(
                             borderRadius:
                                 const BorderRadius.horizontal(right: Radius.circular(24)),
-                            onTap: _guided ? null : () => Scaffold.of(ctx).openDrawer(),
+                            onTap: _pillMenuTap(ctx),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                               child: Padding(
@@ -2882,6 +2894,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                           ),
                         ),
                       ])),
+                    ),
                     ),
                   ),
                 ),
@@ -2956,14 +2969,28 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               top: 8,
               left: 10,
               child: Center(child: Builder(
-                      builder: (ctx) => CircleIconButton(
-                              icon: 'menu',
-                              bg: AppColors.roundBtn,
-                              iconColor: AppColors.text,
-                              size: 48,
-                              tooltip: tr.menu,
-                              onPressed: () => Scaffold.of(ctx).openDrawer(),
+                      // та сама кнопка меню, що й плашка «≡ назва» на карті: медова
+                      // «≡» в ободку (а не три сірі смуги в кружку)
+                      builder: (ctx) => Tooltip(
+                        message: tr.menu,
+                        child: Semantics(
+                          button: true,
+                          label: tr.menu,
+                          child: Material(
+                            color: AppColors.popupBg,
+                            shape: StadiumBorder(side: BorderSide(color: AppColors.create, width: 1.5)),
+                            child: InkWell(
+                              customBorder: const StadiumBorder(),
+                              onTap: () => Scaffold.of(ctx).openDrawer(),
+                              child: SizedBox(
+                                width: 56,
+                                height: 48,
+                                child: Icon(TablerIcons.menu_2, size: 20, color: AppColors.create),
+                              ),
                             ),
+                          ),
+                        ),
+                      ),
                     )),
             ),
             // зум і перемикач режимів - не на фоні головного екрана (там лише

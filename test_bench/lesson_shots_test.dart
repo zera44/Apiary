@@ -665,7 +665,7 @@ void main() {
     expect(find.textContaining('загальні налаштування застосунку'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    expect(find.textContaining('Те, що треба'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Натисни «Створити шаблон»'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Створити шаблон'));
     await settle(tester, 8);
 

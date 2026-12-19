@@ -293,7 +293,7 @@ LessonCue? templatesLessonScript(LessonController c) {
       ]);
     case 2:
       // налаштування - у меню ☰; в уроці меню немає, тож відкриваємо самі
-      return LessonCue(screen: 'map', onContinue: () => c.go(3), text: [
+      return LessonCue(screen: 'map', highlight: const ['map-menu'], allow: const ['map-menu'], text: [
         _t(tr.lt2a),
         _h(tr.settingsQuoted),
         _t(tr.lt2b),

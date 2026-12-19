@@ -1139,7 +1139,10 @@ class AppStringsEn extends AppStrings {
         '[Language] - Ukrainian or English.',
         '[Font size] - up to the largest. Try it: {pick a size} and tap “Next”.',
         '[Notifications] - off by default. Tap to set them up.',
-        '{Turn on} notifications, pick the time and days, then “Save”.',
+        '{Turn on} the [“Round notifications”] switch.',
+        '[Time]: in the morning - the round reminder, later - a repeat if the round is not marked yet.',
+        '[On which days] to remind: daily, 5/2, 2/2 or custom. {Pick one} and tap “Next”.',
+        'Now tap [“Save”].',
         'Modules, templates and account - in the same menu.',
       ];
   @override
@@ -2575,13 +2578,13 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt2a => 'Templates live in ';
   @override
-  String get lt2b => ' (☰ menu). Opening them.';
+  String get lt2b => ' (☰ menu). Tap the menu pill.';
   @override
   String get lt3a => 'This is the ';
   @override
   String get lt3b => ' section of Settings - all your templates are here.';
   @override
-  String get lt4a => 'Just what we need! Tap ';
+  String get lt4a => 'Tap ';
   @override
   String get templateCreateQuoted => '"Create a template"';
   @override
@@ -3061,6 +3064,10 @@ class AppStringsEn extends AppStrings {
   String get basicsRoundField => 'Enter how often you need to do a round.';
   @override
   String get basicsRoundC => ' in the bottom right corner.';
+  @override
+  String get notifUnsavedTitle => 'Changes not saved';
+  @override
+  String get notifUnsavedText => 'Leave without saving? The changes will be lost.';
   @override
   String get offerApiariesA => 'Did you know you can add more apiaries? No? Take ';
   @override

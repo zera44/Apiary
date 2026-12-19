@@ -1143,7 +1143,10 @@ class AppStringsUk extends AppStrings {
         '[Мова] - українська чи англійська.',
         '[Розмір шрифту] - аж до найбільшого. Спробуй: {обери рівень} і торкнись «Далі».',
         '[Сповіщення] - типово вимкнені. Торкнись, щоб налаштувати.',
-        '{Увімкни} сповіщення, обери час і дні, потім «Зберегти».',
+        '{Увімкни} перемикач [«Сповіщення про обхід»].',
+        '[Час]: вранці - нагадування про обхід, далі - повторне, якщо обхід ще не відмічено.',
+        '[У які дні] нагадувати: щодня, 5/2, 2/2 чи довільно. {Обери} і торкнись «Далі».',
+        'Тепер натисни [«Зберегти»].',
         'Модулі, шаблони й акаунт - у тому ж меню.',
       ];
   @override
@@ -2578,13 +2581,13 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt2a => 'Шаблони живуть у ';
   @override
-  String get lt2b => ' (меню ☰). Відкриваю.';
+  String get lt2b => ' (меню ☰). Торкнись плашки меню.';
   @override
   String get lt3a => 'Це розділ ';
   @override
   String get lt3b => ' у «Налаштуваннях» - тут усі твої шаблони.';
   @override
-  String get lt4a => 'Те, що треба! Натисни ';
+  String get lt4a => 'Натисни ';
   @override
   String get templateCreateQuoted => '«Створити шаблон»';
   @override
@@ -3063,6 +3066,10 @@ class AppStringsUk extends AppStrings {
   String get basicsRoundField => 'Вкажи, як часто тобі треба робити обхід.';
   @override
   String get basicsRoundC => ' в нижньому правому куті.';
+  @override
+  String get notifUnsavedTitle => 'Зміни не збережено';
+  @override
+  String get notifUnsavedText => 'Вийти без збереження? Зміни пропадуть.';
   @override
   String get offerApiariesA => 'А ти знав, що можна додати ще свої пасіки? Ні? Пройди ';
   @override

@@ -440,12 +440,21 @@ void main() {
     // вимкнено - час і дні сховані, лише перемикач
     expect(find.byKey(const ValueKey('notif-morning')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('notif-enabled')));
-    await settle(tester);
+    await settle(tester, 8);
     expect(find.byKey(const ValueKey('notif-morning')), findsOneWidget);
+    // увімкнув - крок «Час» (лише розповідь), далі - «У які дні»: можна поклацати
+    expect(step(tester), 6, reason: said(tester));
+    await next(tester);
+    expect(step(tester), 7, reason: said(tester));
+    await tester.tap(find.byKey(const ValueKey('notif-mode-w52')));
+    await settle(tester);
+    expect(step(tester), 7, reason: 'після вибору - той самий крок, далі кнопкою');
+    await next(tester);
+    expect(step(tester), 8, reason: said(tester));
     await tester.tap(find.byKey(const ValueKey('notif-save')));
     await settle(tester, 8);
     expect(find.byType(NotifySettingsScreen), findsNothing);
-    expect(step(tester), 6, reason: said(tester));
+    expect(step(tester), 9, reason: said(tester));
     expect(tester.takeException(), isNull);
   });
 
@@ -917,10 +926,10 @@ void main() {
     expect(find.textContaining('вчимося робити шаблони'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    // налаштування - у меню ☰ (в уроці меню немає): пасічник відкриває їх сам
+    // налаштування - у меню ☰: без «Далі», людина сама торкається плашки меню
     expect(find.textContaining('(меню ☰)'), findsOneWidget, reason: said(tester));
-    expect(find.byTooltip('Налаштування'), findsNothing);
-    await tester.tap(find.text('Далі'));
+    expect(find.text('Далі'), findsNothing, reason: said(tester));
+    await tester.tap(find.byIcon(TablerIcons.menu_2).first);
     await settle(tester, 8);
 
     expect(find.byType(SettingsScreen), findsOneWidget, reason: said(tester));
@@ -931,7 +940,7 @@ void main() {
     expect(find.text('Створити шаблон'), findsOneWidget);
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    expect(find.textContaining('Те, що треба'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Натисни «Створити шаблон»'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Створити шаблон'));
     await settle(tester, 8);
 

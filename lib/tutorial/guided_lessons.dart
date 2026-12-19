@@ -143,10 +143,15 @@ List<GuideStep> _settingsSteps() {
     // шрифт - справжній вибір: людина сама змінює рівень і торкається «Далі»
     GuideStep.tryIt(_t(t, 3), target: 'settings-textsize', pic: LessonPic.templates),
     // сповіщення типово вимкнені: торкнись, увімкни й налаштуй (час і дні), «Зберегти»
-    GuideStep.tap('settings-notifications', _t(t, 4), pic: LessonPic.templates),
-    GuideStep.free(_t(t, 5),
-        waitFor: 'settings-notifications', form: 'notif-save', pic: LessonPic.templates),
-    GuideStep.done(_t(t, 6), pic: LessonPic.templates),
+    // крок іде далі, лише коли екран «Сповіщення» справді відкрито (дотик повз плитку,
+    // у її полях, нічого не відкриває й не пропускає кроків)
+    GuideStep.free(_t(t, 4), waitFor: 'notif-enabled', target: 'settings-notifications', pic: LessonPic.templates),
+    GuideStep.tap('notif-enabled', _t(t, 5), pic: LessonPic.templates),
+    GuideStep.look(_t(t, 6), target: 'notif-times', pic: LessonPic.templates),
+    GuideStep.tryIt(_t(t, 7), target: 'notif-days', pic: LessonPic.templates),
+    GuideStep.free(_t(t, 8),
+        waitFor: 'settings-notifications', form: 'notif-save', target: 'notif-save', pic: LessonPic.templates),
+    GuideStep.done(_t(t, 9), pic: LessonPic.templates),
   ];
 }
 
