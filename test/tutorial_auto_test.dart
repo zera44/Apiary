@@ -143,24 +143,19 @@ void main() {
         await tester.pumpWidget(wrap(first));
         await settle(tester);
         final steps = def.steps();
+        // кроки після «вільного» кроку, що чекає нового екрана (сповіщення), - на тому екрані:
+        // їх перевіряє тест самого уроку
+        var later = false;
         for (var i = 0; i < steps.length; i++) {
           final st = steps[i];
-          if (st.target == null) continue;
-          // ціль з'являється від дотику попереднього кроку (меню «Налаштувань») - торкнутися
           final p = i > 0 ? steps[i - 1] : null;
-          final prev = p != null && p.target != null && (p.tap || (p.free && p.waitFor == st.target))
-              ? TourTarget.rectOf(p.target!)
-              : null;
+          if (p != null && p.free && p.waitFor == st.target) later = true;
+          if (st.target == null || later) continue;
+          // ціль з'являється від дотику попереднього кроку (меню «Налаштувань») - торкнутися
+          final prev = p != null && p.tap ? TourTarget.rectOf(p.target!) : null;
           if (TourTarget.rectOf(st.target!) == null && prev != null) {
-            // плитка може бути нижче краю екрана - спершу прокрутити до неї
-            final f = find.byWidgetPredicate((w) => w is TourTarget && w.name == p!.target);
-            if (f.evaluate().isNotEmpty) {
-              await tester.ensureVisible(f.first);
-              await settle(tester);
-            }
-            await tester.tapAt(TourTarget.rectOf(p!.target!)!.center);
-            // новий екран (перехід і завантаження) - довше
-            await settle(tester, 10);
+            await tester.tapAt(prev.center);
+            await settle(tester);
           }
           expect(TourTarget.rectOf(st.target!), isNotNull, reason: '$id: немає цілі ${st.target}');
         }
