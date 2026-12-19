@@ -893,7 +893,7 @@ void main() {
     // пісочниця: справжніх пасік не видно, замість порожнього тексту — підказка
     expect(find.text('Тестова пасіка'), findsNothing);
     expect(find.textContaining('Здоров був, новачок'), findsOneWidget);
-    expect(find.textContaining('«+ Карта»'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'«\+\sКарта»')), findsOneWidget); // «+» не відривається (нерозривний пробіл)
     expect(find.text('Ще немає жодної пасіки.\nСтвори її кнопкою нижче.'), findsNothing);
     // «назад» — до плиток уроків, а не на заставку
     await tester.tap(find

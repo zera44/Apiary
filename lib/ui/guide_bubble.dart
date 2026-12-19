@@ -74,15 +74,20 @@ class GuideBubble extends StatelessWidget {
   /// Відступ пасічника від лівого краю.
   final double imageLeft;
 
+  /// Знак (до 2 символів без літер і цифр: «+», «≡», «−») не відривається від
+  /// наступного слова: «+ Карта» не рветься на «+» і «Карта» (нерозривний пробіл).
+  static String keepShort(String s) => s.replaceAllMapped(
+      RegExp(r'(^|\s)([^\p{L}\p{N}\s]{1,2}) ', unicode: true), (m) => '${m[1]}${m[2]}\u00A0');
+
   /// Назва кнопки в тексті підказки: іншим кольором і жирним.
   static TextSpan highlight(String s) => TextSpan(
-        text: s,
+        text: keepShort(s),
         style: TextStyle(color: AppColors.create, fontWeight: FontWeight.w800),
       );
 
   /// Те саме, але напівжирним — для завдання, а не назви кнопки.
   static TextSpan task(String s) => TextSpan(
-        text: s,
+        text: keepShort(s),
         style: TextStyle(color: AppColors.create, fontWeight: FontWeight.w600),
       );
 

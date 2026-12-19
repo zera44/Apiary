@@ -159,8 +159,10 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
       body: SafeArea(
         child: Stack(children: [
           ScreenColumn(children: [
-            Builder(builder: (bc) => TourTarget('apiaries-menu', child: TopBar(
+            Builder(builder: (bc) => TopBar(
               title: tr.myApiaries,
+              // ціль уроку - лише плашка «≡ Мої пасіки», а не вся шапка
+              decorateTitle: (w) => TourTarget('apiaries-menu', child: w),
               onBack: widget.tutorial ? () => Navigator.of(context).pop() : null,
               onTitleTap: widget.tutorial ? null : () => Scaffold.of(bc).openDrawer(),
               // помічники: запросити, хто вже має доступ (в уроці - ні)
@@ -184,7 +186,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                         ),
                       );
                     })),
-            ))),
+            )),
             Expanded(
               child: list == null
                   ? const Center(child: CircularProgressIndicator())
