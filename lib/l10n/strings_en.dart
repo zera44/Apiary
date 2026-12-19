@@ -3048,6 +3048,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get basicsRoundB => 'the days square';
   @override
+  String get basicsRoundField => 'Enter how often you need to do a round.';
+  @override
   String get basicsRoundC => ' in the bottom right corner.';
   @override
   String get basicsParamsA => 'Missing some parameters? You can add them. Take the lesson ';

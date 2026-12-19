@@ -1467,6 +1467,7 @@ abstract class AppStrings {
   String get basicsRoundA;
   String get basicsRoundB;
   String get basicsRoundC;
+  String get basicsRoundField;
   String get basicsParamsA;
   String get openLesson;
   String get basicsCoreA;

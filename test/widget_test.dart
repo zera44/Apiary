@@ -1165,6 +1165,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('map-round-days')));
     await settle(tester);
     expect(find.text('Звіт по пасіці (Excel)'), findsNothing); // у вікні уроку звіту немає
+    expect(find.textContaining('як часто тобі треба робити обхід'), findsOneWidget); // крок 3: картка над вікном
     await tester.enterText(find.byType(TextField).last, '7');
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
     for (var i = 0; i < 3; i++) {

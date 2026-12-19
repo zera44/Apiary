@@ -3050,6 +3050,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get basicsRoundB => 'квадрата з днями';
   @override
+  String get basicsRoundField => 'Вкажи, як часто тобі треба робити обхід.';
+  @override
   String get basicsRoundC => ' в нижньому правому куті.';
   @override
   String get basicsParamsA => 'Не вистачає параметрів? Їх можна додати. Пройди навчання ';
