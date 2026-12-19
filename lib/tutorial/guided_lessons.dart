@@ -27,11 +27,11 @@ String _t(List<String> texts, int i) => i < texts.length ? texts[i] : '';
 List<GuideStep> _stockSteps() {
   final t = tr.guideStock;
   return [
-    GuideStep.look(_t(t, 0), target: 'stock-tile-0', pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 0), target: 'stock-list', pic: LessonPic.laptop),
     GuideStep.look(_t(t, 1), target: 'stock-tile-0', pic: LessonPic.laptop),
     GuideStep.tap('stock-add', _t(t, 2), pic: LessonPic.laptop),
-    GuideStep.free(_t(t, 3), waitFor: 'stock-tile-3', form: 'stock-item-form', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 4), target: 'stock-tile-3', pic: LessonPic.smile),
+    GuideStep.free(_t(t, 3), waitFor: 'stock-tile-1', form: 'stock-item-form', pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 4), target: 'stock-tile-1', pic: LessonPic.smile),
     GuideStep.tap('stock-out-0', _t(t, 5)),
     // далі - лише коли списання справді записане; «Скасувати» - крок назад
     GuideStep.free(_t(t, 6),
@@ -45,17 +45,13 @@ List<GuideStep> _stockSteps() {
   ];
 }
 
-/// Три позиції; ліків менше за мінімум (за назвою «Апістан» - перша плитка).
+/// Одна позиція (з доданою - дві плашки, прокрутки в уроці немає); ліків менше за мінімум (за назвою «Апістан» - перша плитка).
 Future<void> _seedStock(Repository repo) async {
   if ((await repo.listStockItems()).isNotEmpty) return;
   final meds = await repo.addStockItem('Апістан', 'уп');
   await repo.receiveStock(meds, 6, total: 900);
   await repo.writeOffStock(meds, 1, comment: 'Осіння обробка');
   await repo.updateStockItem(meds, minQuantity: (10,));
-  final frames = await repo.addStockItem('Рамки', 'шт');
-  await repo.receiveStock(frames, 40, total: 1600);
-  final sugar = await repo.addStockItem('Цукор', 'кг');
-  await repo.receiveStock(sugar, 12, total: 480);
 }
 
 // ---------------------------------------------------------------------------
@@ -143,9 +139,13 @@ List<GuideStep> _settingsSteps() {
     GuideStep.tap('settings-menu', _t(t, 0), pic: LessonPic.templates),
     GuideStep.tap('nav-set-look', _t(t, 1), pic: LessonPic.templates),
     GuideStep.look(_t(t, 2), target: 'settings-language', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 3), target: 'settings-textsize', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 4), target: 'settings-notifications', pic: LessonPic.templates),
-    GuideStep.done(_t(t, 5), pic: LessonPic.templates),
+    // шрифт - справжній вибір: людина сама змінює рівень і торкається «Далі»
+    GuideStep.tryIt(_t(t, 3), target: 'settings-textsize', pic: LessonPic.templates),
+    // сповіщення типово вимкнені: торкнись, увімкни й налаштуй (час і дні), «Зберегти»
+    GuideStep.tap('settings-notifications', _t(t, 4), pic: LessonPic.templates),
+    GuideStep.free(_t(t, 5),
+        waitFor: 'settings-notifications', form: 'notif-save', pic: LessonPic.templates),
+    GuideStep.done(_t(t, 6), pic: LessonPic.templates),
   ];
 }
 

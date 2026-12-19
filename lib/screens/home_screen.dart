@@ -602,14 +602,27 @@ class _Banner extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
         ),
         // текст - по центру, шестірня налаштувань - праворуч у стрічці
-        child: Row(children: [
-          const SizedBox(width: 48),
-          Expanded(
-              child: Text(text,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      color: Color(0xFF3A2410), fontSize: 15, fontWeight: FontWeight.w800))),
-          GearButton(size: 40, bg: AppColors.darkBtn, onPressed: onSettings),
+        // ліворуч - пасічник на всю висоту стрічки (від низу до верху)
+        child: Stack(children: [
+          Row(children: [
+            const SizedBox(width: 56),
+            Expanded(
+                child: Text(text,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        color: Color(0xFF3A2410), fontSize: 15, fontWeight: FontWeight.w800))),
+            GearButton(size: 40, bg: AppColors.darkBtn, onPressed: onSettings),
+          ]),
+          Positioned(
+              left: 0,
+              top: 2,
+              bottom: 0,
+              width: 52,
+              child: ExcludeSemantics(
+                  child: Image.asset('assets/guide/beekeeper.webp',
+                      key: const Key('home-banner-keeper'),
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter))),
         ]),
       );
 }

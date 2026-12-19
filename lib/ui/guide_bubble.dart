@@ -929,7 +929,11 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
       }
       final screen = root is RenderView ? root.size.height : MediaQuery.sizeOf(context).height;
       final natural = screen - b.localToGlobal(Offset(0, b.size.height)).dy;
-      if (natural > LessonLevel.floor) LessonLevel.floor = natural;
+      // клавіатура підіймає картку - це не рівень уроку: інакше на кроках після неї
+      // (напр. назва групи) картка так і лишалась би посеред екрана
+      final views = WidgetsBinding.instance.platformDispatcher.views;
+      final keyboard = views.isNotEmpty && views.first.viewInsets.bottom > 0;
+      if (!keyboard && natural > LessonLevel.floor) LessonLevel.floor = natural;
       final lift = (LessonLevel.floor - natural).clamp(0.0, screen / 2);
       if ((lift - _lift).abs() > 0.5) {
         setState(() => _lift = lift);

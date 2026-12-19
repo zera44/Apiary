@@ -13,6 +13,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
+import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/map_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
@@ -484,21 +485,28 @@ void main() {
     await tester.tap(create);
     await settle(tester);
 
-    // 4. форма - пояснення з «Продовжити»
-    expect(find.textContaining('Дай параметру назву'), findsOneWidget, reason: said(tester));
+    // 4. етап «назва»: «Далі» без назви - форма каже, чого бракує
+    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    // 5. заповнити; «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
-    expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
+    expect(find.text(tr.paramNeedName), findsOneWidget, reason: said(tester));
+    // «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
     expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     await tester.tap(create);
     await settle(tester);
+    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
+    await settle(tester);
+    // назву вписано, але крок той самий, доки не «Далі» (картка не стрибає після першої літери)
+    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
-    await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
+    // 5. етап «тип даних»
+    expect(find.textContaining('Тепер обери'), findsOneWidget, reason: said(tester));
+    await tester.ensureVisible(find.text('Текст'));
     await tester.tap(find.text('Текст'));
     await settle(tester);
     // 6. «Не забудь зберегти»

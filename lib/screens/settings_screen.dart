@@ -111,12 +111,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [
-              l == null
-                  ? NavTopBar(title: _part.label, decorateTitle: (w) => TourTarget('settings-menu', child: w))
-                  : TopBar(title: SettingsPart.templates.label, onBack: _back),
+              // той самий вигляд, що й без уроку (плашка меню); вийти з уроку - кнопкою виходу в картці
+              NavTopBar(
+                  title: l == null ? _part.label : SettingsPart.templates.label,
+                  decorateTitle: (w) => TourTarget('settings-menu', child: w)),
               Expanded(
                 child: l != null
-                    ? TemplatesScreen(key: _templates, repo: widget.repo, embedded: true, lesson: l)
+                    ? TemplatesScreen(
+                        key: _templates,
+                        repo: widget.repo,
+                        embedded: true,
+                        lesson: l,
+                        // місце під картку - над кнопкою «Створити шаблон», що лишається внизу
+                        lessonReserve: ValueListenableBuilder<double>(
+                          valueListenable: lessonBubbleTop,
+                          builder: (context, top, _) {
+                            final mq = MediaQuery.of(context);
+                            final bottom = mq.size.height - mq.padding.bottom - 72;
+                            final need = top > 0 ? bottom - top + 8 : 0.0;
+                            return SizedBox(height: math.max(kLessonReserve - 72, need));
+                          },
+                        ))
                     : switch (_part) {
                         SettingsPart.look =>
                           MainSettingsTab(key: ValueKey(_part), repo: widget.repo, part: _part),
@@ -129,18 +144,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         SettingsPart.account => AccountHubTab(key: ValueKey(_part), repo: widget.repo),
                       },
               ),
-              // місце під картку пасічника: не менше звичайного, а коли репліка довга
-              // (великий шрифт) - до верху картки, щоб «Створити шаблон» не ховалась під нею
-              if (l != null)
-                ValueListenableBuilder<double>(
-                  valueListenable: lessonBubbleTop,
-                  builder: (context, top, _) {
-                    final mq = MediaQuery.of(context);
-                    final bottom = mq.size.height - mq.padding.bottom;
-                    final need = top > 0 ? bottom - top + 8 : 0.0;
-                    return SizedBox(height: math.max(kLessonReserve, need));
-                  },
-                ),
             ]),
             const Positioned.fill(child: ScreenFrame()),
             if (l != null) Positioned.fill(child: LessonLayer(lesson: l, screen: 'settings')),

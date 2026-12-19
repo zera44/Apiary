@@ -800,7 +800,17 @@ class _ParametersScreenState extends State<ParametersScreen> {
                   ),
                 ),
               // урок: місце під пасічника з хмаркою
-              if (l != null) SizedBox(height: kLessonReserve + _lift(context)),
+              // (за справжнім положенням картки, а не за запасом «на око»: інакше
+              // список обрізається вище за картку, а між ними порожньо)
+              if (l != null)
+                ValueListenableBuilder<double>(
+                  valueListenable: lessonBubbleTop,
+                  builder: (context, top, _) {
+                    final mq = MediaQuery.of(context);
+                    final real = top > 0 ? mq.size.height - mq.padding.bottom - top : 0.0;
+                    return SizedBox(height: real > 0 ? real : kLessonReserve + _lift(context));
+                  },
+                ),
               const SizedBox(height: 12),
             ]),
             if (!widget.embedded) const Positioned.fill(child: ScreenFrame()),
@@ -1131,20 +1141,34 @@ class _ParamFormState extends State<ParamForm> {
   bool get _isEdit => widget.param != null;
   bool get _isBase => widget.param?.isBase ?? false;
   LessonController? get _lesson => widget.lesson;
-  late int _lessonStep = widget.lesson?.step ?? 0;
+  int _lessonStep = 0;
+  int _nudges = 0;
 
   @override
   void initState() {
     super.initState();
+    _nudges = widget.lesson?.nudges ?? 0;
+    _lessonStep = widget.lesson?.step ?? 0;
     widget.lesson?.addListener(_onLesson);
   }
 
   /// «Назад» з «Не забудь зберегти» (6) на «Створи свій параметр» (5) скасовує останню дію -
   /// обраний тип: інакше на кроці 5 уже нічого робити.
   void _onLesson() {
-    final s = widget.lesson!.step;
+    final l = widget.lesson!;
+    final s = l.step;
     if (_lessonStep == 6 && s == 5 && _type.isNotEmpty && mounted) setState(() => _type = '');
     _lessonStep = s;
+    // «Далі» на кроці «назва», а назви ще немає - форма каже, чого бракує
+    if (l.nudges != _nudges) {
+      _nudges = l.nudges;
+      if (mounted && _name.text.trim().isEmpty) {
+        setState(() {
+          _nameError = true;
+          _error = tr.paramNeedName;
+        });
+      }
+    }
   }
 
   @override
@@ -1166,11 +1190,17 @@ class _ParamFormState extends State<ParamForm> {
 
   bool get _isNumber => _type == DataTypes.int_ || _type == DataTypes.float_;
 
-  /// Урок: назву вписано й тип обрано - «Не забудь зберегти»; бракує - знову крок 5.
+  /// Урок, два етапи: 4 - назва (на «Далі»), 5 - тип даних, 6 - «Не забудь зберегти».
+  /// Назву стерли - знову етап назви; тип обрано (і назва є) - етап «зберегти».
   void _lessonFilled() {
     final l = _lesson;
     if (l == null) return;
-    if (_name.text.trim().isNotEmpty && _type.isNotEmpty) {
+    final nameOk = _name.text.trim().isNotEmpty;
+    l.data['pname'] = _name.text.trim();
+    if (!nameOk) {
+      l.advance(5, 4);
+      l.advance(6, 4);
+    } else if (_type.isNotEmpty) {
       l.advance(5, 6);
     } else {
       l.advance(6, 5);
@@ -1220,7 +1250,11 @@ class _ParamFormState extends State<ParamForm> {
     final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Text(tr.name, style: muted),
       const SizedBox(height: 4),
-      TextField(
+      LessonTarget(
+        lesson: l,
+        name: 'form-name',
+        radius: 14,
+        child: TextField(
         controller: _name,
         // в уроці клавіатура закрила б пасічника - поле відкривають самі
         autofocus: !_isEdit && l == null,
@@ -1239,7 +1273,7 @@ class _ParamFormState extends State<ParamForm> {
           }
           _lessonFilled();
         },
-      ),
+      )),
       if (_isBase)
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -1248,7 +1282,11 @@ class _ParamFormState extends State<ParamForm> {
       const SizedBox(height: 14),
       Text(tr.dataType, style: muted),
       const SizedBox(height: 6),
-      DataTypePicker(
+      LessonTarget(
+        lesson: l,
+        name: 'form-type',
+        radius: 14,
+        child: DataTypePicker(
         value: _type,
         types: types,
         // тип змінюється, поки немає записів
@@ -1261,7 +1299,7 @@ class _ParamFormState extends State<ParamForm> {
                 });
                 _lessonFilled();
               },
-      ),
+      )),
       // «Список»: які варіанти обиратимуть під час огляду
       if (_type == DataTypes.choice) ...[
         const SizedBox(height: 14),

@@ -29,12 +29,17 @@ abstract final class AppTextScale {
 
   /// Під час запуску: збережений рівень (немає або невідомий - звичайний).
   static Future<void> load(Repository repo) async {
+    _home = repo;
     value.value = _valid(double.tryParse(await repo.getMeta(key) ?? ''));
   }
 
+  /// Справжня база застосунку: рівень - налаштування телефона, тож і зі «справжнього»
+  /// екрана в уроці (пісочниця) він зберігається сюди, а не в пісочницю.
+  static Repository? _home;
+
   static Future<void> set(Repository repo, double v) async {
     value.value = _valid(v);
-    await repo.setMeta(key, '${value.value}');
+    await (_home ?? repo).setMeta(key, '${value.value}');
   }
 
   static double _valid(double? v) => levels.contains(v) ? v! : levels.first;

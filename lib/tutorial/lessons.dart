@@ -88,22 +88,29 @@ LessonCue? paramsLessonScript(LessonController c) {
         _h(tr.lp3b),
       ]);
     case 4:
+      // етап 1 з 2: назва. «Далі» - лише коли назву вписано (інакше форма каже, чого бракує)
       return LessonCue(
         screen: 'param-form',
         pic: LessonPic.blueprint,
+        highlight: const ['form-name'],
         // «Скасувати» закриває форму, урок повертається на «Створити параметр»
         allow: const ['form-cancel'],
-        onContinue: () => c.go(5),
-        text: [
-          _t(tr.lp4),
-        ],
+        onContinue: () {
+          if ((c.data['pname'] ?? '').isEmpty) {
+            c.nudge();
+          } else {
+            c.go(5);
+          }
+        },
+        text: [_t(tr.lp4a), _h(tr.lp4b), _t(tr.lp4c)],
       );
     case 5:
+      // етап 2 з 2: тип даних (назву ще можна поправити); обрано - «Не забудь зберегти»
       return LessonCue(
         screen: 'param-form',
         pic: LessonPic.scheming,
-        allowAll: true,
-        deny: const ['form-save'],
+        highlight: const ['form-type'],
+        allow: const ['form-cancel', 'form-name'],
         text: [
           _t(tr.lp5a),
           GuideBubble.task(tr.lp5b),

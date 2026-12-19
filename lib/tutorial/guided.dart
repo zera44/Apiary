@@ -48,6 +48,9 @@ class GuideStep {
   /// «Далі» спершу закриває екран, відкритий попереднім кроком (повертає назад).
   final bool popOnNext;
 
+  /// Крок «спробуй»: ціль можна торкатися (змінити шрифт тощо), далі - кнопкою «Далі».
+  final bool tryIt;
+
   const GuideStep.tap(this.target, this.text, {this.pic = LessonPic.smile})
     : tap = true,
       free = false,
@@ -55,7 +58,8 @@ class GuideStep {
       form = null,
       done = false,
       bigFontText = null,
-      popOnNext = false;
+      popOnNext = false,
+      tryIt = false;
 
   /// Пасічник розповідає (ціль, якщо є, - лише підсвічена), «Продовжити».
   const GuideStep.look(this.text,
@@ -64,7 +68,20 @@ class GuideStep {
       free = false,
       waitFor = null,
       form = null,
-      done = false;
+      done = false,
+      tryIt = false;
+
+  /// Крок «спробуй»: пасічник просить щось зробити на цілі (її можна торкатися),
+  /// потім «Далі».
+  const GuideStep.tryIt(this.text, {required String this.target, this.pic = LessonPic.smile})
+    : tap = false,
+      free = false,
+      waitFor = null,
+      form = null,
+      done = false,
+      bigFontText = null,
+      popOnNext = false,
+      tryIt = true;
 
   /// Вільний крок: натискати можна все, далі - коли на екрані з'явиться [waitFor].
   const GuideStep.free(
@@ -77,7 +94,8 @@ class GuideStep {
        free = true,
        done = false,
        bigFontText = null,
-       popOnNext = false;
+       popOnNext = false,
+       tryIt = false;
 
   const GuideStep.done(this.text, {this.target, this.pic = LessonPic.smile})
     : tap = false,
@@ -86,7 +104,8 @@ class GuideStep {
       form = null,
       done = true,
       bigFontText = null,
-      popOnNext = false;
+      popOnNext = false,
+      tryIt = false;
 }
 
 /// Текст хмарки з розміткою: [кнопка] - виділено, {завдання} - напівжирно.
@@ -455,7 +474,7 @@ class GuideHostState extends State<GuideHost>
   bool _allows(Offset p) {
     final s = _cur;
     if (s.free) return true;
-    return s.tap && (_target?.contains(p) ?? false);
+    return (s.tap || s.tryIt) && (_target?.contains(p) ?? false);
   }
 
   void _onUp(PointerUpEvent e) {

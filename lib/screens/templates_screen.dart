@@ -21,7 +21,12 @@ class TemplatesScreen extends StatefulWidget {
 
   /// Урок «Налаштування»: «Створити шаблон» - ціль уроку.
   final LessonController? lesson;
-  const TemplatesScreen({super.key, required this.repo, this.embedded = false, this.lesson});
+
+  /// Урок: місце під картку пасічника - між списком і кнопкою «Створити шаблон»,
+  /// яка, як і в застосунку, лишається внизу екрана.
+  final Widget? lessonReserve;
+  const TemplatesScreen(
+      {super.key, required this.repo, this.embedded = false, this.lesson, this.lessonReserve});
   @override
   State<TemplatesScreen> createState() => TemplatesScreenState();
 }
@@ -135,6 +140,7 @@ class TemplatesScreenState extends State<TemplatesScreen> {
                           itemBuilder: (_, i) => _tile(list[i]),
                         ),
             ),
+            if (widget.lessonReserve != null) widget.lessonReserve!,
             Padding(
               padding: const EdgeInsets.all(12),
               child: LessonTarget(

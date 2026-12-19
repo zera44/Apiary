@@ -764,7 +764,7 @@ class AppStringsEn extends AppStrings {
   String get feedbackTitle => 'Feedback';
   @override
   List<String> get guideStock => const [
-        'All your gear is here.',
+        'All your materials and inventory are here.',
         '[“Time to buy”] - stock reached its minimum.',
         'Bought something new? [“+ Item”].',
         'Enter a {name and unit} and [“Save”].',
@@ -1137,15 +1137,16 @@ class AppStringsEn extends AppStrings {
         'Settings sections are in the menu. Tap [“≡ General”].',
         'Choose [“General”]: language, font, notifications.',
         '[Language] - Ukrainian or English.',
-        '[Font size] - up to the largest.',
-        '[Notifications] - when to remind about rounds.',
+        '[Font size] - up to the largest. Try it: {pick a size} and tap “Next”.',
+        '[Notifications] - off by default. Tap to set them up.',
+        '{Turn on} notifications, pick the time and days, then “Save”.',
         'Modules, templates and account - in the same menu.',
       ];
   @override
   List<String> get guideFeedback => const [
         'Write to the developer: what\'s wrong, what\'s missing.',
-        'The [paper plane] sends it - the reply comes right here.',
-        'Thanks! That\'s how the app gets better.',
+        'The [paper plane] sends your message, and the reply arrives in the chat.',
+        'Write feedback - help make our app better.',
       ];
 
   // ---- QR-коди ----
@@ -2515,14 +2516,17 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp3b => '"Create a parameter"';
   @override
-  String get lp4 =>
-      'Give the parameter a name, a data type and, if needed, a unit.';
+  String get lp4a => 'First, the ';
   @override
-  String get lp5a => 'Create your parameter. Keep in mind, ';
+  String get lp4b => 'name';
   @override
-  String get lp5b => 'the name and data type';
+  String get lp4c => '. Tap the field and type what to call the parameter, then tap Next.';
   @override
-  String get lp5c => ' are required.';
+  String get lp5a => 'Now pick the ';
+  @override
+  String get lp5b => 'data type';
+  @override
+  String get lp5c => ': what will be entered during an inspection. Units appear only for numbers.';
   @override
   String get lp6a => 'Do not forget to ';
   @override

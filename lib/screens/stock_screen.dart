@@ -48,9 +48,19 @@ class _StockScreenState extends State<StockScreen> {
 
   Repository get repo => widget.repo;
 
+  final _grid = ScrollController();
+
+  /// Урок дивиться на весь склад (у т. ч. після «Назад») - список з початку.
+  void _lessonScrollTop() {
+    if (GuideHost.ringTarget.value == 'stock-list' && _grid.hasClients) {
+      _grid.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    GuideHost.ringTarget.addListener(_lessonScrollTop);
     repo.getMeta('stock_view').then((v) {
       if (mounted && v == 'list') setState(() => _stockList = true);
     });
@@ -193,6 +203,8 @@ class _StockScreenState extends State<StockScreen> {
 
   @override
   void dispose() {
+    GuideHost.ringTarget.removeListener(_lessonScrollTop);
+    _grid.dispose();
     repo.stockChanges.removeListener(_reload);
     _search.dispose();
     for (final c in _actual.values) {
@@ -478,10 +490,11 @@ class _StockScreenState extends State<StockScreen> {
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
                               itemBuilder: (_, i) => _stockRow(list[i], i),
                             )
-                          : LayoutBuilder(builder: (context, box) => ValueListenableBuilder<double>(
+                          : TourTarget('stock-list', child: LayoutBuilder(builder: (context, box) => ValueListenableBuilder<double>(
                           // урок: у кінці запас на висоту картки - нова плитка прокручується над неї
                           valueListenable: LessonSlack.height,
                           builder: (context, slack, _) => GridView.builder(
+                          controller: _grid,
                           padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + slack),
                           // телефон боком: плитки нижчі за ширину, щоб «Прихід» і
                           // «Списати» було видно без прокрутки
@@ -501,7 +514,7 @@ class _StockScreenState extends State<StockScreen> {
                                 ),
                           itemCount: list.length,
                           itemBuilder: (_, i) => TourTarget('stock-tile-$i', child: _tile(list[i], i)),
-                        ))),
+                        )))),
               ),
             ),
             if (_op == StockOp.inventory && _invList && (list?.isNotEmpty ?? false))

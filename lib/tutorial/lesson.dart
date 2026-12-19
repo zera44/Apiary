@@ -204,6 +204,14 @@ class LessonController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Скільки разів екрану нагадували, що «Далі» натиснуто, а крок ще не виконано
+  /// (форма показує, чого бракує).
+  int nudges = 0;
+  void nudge() {
+    nudges++;
+    notifyListeners();
+  }
+
   /// Перейти на [to], лише якщо зараз саме крок [from].
   bool advance(int from, int to) {
     if (_step != from) return false;

@@ -7,6 +7,7 @@ import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../logic/notify_schedule.dart';
 import '../services/reminders.dart';
+import '../tutorial/guided.dart';
 import '../ui/common.dart';
 import '../ui/date_picker.dart';
 import '../ui/theme.dart';
@@ -79,8 +80,12 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
   Future<void> _save() async {
     final s = _s;
     if (s == null) return;
+    // урок іде в пісочниці: справжні сповіщення не чіпаємо
+    final inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
     await s.save(widget.repo);
-    unawaited(ReminderService.instance.reschedule().catchError((Object _) {}));
+    if (!inLesson) {
+      unawaited(ReminderService.instance.reschedule().catchError((Object _) {}));
+    }
     if (mounted) Navigator.pop(context);
   }
 
@@ -259,17 +264,23 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                       Expanded(
                           child: Text(tr.notifEnabled,
                               style: TextStyle(color: AppColors.text, fontSize: 15))),
-                      Semantics(
-                        label: tr.notifEnabled,
-                        child: Switch(
-                            key: const ValueKey('notif-enabled'),
-                            value: s.enabled,
-                            onChanged: (v) => setState(() => _s = s.copyWith(enabled: v))),
+                      TourTarget(
+                        'notif-enabled',
+                        child: Semantics(
+                          label: tr.notifEnabled,
+                          child: Switch(
+                              key: const ValueKey('notif-enabled'),
+                              value: s.enabled,
+                              onChanged: (v) => setState(() => _s = s.copyWith(enabled: v))),
+                        ),
                       ),
                     ]),
+                    // вимкнено (типово, поки не налаштовували) - лише перемикач;
+                    // увімкнув - з'являються час і дні
                     if (!s.enabled)
                       Text(tr.notifOffNote,
                           style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                    if (s.enabled) ...[
                     const Divider(height: 8),
                     Text(tr.notifWhen, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     _timeRow(tr.notifRound, tr.notifRoundHint, s.morning,
@@ -278,8 +289,9 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                     _timeRow(tr.notifRepeatName, tr.notifRepeatHint, s.repeat,
                         (m) => _s = s.copyWith(repeat: m),
                         key: const ValueKey('notif-repeat')),
+                    ],
                   ]),
-                  _card([
+                  if (s.enabled) _card([
                     Text(tr.notifDays, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     const SizedBox(height: 8),
                     _modeChips(s),
@@ -313,20 +325,23 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                   ]),
                   // «Щодня» - усі дні, календар зайвий; в інших режимах він
                   // показує, у які дні прийдуть сповіщення
-                  if (s.mode != NotifyMode.daily) _card([_calendar(s)]),
+                  if (s.enabled && s.mode != NotifyMode.daily) _card([_calendar(s)]),
                 ]),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: PillButton(
-                  key: const ValueKey('notif-save'),
-                  text: tr.notifSave,
-                  bg: AppColors.accent,
-                  height: 52,
-                  radius: 26,
-                  fontSize: 17,
-                  width: double.infinity,
-                  onPressed: _save,
+                child: TourTarget(
+                  'notif-save',
+                  child: PillButton(
+                    key: const ValueKey('notif-save'),
+                    text: tr.notifSave,
+                    bg: AppColors.accent,
+                    height: 52,
+                    radius: 26,
+                    fontSize: 17,
+                    width: double.infinity,
+                    onPressed: _save,
+                  ),
                 ),
               ),
             ],
