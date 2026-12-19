@@ -1157,6 +1157,9 @@ void main() {
       await settle(tester);
     }
     // крок про періодичність: квадрат із днями - тап, число, «Зберегти»
+    expect(find.textContaining('як часто його робити'), findsOneWidget);
+    await tester.tap(find.text('Далі'));
+    await settle(tester);
     expect(find.textContaining('квадрата з днями'), findsOneWidget);
     expect(find.byKey(const ValueKey('map-round-days')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('map-round-days')));

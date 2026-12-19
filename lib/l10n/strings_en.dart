@@ -3042,7 +3042,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get fillOtherDate => 'Other date';
   @override
-  String get basicsRoundA => 'Inspection done. Now tell the app how often to do it. Tap ';
+  String get basicsRoundIntro => 'Inspection done. Now set how often to do it.';
+  @override
+  String get basicsRoundA => 'Tap ';
   @override
   String get basicsRoundB => 'the days square';
   @override

@@ -278,6 +278,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         if (!_inspectRead) return panelOpen && inKey(_panelBoxKey);
         return inKey(_fillKey) || (panelOpen && inKey(_panelBoxKey));
       case _Lesson.round:
+        if (!_inspectRead) return false; // спершу хмарка з «Далі»
         return inKey(_roundKey); // квадрат із днями до обходу
       case _Lesson.params:
       case _Lesson.core:
@@ -323,7 +324,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   static const _backable = {_Lesson.place, _Lesson.openHive, _Lesson.inspect, _Lesson.round, _Lesson.params, _Lesson.core};
 
   String _stepKey() =>
-      '${_lesson.index}|$selectMode|${pendingTemplate?.name}|$_lessonPlaced|$_lessonMoved|$panelOpen|$_fillSaved';
+      '${_lesson.index}|$selectMode|${pendingTemplate?.name}|$_lessonPlaced|$_lessonMoved|$panelOpen|$_fillSaved|'
+      '${_lesson == _Lesson.round ? _inspectRead : ''}';
 
   /// Новий крок уроку (змінилась хмарка) - зберегти знімок його початку.
   /// Відсоток «Базових понять»: пройдені екрани до всіх (див. [basicsPercent]).
@@ -603,6 +605,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           null
         );
       case _Lesson.round:
+        if (!_inspectRead) {
+          // крок 1: що робити далі, «Далі»
+          return ([TextSpan(text: tr.basicsRoundIntro)], () => setState(() => _inspectRead = true));
+        }
         return (
           [
             TextSpan(text: tr.basicsRoundA),
@@ -698,7 +704,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         _ => _Lesson.openHive,
       };
       _lessonHive = widget.resumeHive ?? tr.hive;
-      _inspectRead = _lesson != _Lesson.openHive;
+      _inspectRead = _lesson != _Lesson.openHive && _lesson != _Lesson.round;
       _fillSaved = _lesson != _Lesson.openHive;
     }
     widget.lesson?.addListener(_onLessonStep);
@@ -1977,6 +1983,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         // огляд зроблено: спершу - періодичність обходу (квадрат із днями),
         // далі - як додати свої параметри, потім основа Vulyk
         _lesson = _Lesson.round;
+        _inspectRead = false; // спершу хмарка з «Далі», потім тап по квадрату
         panelOpen = false;
       });
     }
@@ -3017,10 +3024,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 child: KeyedSubtree(
                   key: _roundKey,
                   child: HoneyRing(
-                    on: widget.tutorial && _lesson == _Lesson.round,
+                    on: widget.tutorial && _lesson == _Lesson.round && _inspectRead,
                     radius: 14,
                     child: IgnorePointer(
-                        ignoring: widget.lesson != null || (widget.tutorial && _lesson != _Lesson.round),
+                        ignoring: widget.lesson != null || (widget.tutorial && (_lesson != _Lesson.round || !_inspectRead)),
                         child: _roundSquare()),
                   ),
                 ),
