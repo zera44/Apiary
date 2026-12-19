@@ -249,6 +249,24 @@ class LessonController extends ChangeNotifier {
 
   LessonCue? get cue => script(this);
 
+  /// Підсвічена ціль нижча за верх картки [limit] (картка стала вищою) - прокрутити
+  /// список так, щоб ціль стала над карткою.
+  void scrollHighlightedAbove(double limit) {
+    final c = cue;
+    if (c == null || limit <= 0) return;
+    for (final n in c.highlight) {
+      final ctx = key(n).currentContext;
+      final box = ctx?.findRenderObject();
+      if (ctx == null || box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final pos = Scrollable.maybeOf(ctx)?.position;
+      if (pos == null || pos.axis != Axis.vertical) continue;
+      final by = box.localToGlobal(Offset.zero).dy + box.size.height + 12 - limit;
+      if (by <= 0) continue;
+      final to = (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      if (to != pos.pixels) pos.jumpTo(to);
+    }
+  }
+
   LessonCue? cueFor(String screen) {
     final c = cue;
     return c != null && c.screen == screen ? c : null;

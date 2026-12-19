@@ -115,13 +115,22 @@ class _ParametersScreenState extends State<ParametersScreen> {
   void initState() {
     super.initState();
     _lesson?.addListener(_onLesson);
+    if (_lesson != null) lessonBubbleTop.addListener(_keepTargetAbove);
     _init();
   }
 
   @override
   void dispose() {
     _lesson?.removeListener(_onLesson);
+    if (_lesson != null) lessonBubbleTop.removeListener(_keepTargetAbove);
     super.dispose();
+  }
+
+  // картка уроку стала вищою - ціль кроку не лишається під нею
+  void _keepTargetAbove() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _lesson?.scrollHighlightedAbove(lessonBubbleTop.value);
+    });
   }
 
   // перемикач «Застосувати до» з'являється на своєму кроці

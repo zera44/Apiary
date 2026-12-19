@@ -893,7 +893,7 @@ void main() {
     // пісочниця: справжніх пасік не видно, замість порожнього тексту — підказка
     expect(find.text('Тестова пасіка'), findsNothing);
     expect(find.textContaining('Здоров був, новачок'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'«\+\sКарта»')), findsOneWidget); // «+» не відривається (нерозривний пробіл)
+    expect(find.textContaining('«Додати карту»'), findsOneWidget);
     expect(find.text('Ще немає жодної пасіки.\nСтвори її кнопкою нижче.'), findsNothing);
     // «назад» — до плиток уроків, а не на заставку
     await tester.tap(find
@@ -1214,7 +1214,7 @@ void main() {
     expect(find.byKey(const ValueKey('lessons-section-modules')), findsOneWidget);
     // пасічник пропонує «Мої пасіки»: «Пізніше» прибирає картку
     expect(find.textContaining('можна додати ще свої пасіки'), findsOneWidget);
-    expect(find.byKey(const ValueKey('lesson-open-apiaries')), findsOneWidget);
+    expect(find.text('Почати'), findsNothing, reason: 'у пропозиції одна кнопка «Пізніше»');
     expect(find.textContaining('Не вистачає параметрів'), findsNothing);
     await tester.tap(find.text('Пізніше'));
     await settle(tester);
