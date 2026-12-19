@@ -746,7 +746,7 @@ class _LessonTile extends StatelessWidget {
 
   static const titleStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.bold);
 
-  static double _titleHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(12) * 1.3 * 3;
+  static double _titleHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(12) * 1.3 * 2;
 
   /// Висота під текст плитки (назва, смужка, відсоток) - для сітки.
   static double textHeight(BuildContext context) =>
@@ -846,7 +846,7 @@ class _LessonTile extends StatelessWidget {
               height: _titleHeight(context),
               child: Text(title,
                   textAlign: TextAlign.center,
-                  maxLines: 3,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: AppColors.text, fontSize: 12, fontWeight: FontWeight.bold)),
             ),
