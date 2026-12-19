@@ -245,7 +245,7 @@ class _StockScreenState extends State<StockScreen> {
           }
           if (!amountFitsUnit(v, it.unit)) {
             if (mounted) {
-              await showInfo(context, tr.stockWholeFor(it.name, it.unit), title: tr.notSaved);
+              await showInfo(context, tr.stockWholeFor(it.name, stockUnit(it.unit)), title: tr.notSaved);
             }
             return;
           }
@@ -280,7 +280,7 @@ class _StockScreenState extends State<StockScreen> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
-            Text(tr.byRecords('${formatAmount(it.quantity ?? 0)} ${it.unit}'),
+            Text(tr.byRecords('${formatAmount(it.quantity ?? 0)} ${stockUnit(it.unit)}'),
                 style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
           ]);
           Widget field(String? label) => TextField(
@@ -288,12 +288,12 @@ class _StockScreenState extends State<StockScreen> {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 textAlign: TextAlign.end,
                 style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
-                decoration: InputDecoration(isDense: true, labelText: label, suffixText: it.unit),
+                decoration: InputDecoration(isDense: true, labelText: label, suffixText: stockUnit(it.unit)),
               );
           // «Фактично» з одиницею не вміщується в поле праворуч (великий шрифт) -
           // поле під назвою на всю ширину, підпис над ним
           final style = Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16);
-          final narrow = textWidthOf(context, tr.actually, style) + textWidthOf(context, it.unit, style) + 36 > 110;
+          final narrow = textWidthOf(context, tr.actually, style) + textWidthOf(context, stockUnit(it.unit), style) + 36 > 110;
           return ListCard(
             height: 64,
             // підпис «Фактично» - над полем (а не на його краю): не налазить на рамку
@@ -315,7 +315,7 @@ class _StockScreenState extends State<StockScreen> {
 
   /// Рядок списку складу: фото, назва, залишок і кнопки «−» та «+».
   Widget _stockRow(StockItem it, int i) {
-    final qty = it.quantity == null ? '-' : '${formatAmount(it.quantity!)} ${it.unit}';
+    final qty = it.quantity == null ? '-' : '${formatAmount(it.quantity!)} ${stockUnit(it.unit)}';
     Widget round(Key k, IconData icon, Color bg, VoidCallback? onTap) => TourTarget(
           (k as ValueKey<String>).value,
           child: Material(
@@ -609,7 +609,7 @@ class _StockScreenState extends State<StockScreen> {
 
   /// Плитка: назва, фото (тап — змінити), залишок і кнопка дії вкладки.
   Widget _tile(StockItem it, [int i = -1]) {
-    final qty = it.quantity == null ? '-' : '${formatAmount(it.quantity!)} ${it.unit}';
+    final qty = it.quantity == null ? '-' : '${formatAmount(it.quantity!)} ${stockUnit(it.unit)}';
     final (text, color) = switch (_op) {
       StockOp.receive => (tr.stockIn, AppColors.addObject),
       StockOp.writeOff => (tr.writeOff, AppColors.danger),
@@ -999,7 +999,7 @@ class _ItemDialogState extends State<_ItemDialog> {
             // по дві в ряд, а не розірване слово
             LayoutBuilder(builder: (context, box) {
               const st = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
-              final widest = [...kStockUnits, tr.unitOther]
+              final widest = [...kStockUnits.map(stockUnit), tr.unitOther]
                   .map((u) => textWidthOf(context, u, st))
                   .reduce(math.max);
               final cols = widest + 14 <= (box.maxWidth - 16) / 3 ? 3 : 2;
@@ -1012,8 +1012,8 @@ class _ItemDialogState extends State<_ItemDialog> {
                       height: h,
                       // урок «Склад» підсвічує «шт»
                       child: u == kStockUnits.first
-                          ? TourRing('stock-unit-pcs', radius: 12, child: _chip(u, u))
-                          : _chip(u, u)),
+                          ? TourRing('stock-unit-pcs', radius: 12, child: _chip(stockUnit(u), u))
+                          : _chip(stockUnit(u), u)),
                 SizedBox(width: w, height: h, child: _chip(tr.unitOther, '')),
               ]);
             }),
@@ -1029,7 +1029,7 @@ class _ItemDialogState extends State<_ItemDialog> {
             const SizedBox(height: 10),
             LabeledField(
               label: tr.stockMin,
-              suffix: _unitValue,
+              suffix: stockUnit(_unitValue),
               field: (label) => TextField(
                 controller: _min,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1038,7 +1038,7 @@ class _ItemDialogState extends State<_ItemDialog> {
                 decoration: InputDecoration(
                   labelText: label,
                   helperText: tr.stockMinHelper,
-                  suffixText: _unitValue.isEmpty ? null : _unitValue,
+                  suffixText: _unitValue.isEmpty ? null : stockUnit(_unitValue),
                 ),
                 onChanged: (_) => setState(() => _error = null),
               ),
@@ -1051,7 +1051,7 @@ class _ItemDialogState extends State<_ItemDialog> {
                 Expanded(
                   child: LabeledField(
                     label: tr.quantity,
-                    suffix: _unitValue,
+                    suffix: stockUnit(_unitValue),
                     field: (label) => TextField(
                       controller: _recvAmount,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1059,7 +1059,7 @@ class _ItemDialogState extends State<_ItemDialog> {
                       style: TextStyle(color: AppColors.text),
                       decoration: InputDecoration(
                           labelText: label,
-                          suffixText: _unitValue.isEmpty ? null : _unitValue),
+                          suffixText: _unitValue.isEmpty ? null : stockUnit(_unitValue)),
                       onChanged: (_) => setState(() => _error = null),
                     ),
                   ),
@@ -1222,7 +1222,7 @@ class _MoveDialogState extends State<_MoveDialog> {
   String? get _unitPrice {
     final a = parseAmount(_amount.text), t = parseAmount(_total.text);
     if (a == null || a == 0 || t == null) return null;
-    return '${formatMoney(t / a)} ${tr.currency}/${widget.item.unit}';
+    return '${formatMoney(t / a)} ${tr.currency}/${stockUnit(widget.item.unit)}';
   }
 
   void _save() {
@@ -1235,13 +1235,13 @@ class _MoveDialogState extends State<_MoveDialog> {
       return;
     }
     if (!amountFitsUnit(v, it.unit)) {
-      setState(() => _error = tr.wholeFor(it.unit));
+      setState(() => _error = tr.wholeFor(stockUnit(it.unit)));
       return;
     }
     if (op == StockOp.writeOff) {
       final left = it.quantity ?? 0;
       if (v > left + 1e-9) {
-        setState(() => _error = tr.stockMaxWriteOff('${formatAmount(left)} ${it.unit}'));
+        setState(() => _error = tr.stockMaxWriteOff('${formatAmount(left)} ${stockUnit(it.unit)}'));
         return;
       }
     }
@@ -1277,8 +1277,8 @@ class _MoveDialogState extends State<_MoveDialog> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 op == StockOp.inventory
-                    ? tr.byRecords('${formatAmount(it.quantity ?? 0)} ${it.unit}')
-                    : tr.balance('${formatAmount(it.quantity ?? 0)} ${it.unit}'),
+                    ? tr.byRecords('${formatAmount(it.quantity ?? 0)} ${stockUnit(it.unit)}')
+                    : tr.balance('${formatAmount(it.quantity ?? 0)} ${stockUnit(it.unit)}'),
                 style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
             const SizedBox(height: 10),
             // 1. дата
@@ -1298,7 +1298,7 @@ class _MoveDialogState extends State<_MoveDialog> {
             // 2. кількість (урок «Склад» підсвічує поле)
             TourRing('stock-move-qty', radius: 12, child: LabeledField(
               label: op == StockOp.inventory ? tr.actualQuantity : tr.quantity,
-              suffix: it.unit,
+              suffix: stockUnit(it.unit),
               field: (label) => TextField(
                 controller: _amount,
                 autofocus: true,
@@ -1306,7 +1306,7 @@ class _MoveDialogState extends State<_MoveDialog> {
                 textInputAction: TextInputAction.done,
                 inputFormatters: numeric,
                 style: TextStyle(color: AppColors.text),
-                decoration: _dec(label, suffix: it.unit),
+                decoration: _dec(label, suffix: stockUnit(it.unit)),
                 onChanged: (v) {
                   setState(() => _error = null);
                   // вписали те, що просить урок, - клавіатуру сховати: далі кнопка
