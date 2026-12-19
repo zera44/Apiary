@@ -819,24 +819,31 @@ void main() {
     expect(moves.where((m) => m['kind'] == 'inv'), isEmpty); // збіглось — без запису
   });
 
-  testWidgets('нова номенклатура одразу з приходом', (tester) async {
+  testWidgets('нова номенклатура: одиниця перемикачем і з «⋯», мінімум кнопками', (tester) async {
     await tester.pumpWidget(wrap(StockScreen(repo: repo)));
     await settle(tester);
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester);
+    // у новій формі немає «Одразу прихід» і фото
+    expect(find.textContaining('Одразу прихід'), findsNothing);
+    expect(find.text('З галереї'), findsNothing);
     await tester.enterText(find.widgetWithText(TextField, 'Назва'), 'Вощина');
-    await tester.tap(find.text('кг'));
+    // «рамка» - за «⋯», вікном знизу
+    await tester.tap(find.text('⋯'));
     await settle(tester);
-    // підпис - у полі чи над ним (`LabeledField`: тестовий шрифт ширший)
-    Finder field(String label) =>
-        find.descendant(of: find.widgetWithText(LabeledField, label), matching: find.byType(TextField));
-    await tester.enterText(field('Кількість'), '3');
-    await tester.enterText(field('Вартість'), '900');
+    await tester.tap(find.text('рамка'));
+    await settle(tester);
+    expect(find.text('⋯'), findsNothing, reason: 'обрана одиниця - на місці «⋯»');
+    await tester.tap(find.byIcon(TablerIcons.plus));
+    await tester.tap(find.byIcon(TablerIcons.plus));
+    await tester.tap(find.byIcon(TablerIcons.minus));
+    await settle(tester);
     await tester.tap(find.text('Зберегти'));
     await settle(tester);
     await settle(tester);
     final item = (await tester.runAsync(() => repo.listStockItems()))!.firstWhere((i) => i.name == 'Вощина');
-    expect(item.quantity, 3);
+    expect(item.unit, 'рамка');
+    expect(item.minQuantity, 1);
   });
 
   testWidgets('параметри: «Для всіх вуликів пасіки» - однаковий набір усім', (tester) async {
