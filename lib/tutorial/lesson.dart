@@ -258,12 +258,24 @@ class LessonController extends ChangeNotifier {
       final ctx = key(n).currentContext;
       final box = ctx?.findRenderObject();
       if (ctx == null || box is! RenderBox || !box.attached || !box.hasSize) continue;
-      final pos = Scrollable.maybeOf(ctx)?.position;
-      if (pos == null || pos.axis != Axis.vertical) continue;
+      // найближчий вертикальний прокручуваний предок (вкладені списки без прокрутки пропускаємо)
+      ScrollPosition? pos;
+      ctx.visitAncestorElements((e) {
+        if (e is StatefulElement && e.state is ScrollableState) {
+          final p = (e.state as ScrollableState).position;
+          if (p.axis == Axis.vertical && p.maxScrollExtent > p.minScrollExtent) {
+            pos = p;
+            return false;
+          }
+        }
+        return true;
+      });
+      final sp = pos;
+      if (sp == null) continue;
       final by = box.localToGlobal(Offset.zero).dy + box.size.height + 12 - limit;
       if (by <= 0) continue;
-      final to = (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
-      if (to != pos.pixels) pos.jumpTo(to);
+      final to = (sp.pixels + by).clamp(sp.minScrollExtent, sp.maxScrollExtent);
+      if (to != sp.pixels) sp.jumpTo(to);
     }
   }
 
