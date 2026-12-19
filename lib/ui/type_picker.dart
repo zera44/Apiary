@@ -15,7 +15,10 @@ class DataTypePicker extends StatelessWidget {
 
   /// Які типи показати (типово - усі, крім «Кольору»).
   final List<String>? types;
-  const DataTypePicker({super.key, required this.value, this.onChanged, this.types});
+
+  /// Обгортка плитки типу (урок: ціль - одна плитка, напр. «Ціле число»).
+  final Widget Function(String type, Widget tile)? decorate;
+  const DataTypePicker({super.key, required this.value, this.onChanged, this.types, this.decorate});
 
   static const _label = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
 
@@ -50,7 +53,8 @@ class DataTypePicker extends StatelessWidget {
       final cols = fits3 ? 3 : 2;
       final w = (box.maxWidth - 8 * (cols - 1)) / cols;
       return Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final k in list) SizedBox(width: w, child: _tile(k, DataTypes.label(k), enabled)),
+        for (final k in list)
+          SizedBox(width: w, child: (decorate ?? (_, t) => t)(k, _tile(k, DataTypes.label(k), enabled))),
       ]);
     });
   }

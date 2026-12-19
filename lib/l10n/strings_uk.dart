@@ -2524,11 +2524,15 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp4c => '. Торкнись поля й введи «Кількість рамок з медом». Можна надиктувати голосом.';
   @override
-  String get lp5a => 'Тепер обери ';
+  String get lp5a => 'Тепер обери тип значення. Кількість рамок з медом - ';
   @override
-  String get lp5b => 'тип даних';
+  String get lp5b => 'ціле число';
   @override
-  String get lp5c => ': що вписуватимуть в огляді. Одиниці з\'являться лише для чисел.';
+  String get lp5c => '.';
+  @override
+  String get lp5unitA => 'Вкажи одиниці виміру: ';
+  @override
+  String get lp5unitB => 'шт';
   @override
   String get lp6a => 'Не забудь ';
   @override

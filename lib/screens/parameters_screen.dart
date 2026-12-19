@@ -1130,10 +1130,23 @@ class _ParamFormState extends State<ParamForm> {
 
   /// Урок: назву вписано й поле покинули («Готово» на клавіатурі чи дотик деінде) -
   /// етап «тип даних» (кнопки «Далі» в цьому кроці немає).
-  late final _nameFocus = FocusNode()
+  late final FocusNode _nameFocus = FocusNode()
     ..addListener(() {
       if (!_nameFocus.hasFocus) _lessonNameDone();
     });
+
+  /// Урок: одиниці вписано й поле покинули - етап «Не забудь зберегти».
+  late final FocusNode _unitFocus = FocusNode()
+    ..addListener(() {
+      if (!_unitFocus.hasFocus) _lessonUnitDone();
+    });
+
+  void _lessonUnitDone() {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    final l = _lesson;
+    if (l == null || l.step != 5) return;
+    if (_name.text.trim().isNotEmpty && _type.isNotEmpty && _unit.text.trim().isNotEmpty) l.go(6);
+  }
 
   void _lessonNameDone() {
     // форму закривають («Скасувати», «Назад») - поле теж втрачає фокус: не крок уперед
@@ -1169,7 +1182,10 @@ class _ParamFormState extends State<ParamForm> {
   void _onLesson() {
     final l = widget.lesson!;
     final s = l.step;
-    if (_lessonStep == 6 && s == 5 && _type.isNotEmpty && mounted) setState(() => _type = '');
+    if (_lessonStep == 6 && s == 5 && _type.isNotEmpty && mounted) {
+      setState(() => _type = '');
+      l.data['ptype'] = ''; // знову етап «тип значення»
+    }
     _lessonStep = s;
     // «Далі» на кроці «назва», а назви ще немає - форма каже, чого бракує
     if (l.nudges != _nudges) {
@@ -1188,6 +1204,7 @@ class _ParamFormState extends State<ParamForm> {
     widget.lesson?.removeListener(_onLesson);
     _name.dispose();
     _nameFocus.dispose();
+    _unitFocus.dispose();
     _unit.dispose();
     _option.dispose();
     super.dispose();
@@ -1210,16 +1227,21 @@ class _ParamFormState extends State<ParamForm> {
     if (l == null) return;
     final nameOk = _name.text.trim().isNotEmpty;
     l.data['pname'] = _name.text.trim();
+    // етап 5 - спершу тип («Ціле число»), потім одиниці («шт»); картка читає ptype
+    final typeBefore = l.data['ptype'] ?? '';
+    l.data['ptype'] = _type;
+    final unitOk = !_isNumber || _unit.text.trim().isNotEmpty;
     if (!nameOk) {
       l.advance(5, 4);
       l.advance(6, 4);
-    } else if (_type.isNotEmpty) {
-      // тип обрали одразу після назви - теж далі
-      l.advance(4, 6);
-      l.advance(5, 6);
-    } else {
+    } else if (_type.isEmpty || !unitOk) {
       l.advance(6, 5);
+      if (typeBefore != _type) l.nudge(); // та сама 5: перемалювати картку (тип → одиниці)
+    } else if (!_unitFocus.hasFocus) {
+      // тип обрали знову, а одиниці вже вписано («Назад» з «зберегти») - одразу далі
+      l.advance(5, 6);
     }
+    // одиниці вписано - далі «Готово» на клавіатурі чи дотик повз поле ([_lessonUnitDone])
   }
 
   void _save() {
@@ -1309,6 +1331,12 @@ class _ParamFormState extends State<ParamForm> {
         child: DataTypePicker(
         value: _type,
         types: types,
+        // урок: обводимо саме «Ціле число» (кількість рамок - ціле число)
+        decorate: l == null
+            ? null
+            : (t, tile) => t == DataTypes.int_
+                ? LessonTarget(lesson: l, name: 'form-type-int', radius: 14, child: tile)
+                : tile,
         // тип змінюється, поки немає записів
         onChanged: widget.typeLocked
             ? null
@@ -1340,7 +1368,20 @@ class _ParamFormState extends State<ParamForm> {
         const SizedBox(height: 14),
         Text(tr.unit, style: muted),
         const SizedBox(height: 4),
-        TextField(controller: _unit, style: TextStyle(color: AppColors.text)),
+        LessonTarget(
+          lesson: l,
+          name: 'form-unit',
+          radius: 14,
+          child: TextField(
+            controller: _unit,
+            focusNode: _unitFocus,
+            textInputAction: TextInputAction.done,
+            style: TextStyle(color: AppColors.text),
+            onChanged: (_) => _lessonFilled(),
+            onSubmitted: (_) => _lessonUnitDone(),
+            onTapOutside: l == null ? null : (_) => _unitFocus.unfocus(),
+          ),
+        ),
       ],
       const SizedBox(height: 10),
       Text(

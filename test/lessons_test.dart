@@ -4,7 +4,6 @@ import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
-import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/map_screen.dart';
@@ -535,8 +534,16 @@ void main() {
     await settle(tester);
     // 5. етап «тип даних»
     expect(find.textContaining('Тепер обери'), findsOneWidget, reason: said(tester));
-    await tester.ensureVisible(find.text('Текст'));
-    await tester.tap(find.text('Текст'));
+    expect(find.textContaining('ціле число'), findsOneWidget, reason: said(tester));
+    await tester.ensureVisible(find.text('Ціле число'));
+    await tester.tap(find.text('Ціле число'));
+    await settle(tester);
+    // 5б. одиниці виміру - «шт»
+    expect(find.textContaining('Вкажи одиниці виміру'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).last, 'шт');
+    await settle(tester);
+    expect(find.textContaining('Вкажи одиниці виміру'), findsOneWidget, reason: said(tester));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     // 6. «Не забудь зберегти»
     expect(find.textContaining('Не забудь'), findsOneWidget, reason: said(tester));
@@ -722,20 +729,27 @@ void main() {
     await tester.tap(create);
     await settle(tester);
     await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
-    await tester.tap(find.text('Далі'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     expect(lesson().step, 5, reason: said(tester));
     await tapBack(tester, lesson, 4);
     expect(find.byType(ParamForm), findsOneWidget); // форма та сама
-    await tester.tap(find.text('Далі'));
+    await tester.tap(find.byType(TextField).first);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
-    await tester.ensureVisible(find.text('Текст'));
-    await tester.tap(find.text('Текст'));
+    expect(lesson().step, 5, reason: said(tester));
+    await tester.ensureVisible(find.text('Ціле число'));
+    await tester.tap(find.text('Ціле число'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'шт');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     expect(lesson().step, 6, reason: said(tester));
     await tapBack(tester, lesson, 5);
-    await tester.tap(find.text('Текст'));
+    // тип знову обрати; одиниці вже є - одразу «зберегти»
+    await tester.tap(find.text('Ціле число'));
     await settle(tester);
+    expect(lesson().step, 6, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
     expect(lesson().step, 7, reason: said(tester));
@@ -1037,11 +1051,14 @@ void main() {
     expect(tester.getRect(save).bottom, lessThanOrEqualTo(640));
     expect(tester.getRect(card).bottom, lessThanOrEqualTo(tester.getRect(save).top));
     await tester.enterText(find.byType(TextField).first, 'Сила');
-    await tester.tap(find.text('Далі'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     await tester.pump(const Duration(milliseconds: 600)); // тип даних доїхав над картку
-    await tester.ensureVisible(find.text('Текст'));
-    await tester.tap(find.text('Текст'));
+    await tester.ensureVisible(find.text('Ціле число'));
+    await tester.tap(find.text('Ціле число'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'шт');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     await tester.tap(save);
     await settle(tester, 8);

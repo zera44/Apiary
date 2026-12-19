@@ -95,21 +95,28 @@ LessonCue? paramsLessonScript(LessonController c) {
         highlight: const ['form-name'],
         // «Скасувати» закриває форму, урок повертається на «Створити параметр»;
         // «Далі» немає: назву вписано - «Готово» на клавіатурі чи вибір типу
-        allow: const ['form-cancel', 'form-name', 'form-type'],
+        allow: const ['form-cancel', 'form-name'],
         text: [_t(tr.lp4a), _h(tr.lp4b), _t(tr.lp4c)],
       );
     case 5:
-      // етап 2 з 2: тип даних (назву ще можна поправити); обрано - «Не забудь зберегти»
+      // тип значення - «Ціле число» (назву ще можна поправити); потім одиниці «шт»;
+      // вписано - «Не забудь зберегти»
+      final isInt = c.data['ptype'] == DataTypes.int_;
+      if (!isInt) {
+        return LessonCue(
+          screen: 'param-form',
+          pic: LessonPic.scheming,
+          highlight: const ['form-type-int'],
+          allow: const ['form-cancel', 'form-name'],
+          text: [_t(tr.lp5a), _h(tr.lp5b), _t(tr.lp5c)],
+        );
+      }
       return LessonCue(
         screen: 'param-form',
         pic: LessonPic.scheming,
-        highlight: const ['form-type'],
-        allow: const ['form-cancel', 'form-name'],
-        text: [
-          _t(tr.lp5a),
-          GuideBubble.task(tr.lp5b),
-          _t(tr.lp5c),
-        ],
+        highlight: const ['form-unit'],
+        allow: const ['form-cancel', 'form-name', 'form-type-int'],
+        text: [_t(tr.lp5unitA), _h(tr.lp5unitB), _t('.')],
       );
     case 6:
       return LessonCue(

@@ -2522,11 +2522,15 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp4c => '. Tap the field and enter “Frames with honey”. You can also dictate it.';
   @override
-  String get lp5a => 'Now pick the ';
+  String get lp5a => 'Now pick the value type. Frames with honey is a ';
   @override
-  String get lp5b => 'data type';
+  String get lp5b => 'whole number';
   @override
-  String get lp5c => ': what will be entered during an inspection. Units appear only for numbers.';
+  String get lp5c => '.';
+  @override
+  String get lp5unitA => 'Enter the unit: ';
+  @override
+  String get lp5unitB => 'pcs';
   @override
   String get lp6a => 'Do not forget to ';
   @override
