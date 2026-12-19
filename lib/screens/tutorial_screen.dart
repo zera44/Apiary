@@ -539,8 +539,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           ]);
                         }
                         final w = (box.maxWidth - 10 * (cols - 1)) / cols;
-                        final h = w * 0.62 + _LessonTile.textHeight(context) + 20;
-                        return GridView.count(
+                        final lines = _LessonTile.linesFor(
+                            context, [for (final t in tiles) if (t is _LessonTile) t.title], w);
+                        final h = w * 0.62 + _LessonTile.textHeight(context, lines) + 20;
+                        return _TitleLines(lines: lines, child: GridView.count(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           padding: EdgeInsets.zero,
@@ -549,7 +551,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           crossAxisSpacing: 10,
                           childAspectRatio: w / h,
                           children: tiles,
-                        );
+                        ));
                       });
                   // розділ: заголовок (назва, «N з M», стрілка) і плитки; розгорнутий
                   // лише один, решта згорнуті
@@ -715,6 +717,18 @@ class _TutorialScreenState extends State<TutorialScreen> {
   }
 }
 
+/// Скільки рядків під назву в плитках сітки (однаково в усіх, без порожнього місця).
+class _TitleLines extends InheritedWidget {
+  final int lines;
+  const _TitleLines({required this.lines, required super.child});
+
+  static int of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_TitleLines>()?.lines ?? 2;
+
+  @override
+  bool updateShouldNotify(_TitleLines old) => old.lines != lines;
+}
+
 /// Плитка уроку: малюнок і назва.
 class _LessonTile extends StatelessWidget {
   final String title;
@@ -746,11 +760,28 @@ class _LessonTile extends StatelessWidget {
 
   static const titleStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.bold);
 
-  static double _titleHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(12) * 1.3 * 2;
+  /// Скільки рядків займає найдовша назва в плитках сітки (без порожнього місця під назвою).
+  static int linesFor(BuildContext context, Iterable<String> titles, double tileWidth) {
+    var most = 1;
+    for (final t in titles) {
+      final tp = TextPainter(
+        text: TextSpan(text: t, style: titleStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 3,
+      )..layout(maxWidth: math.max(20.0, tileWidth - 18));
+      most = math.max(most, tp.computeLineMetrics().length);
+      tp.dispose();
+    }
+    return most.clamp(1, 3);
+  }
+
+  static double _titleHeight(BuildContext context, [int lines = 2]) =>
+      MediaQuery.textScalerOf(context).scale(12) * 1.3 * lines;
 
   /// Висота під текст плитки (назва, смужка, відсоток) - для сітки.
-  static double textHeight(BuildContext context) =>
-      4 + _titleHeight(context) + 4 + 4 + 2 + MediaQuery.textScalerOf(context).scale(11) * 1.3;
+  static double textHeight(BuildContext context, [int lines = 2]) =>
+      4 + _titleHeight(context, lines) + 4 + 4 + 2 + MediaQuery.textScalerOf(context).scale(11) * 1.3;
 
   Widget _progressBar({required bool start}) =>
       Column(crossAxisAlignment: start ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
@@ -843,10 +874,10 @@ class _LessonTile extends StatelessWidget {
             const SizedBox(height: 4),
             // місце під назву однакове в усіх плитках - малюнки однакового розміру
             SizedBox(
-              height: _titleHeight(context),
+              height: _titleHeight(context, _TitleLines.of(context)),
               child: Text(title,
                   textAlign: TextAlign.center,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: AppColors.text, fontSize: 12, fontWeight: FontWeight.bold)),
             ),
