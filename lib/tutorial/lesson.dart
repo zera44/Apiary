@@ -386,8 +386,36 @@ List<Widget> lessonPicScene(LessonCue cue,
       LessonBubbleButton(label: tr.nextAction, icon: TablerIcons.chevron_right, onPressed: cue.onContinue!),
   ];
   final exit = cue.onDone == null ? onFinish : null;
+  // відкрите вікно з полями - репліка хмаринкою без пасічника вгорі екрана,
+  // вікно під нею (клавіатура знизу нічого не ховає)
   return [
-    Positioned(
+    Positioned.fill(
+      child: ValueListenableBuilder<int>(
+        valueListenable: lessonDialogOpen,
+        builder: (context, open, card) => open <= 0
+            ? card!
+            : Stack(clipBehavior: Clip.none, children: [
+                Positioned(
+                  left: 8,
+                  right: 8,
+                  top: MediaQuery.paddingOf(context).top + 6,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: LessonHint(text: cue.text, buttons: buttons, onBack: onBack, onFinish: exit),
+                  ),
+                ),
+              ]),
+        child: Stack(clipBehavior: Clip.none, children: [
+          _cardAt(cue, buttons, exit, bottomInset: bottomInset, finishHint: finishHint, onBack: onBack),
+        ]),
+      ),
+    ),
+  ];
+}
+
+Widget _cardAt(LessonCue cue, List<Widget> buttons, VoidCallback? exit,
+    {double bottomInset = 0, bool finishHint = false, VoidCallback? onBack}) {
+  return Positioned(
       left: 8,
       right: 8,
       bottom: kToggleLessonBottom + bottomInset,
@@ -409,8 +437,7 @@ List<Widget> lessonPicScene(LessonCue cue,
           ),
         ),
       ),
-    ),
-  ];
+    );
 }
 
 /// Вікно (діалог) під час уроку: вікно вище, щоб пасічник унизу його не
@@ -419,8 +446,16 @@ List<Widget> lessonPicScene(LessonCue cue,
 /// [bottomInset] - підняти картку (і вікно над нею), щоб у всьому уроці вона
 /// стояла на одному рівні.
 Widget lessonDialog(LessonController? lesson, String screen, Widget dialog,
-    {bool drawToggle = true, double bottomInset = 0}) {
+    {bool drawToggle = true, double bottomInset = 0, bool hint = false}) {
   if (lesson == null) return dialog;
+  // вікно з полем (назва шаблону, групи): репліка - хмаринкою вгорі, вікно під нею
+  if (hint) {
+    return Stack(children: [
+      Positioned.fill(child: LessonDialogScope(child: dialog)),
+      Positioned.fill(
+          child: LessonLayer(lesson: lesson, screen: screen, drawToggle: drawToggle, bottomInset: bottomInset)),
+    ]);
+  }
   return Stack(children: [
     // вікно над пасічником; коли відкрита клавіатура (вона й так закриває
     // пасічника) - не стискаємо вікно ще й відступом

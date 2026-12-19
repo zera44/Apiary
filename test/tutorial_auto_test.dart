@@ -152,7 +152,13 @@ void main() {
               ? TourTarget.rectOf(p.target!)
               : null;
           if (TourTarget.rectOf(st.target!) == null && prev != null) {
-            await tester.tapAt(prev.center);
+            // плитка може бути нижче краю екрана - спершу прокрутити до неї
+            final f = find.byWidgetPredicate((w) => w is TourTarget && w.name == p!.target);
+            if (f.evaluate().isNotEmpty) {
+              await tester.ensureVisible(f.first);
+              await settle(tester);
+            }
+            await tester.tapAt(TourTarget.rectOf(p!.target!)!.center);
             await settle(tester);
           }
           expect(TourTarget.rectOf(st.target!), isNotNull, reason: '$id: немає цілі ${st.target}');

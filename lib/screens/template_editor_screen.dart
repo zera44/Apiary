@@ -822,7 +822,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
           title: tr.templateName,
           initial: title.trim().isEmpty ? tr.templateNew : title.trim(),
           dismissible: l == null,
-          wrap: l == null ? null : (d) => lessonDialog(l, 'template-name', d, drawToggle: false),
+          wrap: l == null ? null : (d) => lessonDialog(l, 'template-name', d, drawToggle: false, hint: true),
           decorate: l == null
               ? null
               : (which, b) => LessonTarget(lesson: l, name: 'name-$which', radius: 14, child: b));

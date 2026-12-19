@@ -27,30 +27,44 @@ String _t(List<String> texts, int i) => i < texts.length ? texts[i] : '';
 List<GuideStep> _stockSteps() {
   final t = tr.guideStock;
   return [
-    GuideStep.look(_t(t, 0), target: 'stock-list', pic: LessonPic.laptop),
+    // весь екран складу
+    GuideStep.look(_t(t, 0), target: 'stock-screen', pic: LessonPic.laptop),
     GuideStep.look(_t(t, 1), target: 'stock-tile-0', pic: LessonPic.laptop),
     GuideStep.tap('stock-add', _t(t, 2), pic: LessonPic.laptop),
-    GuideStep.free(_t(t, 3), waitFor: 'stock-tile-1', form: 'stock-item-form', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 4), target: 'stock-tile-1', pic: LessonPic.smile),
-    GuideStep.tap('stock-out-0', _t(t, 5)),
-    // далі - лише коли списання справді записане; «Скасувати» - крок назад
-    GuideStep.free(_t(t, 6),
-        target: 'stock-move-save', waitFor: 'stock-written-off', form: 'stock-move-form'),
-    GuideStep.look(_t(t, 7), target: 'stock-tile-0', pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 8), target: 'stock-in-0', pic: LessonPic.thinking),
-    GuideStep.tap('stock-tab-inventory', _t(t, 9), pic: LessonPic.thinking),
-    GuideStep.tap('stock-mode-list', _t(t, 10), pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 11), target: 'stock-take-save', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 12), pic: LessonPic.laptop),
+    // форма номенклатури - три кроки: назва, одиниця, «Зберегти» (кожен іде далі сам,
+    // щойно зроблено; «Скасувати» - крок назад)
+    GuideStep.free(_t(t, 3), target: 'stock-name', waitFor: 'stock-name-done', form: 'stock-item-form',
+        pic: LessonPic.scheming),
+    GuideStep.free(_t(t, 4), target: 'stock-unit-pcs', waitFor: 'stock-unit-done', form: 'stock-item-form',
+        pic: LessonPic.scheming),
+    GuideStep.free(_t(t, 5), target: 'stock-item-save', waitFor: 'stock-tile-1', form: 'stock-item-form',
+        pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 6), target: 'stock-tile-1', pic: LessonPic.smile),
+    GuideStep.tap('stock-out-0', _t(t, 7)),
+    // списання: кількість, потім «Списати» (далі - лише коли списання справді записане)
+    GuideStep.free(_t(t, 8), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
+    GuideStep.free(_t(t, 9), target: 'stock-move-save', waitFor: 'stock-written-off', form: 'stock-move-form'),
+    GuideStep.look(_t(t, 10), target: 'stock-tile-0', pic: LessonPic.thinking),
+    // прихід - справжній дотик, далі кількість і «Зберегти»
+    GuideStep.tap('stock-in-0', _t(t, 11), pic: LessonPic.thinking),
+    GuideStep.free(_t(t, 12), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
+    GuideStep.free(_t(t, 13), target: 'stock-move-save', waitFor: 'stock-received', form: 'stock-move-form'),
+    GuideStep.look(_t(t, 14), target: 'stock-tile-0', pic: LessonPic.smile),
+    GuideStep.tap('stock-tab-inventory', _t(t, 15), pic: LessonPic.thinking),
+    GuideStep.tap('stock-mode-list', _t(t, 16), pic: LessonPic.thinking),
+    // без виділення: просто пояснення й «Далі»
+    GuideStep.look(_t(t, 17), pic: LessonPic.thinking),
+    GuideStep.done(_t(t, 18), pic: LessonPic.laptop),
   ];
 }
 
-/// Одна позиція (з доданою - дві плашки, прокрутки в уроці немає); ліків менше за мінімум (за назвою «Апістан» - перша плитка).
+/// Одна позиція (з доданою - дві плитки); ліків менше за мінімум (за назвою «Апістан» -
+/// перша плитка): 8 шт при мінімумі 10 - «Час докупити»; урок списує 5 і докуповує 10.
 Future<void> _seedStock(Repository repo) async {
   if ((await repo.listStockItems()).isNotEmpty) return;
-  final meds = await repo.addStockItem('Апістан', 'уп');
-  await repo.receiveStock(meds, 6, total: 900);
-  await repo.writeOffStock(meds, 1, comment: 'Осіння обробка');
+  final meds = await repo.addStockItem('Апістан', 'шт');
+  await repo.receiveStock(meds, 10, total: 900);
+  await repo.writeOffStock(meds, 2, comment: 'Осіння обробка');
   await repo.updateStockItem(meds, minQuantity: (10,));
 }
 

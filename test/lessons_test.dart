@@ -232,7 +232,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('урок «Склад»: нова позиція, списання, переоблік', (tester) async {
+  testWidgets('урок «Склад»: нова позиція, списання, прихід, переоблік', (tester) async {
     await phone(tester);
     await openTutorial(tester);
     await startGuided(tester, 'Склад');
@@ -246,36 +246,46 @@ void main() {
     expect(find.text('Списком'), findsNothing);
     await next(tester);
     expect(find.textContaining('дійшов до мінімуму'), findsOneWidget, reason: said(tester));
+    // плитка цілком над карткою, назва не схована під вкладками
+    final tile = find.byWidgetPredicate((w) => w is TourTarget && w.name == 'stock-tile-0');
+    expect(tester.getRect(tile).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard)).top + 1));
+    expect(tester.getRect(find.text('Апістан')).top,
+        greaterThanOrEqualTo(tester.getRect(find.text('Прихід і списання')).bottom));
     await next(tester);
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester, 8);
-    expect(find.textContaining('одиницю'), findsOneWidget, reason: said(tester));
+    // у вікні - хмаринка без пасічника вгорі, вікно під нею
+    expect(find.byKey(const ValueKey('lesson-hint')), findsOneWidget);
+    expect(find.byType(LessonCard), findsNothing);
+    expect(find.textContaining('Корпус 300-й'), findsOneWidget, reason: said(tester));
+    expect(tester.getRect(find.byType(AlertDialog)).top,
+        greaterThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('lesson-hint'))).bottom));
     // «Скасувати» - не глухий кут: урок повертається на «+ Номенклатура»
     await tester.tap(find.text('Скасувати'));
     for (var i = 0; i < 4; i++) {
       await settle(tester, 8);
     }
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
+    expect(find.byType(LessonCard), findsOneWidget);
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester, 8);
-    expect(find.textContaining('одиницю'), findsOneWidget, reason: said(tester));
-    await tester.enterText(find.byType(TextField).first, 'Вощина');
-    await tester.tap(find.text('кг').last);
+    await tester.enterText(find.byType(TextField).first, 'Корпус 300-й');
     await settle(tester);
-    await tester.tap(find.text('Зберегти'));
+    expect(find.textContaining('одиницю виміру'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.text('шт').last);
+    await settle(tester);
+    expect(find.textContaining('Натисни «Зберегти»'), findsOneWidget, reason: said(tester));
+    expect(ringOn(tester, find.widgetWithText(PillButton, 'Зберегти').last), isTrue);
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
-    expect(find.text('Вощина'), findsOneWidget);
+    expect(find.text('Корпус 300-й'), findsOneWidget);
     expect(find.textContaining('Позиція на складі'), findsOneWidget, reason: said(tester));
     await next(tester);
     expect(find.textContaining('Пішли ліки'), findsOneWidget, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
     await settle(tester, 8);
-    // у вікні списання - «Впиши, скільки пішло», «Списати» в медовому ободку
-    expect(step(tester), 6, reason: said(tester));
-    expect(find.textContaining('скільки пішло'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Списано!'), findsNothing, reason: said(tester));
-    expect(ringOn(tester, find.widgetWithText(PillButton, 'Списати').last), isTrue);
+    expect(find.textContaining('Вкажи 5 шт'), findsOneWidget, reason: said(tester));
     // «Скасувати» - нічого не списано: урок на крок назад, без «Списано!»
     await tester.tap(find.text('Скасувати'));
     for (var i = 0; i < 4; i++) {
@@ -285,20 +295,38 @@ void main() {
     expect(find.textContaining('Списано!'), findsNothing, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
     await settle(tester, 8);
-    expect(step(tester), 6, reason: said(tester));
-    await tester.enterText(find.byType(TextField).first, '2');
+    await tester.enterText(find.byType(TextField).first, '5');
+    await settle(tester);
+    expect(find.textContaining('Натисни «Списати»'), findsOneWidget, reason: said(tester));
+    expect(ringOn(tester, find.widgetWithText(PillButton, 'Списати').last), isTrue);
     await tester.tap(find.widgetWithText(PillButton, 'Списати').last);
     await settle(tester, 8);
     expect(find.textContaining('Списано!'), findsOneWidget, reason: said(tester));
     await next(tester);
+    // «Прихід» - справжній дотик (без «Далі»)
     expect(find.textContaining('Докупив?'), findsOneWidget, reason: said(tester));
+    expect(find.text('Далі'), findsNothing);
+    await tester.tap(find.widgetWithText(PillButton, 'Прихід').first);
+    await settle(tester, 8);
+    expect(find.textContaining('Вкажи 10 шт'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, '10');
+    await settle(tester);
+    expect(find.textContaining('Натисни «Зберегти»'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await settle(tester, 8);
+    expect(find.textContaining('Прихід записано'), findsOneWidget, reason: said(tester));
     await next(tester);
+    // «Переоблік» - справжній дотик
+    expect(find.textContaining('Раз на сезон'), findsOneWidget, reason: said(tester));
+    expect(find.text('Далі'), findsNothing);
     await tester.tap(find.text('Переоблік'));
     await settle(tester);
     await tester.tap(find.text('Списком'));
     await settle(tester);
     expect(find.text('Зберегти переоблік'), findsOneWidget);
     expect(find.textContaining('Впиши, скільки є'), findsOneWidget, reason: said(tester));
+    // без виділення: лише «Далі»
+    expect(ringOn(tester, find.widgetWithText(PillButton, 'Зберегти переоблік')), isFalse);
     await next(tester);
     expect(find.textContaining('сама робить прихід'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));

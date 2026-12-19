@@ -496,7 +496,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
           : (v) => v.toLowerCase() == kVisitsGroup.toLowerCase()
               ? null
               : tr.groupNameIt(kVisitsGroup),
-      wrap: l == null ? null : (d) => lessonDialog(l, 'group-form', d, bottomInset: _lift(context, safe: false)),
+      wrap: l == null ? null : (d) => lessonDialog(l, 'group-form', d, bottomInset: _lift(context, safe: false), hint: true),
       decorate: l == null
           ? null
           : (which, b) => LessonTarget(lesson: l, name: 'group-$which', radius: 14, child: b),

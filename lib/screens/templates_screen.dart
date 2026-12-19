@@ -22,8 +22,8 @@ class TemplatesScreen extends StatefulWidget {
   /// Урок «Налаштування»: «Створити шаблон» - ціль уроку.
   final LessonController? lesson;
 
-  /// Урок: місце під картку пасічника - між списком і кнопкою «Створити шаблон»,
-  /// яка, як і в застосунку, лишається внизу екрана.
+  /// Урок: запас під картку пасічника в кінці списку (кнопка «Створити шаблон»,
+  /// як і в застосунку, лишається внизу екрана).
   final Widget? lessonReserve;
   const TemplatesScreen(
       {super.key, required this.repo, this.embedded = false, this.lesson, this.lessonReserve});
@@ -138,9 +138,11 @@ class TemplatesScreenState extends State<TemplatesScreen> {
                       : MapTileGrid(
                           itemCount: list.length,
                           itemBuilder: (_, i) => _tile(list[i]),
+                          // урок: запас під карткою - у кінці прокрутки, а не смугою над
+                          // кнопкою (інакше список стискався й плитки обрізались)
+                          footer: widget.lessonReserve,
                         ),
             ),
-            if (widget.lessonReserve != null) widget.lessonReserve!,
             Padding(
               padding: const EdgeInsets.all(12),
               child: LessonTarget(

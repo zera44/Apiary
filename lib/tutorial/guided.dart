@@ -227,28 +227,16 @@ class _TourTargetState extends State<TourTarget> {
 }
 
 /// Вікно (форма) в уроці-екскурсії: відкривається всередині уроку
-/// ([showLessonDialog]), тож картка пасічника лежить над ним і не ховається;
-/// саме вікно стискається над карткою (вміст прокручується), щоб картка
-/// нічого в ньому не закривала. Поза уроком - звичайне вікно.
+/// ([showLessonDialog]); поки воно відкрите, репліка - хмаринкою без пасічника
+/// вгорі екрана ([LessonHint]), вікно - під нею, клавіатура знизу нічого з уроку
+/// не ховає. Поза уроком - звичайне вікно.
 Future<T?> showLessonDialog<T>({required BuildContext context, required WidgetBuilder builder}) {
   final inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
   return showDialog<T>(
     context: context,
     useRootNavigator: !inLesson,
-    builder: (c) => !inLesson
-        ? builder(c)
-        : ValueListenableBuilder<double>(
-            valueListenable: lessonBubbleTop,
-            builder: (c, top, child) => LayoutBuilder(builder: (c, box) {
-              // вікно уроку - на весь екран: низ області = низ екрана
-              final h = box.maxHeight;
-              final keyboard = MediaQuery.viewInsetsOf(c).bottom;
-              // клавіатура відкрита - вікно над нею (картка під клавіатурою)
-              final room = top > 0 && keyboard == 0 ? (h - top + 4).clamp(0.0, h / 2) : 0.0;
-              return Padding(padding: EdgeInsets.only(bottom: room), child: child);
-            }),
-            child: Builder(builder: builder),
-          ),
+    // в уроці: репліка - хмаринкою вгорі ([LessonHint]), вікно під нею
+    builder: (c) => !inLesson ? builder(c) : LessonDialogScope(child: Builder(builder: builder)),
   );
 }
 

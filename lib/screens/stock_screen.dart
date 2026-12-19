@@ -161,10 +161,16 @@ class _StockScreenState extends State<StockScreen> {
   /// Списання щойно записане: урок «Склад» іде далі лише тоді
   /// (позначка `stock-written-off`), а не після «Скасувати».
   bool _wroteOff = false;
+  bool _received = false;
 
   /// Операція з номенклатурою: прихід, списання або переоблік.
   Future<void> _move(StockItem it, StockOp op) => _guard(() async {
-        if (_wroteOff) setState(() => _wroteOff = false);
+        if (_wroteOff || _received) {
+          setState(() {
+            _wroteOff = false;
+            _received = false;
+          });
+        }
         final m = await showLessonDialog<_Move>(
           context: context,
           // ціль уроку «Склад»: форму закрили - урок на крок назад
@@ -175,6 +181,7 @@ class _StockScreenState extends State<StockScreen> {
           switch (op) {
             case StockOp.receive:
               await repo.receiveStock(it.id, m.amount, total: m.total!, date: m.date, comment: m.comment);
+              if (mounted) setState(() => _received = true);
             case StockOp.writeOff:
               await repo.writeOffStock(it.id, m.amount, date: m.date, comment: m.comment);
               if (mounted) setState(() => _wroteOff = true);
@@ -289,11 +296,14 @@ class _StockScreenState extends State<StockScreen> {
           final narrow = textWidthOf(context, tr.actually, style) + textWidthOf(context, it.unit, style) + 36 > 110;
           return ListCard(
             height: 64,
+            // підпис «Фактично» - над полем (а не на його краю): не налазить на рамку
             child: narrow
                 ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     info,
                     const SizedBox(height: 6),
-                    LabeledField(label: tr.actually, suffix: it.unit, field: field),
+                    Text(tr.actually, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                    const SizedBox(height: 4),
+                    field(null),
                   ])
                 : Row(children: [
                     Expanded(child: info),
@@ -445,7 +455,8 @@ class _StockScreenState extends State<StockScreen> {
       drawer: NavDrawer(repo: widget.repo, current: NavSection.stock),
       body: SafeArea(
         child: Stack(children: [
-          ScreenColumn(children: [
+          // урок «Склад»: перший крок підсвічує весь екран складу
+          TourTarget('stock-screen', child: ScreenColumn(children: [
             NavTopBar(title: tr.stock),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
@@ -510,7 +521,9 @@ class _StockScreenState extends State<StockScreen> {
                                   crossAxisCount: _tileColumns(context, list, box.maxWidth - 24),
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
-                                  childAspectRatio: _tileRatio(context, list, box.maxWidth - 24),
+                                  // урок: плитка цілком над карткою (назва не ховається під вкладками)
+                                  childAspectRatio: _tileRatio(context, list, box.maxWidth - 24,
+                                      fit: slack > 0 ? box.maxHeight - slack + 40 : null),
                                 ),
                           itemCount: list.length,
                           itemBuilder: (_, i) => TourTarget('stock-tile-$i', child: _tile(list[i], i)),
@@ -537,9 +550,10 @@ class _StockScreenState extends State<StockScreen> {
                   onPressed: _add,
                 )),
               ),
-          ]),
-          // урок «Склад»: списання справді записане (не «Скасувати»)
+          ])),
+          // урок «Склад»: списання / прихід справді записані (не «Скасувати»)
           if (_wroteOff) const TourTarget('stock-written-off', child: SizedBox.shrink()),
+          if (_received) const TourTarget('stock-received', child: SizedBox.shrink()),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),
@@ -548,20 +562,27 @@ class _StockScreenState extends State<StockScreen> {
 
   /// Найменша висота плитки: назва у два рядки, фото не менше 70, кнопки
   /// (на великому шрифті - одна під одною, підпис може бути у два рядки).
-  double _tileMinHeight(BuildContext context) {
+  double _tileMinHeight(BuildContext context, {double photo = 100}) {
     final sc = MediaQuery.textScalerOf(context);
     final name = sc.scale(13) * 1.3 * 2;
     // кнопки - висотою 48 (PillButton.snapHeight), а не 36: інакше фото
     // стискається й «Час докупити», значок і залишок налазять одне на одне
     final btn = math.max(PillButton.snapHeight(36), sc.scale(13) * 1.2 * 2 + 6);
     // фото - не нижче 100: смуга «Час докупити», значок і залишок не налазять
-    return name + 5 + 100 + 6 + btn * 2 + 6;
+    return name + 5 + photo + 6 + btn * 2 + 6;
   }
 
   /// Співвідношення сторін плитки: 0.62, але не нижча за [_tileMinHeight].
-  double _tileRatio(BuildContext context, List<StockItem> list, double width) {
+  double _tileRatio(BuildContext context, List<StockItem> list, double width, {double? fit}) {
     final cols = _tileColumns(context, list, width);
     final w = (width - 12 * (cols - 1)) / cols;
+    // урок: плитка не вища за місце над карткою (фото нижче), щоб, прокручена
+    // над картку, вона не ховала назви під вкладками
+    if (fit != null) {
+      final normal = cols == 1 ? _tileMinHeight(context) + w * 0.35 : math.max(w / 0.62, _tileMinHeight(context));
+      final h = math.max(_tileMinHeight(context, photo: 56), math.min(normal, fit));
+      return w / h;
+    }
     // одна колонка (великий шрифт): фото не на весь екран - трохи більше за мінімум
     if (cols == 1) return w / (_tileMinHeight(context) + w * 0.35);
     return math.min(0.62, w / _tileMinHeight(context));
@@ -823,6 +844,21 @@ class _ItemDialogState extends State<_ItemDialog> {
   String? _error;
   bool _picking = false;
 
+  /// Урок «Склад»: назву вписано (як у підказці чи «Готово» на клавіатурі) -
+  /// крок «Вкажи одиницю».
+  bool _nameDone = false;
+
+  void _nameChanged(String v) {
+    final done = context.findAncestorStateOfType<GuideHostState>() != null &&
+        v.trim().toLowerCase() == tr.lessonStockItem.toLowerCase();
+    setState(() {
+      _error = null;
+      if (done) _nameDone = true;
+    });
+    // вписали саме те, що просить урок, - клавіатуру сховати: далі одиниця
+    if (done) FocusScope.of(context).unfocus();
+  }
+
   /// Фото, зроблене в цьому діалозі (якщо діалог скасують — прибрати).
   String? _fresh;
 
@@ -939,14 +975,22 @@ class _ItemDialogState extends State<_ItemDialog> {
           // відступ зверху — щоб підпис поля «Назва» не обрізався краєм прокрутки
           padding: const EdgeInsets.only(top: 10, bottom: 4),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            TextField(
+            TourRing('stock-name', radius: 12, child: TextField(
               controller: _name,
               autofocus: !edit,
               textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
               style: TextStyle(color: AppColors.text),
               decoration: InputDecoration(labelText: tr.name),
-              onChanged: (_) => setState(() => _error = null),
-            ),
+              onChanged: _nameChanged,
+              onSubmitted: (v) {
+                if (v.trim().isNotEmpty) setState(() => _nameDone = true);
+              },
+            )),
+            // позначки для уроку «Склад» (крок іде далі, щойно це зроблено)
+            if (_nameDone && _name.text.trim().isNotEmpty)
+              const TourTarget('stock-name-done', child: SizedBox.shrink()),
+            if (_unit != null) const TourTarget('stock-unit-done', child: SizedBox.shrink()),
             const SizedBox(height: 14),
             Text(tr.unit, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
             const SizedBox(height: 6),
@@ -962,7 +1006,14 @@ class _ItemDialogState extends State<_ItemDialog> {
               final w = (box.maxWidth - 8 * (cols - 1)) / cols;
               final h = math.max(42.0, MediaQuery.textScalerOf(context).scale(14) * 1.3 + 16);
               return Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final u in kStockUnits) SizedBox(width: w, height: h, child: _chip(u, u)),
+                for (final u in kStockUnits)
+                  SizedBox(
+                      width: w,
+                      height: h,
+                      // урок «Склад» підсвічує «шт»
+                      child: u == kStockUnits.first
+                          ? TourRing('stock-unit-pcs', radius: 12, child: _chip(u, u))
+                          : _chip(u, u)),
                 SizedBox(width: w, height: h, child: _chip(tr.unitOther, '')),
               ]);
             }),
@@ -1100,7 +1151,7 @@ class _ItemDialogState extends State<_ItemDialog> {
           ),
         _buttons([
           PillButton(text: tr.cancel, bg: AppColors.neutralBtn, fg: AppColors.text, onPressed: _cancel),
-          PillButton(text: tr.save, bg: AppColors.accent, onPressed: _save),
+          TourRing('stock-item-save', radius: 14, child: PillButton(text: tr.save, bg: AppColors.accent, onPressed: _save)),
         ]),
       ],
     );
@@ -1134,6 +1185,22 @@ class _MoveDialogState extends State<_MoveDialog> {
   final _comment = TextEditingController();
   DateTime _date = DateTime.now();
   String? _error;
+
+  /// Урок «Склад»: кількість вписано (та, що в підказці, чи «Готово») - крок «Натисни…».
+  bool _qtySubmitted = false;
+
+  /// Кількість, яку просить урок: списати 5, докупити 10.
+  double? get _lessonQty => switch (op) {
+        StockOp.writeOff => 5,
+        StockOp.receive => 10,
+        StockOp.inventory => null,
+      };
+
+  bool get _qtyDone {
+    final v = parseAmount(_amount.text);
+    if (v == null || v <= 0) return false;
+    return _qtySubmitted || (_lessonQty != null && (v - _lessonQty!).abs() < 1e-9);
+  }
 
   StockOp get op => widget.op;
 
@@ -1228,20 +1295,31 @@ class _MoveDialogState extends State<_MoveDialog> {
               ),
             ]),
             const SizedBox(height: 10),
-            // 2. кількість
-            LabeledField(
+            // 2. кількість (урок «Склад» підсвічує поле)
+            TourRing('stock-move-qty', radius: 12, child: LabeledField(
               label: op == StockOp.inventory ? tr.actualQuantity : tr.quantity,
               suffix: it.unit,
               field: (label) => TextField(
                 controller: _amount,
                 autofocus: true,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.done,
                 inputFormatters: numeric,
                 style: TextStyle(color: AppColors.text),
                 decoration: _dec(label, suffix: it.unit),
-                onChanged: (_) => setState(() => _error = null),
+                onChanged: (v) {
+                  setState(() => _error = null);
+                  // вписали те, що просить урок, - клавіатуру сховати: далі кнопка
+                  final n = parseAmount(v);
+                  if (_lessonQty != null && n != null && (n - _lessonQty!).abs() < 1e-9 &&
+                      context.findAncestorStateOfType<GuideHostState>() != null) {
+                    FocusScope.of(context).unfocus();
+                  }
+                },
+                onSubmitted: (_) => setState(() => _qtySubmitted = true),
               ),
-            ),
+            )),
+            if (_qtyDone) const TourTarget('stock-qty-done', child: SizedBox.shrink()),
             const SizedBox(height: 10),
             // 3. загальна вартість (лише прихід) — ціну за одиницю рахує система
             if (op == StockOp.receive) ...[

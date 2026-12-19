@@ -1222,6 +1222,8 @@ abstract class AppStrings {
   String get lp5b;
   String get lp5c;
   String get lp4d;
+  /// Назва нової номенклатури в уроці «Склад».
+  String get lessonStockItem;
   String get lessonFramesParam;
   String get lp5a2;
   String get lp5unitA;

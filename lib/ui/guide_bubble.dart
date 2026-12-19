@@ -994,3 +994,153 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
     );
   }
 }
+
+/// Відкриті вікна (форми) уроку, де треба щось вписати: поки таке вікно є,
+/// репліка уроку - хмаринкою без пасічника вгорі екрана ([LessonHint]), а вікно -
+/// під нею, тож клавіатура знизу нічого з уроку не ховає.
+final lessonDialogOpen = ValueNotifier<int>(0);
+
+/// Нижній край хмаринки [LessonHint] на екрані (0 - її немає): вікно уроку - під ним.
+final lessonHintBottom = ValueNotifier<double>(0);
+
+/// Вікно уроку з полями: поки воно на екрані, репліка - хмаринкою вгорі.
+class LessonDialogScope extends StatefulWidget {
+  final Widget child;
+  const LessonDialogScope({super.key, required this.child});
+
+  @override
+  State<LessonDialogScope> createState() => _LessonDialogScopeState();
+}
+
+class _LessonDialogScopeState extends State<LessonDialogScope> {
+  @override
+  void initState() {
+    super.initState();
+    // не під час побудови: слухачі перебудуються на наступному кадрі
+    WidgetsBinding.instance.addPostFrameCallback((_) => lessonDialogOpen.value++);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (lessonDialogOpen.value > 0) lessonDialogOpen.value--;
+    });
+    super.dispose();
+  }
+
+  /// Верх цього вікна на екрані (вікно може лежати нижче за системну смугу).
+  double _origin = 0;
+
+  void _measure() {
+    if (!mounted) return;
+    final b = context.findRenderObject();
+    if (b is! RenderBox || !b.attached || !b.hasSize) return;
+    final o = b.localToGlobal(Offset.zero).dy;
+    if ((o - _origin).abs() > 0.5) setState(() => _origin = o);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return ValueListenableBuilder<double>(
+      valueListenable: lessonHintBottom,
+      // вікно - під хмаринкою (а клавіатуру Dialog і так обходить)
+      builder: (context, top, child) => Padding(
+        padding: EdgeInsets.only(top: top > 0 ? math.max(0.0, top - _origin) : 0),
+        child: child,
+      ),
+      child: widget.child,
+    );
+  }
+}
+
+/// Репліка уроку над вікном із полями: хмаринка без пасічника вгорі екрана -
+/// «Назад» ліворуч, текст, вихід праворуч, «Далі» під текстом.
+class LessonHint extends StatefulWidget {
+  final List<InlineSpan>? text;
+  final List<Widget> buttons;
+  final VoidCallback? onBack;
+  final VoidCallback? onFinish;
+  const LessonHint({super.key, this.text, this.buttons = const [], this.onBack, this.onFinish});
+
+  @override
+  State<LessonHint> createState() => _LessonHintState();
+}
+
+class _LessonHintState extends State<LessonHint> {
+  void _report() {
+    if (!mounted) return;
+    final b = context.findRenderObject();
+    if (b is! RenderBox || !b.attached || !b.hasSize) return;
+    final y = b.localToGlobal(Offset(0, b.size.height)).dy + 8;
+    if ((lessonHintBottom.value - y).abs() > 0.5) lessonHintBottom.value = y;
+  }
+
+  @override
+  void dispose() {
+    final was = lessonHintBottom.value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (lessonHintBottom.value == was) lessonHintBottom.value = 0;
+    });
+    super.dispose();
+  }
+
+  Future<void> _confirmExit() async {
+    final stay = await showConfirmOrDismiss(context,
+        title: tr.lessonExitAsk,
+        text: tr.lessonExitAskText,
+        cancelText: tr.lessonLeave,
+        confirmText: tr.lessonStay,
+        danger: false);
+    if (stay == false) widget.onFinish?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _report());
+    Widget round(String key, String icon, String tip, VoidCallback onTap) => CircleIconButton(
+          key: ValueKey(key),
+          icon: icon,
+          bg: AppColors.roundBtn,
+          iconColor: AppColors.text,
+          size: 40,
+          tooltip: tip,
+          onPressed: onTap,
+        );
+    return Container(
+      key: const ValueKey('lesson-hint'),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: AppColors.popupBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.create, width: 2),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          if (widget.onBack != null) round('lesson-back', 'back_arrow', tr.back, widget.onBack!),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                heightFactor: 1,
+                child: IgnorePointer(
+                  child: WholeWordsText(TextSpan(children: widget.text ?? const []),
+                      textAlign: TextAlign.left,
+                      style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (widget.onFinish != null) round('lesson-finish', 'exit', tr.lessonExit, _confirmExit),
+        ]),
+        if (widget.buttons.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: widget.buttons),
+        ],
+      ]),
+    );
+  }
+}

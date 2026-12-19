@@ -766,16 +766,22 @@ class AppStringsEn extends AppStrings {
   List<String> get guideStock => const [
         'All your materials and inventory are here.',
         '[“Time to buy”] - stock reached its minimum.',
-        'Bought something new? [“+ Item”].',
-        'Enter a {name and unit} and [“Save”].',
+        'Bought something new? Tap [“+ Item”].',
+        'Enter [“Hive body 300”].',
+        'Choose the unit - [“шт”].',
+        'Tap [“Save”].',
         'It\'s in stock!',
-        'Used medicine for treatment? [“Write off”].',
-        'Enter how much was used and tap [“Write off”].',
+        'Used medicine for treatment? [Write it off].',
+        'Enter [5 шт].',
+        'Tap [“Write off”].',
         'Written off! The balance went down.',
-        'Bought more? [“Arrival”].',
-        'Once a season check the balances: [“Stocktaking”].',
-        '[“As a list”] - all items at once.',
-        'Enter what you have and [“Save stocktaking”].',
+        'Bought more? Tap [“Arrival”].',
+        'Enter [10 шт].',
+        'Tap [“Save”].',
+        'Arrival recorded! The balance went up.',
+        'Once a season check the balances. Tap [“Stocktaking”].',
+        'Tap [“As a list”] - all items at once.',
+        'Enter what you actually have and tap “Save stocktaking”.',
         'An expense in “Finances” with the “Items” tile records the stock arrival by itself.',
       ];
   @override
@@ -2527,6 +2533,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp4d => '. You can also dictate it.';
   @override
+  String get lessonStockItem => 'Hive body 300';
+  @override
   String get lessonFramesParam => 'Frames with honey';
   @override
   String get lp5a => 'Now pick the value type. ';
@@ -2590,7 +2598,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt5 => 'Time to draw! Tap ';
   @override
-  String get lt6a => 'Obstacles are next: ';
+  String get lt6a => 'These are hive tiles, but we need obstacles - ';
   @override
   String get lt6b => 'swipe the card left';
   @override
