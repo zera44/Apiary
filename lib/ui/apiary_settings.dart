@@ -50,9 +50,10 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
                 onSubmitted: (_) => save(),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(tr.roundEveryNote,
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            if (!lesson) ...[
+              const SizedBox(height: 8),
+              Text(tr.roundEveryNote, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            ],
             if (!lesson) ...[
               const SizedBox(height: 8),
               TextButton.icon(
