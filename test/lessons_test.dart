@@ -209,10 +209,10 @@ void main() {
       await next(tester);
     }
     expect(find.textContaining('Натисни на меню'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.byTooltip('Меню'), warnIfMissed: false);
-    await settle(tester, 6);
-    await tester.tap(find.textContaining('Меню навігації').first, warnIfMissed: false);
-    await settle(tester);
+    final menu = TourTarget.rectOf('apiaries-menu');
+    expect(menu, isNotNull, reason: 'плашка меню - ціль кроку');
+    await tester.tapAt(menu!.center);
+    await settle(tester, 8);
     expect(find.textContaining('Пройди «Навчання»'), findsOneWidget, reason: said(tester));
     final nav = TourTarget.rectOf('nav-tutorial');
     expect(nav, isNotNull, reason: 'у меню є ціль «Навчання»');
