@@ -1127,6 +1127,19 @@ class ParamForm extends StatefulWidget {
 
 class _ParamFormState extends State<ParamForm> {
   late final _name = TextEditingController(text: widget.param?.name ?? widget.presetName ?? '');
+
+  /// Урок: назву вписано й поле покинули («Готово» на клавіатурі чи дотик деінде) -
+  /// етап «тип даних» (кнопки «Далі» в цьому кроці немає).
+  late final _nameFocus = FocusNode()
+    ..addListener(() {
+      if (!_nameFocus.hasFocus) _lessonNameDone();
+    });
+
+  void _lessonNameDone() {
+    // форму закривають («Скасувати», «Назад») - поле теж втрачає фокус: не крок уперед
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (_name.text.trim().isNotEmpty) _lesson?.advance(4, 5);
+  }
   late final _unit = TextEditingController(text: widget.param?.unit ?? widget.presetUnit ?? '');
   final _option = TextEditingController();
   /// Урок «Групи показників»: тип нового параметра обирають самі (крок 5 каже,
@@ -1174,6 +1187,7 @@ class _ParamFormState extends State<ParamForm> {
   void dispose() {
     widget.lesson?.removeListener(_onLesson);
     _name.dispose();
+    _nameFocus.dispose();
     _unit.dispose();
     _option.dispose();
     super.dispose();
@@ -1189,7 +1203,7 @@ class _ParamFormState extends State<ParamForm> {
 
   bool get _isNumber => _type == DataTypes.int_ || _type == DataTypes.float_;
 
-  /// Урок, два етапи: 4 - назва (на «Далі»), 5 - тип даних, 6 - «Не забудь зберегти».
+  /// Урок, два етапи: 4 - назва (далі - «Готово» на клавіатурі чи тип даних), 5 - тип даних, 6 - «Не забудь зберегти».
   /// Назву стерли - знову етап назви; тип обрано (і назва є) - етап «зберегти».
   void _lessonFilled() {
     final l = _lesson;
@@ -1200,6 +1214,8 @@ class _ParamFormState extends State<ParamForm> {
       l.advance(5, 4);
       l.advance(6, 4);
     } else if (_type.isNotEmpty) {
+      // тип обрали одразу після назви - теж далі
+      l.advance(4, 6);
       l.advance(5, 6);
     } else {
       l.advance(6, 5);
@@ -1255,6 +1271,11 @@ class _ParamFormState extends State<ParamForm> {
         radius: 14,
         child: TextField(
         controller: _name,
+        focusNode: _nameFocus,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _lessonNameDone(),
+        // урок: дотик повз поле ховає клавіатуру - і далі, до типу даних
+        onTapOutside: l == null ? null : (_) => _nameFocus.unfocus(),
         // в уроці клавіатура закрила б пасічника - поле відкривають самі
         autofocus: !_isEdit && l == null,
         readOnly: _isBase,

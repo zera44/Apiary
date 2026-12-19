@@ -513,10 +513,13 @@ void main() {
 
     // 4. етап «назва»: «Далі» без назви - форма каже, чого бракує
     expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Далі'));
+    expect(find.textContaining('Кількість рамок з медом'), findsOneWidget, reason: said(tester));
+    // «Далі» в цьому кроці немає; порожня назва й «Готово» - крок той самий
+    expect(find.text('Далі'), findsNothing);
+    await tester.tap(find.byType(TextField).first);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
-    expect(find.text(tr.paramNeedName), findsOneWidget, reason: said(tester));
     // «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
@@ -526,9 +529,9 @@ void main() {
     expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
     await settle(tester);
-    // назву вписано, але крок той самий, доки не «Далі» (картка не стрибає після першої літери)
+    // назву вписано, але крок той самий, доки не «Готово» (картка не стрибає після першої літери)
     expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Далі'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     // 5. етап «тип даних»
     expect(find.textContaining('Тепер обери'), findsOneWidget, reason: said(tester));

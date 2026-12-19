@@ -93,15 +93,9 @@ LessonCue? paramsLessonScript(LessonController c) {
         screen: 'param-form',
         pic: LessonPic.blueprint,
         highlight: const ['form-name'],
-        // «Скасувати» закриває форму, урок повертається на «Створити параметр»
-        allow: const ['form-cancel'],
-        onContinue: () {
-          if ((c.data['pname'] ?? '').isEmpty) {
-            c.nudge();
-          } else {
-            c.go(5);
-          }
-        },
+        // «Скасувати» закриває форму, урок повертається на «Створити параметр»;
+        // «Далі» немає: назву вписано - «Готово» на клавіатурі чи вибір типу
+        allow: const ['form-cancel', 'form-name', 'form-type'],
         text: [_t(tr.lp4a), _h(tr.lp4b), _t(tr.lp4c)],
       );
     case 5:
