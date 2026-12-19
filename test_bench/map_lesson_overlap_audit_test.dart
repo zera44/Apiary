@@ -175,7 +175,7 @@ void main() {
     await snap(tester, l, '+ Група');
     await tap(tester, find.text('+ Група'));
     await snap(tester, l, 'назва групи');
-    await tester.enterText(find.byType(TextField).first, 'Обходи');
+    await tester.enterText(find.byType(TextField).first, 'Огляд');
     await tap(tester, find.widgetWithText(PillButton, 'Зберегти'), 10);
     await snap(tester, l, 'Періодичність обходу');
     await tap(tester, find.text('Періодичність обходу'));

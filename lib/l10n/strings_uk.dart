@@ -2501,7 +2501,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonParamFallback => 'параметр';
   @override
-  String get lessonVisitsGroup => 'Обходи';
+  String get lessonVisitsGroup => 'Огляд';
   @override
   String get lessonVisitParam => 'Періодичність обходу';
   @override

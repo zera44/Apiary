@@ -2499,7 +2499,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonParamFallback => 'parameter';
   @override
-  String get lessonVisitsGroup => 'Inspections';
+  String get lessonVisitsGroup => 'Inspection';
   @override
   String get lessonVisitParam => 'Inspection interval';
   @override

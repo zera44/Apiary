@@ -564,7 +564,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('+ Група'));
     await settle(tester);
-    // 9. назва - лише «Обходи»
+    // 9. назва - лише «Огляд»
     expect(find.textContaining('Назви її'), findsOneWidget, reason: said(tester));
     // клавіатура піднімає картку - але рівень уроку це не змінює
     tester.view.viewInsets = const FakeViewPadding(bottom: 600);
@@ -572,11 +572,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await settle(tester);
     tester.view.resetViewInsets();
-    await tester.enterText(find.byType(TextField).first, 'Огляд');
+    await tester.enterText(find.byType(TextField).first, 'Обходи');
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester);
-    expect(find.textContaining('Назви групу «Обходи»'), findsOneWidget, reason: said(tester));
-    await tester.enterText(find.byType(TextField).first, 'Обходи');
+    expect(find.textContaining('Назви групу «Огляд»'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, 'Огляд');
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
 
@@ -602,8 +602,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Перенести в групу'));
     await settle(tester);
-    // 12. обрати «Обходи»
-    expect(find.textContaining('обери групу «Обходи»'), findsOneWidget, reason: said(tester));
+    // 12. обрати «Огляд»
+    expect(find.textContaining('обери групу «Огляд»'), findsOneWidget, reason: said(tester));
     await tester.tap(find.byKey(const ValueKey('move-visits')));
     await settle(tester, 4);
     final groups = (await tester.runAsync(() => repo.paramGroups()))!;
@@ -629,10 +629,10 @@ void main() {
     await tester.tap(backArrow().first);
     await settle(tester, 10);
 
-    // 16. таблиця на панелі - з групою «Обходи»; «Завершити»
+    // 16. таблиця на панелі - з групою «Огляд»; «Завершити»
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('вона ідеальна'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Обходи'), findsWidgets);
+    expect(find.textContaining('Огляд'), findsWidgets);
     expect(find.text('Сила сім\'ї'), findsNothing);
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
@@ -1069,7 +1069,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('+ Група'));
     await settle(tester);
-    await tester.enterText(find.byType(TextField).first, 'Обходи');
+    await tester.enterText(find.byType(TextField).first, 'Огляд');
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
     expect(find.textContaining('Натисни на параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));

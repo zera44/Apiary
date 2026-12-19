@@ -136,6 +136,8 @@ LessonCue? paramsLessonScript(LessonController c) {
       return LessonCue(screen: 'params', pic: LessonPic.surprised, highlight: const ['new-group'], text: [
         _t(tr.lp8a),
         _h(tr.lp8b),
+        _t(' '),
+        _h(tr.quoted(kVisitsGroup)),
         _t('.'),
       ]);
     case 9:
