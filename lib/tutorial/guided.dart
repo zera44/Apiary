@@ -51,6 +51,10 @@ class GuideStep {
   /// Крок «спробуй»: ціль можна торкатися (змінити шрифт тощо), далі - кнопкою «Далі».
   final bool tryIt;
 
+  /// Останній крок: торкнутися цілі (напр., «Навчання» в меню) - урок пройдено
+  /// (100%); сама ціль поза уроком не спрацьовує - з уроку повертаємось у «Навчання».
+  final bool tapToFinish;
+
   const GuideStep.tap(this.target, this.text, {this.pic = LessonPic.smile})
     : tap = true,
       free = false,
@@ -59,7 +63,8 @@ class GuideStep {
       done = false,
       bigFontText = null,
       popOnNext = false,
-      tryIt = false;
+      tryIt = false,
+      tapToFinish = false;
 
   /// Пасічник розповідає (ціль, якщо є, - лише підсвічена), «Продовжити».
   const GuideStep.look(this.text,
@@ -69,7 +74,8 @@ class GuideStep {
       waitFor = null,
       form = null,
       done = false,
-      tryIt = false;
+      tryIt = false,
+      tapToFinish = false;
 
   /// Крок «спробуй»: пасічник просить щось зробити на цілі (її можна торкатися),
   /// потім «Далі».
@@ -81,7 +87,8 @@ class GuideStep {
       done = false,
       bigFontText = null,
       popOnNext = false,
-      tryIt = true;
+      tryIt = true,
+      tapToFinish = false;
 
   /// Вільний крок: натискати можна все, далі - коли на екрані з'явиться [waitFor].
   const GuideStep.free(
@@ -95,9 +102,10 @@ class GuideStep {
        done = false,
        bigFontText = null,
        popOnNext = false,
-       tryIt = false;
+       tryIt = false,
+      tapToFinish = false;
 
-  const GuideStep.done(this.text, {this.target, this.pic = LessonPic.smile})
+  const GuideStep.done(this.text, {this.target, this.pic = LessonPic.smile, this.tapToFinish = false})
     : tap = false,
       free = false,
       waitFor = null,
@@ -474,11 +482,16 @@ class GuideHostState extends State<GuideHost>
   bool _allows(Offset p) {
     final s = _cur;
     if (s.free) return true;
+    if (s.tapToFinish) return false; // дотик ловить [_onUp]: урок пройдено
     return (s.tap || s.tryIt) && (_target?.contains(p) ?? false);
   }
 
   void _onUp(PointerUpEvent e) {
     final s = _cur;
+    if (s.tapToFinish) {
+      if (_target?.contains(e.localPosition) ?? false) _done();
+      return;
+    }
     if (!s.tap || !(_target?.contains(e.localPosition) ?? false)) return;
     final from = _step;
     // спершу відпрацює сама кнопка, потім - наступний крок
@@ -495,7 +508,8 @@ class GuideHostState extends State<GuideHost>
       text: guideSpans(s.bigFontText != null && finBigFont(context) ? s.bigFontText! : s.text),
       pic: s.pic,
       onContinue: !s.tap && !s.free && !s.done ? _next : null,
-      onDone: s.done ? _done : null,
+      // крок «торкнись, щоб завершити» - без кнопки: завершує дотик по цілі
+      onDone: s.done && !s.tapToFinish ? _done : null,
     );
     final pad = MediaQuery.paddingOf(context);
     // на весь екран: картка росте вгору від свого місця й ловить дотики цілком

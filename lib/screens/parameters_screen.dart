@@ -799,18 +799,6 @@ class _ParametersScreenState extends State<ParametersScreen> {
                     onPressed: () => _openForm(),
                   ),
                 ),
-              // урок: місце під пасічника з хмаркою
-              // (за справжнім положенням картки, а не за запасом «на око»: інакше
-              // список обрізається вище за картку, а між ними порожньо)
-              if (l != null)
-                ValueListenableBuilder<double>(
-                  valueListenable: lessonBubbleTop,
-                  builder: (context, top, _) {
-                    final mq = MediaQuery.of(context);
-                    final real = top > 0 ? mq.size.height - mq.padding.bottom - top : 0.0;
-                    return SizedBox(height: real > 0 ? real : kLessonReserve + _lift(context));
-                  },
-                ),
               const SizedBox(height: 12),
             ]),
             if (!widget.embedded) const Positioned.fill(child: ScreenFrame()),
@@ -860,6 +848,17 @@ class _ParametersScreenState extends State<ParametersScreen> {
           radius: 24,
           child: AddButton(text: tr.groupNewButton, onPressed: _addGroup),
         ),
+        // урок: список іде під картку пасічника (без чорних смуг над і під нею),
+        // у кінці - запас на висоту картки, щоб останні рядки виїжджали над неї
+        if (_lesson != null)
+          ValueListenableBuilder<double>(
+            valueListenable: lessonBubbleTop,
+            builder: (context, top, _) {
+              final mq = MediaQuery.of(context);
+              final real = top > 0 ? mq.size.height - mq.padding.bottom - top : 0.0;
+              return SizedBox(height: real > 0 ? real : kLessonReserve + _lift(context));
+            },
+          ),
       ],
     );
   }

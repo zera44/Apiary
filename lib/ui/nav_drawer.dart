@@ -331,7 +331,7 @@ class _NavDrawerState extends State<NavDrawer> {
                       (key: 'qr', label: tr.qrCode, widget: item(NavSection.qr, tr.qrCode, icon: 'qr')),
                       if (Modules.has(AppModule.ai))
                       (key: 'ai', label: tr.aiAssistant, widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
-                      (key: 'tutorial', label: tr.tutorial, widget: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school)),
+                      (key: 'tutorial', label: tr.tutorial, widget: TourTarget('nav-tutorial', child: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school))),
                       (key: 'set', label: tr.settingsTitle, widget: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings)),
                       (key: 'feedback', label: tr.feedbackTitle, widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
                     ],

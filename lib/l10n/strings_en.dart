@@ -1120,8 +1120,8 @@ class AppStringsEn extends AppStrings {
         'Under a map: [pencil] - rename, trash - delete.',
         'A new apiary - [“+ Map”].',
         'Not working alone? [the helper icon] at the top right gives access to someone else.',
-        'The [“≡ My apiaries”] menu - all sections and settings.',
-        'Done! Each section will introduce itself.',
+        'The [“≡ My apiaries”] menu - all sections and settings. {Tap the menu}.',
+        'Want to learn more about each feature? Take [“Tutorial”].',
       ];
   @override
   List<String> get guideAssistant => const [

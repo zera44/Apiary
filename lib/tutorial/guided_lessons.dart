@@ -107,8 +107,9 @@ List<GuideStep> _apiariesSteps() {
     GuideStep.look(_t(t, 1), target: 'apiaries-card-0', pic: LessonPic.smile),
     GuideStep.look(_t(t, 2), target: 'apiaries-new', pic: LessonPic.blueprint),
     GuideStep.look(_t(t, 3), target: 'apiaries-helper', pic: LessonPic.thinking),
-    GuideStep.look(_t(t, 4), target: 'apiaries-menu', pic: LessonPic.professor),
-    GuideStep.done(_t(t, 5), pic: LessonPic.smile),
+    // меню справжнє: відкрити; далі «Навчання» в ньому - урок пройдено
+    GuideStep.tap('apiaries-menu', _t(t, 4), pic: LessonPic.professor),
+    GuideStep.done(_t(t, 5), target: 'nav-tutorial', pic: LessonPic.smile, tapToFinish: true),
   ];
 }
 
