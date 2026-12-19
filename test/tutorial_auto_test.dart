@@ -159,7 +159,8 @@ void main() {
               await settle(tester);
             }
             await tester.tapAt(TourTarget.rectOf(p!.target!)!.center);
-            await settle(tester);
+            // новий екран (перехід і завантаження) - довше
+            await settle(tester, 10);
           }
           expect(TourTarget.rectOf(st.target!), isNotNull, reason: '$id: немає цілі ${st.target}');
         }
