@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:apiary/data/database.dart';
-import 'package:apiary/ui/whole_words.dart';
 import 'package:apiary/ui/nav_drawer.dart';
 import 'package:apiary/ui/settings_part.dart';
 import 'package:apiary/data/models.dart';
