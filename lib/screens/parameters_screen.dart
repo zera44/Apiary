@@ -1125,7 +1125,7 @@ class ParamForm extends StatefulWidget {
   State<ParamForm> createState() => _ParamFormState();
 }
 
-class _ParamFormState extends State<ParamForm> {
+class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
   late final _name = TextEditingController(text: widget.param?.name ?? widget.presetName ?? '');
 
   /// Урок: назву вписано й поле покинули («Готово» на клавіатурі чи дотик деінде) -
@@ -1175,6 +1175,21 @@ class _ParamFormState extends State<ParamForm> {
     _nudges = widget.lesson?.nudges ?? 0;
     _lessonStep = widget.lesson?.step ?? 0;
     widget.lesson?.addListener(_onLesson);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Урок: клавіатуру закрили (кнопка «назад», «Готово» голосового вводу), а поле
+  /// лишилося в фокусі - це теж кінець введення: крок іде далі.
+  @override
+  void didChangeMetrics() {
+    if (_lesson == null || !mounted) return;
+    final view = View.maybeOf(context);
+    if (view == null || view.viewInsets.bottom > 0) return;
+    if (_nameFocus.hasFocus) {
+      _nameFocus.unfocus();
+    } else if (_unitFocus.hasFocus) {
+      _unitFocus.unfocus();
+    }
   }
 
   /// «Назад» з «Не забудь зберегти» (6) на «Створи свій параметр» (5) скасовує останню дію -
@@ -1201,6 +1216,7 @@ class _ParamFormState extends State<ParamForm> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.lesson?.removeListener(_onLesson);
     _name.dispose();
     _nameFocus.dispose();
@@ -1227,6 +1243,11 @@ class _ParamFormState extends State<ParamForm> {
     if (l == null) return;
     final nameOk = _name.text.trim().isNotEmpty;
     l.data['pname'] = _name.text.trim();
+    // вписано саме назву з репліки (набрано чи надиктовано) - одразу далі
+    if (l.step == 4 && _name.text.trim().toLowerCase() == tr.lessonFramesParam.toLowerCase()) {
+      _nameFocus.unfocus();
+      _lessonNameDone();
+    }
     // етап 5 - спершу тип («Ціле число»), потім одиниці («шт»); картка читає ptype
     final typeBefore = l.data['ptype'] ?? '';
     l.data['ptype'] = _type;

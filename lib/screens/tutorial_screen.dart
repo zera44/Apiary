@@ -77,6 +77,21 @@ class _TutorialScreenState extends State<TutorialScreen> {
   /// («Групи показників»); null - немає (див. [TutorialScreen.offerApiaries]).
   late String? _offer = widget.offerApiaries ? 'apiaries' : null;
 
+  /// Плитка, на яку вказує пасічник: прокручується вище за його картку.
+  final _offerTileKey = GlobalKey();
+  String? _offerShown;
+
+  void _showOfferTile() {
+    if (_offer == _offerShown) return;
+    _offerShown = _offer;
+    if (_offer == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _offerTileKey.currentContext;
+      if (!mounted || c == null) return;
+      Scrollable.ensureVisible(c, alignment: 0.0, duration: const Duration(milliseconds: 300));
+    });
+  }
+
   /// Розгорнутий розділ «Навчання» (rounds / settings / modules); null - усі згорнуті.
   String? _openSection = 'rounds';
 
@@ -466,6 +481,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _showOfferTile();
     // після червоної пігулки: поки відкривається урок — той самий порожній
     // екран «Мої пасіки», що й під пасічником із пігулками
     // урок відкривають одразу (з картки вулика чи знайомства): список «Навчання»
@@ -586,6 +602,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   }
 
                   _LessonTile guided(GuidedLesson g, {bool ring = false}) => _LessonTile(
+                        key: ring ? _offerTileKey : null,
                         title: g.title(),
                         image: g.image,
                         ring: ring,
@@ -593,6 +610,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         onTap: _opening ? null : () => _startGuided(g),
                       );
                   _LessonTile plain(LessonDef def, {bool ring = false}) => _LessonTile(
+                        key: ring ? _offerTileKey : null,
                         title: def.title,
                         image: def.image,
                         soon: def.soon,
@@ -645,7 +663,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         ),
                       ),
                     // місце під картку пасічника: нижні плитки не ховаються під нею
-                    if (_offer != null) const SizedBox(height: 260),
+                    if (_offer != null) const SizedBox(height: 340),
                   ]);
                 },
               ),

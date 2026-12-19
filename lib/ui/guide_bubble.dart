@@ -359,9 +359,13 @@ class LessonCard extends StatelessWidget {
       this.onFinish,
       this.finishHint});
 
-  /// Кнопка виходу - у правому верхньому куті поруч із текстом (рядка
-  /// «Назад» / підпис над пасічником немає).
-  bool get _exitInCorner => onFinish != null && onBack == null && finishHint == null;
+  /// Кнопки «Назад» (ліворуч) і виходу (праворуч) - у кутах хмарки, текст іде
+  /// поруч із ними, а не під окремим рядком (хмарка нижча). Лише коли є підпис біля
+  /// виходу (перший крок) чи самотня «Назад» - окремий рядок угорі.
+  bool get _exitInCorner => onFinish != null && finishHint == null;
+
+  /// Місце під «Назад» над пасічником (кутова «Назад» лежить над ним).
+  double get _backRoom => _exitInCorner && onBack != null ? 46.0 : 0.0;
 
   /// Кнопка виходу: спершу «Вийти з уроку?» («Лишитися» - головна). Фінальна
   /// «Завершити ✓» не питає.
@@ -396,13 +400,13 @@ class LessonCard extends StatelessWidget {
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-          constraints: const BoxConstraints(minHeight: MascotBust.height + 20),
+          constraints: BoxConstraints(minHeight: MascotBust.height + 20 + _backRoom),
           // угорі: «Назад» ліворуч, «Завершити» праворуч; пасічник завжди внизу
           // хмарки, не стрибає від довжини тексту
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           // без «Назад» і підпису кнопка виходу - у куті поруч із текстом, без
           // порожньої смуги над пасічником
-          if (onBack != null || (onFinish != null && finishHint != null)) ...[
+          if (!_exitInCorner && (onBack != null || (onFinish != null && finishHint != null))) ...[
             Row(children: [
               if (onBack != null)
                 CircleIconButton(
@@ -460,9 +464,10 @@ class LessonCard extends StatelessWidget {
                   // рядки від лівого краю
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                        minHeight: below != null || buttons.isNotEmpty
-                            ? math.max(0.0, MascotBust.height - 10 - PillButton.snapHeight(15))
-                            : MascotBust.height),
+                        minHeight: (below != null || buttons.isNotEmpty
+                                ? math.max(0.0, MascotBust.height - 10 - PillButton.snapHeight(15))
+                                : MascotBust.height) +
+                            _backRoom),
                     child: Align(
                       alignment: Alignment.centerLeft,
                       heightFactor: 1,
@@ -487,6 +492,20 @@ class LessonCard extends StatelessWidget {
           ]),
           ]),
         ),
+        if (_exitInCorner && onBack != null)
+          Positioned(
+            top: 2,
+            left: 2,
+            child: CircleIconButton(
+              key: const ValueKey('lesson-back'),
+              icon: 'back_arrow',
+              bg: AppColors.roundBtn,
+              iconColor: AppColors.text,
+              size: 40,
+              tooltip: tr.back,
+              onPressed: onBack,
+            ),
+          ),
         if (_exitInCorner)
           Positioned(
             top: 2,

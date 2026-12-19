@@ -964,24 +964,7 @@ class _AdvisorState extends State<_Advisor> {
     final action = m.action;
     final bare = widget.bare;
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      if (!bare) ...[
-      // пасічник - він же помічник: торкнутися - поговорити
-      Semantics(
-        button: AssistantQueue.current != null,
-        label: tr.assistantOpen,
-        child: GestureDetector(
-          key: const ValueKey('home-assistant'),
-          behavior: HitTestBehavior.opaque,
-          onTap: AssistantQueue.current == null || !Modules.has(AppModule.ai) ? null : _openAssistant,
-          child: Image.asset('assets/guide/beekeeper.webp',
-              height: widget.compact ? 76 : 100,
-              width: widget.compact ? 54 : 72,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium),
-        ),
-      ),
-      const SizedBox(width: 4),
-      ],
+      // пасічника біля поради немає: смуга повідомлень - на всю ширину
       Expanded(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -998,13 +981,7 @@ class _AdvisorState extends State<_Advisor> {
             padding: const EdgeInsets.fromLTRB(12, 9, 10, 7),
             decoration: BoxDecoration(
               color: AppColors.card,
-              // гострий кут — до пасічника (говорить він)
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
-                bottomLeft: Radius.circular(3),
-                bottomRight: Radius.circular(16),
-              ),
+                borderRadius: BorderRadius.circular(16),
               border: Border.all(
                   color: action != null ? AppColors.danger : AppColors.create, width: 1.5),
             ),
