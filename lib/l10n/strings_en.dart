@@ -3062,6 +3062,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get basicsRoundC => ' in the bottom right corner.';
   @override
+  String get offerApiariesA => 'Did you know you can add more apiaries? No? Take ';
+  @override
   String get basicsParamsA => 'Missing some parameters? You can add them. Take the lesson ';
   @override
   String get openLesson => 'Start';

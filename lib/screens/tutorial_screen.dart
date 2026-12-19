@@ -55,16 +55,16 @@ class TutorialScreen extends StatefulWidget {
   /// Одразу відкрити урок з [kLessons] з таким id (напр., з кроку знайомства).
   final String? startLessonId;
 
-  /// Щойно пройдено «Базові поняття»: пасічник пропонує урок «Групи показників»
-  /// («Пізніше» / «Почати»), поки його не пройдено.
-  final bool offerParams;
+  /// Щойно пройдено «Базові поняття»: пасічник пропонує урок «Мої пасіки»
+  /// («Пізніше» / «Почати»), поки його не пройдено; після «Моїх пасік» - «Групи показників».
+  final bool offerApiaries;
   const TutorialScreen(
       {super.key,
       this.openSandbox = openSandboxRepository,
       this.realRepo,
       this.autoStart = false,
       this.startLessonId,
-      this.offerParams = false});
+      this.offerApiaries = false});
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
@@ -73,8 +73,9 @@ class TutorialScreen extends StatefulWidget {
 class _TutorialScreenState extends State<TutorialScreen> {
   bool _opening = false;
 
-  /// Картка пасічника з пропозицією «Груп показників» (див. [TutorialScreen.offerParams]).
-  late bool _offer = widget.offerParams;
+  /// Картка пасічника з пропозицією уроку: 'apiaries' («Мої пасіки») чи 'params'
+  /// («Групи показників»); null - немає (див. [TutorialScreen.offerApiaries]).
+  late String? _offer = widget.offerApiaries ? 'apiaries' : null;
 
   /// Розгорнутий розділ «Навчання» (rounds / settings / modules); null - усі згорнуті.
   String? _openSection = 'rounds';
@@ -95,8 +96,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
       _progress
         ..clear()
         ..addAll(out);
-      // «Групи показників» уже пройдено - пропонувати нічого
-      if ((out['params'] ?? 0) >= 100) _offer = false;
+      // запропонований урок уже пройдено - пропонувати нічого
+      if (_offer != null && (out[_offer!] ?? 0) >= 100) _offer = null;
     });
   }
 
@@ -219,7 +220,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           realRepo: real, openSandbox: widget.openSandbox, startLessonId: next)));
                 } else if (mounted) {
                   // назад у це «Навчання»: пасічник пропонує «Групи показників»
-                  setState(() => _offer = true);
+                  setState(() => _offer = 'apiaries');
                   unawaited(_loadProgress());
                 }
                 return;
@@ -253,7 +254,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
             } else {
               // після першого уроку - одразу «Навчання»: усі уроки відкриті
               nav.push(MaterialPageRoute<void>(
-                  builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox, offerParams: true)));
+                  builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox, offerApiaries: true)));
             }
       }
       // пасіка з уроку зветься так, як зватиметься справжня (наступний вільний номер)
@@ -455,7 +456,11 @@ class _TutorialScreenState extends State<TutorialScreen> {
           real: widget.realRepo, openSandbox: widget.openSandbox);
     } finally {
       if (mounted) setState(() => _opening = false);
-      unawaited(_loadProgress());
+      await _loadProgress();
+      // «Мої пасіки» пройдено (дотик по «Навчанню» в меню) - далі «Групи показників»
+      if (mounted && def.id == 'apiaries' && (_progress['apiaries'] ?? 0) >= 100 && (_progress['params'] ?? 0) < 100) {
+        setState(() => _offer = 'params');
+      }
     }
   }
 
@@ -580,9 +585,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
                     );
                   }
 
-                  _LessonTile guided(GuidedLesson g) => _LessonTile(
+                  _LessonTile guided(GuidedLesson g, {bool ring = false}) => _LessonTile(
                         title: g.title(),
                         image: g.image,
+                        ring: ring,
                         progress: _progress[g.id],
                         onTap: _opening ? null : () => _startGuided(g),
                       );
@@ -605,8 +611,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
                             progress: _progress['basics'],
                             onTap: _opening ? null : _basics,
                           ),
-                          guided(guidedLessonById('apiaries')!),
-                          plain(lessonDef('params'), ring: _offer),
+                          guided(guidedLessonById('apiaries')!, ring: _offer == 'apiaries'),
+                          plain(lessonDef('params'), ring: _offer == 'params'),
                         ])),
                     section('settings', tr.tutorialGroupSettings, ['settings', 'templates', 'feedback'], () => grid([
                           guided(guidedLessonById('settings')!),
@@ -639,14 +645,14 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         ),
                       ),
                     // місце під картку пасічника: нижні плитки не ховаються під нею
-                    if (_offer) const SizedBox(height: 260),
+                    if (_offer != null) const SizedBox(height: 260),
                   ]);
                 },
               ),
             ),
           ]),
-          // «Базові поняття» пройдено: пасічник пропонує «Групи показників»
-          if (_offer)
+          // пасічник пропонує наступний урок: «Мої пасіки» чи «Групи показників»
+          if (_offer != null)
             Positioned(
               left: 8,
               right: 8,
@@ -656,21 +662,32 @@ class _TutorialScreenState extends State<TutorialScreen> {
                 child: LessonCard(
                   avatar: kLessonBeekeeper,
                   mascot: true,
-                  text: [
-                    TextSpan(text: tr.basicsParamsA),
-                    GuideBubble.highlight(tr.quoted(tr.lessonParamsTitle)),
-                  ],
+                  text: _offer == 'apiaries'
+                      ? [
+                          TextSpan(text: tr.offerApiariesA),
+                          GuideBubble.highlight(tr.quoted(tr.myApiaries)),
+                          const TextSpan(text: '.'),
+                        ]
+                      : [
+                          TextSpan(text: tr.basicsParamsA),
+                          GuideBubble.highlight(tr.quoted(tr.lessonParamsTitle)),
+                        ],
                   buttons: [
                     LessonBubbleButton(
-                        label: tr.later, quiet: true, onPressed: () => setState(() => _offer = false)),
+                        label: tr.later, quiet: true, onPressed: () => setState(() => _offer = null)),
                     LessonBubbleButton(
-                        key: const ValueKey('lesson-open-params'),
+                        key: ValueKey('lesson-open-$_offer'),
                         label: tr.openLesson,
                         icon: TablerIcons.chevron_right,
                         yellow: true,
                         onPressed: () {
-                          setState(() => _offer = false);
-                          _startLesson(kLessons.firstWhere((d) => d.id == 'params'));
+                          final which = _offer;
+                          setState(() => _offer = null);
+                          if (which == 'apiaries') {
+                            _startGuided(guidedLessonById('apiaries')!);
+                          } else {
+                            _startLesson(kLessons.firstWhere((d) => d.id == 'params'));
+                          }
                         }),
                   ],
                 ),

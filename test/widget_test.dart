@@ -1212,12 +1212,13 @@ void main() {
     expect(find.byKey(const ValueKey('lessons-section-rounds')), findsOneWidget);
     expect(find.byKey(const ValueKey('lessons-section-settings')), findsOneWidget);
     expect(find.byKey(const ValueKey('lessons-section-modules')), findsOneWidget);
-    // пасічник пропонує «Групи показників»: «Пізніше» прибирає картку
-    expect(find.textContaining('Не вистачає параметрів'), findsOneWidget);
-    expect(find.byKey(const ValueKey('lesson-open-params')), findsOneWidget);
+    // пасічник пропонує «Мої пасіки»: «Пізніше» прибирає картку
+    expect(find.textContaining('можна додати ще свої пасіки'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lesson-open-apiaries')), findsOneWidget);
+    expect(find.textContaining('Не вистачає параметрів'), findsNothing);
     await tester.tap(find.text('Пізніше'));
     await settle(tester);
-    expect(find.textContaining('Не вистачає параметрів'), findsNothing);
+    expect(find.textContaining('можна додати ще свої пасіки'), findsNothing);
     Navigator.of(tester.element(find.byType(TutorialScreen))).pop();
     for (var i = 0; i < 3; i++) {
       await settle(tester);

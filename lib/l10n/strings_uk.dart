@@ -3064,6 +3064,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get basicsRoundC => ' в нижньому правому куті.';
   @override
+  String get offerApiariesA => 'А ти знав, що можна додати ще свої пасіки? Ні? Пройди ';
+  @override
   String get basicsParamsA => 'Не вистачає параметрів? Їх можна додати. Пройди навчання ';
   @override
   String get openLesson => 'Почати';

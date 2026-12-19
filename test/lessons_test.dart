@@ -199,6 +199,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('урок «Мої пасіки»: дотик по «Навчанню» в меню - 100%, далі пропозиція «Групи показників»',
+      (tester) async {
+    await phone(tester);
+    await openTutorial(tester);
+    await startGuided(tester, 'Мої пасіки');
+    // кроки 0-3 - «Далі»; 4 - «Натисни на меню»; 5 - дотик по «Навчанню»
+    for (var i = 0; i < 4; i++) {
+      await next(tester);
+    }
+    expect(find.textContaining('Натисни на меню'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byTooltip('Меню'), warnIfMissed: false);
+    await settle(tester, 6);
+    await tester.tap(find.textContaining('Меню навігації').first, warnIfMissed: false);
+    await settle(tester);
+    expect(find.textContaining('Пройди «Навчання»'), findsOneWidget, reason: said(tester));
+    final nav = TourTarget.rectOf('nav-tutorial');
+    expect(nav, isNotNull, reason: 'у меню є ціль «Навчання»');
+    await tester.tapAt(nav!.center);
+    await settle(tester, 12);
+    // урок пройдено: «Навчання» знову, пасічник пропонує «Групи показників»
+    expect(find.byType(GuideHost), findsNothing, reason: said(tester));
+    expect(find.textContaining('Не вистачає параметрів'), findsOneWidget, reason: said(tester));
+    expect(find.byKey(const ValueKey('lesson-open-params')), findsOneWidget);
+    await tester.tap(find.text('Пізніше'));
+    await settle(tester);
+    expect(find.textContaining('Не вистачає параметрів'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('урок «Склад»: нова позиція, списання, переоблік', (tester) async {
     await phone(tester);
     await openTutorial(tester);
