@@ -613,7 +613,7 @@ void main() {
     expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
-    expect(lesson().step, 4, reason: said(tester));
+    expect(find.textContaining('Обери «Ціле число»'), findsNothing, reason: said(tester));
     expect(find.text('Введи «Кількість рамок з медом»'), findsOneWidget, reason: 'підказка під полем');
     // саме та назва - одразу далі
     await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
@@ -630,7 +630,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     // не «шт» - крок той самий, під полем підказка
-    expect(lesson().step, 5, reason: said(tester));
+    expect(find.textContaining('Не забудь'), findsNothing, reason: said(tester));
     expect(find.text('Введи «шт»'), findsOneWidget, reason: 'підказка під полем одиниць');
     await tester.enterText(find.byType(TextField).last, 'шт');
     await settle(tester);

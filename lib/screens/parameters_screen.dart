@@ -1171,7 +1171,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
       ? _unit.text.trim().isNotEmpty
       : _unit.text.trim().toLowerCase() == tr.lp5unitB.toLowerCase();
 
-  /// Урок: вписано не те - підказка червоним під полем (кнопки форми під карткою уроку).
+  /// Урок: вписано не те - підказка червоним над полем, на місці підпису (під полем її закрила б картка).
   String? _nameHint;
   String? _unitHint;
 
@@ -1367,7 +1367,9 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
     ];
     final showUnit = _isNumber || (widget.param?.unit ?? '').isNotEmpty;
     final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-      Text(tr.name, style: muted),
+      // урок, вписано не те: підказка червоним на місці підпису - над полем, тож її видно
+      // разом із полем (під полем її закрила б картка пасічника)
+      _nameHint != null ? _FieldHint(_nameHint!) : Text(tr.name, style: muted),
       const SizedBox(height: 4),
       LessonTarget(
         lesson: l,
@@ -1399,7 +1401,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
           _lessonFilled();
         },
       )),
-      if (_nameHint != null) _FieldHint(_nameHint!),
+
       if (_isBase)
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -1450,7 +1452,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
       ],
       if (showUnit) ...[
         const SizedBox(height: 14),
-        Text(tr.unit, style: muted),
+        _unitHint != null ? _FieldHint(_unitHint!) : Text(tr.unit, style: muted),
         const SizedBox(height: 4),
         LessonTarget(
           lesson: l,
@@ -1469,7 +1471,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
             onTapOutside: l == null ? null : (_) => _unitFocus.unfocus(),
           ),
         ),
-        if (_unitHint != null) _FieldHint(_unitHint!),
+
       ],
       const SizedBox(height: 10),
       Text(
@@ -1718,14 +1720,12 @@ class ApplyScopeSwitch extends StatelessWidget {
 }
 
 
-/// Підказка уроку червоним одразу під полем: вписано не те, що просить пасічник.
+/// Підказка уроку червоним над полем (на місці підпису): вписано не те, що просить пасічник.
 class _FieldHint extends StatelessWidget {
   final String text;
   const _FieldHint(this.text);
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(text, style: TextStyle(color: AppColors.danger, fontSize: 13)),
-      );
+  Widget build(BuildContext context) =>
+      Text(text, style: TextStyle(color: AppColors.danger, fontSize: 13, fontWeight: FontWeight.w600));
 }

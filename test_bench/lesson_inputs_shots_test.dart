@@ -297,6 +297,14 @@ void main() {
       await snap(tester, 'tutorial_offer');
     });
 
+    testWidgets('$tag «Навчання»: пропозиція «Групи показників»', (tester) async {
+      size = s;
+      await phone(tester);
+      await tester.pumpWidget(wrap(TutorialScreen(realRepo: repo, openSandbox: sandbox, offer: 'params')));
+      await settle(tester, 10);
+      await snap(tester, 'tutorial_offer_params');
+    });
+
     testWidgets('$tag «Склад»: нова номенклатура і списання', (tester) async {
       size = s;
       await phone(tester);

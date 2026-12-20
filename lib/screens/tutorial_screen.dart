@@ -58,13 +58,17 @@ class TutorialScreen extends StatefulWidget {
   /// Щойно пройдено «Базові поняття»: пасічник пропонує урок «Мої пасіки»
   /// («Пізніше»; урок відкриває плитка в ободку), поки його не пройдено; після «Моїх пасік» - «Групи показників».
   final bool offerApiaries;
+
+  /// Одразу ця пропозиція ('apiaries' / 'params') - для знімків перевірки вигляду.
+  final String? offer;
   const TutorialScreen(
       {super.key,
       this.openSandbox = openSandboxRepository,
       this.realRepo,
       this.autoStart = false,
       this.startLessonId,
-      this.offerApiaries = false});
+      this.offerApiaries = false,
+      this.offer});
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
@@ -75,7 +79,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
 
   /// Картка пасічника з пропозицією уроку: 'apiaries' («Мої пасіки») чи 'params'
   /// («Групи показників»); null - немає (див. [TutorialScreen.offerApiaries]).
-  late String? _offer = widget.offerApiaries ? 'apiaries' : null;
+  late String? _offer = widget.offer ?? (widget.offerApiaries ? 'apiaries' : null);
 
   /// Плитка, на яку вказує пасічник: прокручується вище за його картку.
   final _offerTileKey = GlobalKey();
