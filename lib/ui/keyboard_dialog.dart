@@ -18,15 +18,28 @@ class KeyboardDialogScope extends StatefulWidget {
 }
 
 class _KeyboardDialogScopeState extends State<KeyboardDialogScope> with WidgetsBindingObserver {
+  /// Підйом, коли його малює вкладене вікно ([KeyboardLiftTarget]): тоді картка уроку,
+  /// що лежить поруч із вікном, лишається на місці.
+  final lift = ValueNotifier<double>(0);
+  bool _hasTarget = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // картка уроку стала над клавіатурою (на кілька кадрів пізніше) - перевірити ще раз
+    lessonBubbleTop.addListener(_onCard);
+  }
+
+  void _onCard() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    lessonBubbleTop.removeListener(_onCard);
+    lift.dispose();
     super.dispose();
   }
 
@@ -45,6 +58,7 @@ class _KeyboardDialogScopeState extends State<KeyboardDialogScope> with WidgetsB
     final kb = view.viewInsets.bottom / view.devicePixelRatio;
     if (kb <= 0) {
       if (_lift != 0) setState(() => _lift = 0);
+      lift.value = 0;
       return;
     }
     final kbTop = coverTop(context) ?? view.physicalSize.height / view.devicePixelRatio - kb;
@@ -64,7 +78,10 @@ class _KeyboardDialogScopeState extends State<KeyboardDialogScope> with WidgetsB
     final box = whole ?? ctx.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return;
     final need = box.localToGlobal(Offset(0, box.size.height)).dy + 10 - kbTop;
-    if (need > 0.5) setState(() => _lift += need);
+    if (need > 0.5) {
+      setState(() => _lift += need);
+      lift.value = _lift;
+    }
   }
 
   @override
@@ -73,7 +90,39 @@ class _KeyboardDialogScopeState extends State<KeyboardDialogScope> with WidgetsB
     return MediaQuery.removeViewInsets(
       context: context,
       removeBottom: true,
-      child: Transform.translate(offset: Offset(0, -_lift), child: widget.child),
+      child: Transform.translate(offset: Offset(0, _hasTarget ? 0 : -_lift), child: widget.child),
+    );
+  }
+}
+
+/// Саме вікно всередині [KeyboardDialogScope], яке піднімається (а не все разом з
+/// карткою уроку поруч із ним). Без [KeyboardDialogScope] нічого не робить.
+class KeyboardLiftTarget extends StatefulWidget {
+  final Widget child;
+  const KeyboardLiftTarget({super.key, required this.child});
+
+  @override
+  State<KeyboardLiftTarget> createState() => _KeyboardLiftTargetState();
+}
+
+class _KeyboardLiftTargetState extends State<KeyboardLiftTarget> {
+  _KeyboardDialogScopeState? _scope;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _scope = context.findAncestorStateOfType<_KeyboardDialogScopeState>();
+    _scope?._hasTarget = true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _scope;
+    if (s == null) return widget.child;
+    return ValueListenableBuilder<double>(
+      valueListenable: s.lift,
+      builder: (_, v, c) => Transform.translate(offset: Offset(0, -v), child: c),
+      child: widget.child,
     );
   }
 }

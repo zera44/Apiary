@@ -6,7 +6,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/rendering.dart';
 
 import 'common.dart';
-import 'keyboard_dialog.dart' show KeyboardAvoid;
+import 'keyboard_dialog.dart' show KeyboardAvoid, KeyboardLiftTarget;
 import 'mode_toggle.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
@@ -1165,7 +1165,8 @@ class _LessonDialogScopeState extends State<LessonDialogScope> {
         if (!keyboard && top > 0 && bottom != null) _pad = math.max(0.0, bottom - top + 8);
         return Padding(padding: EdgeInsets.only(bottom: _pad), child: child);
       },
-      child: widget.child,
+      // з клавіатурою піднімається лише вікно, картка уроку поруч - на своєму місці
+      child: KeyboardLiftTarget(child: widget.child),
     );
   }
 }
