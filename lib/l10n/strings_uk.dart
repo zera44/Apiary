@@ -1250,11 +1250,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get mapTapPlusB => ' - обери, що поставити.';
   @override
-  String get mapNoHivesA => 'Пасіка є, а вуликів нема. Не діло. Увімкни ';
+  String get mapNoHivesA => 'Пасіка є, вуликів нема, не діло. Увімкни ';
   @override
   String get editingQuoted => '«Редагування»';
   @override
-  String get mapNoHivesB => ' - олівець унизу ліворуч.';
+  String get mapNoHivesB => '.';
   @override
   String get mapTapAnywhere => 'Торкнись карти там, де стоятиме вулик.';
   @override

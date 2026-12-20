@@ -1246,11 +1246,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get mapTapPlusB => ' and pick what to place.';
   @override
-  String get mapNoHivesA => 'You have an apiary but no hives. Not good. Turn on ';
+  String get mapNoHivesA => 'You have an apiary, no hives, not good. Turn on ';
   @override
   String get editingQuoted => '"Editing"';
   @override
-  String get mapNoHivesB => ' - the pencil at the bottom left.';
+  String get mapNoHivesB => '.';
   @override
   String get mapTapAnywhere => 'Tap the map where the hive will stand.';
   @override
