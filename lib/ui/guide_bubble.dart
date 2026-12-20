@@ -1087,18 +1087,28 @@ class LessonDialogScope extends StatefulWidget {
 }
 
 class _LessonDialogScopeState extends State<LessonDialogScope> {
+  /// Відкриті зараз вікна уроку з полями (лічильник [lessonDialogOpen] - з них, а не
+  /// «+1 / −1»: так він не збивається, коли вікно перебудовується чи закривається).
+  static final _open = <_LessonDialogScopeState>{};
+
+  static void _sync() {
+    // вікно, яке вже закривають (маршрут неактивний), - не рахується
+    final n = _open.where((s) => s.mounted && (ModalRoute.of(s.context)?.isActive ?? true)).length;
+    if (lessonDialogOpen.value != n) lessonDialogOpen.value = n;
+  }
+
   @override
   void initState() {
     super.initState();
+    _open.add(this);
     // не під час побудови: слухачі перебудуються на наступному кадрі
-    WidgetsBinding.instance.addPostFrameCallback((_) => lessonDialogOpen.value++);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (lessonDialogOpen.value > 0) lessonDialogOpen.value--;
-    });
+    _open.remove(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
     super.dispose();
   }
 
@@ -1115,7 +1125,10 @@ class _LessonDialogScopeState extends State<LessonDialogScope> {
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measure();
+      _sync();
+    });
     return ValueListenableBuilder<double>(
       valueListenable: lessonHintBottom,
       // вікно - під хмаринкою (а клавіатуру Dialog і так обходить)

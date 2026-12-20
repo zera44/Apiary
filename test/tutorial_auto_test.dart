@@ -177,7 +177,7 @@ void main() {
     });
 
     for (final big in [false, true]) {
-      testWidgets('урок «Фінанси»: ${big ? 'великий шрифт - «смуга»' : 'звичайний шрифт - «кільце»'}, як намальовано',
+      testWidgets('урок «Фінанси»: ${big ? 'великий шрифт' : 'обрано звичайний шрифт'} - урок на найбільшому, «смуга»',
           (tester) async {
         await tester.binding.setSurfaceSize(const Size(412, 915));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -194,9 +194,10 @@ void main() {
           await tester.tap(find.descendant(of: find.byType(GuideHost), matching: find.text('Далі')).last);
           await settle(tester, 4);
         }
-        expect(find.byKey(const ValueKey('fin-bar')), big ? findsOneWidget : findsNothing);
-        expect(find.textContaining(big ? 'Смуга - куди' : 'Кільце - куди', findRichText: true), findsOneWidget);
-        expect(find.textContaining(big ? 'Кільце' : 'Смуга', findRichText: true), findsNothing);
+        // урок - завжди на найбільшому шрифті (і коли людина обрала звичайний): «смуга»
+        expect(find.byKey(const ValueKey('fin-bar')), findsOneWidget);
+        expect(find.textContaining('Смуга - куди', findRichText: true), findsOneWidget);
+        expect(find.textContaining('Кільце', findRichText: true), findsNothing);
         expect(TourTarget.rectOf('fin-donut'), isNotNull);
       });
     }
