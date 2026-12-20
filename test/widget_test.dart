@@ -148,6 +148,7 @@ void main() {
     // знайомство ставить найбільший шрифт насовсім - наступному тесту звичайний
     AppTextScale.value.value = AppTextScale.levels.first;
     AppTextScale.endIntro();
+    AppTextScale.lessons.value = 0; // урок (найбільший шрифт) не переходить у наступний тест
     await repo.db.close();
   });
 

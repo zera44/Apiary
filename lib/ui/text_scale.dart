@@ -24,8 +24,15 @@ abstract final class AppTextScale {
   static void startIntro() => intro.value = true;
   static void endIntro() => intro.value = false;
 
+  /// Скільки уроків зараз відкрито ([LessonFont]): поки хоч один - шрифт найбільший.
+  /// Обраний людиною рівень не змінюється: після уроку діє знову.
+  static final ValueNotifier<int> lessons = ValueNotifier(0);
+
+  /// Найбільший шрифт зараз (знайомство чи урок).
+  static bool get forced => intro.value || lessons.value > 0;
+
   /// Рівень, що діє зараз.
-  static double get effective => intro.value ? levels.last : value.value;
+  static double get effective => forced ? levels.last : value.value;
 
   /// Під час запуску: збережений рівень (немає або невідомий - звичайний).
   static Future<void> load(Repository repo) async {
@@ -57,7 +64,7 @@ abstract final class AppTextScale {
     builder: (context) {
       final mq = MediaQuery.of(context);
       final t = mq.textScaler;
-      if (!intro.value || t is! _Times) return child;
+      if (!forced || t is! _Times) return child;
       final k = value.value;
       return MediaQuery(
         data: mq.copyWith(textScaler: k == 1.0 ? t.base : _Times(t.base, k)),
@@ -68,7 +75,7 @@ abstract final class AppTextScale {
 
   /// Обгортка над усім застосунком (MaterialApp.builder).
   static Widget apply(Widget child) => ListenableBuilder(
-    listenable: Listenable.merge([value, intro]),
+    listenable: Listenable.merge([value, intro, lessons]),
     // MediaQuery - завжди (і для звичайного рівня): інакше зміна рівня
     // перебудувала б застосунок з нуля й закрила відкриті екрани
     builder: (context, _) {
@@ -100,4 +107,34 @@ class _Times extends TextScaler {
 
   @override
   int get hashCode => Object.hash(base, k);
+}
+
+/// Урок: поки цей віджет на екрані, шрифт застосунку найбільший (усі уроки -
+/// на найбільшому). Обраний людиною рівень не змінюється.
+class LessonFont extends StatefulWidget {
+  final Widget child;
+  const LessonFont({super.key, required this.child});
+
+  @override
+  State<LessonFont> createState() => _LessonFontState();
+}
+
+class _LessonFontState extends State<LessonFont> {
+  @override
+  void initState() {
+    super.initState();
+    // не під час побудови: застосунок перебудується на наступному кадрі
+    WidgetsBinding.instance.addPostFrameCallback((_) => AppTextScale.lessons.value++);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (AppTextScale.lessons.value > 0) AppTextScale.lessons.value--;
+    });
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

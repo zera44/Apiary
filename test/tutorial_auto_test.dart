@@ -57,6 +57,7 @@ void main() {
   tearDown(() async {
     defaultSandboxOpener = originalSandboxOpener;
     AppTextScale.endIntro();
+    AppTextScale.lessons.value = 0;
     AppTextScale.value.value = AppTextScale.levels.first;
     L10n.use('uk');
     await repo.db.close();

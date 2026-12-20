@@ -154,8 +154,8 @@ List<GuideStep> _settingsSteps() {
     GuideStep.tap('settings-menu', _t(t, 0), pic: LessonPic.templates),
     GuideStep.tap('nav-set-look', _t(t, 1), pic: LessonPic.templates),
     GuideStep.look(_t(t, 2), target: 'settings-language', pic: LessonPic.templates),
-    // шрифт - справжній вибір: людина сама змінює рівень і торкається «Далі»
-    GuideStep.tryIt(_t(t, 3), target: 'settings-textsize', pic: LessonPic.templates),
+    // шрифт - лише розповідь: урок завжди на найбільшому шрифті, вибір тут нічого б не показав
+    GuideStep.look(_t(t, 3), target: 'settings-textsize', pic: LessonPic.templates),
     // сповіщення типово вимкнені: торкнись, увімкни й налаштуй (час і дні), «Зберегти»
     // крок іде далі, лише коли екран «Сповіщення» справді відкрито (дотик повз плитку,
     // у її полях, нічого не відкриває й не пропускає кроків)

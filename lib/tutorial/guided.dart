@@ -411,10 +411,15 @@ class GuideHostState extends State<GuideHost>
     LessonSlack.height.value = kLessonReserve;
     LessonLevel.reset(); // новий урок - картка з першого кроку на своєму рівні
     GuideHost.ringTarget.value = _cur.target;
+    // усі уроки - на найбільшому шрифті (обраний людиною рівень лишається)
+    WidgetsBinding.instance.addPostFrameCallback((_) => AppTextScale.lessons.value++);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (AppTextScale.lessons.value > 0) AppTextScale.lessons.value--;
+    });
     LessonSlack.height.value = 0;
     GuideHost.ringTarget.value = null;
     _ticker.dispose();

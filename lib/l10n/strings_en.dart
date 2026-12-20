@@ -1143,7 +1143,7 @@ class AppStringsEn extends AppStrings {
         'Settings sections are in the menu. Tap [“≡ General”].',
         'Choose [“General”]: language, font, notifications.',
         '[Language] - Ukrainian or English.',
-        '[Font size] - up to the largest. Try it: {pick a size} and tap “Next”.',
+        'Here you pick the [font size] for the whole app - up to the largest.',
         '[Notifications] - off by default. Tap to set them up.',
         '{Turn on} the [“Round notifications”] switch.',
         '[Time]: in the morning - the round reminder, later - a repeat if the round is not marked yet.',

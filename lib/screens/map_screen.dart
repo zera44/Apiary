@@ -33,6 +33,7 @@ import '../ui/scan_hive_button.dart';
 import '../ui/mode_toggle.dart';
 import '../ui/theme.dart';
 import '../tutorial/lesson.dart';
+import '../ui/text_scale.dart';
 import '../ui/nav_drawer.dart' show NavDrawer, NavSection;
 import '../ui/settings_part.dart' show SettingsPart;
 import 'history_screen.dart';
@@ -661,6 +662,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
+    // урок на карті - на найбільшому шрифті (обраний людиною рівень лишається)
+    if (widget.lesson != null || widget.tutorial) WidgetsBinding.instance.addPostFrameCallback((_) => AppTextScale.lessons.value++);
     _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 320))
       ..addListener(() => setState(() {}));
     repo.notesChanges.addListener(_loadNotesCount);
@@ -778,6 +781,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   @override
   void dispose() {
+    if (widget.lesson != null || widget.tutorial) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (AppTextScale.lessons.value > 0) AppTextScale.lessons.value--;
+    });
+    }
     repo.notesChanges.removeListener(_loadNotesCount);
     widget.lesson?.removeListener(_onLessonStep);
     if (widget.lesson != null) lessonBubbleTop.removeListener(_keepHivesAboveBubble);

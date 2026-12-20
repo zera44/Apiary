@@ -53,7 +53,10 @@ void main() {
     await repo.init();
   });
 
-  tearDown(() async => repo.db.close());
+  tearDown(() async {
+    AppTextScale.lessons.value = 0; // урок (найбільший шрифт) не переходить у наступний тест
+    await repo.db.close();
+  });
 
   Future<void> settle(WidgetTester tester, [int n = 5]) async {
     for (var i = 0; i < n; i++) {
@@ -232,7 +235,7 @@ void main() {
     expect(tester.widget<ListView>(find.byType(ListView).first).physics, isA<NeverScrollableScrollPhysics>());
     await tester.tap(find.text('Пізніше'));
     await settle(tester);
-    expect(tester.widget<ListView>(find.byType(ListView).first).physics, isNull);
+    expect(tester.widget<ListView>(find.byType(ListView).first).physics, isNot(isA<NeverScrollableScrollPhysics>()));
     expect(find.textContaining('Не вистачає параметрів'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -451,17 +454,10 @@ void main() {
     expect(step(tester), 2, reason: said(tester));
     expect(find.textContaining('українська чи англійська'), findsOneWidget, reason: said(tester));
     await next(tester);
-    // шрифт - справжній вибір: торкнись рівня, потім «Далі»
+    // шрифт - лише розповідь (урок завжди на найбільшому шрифті)
     expect(step(tester), 3, reason: said(tester));
-    expect(find.textContaining('обери рівень'), findsOneWidget, reason: said(tester));
-    final before = AppTextScale.value.value;
-    await tester.tap(find.byKey(const ValueKey('text-size-1')));
-    await settle(tester);
-    expect(AppTextScale.value.value, AppTextScale.levels[1], reason: 'рівень шрифту змінився');
-    expect(step(tester), 3, reason: 'після вибору - той самий крок, далі кнопкою');
-    await tester.tap(find.byKey(const ValueKey('text-size-0')));
-    await settle(tester);
-    expect(AppTextScale.value.value, before);
+    expect(find.textContaining('розмір шрифту'), findsOneWidget, reason: said(tester));
+    expect(AppTextScale.effective, AppTextScale.levels.last, reason: 'урок - на найбільшому шрифті');
     await next(tester);
     // сповіщення типово вимкнені: торкнись - відкриється екран, увімкни й налаштуй
     expect(step(tester), 4, reason: said(tester));
@@ -796,10 +792,11 @@ void main() {
       await settle(tester, 8);
     }
     expect(lesson().step, to, reason: 'з кроку $from: ${said(tester)}');
-    final cards = find
-        .byKey(const ValueKey('lesson-bubble'))
-        .evaluate()
-        .where((e) => ModalRoute.of(e)?.isCurrent ?? true);
+    // картка пасічника, а у формі з полями - рядок-підказка вгорі
+    final cards = [
+      ...find.byKey(const ValueKey('lesson-bubble')).evaluate(),
+      ...find.byKey(const ValueKey('lesson-hint')).evaluate(),
+    ].where((e) => ModalRoute.of(e)?.isCurrent ?? true);
     expect(cards.length, 1, reason: 'з кроку $from - картка пасічника на екрані');
   }
 
@@ -1144,11 +1141,11 @@ void main() {
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Створити параметр'));
     await settle(tester);
-    // «Зберегти» форми видно (прикріплена до низу, картка пасічника - над нею)
+    // «Зберегти» форми видно (прикріплена до низу); репліка - рядком угорі, над формою
     final save = find.widgetWithText(PillButton, 'Зберегти').last;
-    final card = find.byType(LessonCard);
+    final hint = find.byKey(const ValueKey('lesson-hint'));
     expect(tester.getRect(save).bottom, lessThanOrEqualTo(640));
-    expect(tester.getRect(card).bottom, lessThanOrEqualTo(tester.getRect(save).top));
+    expect(tester.getRect(hint).bottom, lessThan(tester.getRect(save).top));
     await tester.enterText(find.byType(TextField).first, 'Сила');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);

@@ -258,12 +258,15 @@ class LessonController extends ChangeNotifier {
   /// список так, щоб ціль стала над карткою.
   void scrollHighlightedAbove(double limit) {
     final c = cue;
-    // відкрите вікно з полями: репліка - рядком угорі, картки внизу немає
-    if (c == null || limit <= 0 || lessonDialogOpen.value > 0) return;
+    if (c == null || limit <= 0) return;
     for (final n in c.highlight) {
       final ctx = key(n).currentContext;
       final box = ctx?.findRenderObject();
       if (ctx == null || box is! RenderBox || !box.attached || !box.hasSize) continue;
+      // ціль у вікні з полями (репліка там - рядком угорі, картки внизу немає) - не чіпаємо
+      if (!(ModalRoute.of(ctx)?.isCurrent ?? true) || ctx.findAncestorWidgetOfExactType<LessonDialogScope>() != null) {
+        continue;
+      }
       // найближчий вертикальний прокручуваний предок (вкладені списки без прокрутки пропускаємо)
       ScrollPosition? pos;
       ctx.visitAncestorElements((e) {
