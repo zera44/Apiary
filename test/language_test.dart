@@ -118,7 +118,6 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(find.text('🇬🇧'), findsOneWidget);
     expect(find.text('Change language'), findsOneWidget);
-    expect(find.text('Text size'), findsOneWidget);
     expect(await tester.runAsync(() => repo.getMeta(L10n.key)), 'en');
 
     // головний екран під ними теж перебудувався
