@@ -827,7 +827,7 @@ void main() {
     // у новій формі немає «Одразу прихід» і фото
     expect(find.textContaining('Одразу прихід'), findsNothing);
     expect(find.text('З галереї'), findsNothing);
-    await tester.enterText(find.widgetWithText(TextField, 'Назва'), 'Вощина');
+    await tester.enterText(find.byType(TextField).first, 'Вощина'); // підпис «Назва» - над полем
     // «рамка» - за «⋯», вікном знизу
     await tester.tap(find.text('⋯'));
     await settle(tester);

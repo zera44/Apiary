@@ -16,7 +16,25 @@ class KeyboardDialogScope extends StatefulWidget {
   State<KeyboardDialogScope> createState() => _KeyboardDialogScopeState();
 }
 
-class _KeyboardDialogScopeState extends State<KeyboardDialogScope> {
+class _KeyboardDialogScopeState extends State<KeyboardDialogScope> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // клавіатура з'явилась чи сховалась - перевірити ще раз
+  @override
+  void didChangeMetrics() {
+    if (mounted) setState(() {});
+  }
+
   /// На скільки вікно піднято, щоб поле не опинилося під клавіатурою.
   double _lift = 0;
 
@@ -59,7 +77,24 @@ class KeyboardTuck extends StatefulWidget {
   State<KeyboardTuck> createState() => _KeyboardTuckState();
 }
 
-class _KeyboardTuckState extends State<KeyboardTuck> {
+class _KeyboardTuckState extends State<KeyboardTuck> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (mounted) setState(() {});
+  }
+
   double _extra = 0;
 
   void _check() {
@@ -74,17 +109,20 @@ class _KeyboardTuckState extends State<KeyboardTuck> {
     }
     // в уроці картка пасічника стоїть над клавіатурою - кнопки ховаються й під неї
     final kbTop = coverTop(context) ?? view.physicalSize.height / view.devicePixelRatio - kb;
-    final top = b.localToGlobal(Offset(0, _extra)).dy; // верх самих кнопок
-    final bottom = b.localToGlobal(Offset(0, b.size.height)).dy;
-    // вікно по центру: додане місце ділиться навпіл - крок подвійний; кілька кадрів - і готово
-    if (top < kbTop && bottom > kbTop + 0.5) setState(() => _extra += 2 * (kbTop - top) + 4);
+    // місце кнопок (без зсуву: зсув - лише малюнок, розкладку не міняє)
+    final top = b.localToGlobal(Offset.zero).dy;
+    final bottom = top + b.size.height;
+    // край клавіатури (чи картки над нею) посеред кнопок - опустити їх повністю під неї
+    final extra = top < kbTop && bottom > kbTop + 0.5 ? kbTop - top + 4 : 0.0;
+    if ((extra - _extra).abs() > 0.5) setState(() => _extra = extra);
   }
 
   @override
   Widget build(BuildContext context) {
     if (context.findAncestorStateOfType<_KeyboardDialogScopeState>() == null) return widget.child;
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
-    return Padding(padding: EdgeInsets.only(top: _extra), child: widget.child);
+    // зсув униз лише малюнком: вікно не росте (і не вилазить за екран)
+    return Transform.translate(offset: Offset(0, _extra), child: widget.child);
   }
 }
 
@@ -137,8 +175,8 @@ class _KeyboardAvoidState extends State<KeyboardAvoid> with WidgetsBindingObserv
     final view = View.of(context);
     final kb = view.viewInsets.bottom / view.devicePixelRatio;
     final kbTop = view.physicalSize.height / view.devicePixelRatio - kb;
-    // низ самої картки (без підйому)
-    final bottom = b.localToGlobal(Offset(0, b.size.height)).dy - _pad;
+    // низ місця картки (підйом - відступ усередині знизу, тож низ блоку не змінюється)
+    final bottom = b.localToGlobal(Offset(0, b.size.height)).dy;
     final pad = kb <= 0 ? 0.0 : (bottom - (kbTop - 6)).clamp(0.0, double.infinity);
     if ((pad - _pad).abs() > 0.5) setState(() => _pad = pad);
   }

@@ -1457,7 +1457,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
         ],
       ],
     ]);
-    final keyboard = View.of(context).viewInsets.bottom > 0;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final form = Material(
       key: const ValueKey('param-form'),
       color: AppColors.panel,
@@ -1486,16 +1486,24 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
               valueListenable: lessonBubbleTop,
               // урок: вміст прокручується з-під картки пасічника (з клавіатурою - картка
               // над нею, а кнопки форми під клавіатурою: запас не потрібен)
-              builder: (context, top, child) => SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                    16,
-                    8,
-                    16,
-                    16 +
-                        (l != null && top > 0 && !keyboard
-                            ? math.max(0.0, MediaQuery.sizeOf(context).height - top - ParamForm.actionsHeight)
-                            : 0)),
-                child: child,
+              builder: (context, top, child) => Padding(
+                // урок із клавіатурою: прокрутка закінчується над карткою пасічника (вона над
+                // клавіатурою) - поле, в яке пишуть, прокручується над неї, а не під неї
+                padding: EdgeInsets.only(
+                    bottom: l != null && keyboard && top > 0
+                        ? math.max(0.0, MediaQuery.sizeOf(context).height - ParamForm.actionsHeight - 16 - top + 8)
+                        : 0),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                      16,
+                      8,
+                      16,
+                      16 +
+                          (l != null && top > 0 && !keyboard
+                              ? math.max(0.0, MediaQuery.sizeOf(context).height - top - ParamForm.actionsHeight)
+                              : 0)),
+                  child: child,
+                ),
               ),
               child: fields,
             ),

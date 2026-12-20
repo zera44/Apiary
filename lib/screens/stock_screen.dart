@@ -1088,13 +1088,15 @@ class _ItemDialogState extends State<_ItemDialog> {
           // відступ зверху — щоб підпис поля «Назва» не обрізався краєм прокрутки
           padding: const EdgeInsets.only(top: 10, bottom: 4),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // підпис «Назва» - над полем (як «Одиниця виміру» нижче): ободок уроку його не закриває
+            Text(tr.name, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 6),
             TourRing('stock-name', radius: 12, child: TextField(
               controller: _name,
               autofocus: !edit,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               style: TextStyle(color: AppColors.text),
-              decoration: InputDecoration(labelText: tr.name),
               onChanged: _nameChanged,
               onSubmitted: (v) {
                 if (v.trim().isNotEmpty) setState(() => _nameDone = true);
@@ -1344,10 +1346,12 @@ class _MoveDialogState extends State<_MoveDialog> {
             ]),
             const SizedBox(height: 10),
             // 2. кількість (урок «Склад» підсвічує поле)
-            TourRing('stock-move-qty', radius: 12, child: LabeledField(
+            // підпис - над полем: медовий ободок уроку не закриває його
+            LabeledField(
+              above: true,
               label: op == StockOp.inventory ? tr.actualQuantity : tr.quantity,
               suffix: stockUnit(it.unit),
-              field: (label) => TextField(
+              field: (label) => TourRing('stock-move-qty', radius: 12, child: TextField(
                 controller: _amount,
                 autofocus: true,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1365,8 +1369,8 @@ class _MoveDialogState extends State<_MoveDialog> {
                   }
                 },
                 onSubmitted: (_) => setState(() => _qtySubmitted = true),
-              ),
-            )),
+              )),
+            ),
             if (_qtyDone) const TourTarget('stock-qty-done', child: SizedBox.shrink()),
             const SizedBox(height: 10),
             // 3. загальна вартість (лише прихід) — ціну за одиницю рахує система

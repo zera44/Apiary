@@ -244,6 +244,7 @@ void main() {
     testWidgets('$tag «Налаштувати огляд» (Базові поняття)', (tester) async {
       size = s;
       await phone(tester);
+      await tester.runAsync(() => repo.addApiary('Пасіка 1'));
       final a = (await tester.runAsync(() => repo.listApiaries()))!.first;
       AppTextScale.lessons.value = 1; // урок - найбільший шрифт
       await tester.pumpWidget(wrap(Scaffold(

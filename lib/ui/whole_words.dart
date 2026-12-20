@@ -200,7 +200,10 @@ class LabeledField extends StatelessWidget {
   final String label;
   final String? suffix;
   final Widget Function(String? labelText) field;
-  const LabeledField({super.key, required this.label, this.suffix, required this.field});
+
+  /// Підпис завжди над полем (напр. поле в медовому ободку уроку: підпис усередині ободок закрив би).
+  final bool above;
+  const LabeledField({super.key, required this.label, this.suffix, required this.field, this.above = false});
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
@@ -208,7 +211,7 @@ class LabeledField extends StatelessWidget {
         final base = theme.textTheme.bodyLarge ?? const TextStyle(fontSize: 16);
         var need = textWidthOf(context, label, base.merge(theme.inputDecorationTheme.labelStyle)) + 28;
         if (suffix != null && suffix!.isNotEmpty) need += textWidthOf(context, suffix!, base) + 8;
-        if (!box.maxWidth.isFinite || need <= box.maxWidth) return field(label);
+        if (!above && (!box.maxWidth.isFinite || need <= box.maxWidth)) return field(label);
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(label, style: TextStyle(color: theme.inputDecorationTheme.labelStyle?.color, fontSize: 13)),
           const SizedBox(height: 4),

@@ -1089,7 +1089,7 @@ final lessonHintBottom = ValueNotifier<double>(0);
 /// Чи відкрите зараз вікно уроку з полями (живий стан: вікно, яке вже закривають, -
 /// ні, навіть поки його анімація ще йде).
 bool lessonDialogShowing() => _LessonDialogScopeState._open
-    .any((s) => s.mounted && (ModalRoute.of(s.context)?.isActive ?? true));
+    .any((s) => s.mounted && (s._route?.isActive ?? true));
 
 /// Вікно уроку з полями: поки воно на екрані, репліка - хмаринкою вгорі.
 class LessonDialogScope extends StatefulWidget {
@@ -1105,9 +1105,18 @@ class _LessonDialogScopeState extends State<LessonDialogScope> {
   /// «+1 / −1»: так він не збивається, коли вікно перебудовується чи закривається).
   static final _open = <_LessonDialogScopeState>{};
 
+  /// Маршрут вікна (запам'ятовується заздалегідь: шукати його в закритого вікна не можна).
+  ModalRoute<Object?>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
   static void _sync() {
     // вікно, яке вже закривають (маршрут неактивний), - не рахується
-    final n = _open.where((s) => s.mounted && (ModalRoute.of(s.context)?.isActive ?? true)).length;
+    final n = _open.where((s) => s.mounted && (s._route?.isActive ?? true)).length;
     if (lessonDialogOpen.value != n) lessonDialogOpen.value = n;
   }
 
