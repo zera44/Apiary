@@ -242,6 +242,9 @@ class _KeyboardAvoidState extends State<KeyboardAvoid> with WidgetsBindingObserv
     final bottom = b.localToGlobal(Offset(0, b.size.height)).dy;
     final pad = kb <= 0 ? 0.0 : (bottom - (kbTop - 6)).clamp(0.0, double.infinity);
     if ((pad - _pad).abs() > 0.5) setState(() => _pad = pad);
+    // поки клавіатура відкрита, місце картки ще може змінитись без перебудови цього віджета
+    // (рівень уроку, вікно піднялось, клавіатура доїжджає) - перевіряти на кожному кадрі
+    if (kb > 0 || _pad > 0) WidgetsBinding.instance.addPostFrameCallback((_) => _check());
   }
 
   @override

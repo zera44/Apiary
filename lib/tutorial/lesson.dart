@@ -218,6 +218,9 @@ class LessonController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Перемалювати картку кроку (змінились [data], крок той самий).
+  void refresh() => notifyListeners();
+
   /// Перейти на [to], лише якщо зараз саме крок [from].
   bool advance(int from, int to) {
     if (_step != from) return false;

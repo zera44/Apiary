@@ -11,6 +11,8 @@ import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/ui/apiary_settings.dart';
+import 'package:apiary/ui/common.dart' show HoneyRing;
+import 'package:apiary/ui/fill_values_dialog.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/text_scale.dart';
@@ -34,7 +36,10 @@ void main() {
   final boundary = GlobalKey();
   late Repository repo;
   var size = const Size(412, 915);
-  const kbHeight = 330.0; // клавіатура телефона (логічні пікселі)
+  // клавіатура телефона (логічні пікселі): з рядком «Голосовий ввід» - близько 400
+  const kbHeight = 400.0;
+  /// Де має бути низ картки (після клавіатури - там само, де й до неї); null - не перевіряти.
+  double? cardBottomShould;
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -48,6 +53,7 @@ void main() {
   });
 
   setUp(() async {
+    cardBottomShould = null;
     final db = await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath);
     repo = Repository(db);
     await repo.init();
@@ -132,12 +138,30 @@ void main() {
       if (field != null && field.bottom > kbTop + 1) 'поле під клавіатурою',
       if (find.byKey(const ValueKey('lesson-hint')).evaluate().isNotEmpty) 'рядок-підказка вгорі',
       if (find.byType(LessonCard).evaluate().length > 1) 'дві картки',
+      // те, що в медовому ободку, - або видно цілим, або сховано під карткою повністю
+      if (card != null)
+        for (final r in tester.widgetList<HoneyRing>(find.byType(HoneyRing)))
+          if (r.on)
+            ...() {
+              final e = find.byWidget(r);
+              if (e.evaluate().isEmpty) return <String>[];
+              final rr = tester.getRect(e.first);
+              return [
+                if (rr.top < card.top - 1 && rr.bottom > card.top + 1) 'ободок наполовину під карткою',
+                if (kb && rr.top < kbTop - 1 && rr.bottom > kbTop + 1) 'ободок наполовину під клавіатурою',
+              ];
+            }(),
+      if (card != null && cardBottomShould != null && (card.bottom - cardBottomShould!).abs() > 2)
+        'картка не на своєму місці (${card.bottom.toStringAsFixed(0)} замість ${cardBottomShould!.toStringAsFixed(0)})',
     ];
     print('SHOT|$file|${problems.isEmpty ? 'ок' : problems.join('; ')}|${said(tester)}');
     index.writeAsStringSync(
         '${jsonEncode({'file': file, 'kb': kb ? kbHeight : 0, 'problems': problems, 'said': said(tester)})}\n',
         mode: FileMode.append);
   }
+
+  double? cardBottom(WidgetTester tester) =>
+      find.byType(LessonCard).evaluate().isEmpty ? null : tester.getRect(find.byType(LessonCard).last).bottom;
 
   Future<void> openTutorial(WidgetTester tester) async {
     await tester.pumpWidget(wrap(TutorialScreen(realRepo: repo, openSandbox: sandbox)));
@@ -183,8 +207,13 @@ void main() {
       await snap(tester, 'param_name');
       await keyboard(tester, true, field: find.byType(TextField).first);
       await snap(tester, 'param_name_kb', kb: true);
-      await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
+      // не та назва - підказка під полем
+      await tester.enterText(find.byType(TextField).first, 'ррп');
       await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester, 4);
+      await snap(tester, 'param_name_wrong_kb', kb: true);
+      await keyboard(tester, true, field: find.byType(TextField).first);
+      await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
       await keyboard(tester, false);
       await snap(tester, 'param_type');
       await tester.ensureVisible(find.text('Ціле число'));
@@ -193,7 +222,14 @@ void main() {
       await snap(tester, 'param_unit');
       await keyboard(tester, true, field: find.byType(TextField).last);
       await snap(tester, 'param_unit_kb', kb: true);
+      await tester.enterText(find.byType(TextField).last, 'ва');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester, 4);
+      await snap(tester, 'param_unit_wrong_kb', kb: true);
+      await keyboard(tester, true, field: find.byType(TextField).last);
+      await tester.enterText(find.byType(TextField).last, 'шт');
       await keyboard(tester, false);
+      await snap(tester, 'param_save');
     });
 
     testWidgets('$tag «Нова група»: назва', (tester) async {
@@ -205,9 +241,60 @@ void main() {
       await tester.tap(find.text('+ Група'));
       await settle(tester, 8);
       await snap(tester, 'group_name');
+      final before = cardBottom(tester);
       await keyboard(tester, true, field: find.byType(TextField).first);
       await snap(tester, 'group_name_kb', kb: true);
+      await tester.enterText(find.byType(TextField).first, 'Огавввва');
+      await settle(tester, 3);
+      await snap(tester, 'group_name_wrong_kb', kb: true);
       await keyboard(tester, false);
+      // клавіатура сховалась - картка знову там, де була до неї
+      cardBottomShould = before;
+      await snap(tester, 'group_name_after_kb');
+      await tester.enterText(find.byType(TextField).first, 'Огляд');
+      await settle(tester, 3);
+      await snap(tester, 'group_name_ok');
+      cardBottomShould = null;
+    });
+
+    testWidgets('$tag Форма огляду (Базові поняття): вулички', (tester) async {
+      size = s;
+      await phone(tester);
+      AppTextScale.lessons.value = 1;
+      final date = (await tester.runAsync(() => repo.baseParameterId('hive', 'visit_start')))!;
+      final mark = (await tester.runAsync(() => repo.baseParameterId('hive', 'queen_mark')))!;
+      final frames = await tester.runAsync(() => repo.baseParameterId('hive', 'bee_frames'));
+      final all = (await tester.runAsync(() => repo.listParameters()))!;
+      final params = [for (final p in all) if (p.id == date || p.id == mark || p.id == frames) p];
+      await tester.pumpWidget(wrap(Scaffold(
+        body: Builder(
+            builder: (ctx) => Center(
+                child: ElevatedButton(
+                    onPressed: () => showFillValuesDialog(ctx,
+                        params: params,
+                        latest: const {},
+                        title: 'Вулик 1',
+                        lesson: FillLesson(dateParamId: date, colorParamId: mark, beeFramesParamId: frames)),
+                    child: const Text('open')))),
+      )));
+      await settle(tester);
+      await tester.tap(find.text('open'));
+      await settle(tester, 8);
+      await snap(tester, 'fill_queen');
+      final colors = find.byWidgetPredicate((w) =>
+          w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('queen-color-'));
+      await tester.tap(colors.at(2), warnIfMissed: false);
+      await settle(tester, 8);
+      await snap(tester, 'fill_frames');
+    });
+
+    testWidgets('$tag «Навчання»: пасічник пропонує урок', (tester) async {
+      size = s;
+      await phone(tester);
+      await tester.runAsync(() => repo.setMeta('lesson_basics_done', '1'));
+      await tester.pumpWidget(wrap(TutorialScreen(realRepo: repo, openSandbox: sandbox, offerApiaries: true)));
+      await settle(tester, 10);
+      await snap(tester, 'tutorial_offer');
     });
 
     testWidgets('$tag «Склад»: нова номенклатура і списання', (tester) async {

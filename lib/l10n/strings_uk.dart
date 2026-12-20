@@ -2556,6 +2556,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get lpNameShort => 'Назви ';
   @override
+  String lessonEnterIt(String what) => 'Введи «$what»';
+  @override
   String get lp5unitB => 'шт';
   @override
   String get lp6a => 'Не забудь ';

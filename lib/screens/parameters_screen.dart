@@ -498,6 +498,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
   Future<void> _addGroup({String? moveId}) async {
     final l = _lesson;
     if (moveId == null) l?.advance(8, 9);
+    l?.data['gname'] = '';
     final name = await showTextPrompt(
       context,
       title: tr.groupNew,
@@ -513,6 +514,13 @@ class _ParametersScreenState extends State<ParametersScreen> {
       decorate: l == null
           ? null
           : (which, b) => LessonTarget(lesson: l, name: 'group-$which', radius: 14, child: b),
+      // урок: ободок - на полі, поки назва не «Огляд»; далі - на «Зберегти»
+      onChanged: l == null
+          ? null
+          : (v) {
+              l.data['gname'] = v;
+              l.refresh();
+            },
     );
     if (name == null || name.trim().isEmpty || !mounted) {
       l?.advance(9, 8); // урок: вікно закрили - знову «Нова група»
@@ -1155,17 +1163,39 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
       if (!_unitFocus.hasFocus) _lessonUnitDone();
     });
 
+  /// Урок: вписано саме те, що каже репліка (без різниці великих і малих літер).
+  bool get _nameOk => _lesson == null
+      ? _name.text.trim().isNotEmpty
+      : _name.text.trim().toLowerCase() == tr.lessonFramesParam.toLowerCase();
+  bool get _unitOk => _lesson == null
+      ? _unit.text.trim().isNotEmpty
+      : _unit.text.trim().toLowerCase() == tr.lp5unitB.toLowerCase();
+
+  /// Урок: вписано не те - підказка червоним під полем (кнопки форми під карткою уроку).
+  String? _nameHint;
+  String? _unitHint;
+
   void _lessonUnitDone() {
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
     final l = _lesson;
     if (l == null || l.step != 5) return;
-    if (_name.text.trim().isNotEmpty && _type.isNotEmpty && _unit.text.trim().isNotEmpty) l.go(6);
+    if (_unit.text.trim().isNotEmpty && !_unitOk) {
+      setState(() => _unitHint = tr.lessonEnterIt(tr.lp5unitB));
+      return;
+    }
+    if (_nameOk && _type == DataTypes.int_ && _unitOk) l.go(6);
   }
 
   void _lessonNameDone() {
     // форму закривають («Скасувати», «Назад») - поле теж втрачає фокус: не крок уперед
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-    if (_name.text.trim().isNotEmpty) _lesson?.advance(4, 5);
+    final l = _lesson;
+    if (l == null) return;
+    if (_name.text.trim().isNotEmpty && !_nameOk) {
+      setState(() => _nameHint = tr.lessonEnterIt(tr.lessonFramesParam));
+      return;
+    }
+    if (_nameOk) l.advance(4, 5);
   }
   late final _unit = TextEditingController(text: widget.param?.unit ?? widget.presetUnit ?? '');
   final _option = TextEditingController();
@@ -1265,21 +1295,28 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
   void _lessonFilled() {
     final l = _lesson;
     if (l == null) return;
-    final nameOk = _name.text.trim().isNotEmpty;
+    // урок: лише точна назва «Кількість рамок з медом», тип «Ціле число» й одиниця «шт»
+    final nameOk = _nameOk;
     l.data['pname'] = _name.text.trim();
     // вписано саме назву з репліки (набрано чи надиктовано) - одразу далі
-    if (l.step == 4 && _name.text.trim().toLowerCase() == tr.lessonFramesParam.toLowerCase()) {
+    if (l.step == 4 && nameOk) {
       _nameFocus.unfocus();
       _lessonNameDone();
     }
     // етап 5 - спершу тип («Ціле число»), потім одиниці («шт»); картка читає ptype
     final typeBefore = l.data['ptype'] ?? '';
     l.data['ptype'] = _type;
-    final unitOk = !_isNumber || _unit.text.trim().isNotEmpty;
+    final unitOk = _unitOk;
+    // вписано саме «шт» - одразу далі (як і з назвою)
+    if (l.step == 5 && nameOk && _type == DataTypes.int_ && unitOk && _unitFocus.hasFocus) {
+      _unitFocus.unfocus();
+      _lessonUnitDone();
+      return;
+    }
     if (!nameOk) {
       l.advance(5, 4);
       l.advance(6, 4);
-    } else if (_type.isEmpty || !unitOk) {
+    } else if (_type != DataTypes.int_ || !unitOk) {
       l.advance(6, 5);
       if (typeBefore != _type) l.nudge(); // та сама 5: перемалювати картку (тип → одиниці)
     } else if (!_unitFocus.hasFocus) {
@@ -1352,15 +1389,17 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
             enabledBorder: _nameError ? redFieldBorder() : null,
             focusedBorder: _nameError ? redFieldBorder() : null),
         onChanged: (v) {
-          if (_nameError) {
+          if (_nameError || _nameHint != null) {
             setState(() {
               _nameError = false;
               _error = null;
+              _nameHint = null;
             });
           }
           _lessonFilled();
         },
       )),
+      if (_nameHint != null) _FieldHint(_nameHint!),
       if (_isBase)
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -1422,11 +1461,15 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
             focusNode: _unitFocus,
             textInputAction: TextInputAction.done,
             style: TextStyle(color: AppColors.text),
-            onChanged: (_) => _lessonFilled(),
+            onChanged: (_) {
+              if (_unitHint != null) setState(() => _unitHint = null);
+              _lessonFilled();
+            },
             onSubmitted: (_) => _lessonUnitDone(),
             onTapOutside: l == null ? null : (_) => _unitFocus.unfocus(),
           ),
         ),
+        if (_unitHint != null) _FieldHint(_unitHint!),
       ],
       const SizedBox(height: 10),
       Text(
@@ -1672,4 +1715,17 @@ class ApplyScopeSwitch extends StatelessWidget {
       }),
     ]);
   }
+}
+
+
+/// Підказка уроку червоним одразу під полем: вписано не те, що просить пасічник.
+class _FieldHint extends StatelessWidget {
+  final String text;
+  const _FieldHint(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(text, style: TextStyle(color: AppColors.danger, fontSize: 13)),
+      );
 }

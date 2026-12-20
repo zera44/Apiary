@@ -1230,6 +1230,7 @@ abstract class AppStrings {
   String get lpEnter;
   String get lpPickShort;
   String get lpNameShort;
+  String lessonEnterIt(String what);
   String get lp5unitB;
   String get lp6a;
   String get lp6b;

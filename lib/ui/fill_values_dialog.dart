@@ -13,6 +13,7 @@ import 'icons.dart';
 import 'pick_sheet.dart';
 import 'theme.dart';
 import 'thousands_input.dart';
+import 'type_picker.dart' show DataTypePicker;
 import '../l10n/l10n.dart';
 
 /// Форма "Заповнити": поле на кожен прив'язаний параметр. Тип даних
@@ -355,12 +356,26 @@ class _FillDialogState extends State<_FillDialog> {
     if (_lesson == null) return;
     // двічі: після першого кадру картка й розкладка ще можуть змінитися
     // (картка росте до свого рівня, кнопки внизу - вищі на великому шрифті)
+    // кілька кадрів поспіль: картка росте до свого рівня, кнопки внизу й запас прокрутки
+    // доходять до розміру не одразу - інакше блок кроку лишається наполовину під карткою
+    final first = _scrollTicks == 0;
+    _scrollTicks = 20;
+    if (first) _scrollTick();
+  }
+
+  int _scrollTicks = 0;
+
+  void _scrollTick() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted) {
+        _scrollTicks = 0;
+        return;
+      }
       _scrollLitAboveNow();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _scrollLitAboveNow();
-      });
+      if (--_scrollTicks > 0) {
+        _scrollTick();
+        WidgetsBinding.instance.scheduleFrame();
+      }
     });
   }
 
@@ -788,14 +803,17 @@ class _FillDialogState extends State<_FillDialog> {
               decoration:
                   BoxDecoration(color: AppColors.bgLight, borderRadius: BorderRadius.circular(16)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                // той самий кружок зі значком, що й плитка на картці вулика
-                Center(
-                    child: circle(Icon(TablerIcons.list, size: 22, color: AppColors.create),
-                        AppColors.darkBtn)),
+                // кружок типу - як у рядку параметра («123» - ціле число)
+                Center(child: circle(DataTypePicker.glyph(frames.dataType, AppColors.create), AppColors.darkBtn)),
                 const SizedBox(height: 8),
+                // у медовому ободку (урок) тло медове - назва світла й жирніша, щоб читалась
                 WholeWordsText(TextSpan(text: frames.nameWithUnit),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, height: 1.25)),
+                    style: TextStyle(
+                        color: _ring(1) ? AppColors.text : AppColors.textMuted,
+                        fontWeight: _ring(1) ? FontWeight.w600 : null,
+                        fontSize: 13.5,
+                        height: 1.25)),
                 const SizedBox(height: 6),
                 _field(frames),
               ]),

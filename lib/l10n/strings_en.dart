@@ -2554,6 +2554,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get lpNameShort => 'Name it ';
   @override
+  String lessonEnterIt(String what) => 'Enter "$what"';
+  @override
   String get lp5unitB => 'pcs';
   @override
   String get lp6a => 'Do not forget to ';

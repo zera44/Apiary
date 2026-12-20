@@ -147,7 +147,10 @@ LessonCue? paramsLessonScript(LessonController c) {
         screen: 'group-form',
         pic: LessonPic.thinking,
         allowAll: true,
-        highlight: const ['group-save'],
+        // «Зберегти» в ободку - лише коли назва вже «Огляд» (інакше ободок - на полі)
+        highlight: (c.data['gname'] ?? '').toLowerCase() == kVisitsGroup.toLowerCase()
+            ? const ['group-save']
+            : const ['group-field'],
         text: [_t(tr.lpNameShort), _h(tr.quoted(kVisitsGroup)), _t('.')],
       );
     case 10:

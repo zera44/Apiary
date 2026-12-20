@@ -85,10 +85,44 @@ class _TutorialScreenState extends State<TutorialScreen> {
     if (_offer == _offerShown) return;
     _offerShown = _offer;
     if (_offer == null) return;
+    _offerTicks = 30;
+    _offerTick();
+  }
+
+  /// Картка пасічника з пропозицією: її верх - межа, вище за яку має стати плитка.
+  final _offerCardKey = GlobalKey();
+  double _offerCardHeight = 0;
+  int _offerTicks = 0;
+
+  /// Плитку в ободку - цілою над карткою (не наполовину під нею): кілька кадрів
+  /// поспіль, поки розкладка й запас під карткою доходять до розміру.
+  void _offerTick() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _offer == null) return;
+      final card = _offerCardKey.currentContext?.findRenderObject();
+      if (card is RenderBox && card.attached && card.hasSize && (card.size.height - _offerCardHeight).abs() > 0.5) {
+        setState(() => _offerCardHeight = card.size.height);
+      }
       final c = _offerTileKey.currentContext;
-      if (!mounted || c == null) return;
-      Scrollable.ensureVisible(c, alignment: 0.0, duration: const Duration(milliseconds: 300));
+      final box = c?.findRenderObject();
+      final scroll = c == null ? null : Scrollable.maybeOf(c);
+      final view = scroll?.context.findRenderObject();
+      if (card is RenderBox && card.attached && box is RenderBox && box.attached && view is RenderBox) {
+        final pos = scroll!.position;
+        final limit = card.localToGlobal(Offset.zero).dy;
+        final top = box.localToGlobal(Offset.zero).dy;
+        final viewTop = view.localToGlobal(Offset.zero).dy;
+        // низ плитки - над карткою, але верх не вище за верх списку
+        final by = math.min(top + box.size.height + 12 - limit, top - viewTop - 8);
+        if (by > 0.5) {
+          final to = (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+          if (to != pos.pixels) pos.jumpTo(to);
+        }
+      }
+      if (--_offerTicks > 0) {
+        _offerTick();
+        WidgetsBinding.instance.scheduleFrame();
+      }
     });
   }
 
@@ -679,7 +713,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         ),
                       ),
                     // місце під картку пасічника: нижні плитки не ховаються під нею
-                    if (_offer != null) const SizedBox(height: 340),
+                    // (висота картки пасічника - [LessonSlack]-запас; до виміру - 340)
+                    if (_offer != null) SizedBox(height: _offerCardHeight > 0 ? _offerCardHeight + 24 : 340),
                   ]);
                 },
               ),
@@ -692,6 +727,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
               right: 8,
               bottom: 8,
               child: Material(
+                key: _offerCardKey,
                 type: MaterialType.transparency,
                 child: LessonCard(
                   avatar: kLessonBeekeeper,

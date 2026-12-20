@@ -971,6 +971,7 @@ Future<String?> showTextPrompt(BuildContext context,
     String? Function(String text)? validate,
     Widget Function(Widget dialog)? wrap,
     Widget Function(String which, Widget button)? decorate,
+    void Function(String text)? onChanged,
     bool dismissible = true}) {
   // початкова назва виділена: перше ж натискання клавіші замінює її
   final ctrl = TextEditingController(text: initial)
@@ -995,15 +996,19 @@ Future<String?> showTextPrompt(BuildContext context,
       final dialog = AlertDialog(
         title: Text(title),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-            controller: ctrl,
-            autofocus: true,
-            style: TextStyle(color: AppColors.text),
-            onChanged: (_) {
-              if (error != null) setD(() => error = null);
-            },
-            onSubmitted: (_) => save(),
-          ),
+          // [decorate] 'field' - напр. ободок уроку навколо поля
+          deco(
+              'field',
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                style: TextStyle(color: AppColors.text),
+                onChanged: (v) {
+                  if (error != null) setD(() => error = null);
+                  onChanged?.call(v.trim());
+                },
+                onSubmitted: (_) => save(),
+              )),
           if (error != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),

@@ -609,9 +609,14 @@ void main() {
     expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
     await settle(tester);
-    // назву вписано, але крок той самий, доки не «Готово» (картка не стрибає після першої літери)
+    // вписано не ту назву - крок той самий, і «Готово» не веде далі: під полем підказка
     expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
     await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(lesson().step, 4, reason: said(tester));
+    expect(find.text('Введи «Кількість рамок з медом»'), findsOneWidget, reason: 'підказка під полем');
+    // саме та назва - одразу далі
+    await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
     await settle(tester);
     // 5. етап «тип даних»
     expect(find.textContaining('Обери «Ціле число»'), findsOneWidget, reason: said(tester));
@@ -620,10 +625,14 @@ void main() {
     await settle(tester);
     // 5б. одиниці виміру - «шт»
     expect(find.textContaining('Введи шт'), findsOneWidget, reason: said(tester));
-    await tester.enterText(find.byType(TextField).last, 'шт');
+    await tester.enterText(find.byType(TextField).last, 'ва');
     await settle(tester);
-    expect(find.textContaining('Введи шт'), findsOneWidget, reason: said(tester));
     await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    // не «шт» - крок той самий, під полем підказка
+    expect(lesson().step, 5, reason: said(tester));
+    expect(find.text('Введи «шт»'), findsOneWidget, reason: 'підказка під полем одиниць');
+    await tester.enterText(find.byType(TextField).last, 'шт');
     await settle(tester);
     // 6. «Не забудь зберегти»
     expect(find.textContaining('Не забудь'), findsOneWidget, reason: said(tester));
@@ -632,7 +641,7 @@ void main() {
 
     // 7. параметр уже в картці - «Далі»
     expect(find.textContaining('вже в картці вулика'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('«Сила сім\'ї»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('«Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
     expect(find.text('Конструктор'), findsNothing); // вкладок більше немає
     await tester.tap(find.text('Далі'));
     await settle(tester);
@@ -654,10 +663,16 @@ void main() {
     tester.view.resetViewInsets();
     await settle(tester); // клавіатура сховалась - вікно знову на своєму місці
     await tester.enterText(find.byType(TextField).first, 'Обходи');
+    await settle(tester);
+    // назва не та - ободок на полі, а не на «Зберегти»
+    expect(ringOn(tester, find.widgetWithText(PillButton, 'Зберегти').last), isFalse);
+    expect(ringOn(tester, find.byType(TextField).first), isTrue);
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester);
     expect(find.textContaining('Назви групу «Огляд»'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Огляд');
+    await settle(tester);
+    expect(ringOn(tester, find.widgetWithText(PillButton, 'Зберегти').last), isTrue);
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
 
@@ -669,7 +684,7 @@ void main() {
     final visitRow = find.widgetWithText(ParamRow, 'Періодичність обходу');
     expect(ringOn(tester, find.descendant(of: visitRow, matching: find.byType(InkWell)).first), isTrue);
     // інший рядок - нічого не відкриває (завіса)
-    await tester.tap(find.widgetWithText(ParamRow, 'Сила сім\'ї'), warnIfMissed: false);
+    await tester.tap(find.widgetWithText(ParamRow, 'Кількість рамок з медом'), warnIfMissed: false);
     await settle(tester);
     expect(find.text('Перенести в групу'), findsNothing);
     await tester.tap(visitRow);
@@ -700,7 +715,7 @@ void main() {
     expect(find.textContaining('Вимкни все зайве'), findsOneWidget, reason: said(tester));
     await tester.pump(const Duration(milliseconds: 500)); // список доїхав до параметра
     final check = find.descendant(
-        of: find.widgetWithText(ParamRow, 'Сила сім\'ї'), matching: find.byType(Switch));
+        of: find.widgetWithText(ParamRow, 'Кількість рамок з медом'), matching: find.byType(Switch));
     expect(ringOn(tester, check), isTrue);
     await tester.tap(check);
     await settle(tester);
@@ -714,7 +729,7 @@ void main() {
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('вона ідеальна'), findsOneWidget, reason: said(tester));
     expect(find.textContaining('Огляд'), findsWidgets);
-    expect(find.text('Сила сім\'ї'), findsNothing);
+    expect(find.text('Кількість рамок з медом'), findsNothing);
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(MapScreen), findsNothing, reason: said(tester));
@@ -810,8 +825,7 @@ void main() {
     expect(find.byType(ParamForm), findsNothing); // форму закрито
     await tester.tap(create);
     await settle(tester);
-    await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
     await settle(tester);
     expect(lesson().step, 5, reason: said(tester));
     await tapBack(tester, lesson, 4);
@@ -824,7 +838,6 @@ void main() {
     await tester.tap(find.text('Ціле число'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, 'шт');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     expect(lesson().step, 6, reason: said(tester));
     await tapBack(tester, lesson, 5);
@@ -1146,15 +1159,13 @@ void main() {
     final card = find.byType(LessonCard);
     expect(tester.getRect(save).bottom, lessThanOrEqualTo(640));
     expect(tester.getRect(card).bottom, lessThanOrEqualTo(tester.getRect(save).top));
-    await tester.enterText(find.byType(TextField).first, 'Сила');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
     await settle(tester);
     await tester.pump(const Duration(milliseconds: 600)); // тип даних доїхав над картку
     await tester.ensureVisible(find.text('Ціле число'));
     await tester.tap(find.text('Ціле число'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, 'шт');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     await tester.tap(save);
     await settle(tester, 8);

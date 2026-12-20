@@ -4,6 +4,7 @@ import 'whole_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'common.dart';
 import 'keyboard_dialog.dart' show KeyboardAvoid, KeyboardLiftTarget;
@@ -321,16 +322,52 @@ class MascotBust extends StatelessWidget {
     'assets/guide/bear_on_toggle.webp': (500, 676, 452),
   };
 
+  /// Малюнки, обрізані знизу самим художником (тулуб упирається в край): у картці
+  /// вони не вищі за звичайного пасічника, а низ плавно зникає - не «зрізаний» краєм картки.
+  static const _cutBottom = {
+    'assets/guide/beekeeper_scheming.webp',
+    'assets/guide/beekeeper_thinking.webp',
+    'assets/guide/beekeeper_surprised.webp',
+    'assets/guide/beekeeper_professor.webp',
+    'assets/guide/beekeeper_laptop.webp',
+    'assets/guide/beekeeper_mailbox_bee.webp',
+    'assets/guide/robot.webp',
+  };
+
   @override
   Widget build(BuildContext context) {
     final (w, h, brim) = _geo[asset] ?? (500.0, 709.0, 452.0);
     final k = _brim / brim;
-    return Image.asset(asset,
+    final image = Image.asset(asset,
         key: const ValueKey('lesson-mascot'),
         width: w * k,
         height: h * k,
         fit: BoxFit.fill,
         filterQuality: FilterQuality.medium);
+    if (!_cutBottom.contains(asset)) return image;
+    // висота - як у звичайного пасічника (709 px на криси 452)
+    final shown = math.min(h, brim * 709 / 452) * k;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.white, Colors.white, Colors.transparent],
+        stops: [0, 0.8, 1],
+      ).createShader(r),
+      child: SizedBox(
+        width: w * k,
+        height: shown,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            minHeight: h * k,
+            maxHeight: h * k,
+            child: image,
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -993,6 +1030,9 @@ const kEditorLessonInset = 96.0;
 abstract final class LessonLevel {
   static double floor = 0;
 
+  /// Коли востаннє була відкрита клавіатура (її підйом - не рівень уроку).
+  static Duration? keyboardAt;
+
   /// Найвище поле тексту картки уроку (з маскотом): усі кроки уроку - тієї ж висоти,
   /// щоб картка не «скакала» від довжини тексту; лише росте, поки йде урок.
   static double cardHeight = 0;
@@ -1002,6 +1042,7 @@ abstract final class LessonLevel {
   /// панеллю), - одразу там, щоб перші кроки не були нижчими.
   static void reset([String? lesson]) {
     cardHeight = 0;
+    keyboardAt = null;
     final views = WidgetsBinding.instance.platformDispatcher.views;
     final pad = views.isEmpty ? 0.0 : views.first.padding.bottom / views.first.devicePixelRatio;
     final seed = switch (lesson) {
@@ -1039,7 +1080,16 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
       // клавіатура підіймає картку - це не рівень уроку: інакше на кроках після неї
       // (напр. назва групи) картка так і лишалась би посеред екрана
       final views = WidgetsBinding.instance.platformDispatcher.views;
-      final keyboard = views.isNotEmpty && views.first.viewInsets.bottom > 0;
+      // час кадру (у тестах іде разом із pump)
+      final now = SchedulerBinding.instance.currentFrameTimeStamp;
+      if ((views.isNotEmpty && views.first.viewInsets.bottom > 0) ||
+          MediaQuery.viewInsetsOf(context).bottom > 0) {
+        LessonLevel.keyboardAt = now;
+      }
+      // клавіатура щойно сховалась - екран ще не повернувся на місце (кадр-два з
+      // піднятим низом): такий підйом теж не рівень уроку
+      final since = LessonLevel.keyboardAt == null ? null : now - LessonLevel.keyboardAt!;
+      final keyboard = since != null && since >= Duration.zero && since < const Duration(milliseconds: 700);
       if (!keyboard && natural > LessonLevel.floor) LessonLevel.floor = natural;
       final lift = (LessonLevel.floor - natural).clamp(0.0, screen / 2);
       if ((lift - _lift).abs() > 0.5) {
