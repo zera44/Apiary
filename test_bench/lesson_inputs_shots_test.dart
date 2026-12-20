@@ -82,9 +82,12 @@ void main() {
     return r;
   }
 
+  // розмір «телефона» - самого вікна (з нього застосунок рахує клавіатуру), а не лише поверхні малювання
   Future<void> phone(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(size);
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 2.625;
+    tester.view.physicalSize = size * 2.625;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
   }
 
   String said(WidgetTester tester) => [
