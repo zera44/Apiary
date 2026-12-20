@@ -431,7 +431,7 @@ List<Widget> lessonPicScene(LessonCue cue,
     Positioned.fill(
       child: ValueListenableBuilder<int>(
         valueListenable: lessonDialogOpen,
-        builder: (context, open, card) => open <= 0
+        builder: (context, open, card) => open <= 0 || !lessonDialogShowing()
             ? card!
             : Stack(clipBehavior: Clip.none, children: [
                 Positioned(

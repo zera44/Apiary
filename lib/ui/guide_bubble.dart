@@ -1077,6 +1077,11 @@ final lessonDialogOpen = ValueNotifier<int>(0);
 /// Нижній край хмаринки [LessonHint] на екрані (0 - її немає): вікно уроку - під ним.
 final lessonHintBottom = ValueNotifier<double>(0);
 
+/// Чи відкрите зараз вікно уроку з полями (живий стан: вікно, яке вже закривають, -
+/// ні, навіть поки його анімація ще йде).
+bool lessonDialogShowing() => _LessonDialogScopeState._open
+    .any((s) => s.mounted && (ModalRoute.of(s.context)?.isActive ?? true));
+
 /// Вікно уроку з полями: поки воно на екрані, репліка - хмаринкою вгорі.
 class LessonDialogScope extends StatefulWidget {
   final Widget child;
