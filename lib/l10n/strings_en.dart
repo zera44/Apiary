@@ -2548,6 +2548,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp5unitA => 'Enter the unit: ';
   @override
+  String get lpEnter => 'Enter ';
+  @override
+  String get lpPickShort => 'Choose ';
+  @override
+  String get lpNameShort => 'Name it ';
+  @override
   String get lp5unitB => 'pcs';
   @override
   String get lp6a => 'Do not forget to ';
@@ -3072,7 +3078,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get basicsRoundB => 'the days square';
   @override
-  String get basicsRoundField => 'Enter how often you need to do a round.';
+  String get basicsRoundField => 'Enter how often to do a round.';
   @override
   String get basicsRoundC => ' in the bottom right corner.';
   @override

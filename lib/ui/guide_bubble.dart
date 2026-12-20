@@ -6,6 +6,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/rendering.dart';
 
 import 'common.dart';
+import 'keyboard_dialog.dart' show KeyboardAvoid;
 import 'mode_toggle.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
@@ -243,7 +244,12 @@ List<Widget> lessonScene({
       ),
     if (text != null || buttons.isNotEmpty)
       Builder(
-        builder: (context) => Positioned(
+        builder: (context) => ValueListenableBuilder<int>(
+          valueListenable: lessonDialogOpen,
+          // поверх цього екрана відкрите вікно уроку зі своєю карткою - тут картки немає (одна на екрані)
+          builder: (context, _, __) => lessonDialogShowing() && !(ModalRoute.of(context)?.isCurrent ?? true)
+              ? const SizedBox.shrink()
+              : Positioned(
           left: 8,
           right: 8,
           top: MediaQuery.paddingOf(context).top + 60,
@@ -258,7 +264,9 @@ List<Widget> lessonScene({
                 child: Material(
                   type: MaterialType.transparency,
                   child: LessonBubbleTop(
-                    child: LessonCard(
+                    // відкрита клавіатура - картка одразу над нею
+                    child: KeyboardAvoid(
+                      child: LessonCard(
                       avatar: avatar,
                       text: text,
                       below: below,
@@ -270,12 +278,13 @@ List<Widget> lessonScene({
                       onFinish: cardFinish,
                       finishHint: finishHint ? tr.lessonExitHint : null,
                       steady: false,
-                    ),
+                    )),
                   ),
                 ),
               ),
             ),
           ),
+        ),
         ),
       ),
   ];
@@ -1117,15 +1126,19 @@ class _LessonDialogScopeState extends State<LessonDialogScope> {
     super.dispose();
   }
 
-  /// Верх цього вікна на екрані (вікно може лежати нижче за системну смугу).
-  double _origin = 0;
+  /// Низ цього вікна на екрані (вікно може лежати вище за системну смугу).
+  double? _bottom;
+
+  /// Запас знизу під картку пасічника: вікно - над нею. З відкритою клавіатурою
+  /// запас не міняється (вікно не стискається; поле - над карткою, кнопки - під нею).
+  double _pad = 0;
 
   void _measure() {
     if (!mounted) return;
     final b = context.findRenderObject();
     if (b is! RenderBox || !b.attached || !b.hasSize) return;
-    final o = b.localToGlobal(Offset.zero).dy;
-    if ((o - _origin).abs() > 0.5) setState(() => _origin = o);
+    final bottom = b.localToGlobal(Offset(0, b.size.height)).dy;
+    if (_bottom == null || (bottom - _bottom!).abs() > 0.5) setState(() => _bottom = bottom);
   }
 
   @override
@@ -1135,12 +1148,14 @@ class _LessonDialogScopeState extends State<LessonDialogScope> {
       _sync();
     });
     return ValueListenableBuilder<double>(
-      valueListenable: lessonHintBottom,
-      // вікно - під хмаринкою (а клавіатуру Dialog і так обходить)
-      builder: (context, top, child) => Padding(
-        padding: EdgeInsets.only(top: top > 0 ? math.max(0.0, top - _origin) : 0),
-        child: child,
-      ),
+      valueListenable: lessonBubbleTop,
+      builder: (context, top, child) {
+        final view = View.of(context);
+        final keyboard = view.viewInsets.bottom > 0;
+        final bottom = _bottom;
+        if (!keyboard && top > 0 && bottom != null) _pad = math.max(0.0, bottom - top + 8);
+        return Padding(padding: EdgeInsets.only(bottom: _pad), child: child);
+      },
       child: widget.child,
     );
   }

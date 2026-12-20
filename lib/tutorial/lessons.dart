@@ -97,7 +97,8 @@ LessonCue? paramsLessonScript(LessonController c) {
         // «Далі» немає: назву вписано - «Готово» на клавіатурі чи вибір типу
         allow: const ['form-cancel', 'form-name'],
         // назва параметра - медовим, як назва кнопки
-        text: [_t(tr.lp4a), _h(tr.lp4b), _t(tr.lp4c), _h(tr.quoted(tr.lessonFramesParam)), _t(tr.lp4d)],
+        // поле вводу - одна дія одним реченням
+        text: [_t(tr.lpEnter), _h(tr.quoted(tr.lessonFramesParam)), _t('.')],
       );
     case 5:
       // тип значення - «Ціле число» (назву ще можна поправити); потім одиниці «шт»;
@@ -109,7 +110,7 @@ LessonCue? paramsLessonScript(LessonController c) {
           pic: LessonPic.scheming,
           highlight: const ['form-type-int'],
           allow: const ['form-cancel', 'form-name'],
-          text: [_t(tr.lp5a), _h(tr.quoted(tr.lessonFramesParam)), _t(tr.lp5a2), _h(tr.lp5b), _t(tr.lp5c)],
+          text: [_t(tr.lpPickShort), _h(tr.quoted(DataTypes.label(DataTypes.int_))), _t('.')],
         );
       }
       return LessonCue(
@@ -117,7 +118,7 @@ LessonCue? paramsLessonScript(LessonController c) {
         pic: LessonPic.scheming,
         highlight: const ['form-unit'],
         allow: const ['form-cancel', 'form-name', 'form-type-int'],
-        text: [_t(tr.lp5unitA), _h(tr.lp5unitB), _t('.')],
+        text: [_t(tr.lpEnter), _h(tr.lp5unitB), _t('.')],
       );
     case 6:
       return LessonCue(
@@ -147,7 +148,7 @@ LessonCue? paramsLessonScript(LessonController c) {
         pic: LessonPic.thinking,
         allowAll: true,
         highlight: const ['group-save'],
-        text: [_t(tr.lp9a), _h(tr.quoted(kVisitsGroup)), _t(tr.lp9b)],
+        text: [_t(tr.lpNameShort), _h(tr.quoted(kVisitsGroup)), _t('.')],
       );
     case 10:
       // характеристика обходу - перенести в «Обходи»: тап по ній - вікно дій

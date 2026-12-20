@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -5,7 +7,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../ui/common.dart';
-import '../ui/guide_bubble.dart' show lessonBubbleTop, LessonDialogScope;
+import '../ui/guide_bubble.dart' show lessonBubbleTop;
 import '../ui/mode_toggle.dart' show kToggleLessonBottom;
 import '../ui/type_picker.dart';
 import '../ui/theme.dart';
@@ -1455,6 +1457,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
         ],
       ],
     ]);
+    final keyboard = View.of(context).viewInsets.bottom > 0;
     final form = Material(
       key: const ValueKey('param-form'),
       color: AppColors.panel,
@@ -1479,9 +1482,21 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
             ]),
           ),
           Expanded(
-            // урок: репліка - рядком угорі (картки внизу немає), запасу під неї не треба
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: ValueListenableBuilder<double>(
+              valueListenable: lessonBubbleTop,
+              // урок: вміст прокручується з-під картки пасічника (з клавіатурою - картка
+              // над нею, а кнопки форми під клавіатурою: запас не потрібен)
+              builder: (context, top, child) => SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    16 +
+                        (l != null && top > 0 && !keyboard
+                            ? math.max(0.0, MediaQuery.sizeOf(context).height - top - ParamForm.actionsHeight)
+                            : 0)),
+                child: child,
+              ),
               child: fields,
             ),
           ),
@@ -1524,10 +1539,10 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
       ),
     );
     if (l == null) return form;
-    // урок: форма з полями - репліка рядком угорі без пасічника (як форми «Складу»),
-    // форма під нею; клавіатура знизу нічого не ховає
+    // урок: картка пасічника внизу, над кнопками форми; з клавіатурою - одразу над нею
+    // (поле вгорі форми видно, кнопки - під клавіатурою)
     return Stack(children: [
-      Positioned.fill(child: LessonDialogScope(child: form)),
+      Positioned.fill(child: form),
       Positioned.fill(
         child: LessonLayer(
           lesson: l,

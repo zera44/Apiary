@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import 'auto_lessons.dart';
 import '../ui/common.dart';
 import '../ui/guide_bubble.dart';
+import '../ui/keyboard_dialog.dart' show KeyboardAvoid;
 import '../ui/mode_toggle.dart';
 
 /// Малюнки пасічника для уроків (assets/guide). Усі в одному масштабі з
@@ -425,29 +426,13 @@ List<Widget> lessonPicScene(LessonCue cue,
       LessonBubbleButton(label: tr.nextAction, icon: TablerIcons.chevron_right, onPressed: cue.onContinue!),
   ];
   final exit = cue.onDone == null ? onFinish : null;
-  // відкрите вікно з полями - репліка хмаринкою без пасічника вгорі екрана,
-  // вікно під нею (клавіатура знизу нічого не ховає)
+  // картка завжди внизу (і коли відкрите вікно з полями: вікно - над нею, з клавіатурою
+  // картка одразу над клавіатурою)
   return [
     Positioned.fill(
-      child: ValueListenableBuilder<int>(
-        valueListenable: lessonDialogOpen,
-        builder: (context, open, card) => open <= 0 || !lessonDialogShowing()
-            ? card!
-            : Stack(clipBehavior: Clip.none, children: [
-                Positioned(
-                  left: 8,
-                  right: 8,
-                  top: MediaQuery.paddingOf(context).top + 6,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: LessonHint(text: cue.text, buttons: buttons, onBack: onBack, onFinish: exit),
-                  ),
-                ),
-              ]),
-        child: Stack(clipBehavior: Clip.none, children: [
-          _cardAt(cue, buttons, exit, bottomInset: bottomInset, finishHint: finishHint, onBack: onBack),
-        ]),
-      ),
+      child: Stack(clipBehavior: Clip.none, children: [
+        _cardAt(cue, buttons, exit, bottomInset: bottomInset, finishHint: finishHint, onBack: onBack),
+      ]),
     ),
   ];
 }
@@ -461,7 +446,7 @@ Widget _cardAt(LessonCue cue, List<Widget> buttons, VoidCallback? exit,
       child: Material(
         type: MaterialType.transparency,
         child: LessonBubbleTop(
-          child: LessonCard(
+          child: KeyboardAvoid(child: LessonCard(
             // своя картинка кроку (в тому ж масштабі - див. [MascotBust])
             avatar: cue.pic.asset,
             text: cue.text,
@@ -474,7 +459,7 @@ Widget _cardAt(LessonCue cue, List<Widget> buttons, VoidCallback? exit,
             // кнопка виходу «Завершити урок» - у хмарці праворуч угорі
             onFinish: exit,
             finishHint: finishHint && exit != null ? tr.lessonExitHint : null,
-          ),
+          )),
         ),
       ),
     );

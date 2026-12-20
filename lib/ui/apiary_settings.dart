@@ -80,31 +80,25 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
           ],
         );
         if (!lesson) return dialog;
-        // урок: вікно з полем - репліка рядком угорі без пасічника (як «Назва шаблону»),
-        // вікно під нею; клавіатура знизу нічого не ховає
-        final top = MediaQuery.paddingOf(ctx).top;
+        // урок: вікно - над карткою пасічника ([LessonDialogScope]), картка - внизу
+        // (з клавіатурою - одразу над нею); картки карти під вікном не видно
         return Stack(children: [
           Positioned.fill(child: LessonDialogScope(child: dialog)),
-          Positioned(
-            left: 8,
-            right: 8,
-            top: top + 6,
-            child: Material(
-              type: MaterialType.transparency,
-              child: LessonHint(
-                // етап 3 - вписати дні, етап 4 - «Зберегти»
-                text: ready
-                    ? [
-                        TextSpan(text: tr.fillLessonSaveA),
-                        GuideBubble.highlight(tr.quoted(tr.save)),
-                        const TextSpan(text: '.'),
-                      ]
-                    : [TextSpan(text: tr.basicsRoundField)],
-                // «Назад» - закрити вікно: знову крок «Торкнись квадрата з днями»
-                onBack: () => Navigator.of(ctx).pop(),
-                onFinish: () => Navigator.of(ctx).popUntil((r) => r.isFirst),
-              ),
-            ),
+          ...lessonScene(
+            pose: LessonPose.leaning,
+            overBottom: MediaQuery.paddingOf(ctx).bottom + 12,
+            bottomInset: MediaQuery.paddingOf(ctx).bottom,
+            // етап 3 - вписати дні, етап 4 - «Зберегти»
+            text: ready
+                ? [
+                    TextSpan(text: tr.fillLessonSaveA),
+                    GuideBubble.highlight(tr.quoted(tr.save)),
+                    const TextSpan(text: '.'),
+                  ]
+                : [TextSpan(text: tr.basicsRoundField)],
+            // «Назад» - закрити вікно: знову крок «Торкнись квадрата з днями»
+            onBack: () => Navigator.of(ctx).pop(),
+            onFinish: () => Navigator.of(ctx).popUntil((r) => r.isFirst),
           ),
         ]);
       }),

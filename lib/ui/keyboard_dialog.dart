@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'guide_bubble.dart' show lessonBubbleTop;
+
 /// Вікно (діалог) з полями: клавіатура його не стискає й не зсуває - вікно лишається
 /// того самого розміру й на тому самому місці. Поле, у якому пишуть, - над клавіатурою
 /// (лише коли вона його закрила б, вікно піднімається рівно настільки); кнопки внизу
@@ -26,7 +28,7 @@ class _KeyboardDialogScopeState extends State<KeyboardDialogScope> {
       if (_lift != 0) setState(() => _lift = 0);
       return;
     }
-    final kbTop = view.physicalSize.height / view.devicePixelRatio - kb;
+    final kbTop = coverTop(context) ?? view.physicalSize.height / view.devicePixelRatio - kb;
     final ctx = FocusManager.instance.primaryFocus?.context;
     if (ctx == null || ctx.findAncestorStateOfType<_KeyboardDialogScopeState>() != this) return;
     final box = ctx.findRenderObject();
@@ -70,7 +72,8 @@ class _KeyboardTuckState extends State<KeyboardTuck> {
       if (_extra != 0) setState(() => _extra = 0);
       return;
     }
-    final kbTop = view.physicalSize.height / view.devicePixelRatio - kb;
+    // в уроці картка пасічника стоїть над клавіатурою - кнопки ховаються й під неї
+    final kbTop = coverTop(context) ?? view.physicalSize.height / view.devicePixelRatio - kb;
     final top = b.localToGlobal(Offset(0, _extra)).dy; // верх самих кнопок
     final bottom = b.localToGlobal(Offset(0, b.size.height)).dy;
     // вікно по центру: додане місце ділиться навпіл - крок подвійний; кілька кадрів - і готово
@@ -82,6 +85,68 @@ class _KeyboardTuckState extends State<KeyboardTuck> {
     if (context.findAncestorStateOfType<_KeyboardDialogScopeState>() == null) return widget.child;
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
     return Padding(padding: EdgeInsets.only(top: _extra), child: widget.child);
+  }
+}
+
+/// Верх клавіатури на екрані (null - клавіатури немає); в уроці - верх картки
+/// пасічника, якщо вона вища (картка стоїть над клавіатурою).
+double? coverTop(BuildContext context) {
+  final view = View.of(context);
+  final kb = view.viewInsets.bottom / view.devicePixelRatio;
+  if (kb <= 0) return null;
+  var top = view.physicalSize.height / view.devicePixelRatio - kb;
+  final card = lessonBubbleTop.value;
+  if (card > 0 && card < top) top = card;
+  return top;
+}
+
+/// Картка уроку з відкритою клавіатурою: стоїть одразу над нею (низ картки - над
+/// краєм клавіатури); без клавіатури - на своєму місці.
+class KeyboardAvoid extends StatefulWidget {
+  final Widget child;
+  const KeyboardAvoid({super.key, required this.child});
+
+  @override
+  State<KeyboardAvoid> createState() => _KeyboardAvoidState();
+}
+
+class _KeyboardAvoidState extends State<KeyboardAvoid> with WidgetsBindingObserver {
+  double _pad = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (mounted) setState(() {});
+  }
+
+  void _check() {
+    if (!mounted) return;
+    final b = context.findRenderObject();
+    if (b is! RenderBox || !b.attached || !b.hasSize) return;
+    final view = View.of(context);
+    final kb = view.viewInsets.bottom / view.devicePixelRatio;
+    final kbTop = view.physicalSize.height / view.devicePixelRatio - kb;
+    // низ самої картки (без підйому)
+    final bottom = b.localToGlobal(Offset(0, b.size.height)).dy - _pad;
+    final pad = kb <= 0 ? 0.0 : (bottom - (kbTop - 6)).clamp(0.0, double.infinity);
+    if ((pad - _pad).abs() > 0.5) setState(() => _pad = pad);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+    return Padding(padding: EdgeInsets.only(bottom: _pad), child: widget.child);
   }
 }
 

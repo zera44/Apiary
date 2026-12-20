@@ -1172,13 +1172,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('map-round-days')));
     await settle(tester);
     expect(find.text('Звіт по пасіці (Excel)'), findsNothing); // у вікні уроку звіту немає
-    expect(find.textContaining('як часто тобі треба робити обхід'), findsOneWidget); // крок 3: картка над вікном
+    expect(find.textContaining('як часто робити обхід'), findsOneWidget); // крок 3: картка над вікном
     await tester.enterText(find.byKey(const ValueKey('round-days-field')), '7');
     await settle(tester);
     // крок 4: число є - «Натисни «Зберегти»»
     FocusManager.instance.primaryFocus?.unfocus();
     await settle(tester);
-    expect(find.textContaining('як часто тобі треба робити обхід'), findsNothing);
+    expect(find.textContaining('як часто робити обхід'), findsNothing);
     expect(find.textContaining('«Зберегти»'), findsOneWidget);
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
     for (var i = 0; i < 3; i++) {

@@ -1,0 +1,300 @@
+// ignore_for_file: avoid_print
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:apiary/data/database.dart';
+import 'package:apiary/data/repository.dart';
+import 'package:apiary/icons/app_icons.dart';
+import 'package:apiary/screens/home_screen.dart';
+import 'package:apiary/screens/tutorial_screen.dart';
+import 'package:apiary/screens/whats_new_screen.dart';
+import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/tutorial/lesson.dart';
+import 'package:apiary/ui/apiary_settings.dart';
+import 'package:apiary/ui/first_hints.dart';
+import 'package:apiary/ui/guide_bubble.dart';
+import 'package:apiary/ui/text_scale.dart';
+import 'package:apiary/ui/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// ЗНІМКИ ЕКРАНІВ УРОКІВ ІЗ ПОЛЯМИ: найбільший шрифт, без клавіатури й з нею
+/// (клавіатуру дорисовує tool/lesson_inputs_shots.py сірим прямокутником знизу).
+/// Перевірка правила: картка пасічника внизу (з клавіатурою - над нею), вікно/форма
+/// над карткою, поле видно, кнопки або цілі, або сховані повністю.
+/// Запуск: SHOTS_OUT=/tmp/shots flutter test test_bench/lesson_inputs_shots_test.dart
+void main() {
+  final out = Platform.environment['SHOTS_OUT'] ?? '${Directory.systemTemp.path}/lesson_inputs_shots';
+  Directory(out).createSync(recursive: true);
+  final index = File('$out/index.jsonl');
+  if (index.existsSync()) index.deleteSync();
+  final boundary = GlobalKey();
+  late Repository repo;
+  var size = const Size(412, 915);
+  const kbHeight = 330.0; // клавіатура телефона (логічні пікселі)
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    sqfliteFfiInit();
+    await AppIcons.load();
+    await _loadFonts();
+    Hints.enabled = false;
+    WhatsNewScreen.enabled = false;
+    HomeScreen.mapBackdrop = false;
+    HomeScreen.autoIntro = false;
+  });
+
+  setUp(() async {
+    final db = await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath);
+    repo = Repository(db);
+    await repo.init();
+    AppTextScale.value.value = AppTextScale.levels.last;
+  });
+
+  tearDown(() async {
+    AppTextScale.lessons.value = 0;
+    AppTextScale.value.value = AppTextScale.levels.first;
+    await repo.db.close();
+  });
+
+  Future<void> settle(WidgetTester tester, [int n = 5]) async {
+    for (var i = 0; i < n; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(Duration(milliseconds: n >= 8 ? 200 : 50));
+    }
+  }
+
+  Widget wrap(Widget child) => RepaintBoundary(
+      key: boundary,
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        builder: (context, c) => AppTextScale.apply(c!),
+        home: child,
+      ));
+
+  Future<Repository> sandbox() async {
+    final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
+    await r.prepareLikeFreshInstall();
+    return r;
+  }
+
+  Future<void> phone(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  }
+
+  String said(WidgetTester tester) => [
+        for (final e in find.byType(RichText).evaluate()) (e.widget as RichText).text.toPlainText()
+      ].where((t) => t.length > 12).join(' | ');
+
+  /// Клавіатура: відкрити (поле [field] у фокусі) чи закрити.
+  Future<void> keyboard(WidgetTester tester, bool on, {Finder? field}) async {
+    if (on) {
+      if (field != null) {
+        await tester.showKeyboard(field);
+      }
+      tester.view.viewInsets = FakeViewPadding(bottom: kbHeight * tester.view.devicePixelRatio);
+    } else {
+      tester.view.resetViewInsets();
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    await settle(tester, 6);
+  }
+
+  /// Знімок екрана + записи: де картка пасічника й поле, щоб перевірити накладання.
+  Future<void> snap(WidgetTester tester, String name, {bool kb = false}) async {
+    final b = boundary.currentContext?.findRenderObject();
+    if (b is! RenderRepaintBoundary) return;
+    final file = '${size.width.toInt()}x${size.height.toInt()}_$name.png';
+    await tester.runAsync(() async {
+      final img = await b.toImage(pixelRatio: 1);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      if (data != null) File('$out/$file').writeAsBytesSync(data.buffer.asUint8List());
+      img.dispose();
+    });
+    Rect? rectOf(Finder f) => f.evaluate().isEmpty ? null : tester.getRect(f.last);
+    final card = rectOf(find.byType(LessonCard));
+    final focus = FocusManager.instance.primaryFocus?.context?.findRenderObject();
+    final field = focus is RenderBox && focus.attached ? focus.localToGlobal(Offset.zero) & focus.size : null;
+    final kbTop = kb ? size.height - kbHeight : size.height;
+    final problems = <String>[
+      if (card == null) 'немає картки пасічника',
+      if (card != null && card.bottom > kbTop + 1) 'картка під клавіатурою',
+      if (card != null && field != null && field.bottom > card.top + 1 && field.top < card.bottom)
+        'картка закриває поле',
+      if (field != null && field.bottom > kbTop + 1) 'поле під клавіатурою',
+      if (find.byKey(const ValueKey('lesson-hint')).evaluate().isNotEmpty) 'рядок-підказка вгорі',
+      if (find.byType(LessonCard).evaluate().length > 1) 'дві картки',
+    ];
+    print('SHOT|$file|${problems.isEmpty ? 'ок' : problems.join('; ')}|${said(tester)}');
+    index.writeAsStringSync(
+        '${jsonEncode({'file': file, 'kb': kb ? kbHeight : 0, 'problems': problems, 'said': said(tester)})}\n',
+        mode: FileMode.append);
+  }
+
+  Future<void> openTutorial(WidgetTester tester) async {
+    await tester.pumpWidget(wrap(TutorialScreen(realRepo: repo, openSandbox: sandbox)));
+    await settle(tester);
+  }
+
+  Future<void> openSectionWith(WidgetTester tester, String title) async {
+    for (final sec in ['rounds', 'settings', 'modules']) {
+      if (find.text(title).evaluate().isNotEmpty) return;
+      final header = find.descendant(of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
+      await tester.ensureVisible(header.first);
+      await settle(tester, 2);
+      await tester.tap(header.first);
+      await settle(tester, 2);
+    }
+  }
+
+  Future<void> resumeAt(WidgetTester tester, String id, String title, int n) async {
+    await tester.runAsync(() => repo.setMeta('lesson_$id', jsonEncode({'step': n, 'data': {}})));
+    await openTutorial(tester);
+    await openSectionWith(tester, title);
+    await tester.ensureVisible(find.text(title).last);
+    await tester.tap(find.text(title).last);
+    await settle(tester);
+    await tester.tap(find.text('Продовжити'));
+    await settle(tester, 15);
+  }
+
+  Future<void> nextGuided(WidgetTester tester) async {
+    await tester.tap(find.descendant(of: find.byType(GuideHost), matching: find.text('Далі')).last);
+    await settle(tester, 8);
+  }
+
+  for (final s in const [Size(412, 915), Size(360, 780)]) {
+    final tag = '${s.width.toInt()}x${s.height.toInt()}';
+
+    testWidgets('$tag «Новий параметр»: назва, тип, одиниці', (tester) async {
+      size = s;
+      await phone(tester);
+      await resumeAt(tester, 'params', 'Групи показників', 3);
+      await tester.tap(find.byTooltip('Створити параметр'));
+      await settle(tester, 8);
+      await snap(tester, 'param_name');
+      await keyboard(tester, true, field: find.byType(TextField).first);
+      await snap(tester, 'param_name_kb', kb: true);
+      await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await keyboard(tester, false);
+      await snap(tester, 'param_type');
+      await tester.ensureVisible(find.text('Ціле число'));
+      await tester.tap(find.text('Ціле число'));
+      await settle(tester, 6);
+      await snap(tester, 'param_unit');
+      await keyboard(tester, true, field: find.byType(TextField).last);
+      await snap(tester, 'param_unit_kb', kb: true);
+      await keyboard(tester, false);
+    });
+
+    testWidgets('$tag «Нова група»: назва', (tester) async {
+      size = s;
+      await phone(tester);
+      await resumeAt(tester, 'params', 'Групи показників', 8);
+      await tester.pump(const Duration(milliseconds: 600));
+      await settle(tester);
+      await tester.tap(find.text('+ Група'));
+      await settle(tester, 8);
+      await snap(tester, 'group_name');
+      await keyboard(tester, true, field: find.byType(TextField).first);
+      await snap(tester, 'group_name_kb', kb: true);
+      await keyboard(tester, false);
+    });
+
+    testWidgets('$tag «Склад»: нова номенклатура і списання', (tester) async {
+      size = s;
+      await phone(tester);
+      await openTutorial(tester);
+      await openSectionWith(tester, 'Склад');
+      await tester.scrollUntilVisible(find.text('Склад').last, 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Склад').last);
+      await settle(tester, 12);
+      for (var i = 0; i < 6 && find.textContaining('Купив щось нове').evaluate().isEmpty; i++) {
+        await nextGuided(tester);
+      }
+      await tester.tap(find.text('+ Номенклатура'));
+      await settle(tester, 8);
+      await snap(tester, 'stock_name');
+      await keyboard(tester, true, field: find.byType(TextField).first);
+      await snap(tester, 'stock_name_kb', kb: true);
+      await tester.enterText(find.byType(TextField).first, 'Корпус 300-й');
+      await keyboard(tester, false);
+      await snap(tester, 'stock_unit');
+      await tester.tap(find.text('шт').last);
+      await settle(tester);
+      await snap(tester, 'stock_save');
+      await tester.tap(find.text('Зберегти').last);
+      await settle(tester, 8);
+      await nextGuided(tester);
+      await tester.tap(find.text('Списати').first);
+      await settle(tester, 8);
+      await snap(tester, 'stock_writeoff');
+      await keyboard(tester, true, field: find.byType(TextField).first);
+      await snap(tester, 'stock_writeoff_kb', kb: true);
+      await keyboard(tester, false);
+    });
+
+    testWidgets('$tag «Налаштувати огляд» (Базові поняття)', (tester) async {
+      size = s;
+      await phone(tester);
+      final a = (await tester.runAsync(() => repo.listApiaries()))!.first;
+      AppTextScale.lessons.value = 1; // урок - найбільший шрифт
+      await tester.pumpWidget(wrap(Scaffold(
+        body: Builder(
+            builder: (ctx) => Center(
+                child: ElevatedButton(
+                    onPressed: () => editApiarySettings(ctx, repo, a, lesson: true), child: const Text('open')))),
+      )));
+      await settle(tester);
+      await tester.tap(find.text('open'));
+      await settle(tester, 8);
+      await snap(tester, 'round_days');
+      await keyboard(tester, true, field: find.byKey(const ValueKey('round-days-field')));
+      await snap(tester, 'round_days_kb', kb: true);
+      await tester.enterText(find.byKey(const ValueKey('round-days-field')), '7');
+      await keyboard(tester, false);
+      await snap(tester, 'round_save');
+    });
+  }
+}
+
+Future<void> _loadFonts() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  ByteData bytes(File f) => ByteData.sublistView(f.readAsBytesSync());
+  if (root != null) {
+    final dir = Directory('$root/bin/cache/artifacts/material_fonts');
+    if (dir.existsSync()) {
+      final roboto = FontLoader('Roboto');
+      for (final f in dir.listSync().whereType<File>()) {
+        final n = f.uri.pathSegments.last;
+        if (n.startsWith('Roboto-') && n.endsWith('.ttf') && !n.contains('Italic') && !n.contains('Condensed')) {
+          roboto.addFont(Future.value(bytes(f)));
+        }
+      }
+      await roboto.load();
+      final mi = File('${dir.path}/MaterialIcons-Regular.otf');
+      if (mi.existsSync()) await (FontLoader('MaterialIcons')..addFont(Future.value(bytes(mi)))).load();
+    }
+  }
+  final home = Platform.environment['HOME'] ?? '';
+  final caches = [Platform.environment['PUB_CACHE'], '$home/.pub-cache'].whereType<String>();
+  for (final pc in caches) {
+    final dir = Directory('$pc/hosted/pub.dev');
+    if (!dir.existsSync()) continue;
+    for (final d in dir.listSync().whereType<Directory>()) {
+      if (!d.path.contains('flutter_tabler_icons-')) continue;
+      final f = File('${d.path}/assets/fonts/tabler-icons.ttf');
+      if (f.existsSync()) {
+        await (FontLoader('packages/flutter_tabler_icons/tabler-icons')..addFont(Future.value(bytes(f)))).load();
+        return;
+      }
+    }
+  }
+}

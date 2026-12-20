@@ -263,12 +263,12 @@ void main() {
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester, 8);
-    // у вікні - хмаринка без пасічника вгорі, вікно під нею
-    expect(find.byKey(const ValueKey('lesson-hint')), findsOneWidget);
-    expect(find.byType(LessonCard), findsNothing);
+    // картка пасічника внизу, вікно - над нею (одна картка на екрані)
+    expect(find.byKey(const ValueKey('lesson-hint')), findsNothing);
+    expect(find.byType(LessonCard), findsOneWidget);
     expect(find.textContaining('Корпус 300-й'), findsOneWidget, reason: said(tester));
-    expect(tester.getRect(find.byType(AlertDialog)).top,
-        greaterThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('lesson-hint'))).bottom));
+    expect(tester.getRect(find.byType(AlertDialog)).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(LessonCard)).top + 1));
     // «Скасувати» - не глухий кут: урок повертається на «+ Номенклатура»
     await tester.tap(find.text('Скасувати'));
     for (var i = 0; i < 4; i++) {
@@ -586,7 +586,7 @@ void main() {
     await settle(tester);
 
     // 4. етап «назва»: «Далі» без назви - форма каже, чого бракує
-    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
     expect(find.textContaining('Кількість рамок з медом'), findsOneWidget, reason: said(tester));
     // «Далі» в цьому кроці немає; порожня назва й «Готово» - крок той самий
     expect(find.text('Далі'), findsNothing);
@@ -599,31 +599,30 @@ void main() {
         reason: 'фокус на назві лишився');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
-    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
     // «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
     expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     await tester.tap(create);
     await settle(tester);
-    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
     await settle(tester);
     // назву вписано, але крок той самий, доки не «Готово» (картка не стрибає після першої літери)
-    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     // 5. етап «тип даних»
-    expect(find.textContaining('Тепер обери'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('«Кількість рамок з медом» - ціле число'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Обери «Ціле число»'), findsOneWidget, reason: said(tester));
     await tester.ensureVisible(find.text('Ціле число'));
     await tester.tap(find.text('Ціле число'));
     await settle(tester);
     // 5б. одиниці виміру - «шт»
-    expect(find.textContaining('Вкажи одиниці виміру'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи шт'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).last, 'шт');
     await settle(tester);
-    expect(find.textContaining('Вкажи одиниці виміру'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи шт'), findsOneWidget, reason: said(tester));
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     // 6. «Не забудь зберегти»
@@ -646,7 +645,7 @@ void main() {
     await tester.tap(find.text('+ Група'));
     await settle(tester);
     // 9. назва - лише «Огляд»
-    expect(find.textContaining('Назви її'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Назви «Огляд»'), findsOneWidget, reason: said(tester));
     // клавіатура піднімає картку - але рівень уроку це не змінює
     tester.view.viewInsets = const FakeViewPadding(bottom: 600);
     addTearDown(tester.view.resetViewInsets);
@@ -843,7 +842,7 @@ void main() {
     await settle(tester);
     expect(lesson().step, 9, reason: said(tester));
     await tapBack(tester, lesson, 8);
-    expect(find.textContaining('Назви її'), findsNothing);
+    expect(find.textContaining('Назви «Огляд»'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -1141,11 +1140,11 @@ void main() {
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Створити параметр'));
     await settle(tester);
-    // «Зберегти» форми видно (прикріплена до низу); репліка - рядком угорі, над формою
+    // «Зберегти» форми видно (прикріплена до низу, картка пасічника - над нею)
     final save = find.widgetWithText(PillButton, 'Зберегти').last;
-    final hint = find.byKey(const ValueKey('lesson-hint'));
+    final card = find.byType(LessonCard);
     expect(tester.getRect(save).bottom, lessThanOrEqualTo(640));
-    expect(tester.getRect(hint).bottom, lessThan(tester.getRect(save).top));
+    expect(tester.getRect(card).bottom, lessThanOrEqualTo(tester.getRect(save).top));
     await tester.enterText(find.byType(TextField).first, 'Сила');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);

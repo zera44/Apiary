@@ -2550,6 +2550,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp5unitA => 'Вкажи одиниці виміру: ';
   @override
+  String get lpEnter => 'Введи ';
+  @override
+  String get lpPickShort => 'Обери ';
+  @override
+  String get lpNameShort => 'Назви ';
+  @override
   String get lp5unitB => 'шт';
   @override
   String get lp6a => 'Не забудь ';
@@ -3074,7 +3080,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get basicsRoundB => 'квадрата з днями';
   @override
-  String get basicsRoundField => 'Вкажи, як часто тобі треба робити обхід.';
+  String get basicsRoundField => 'Вкажи, як часто робити обхід.';
   @override
   String get basicsRoundC => ' в нижньому правому куті.';
   @override

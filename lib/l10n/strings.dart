@@ -1227,6 +1227,9 @@ abstract class AppStrings {
   String get lessonFramesParam;
   String get lp5a2;
   String get lp5unitA;
+  String get lpEnter;
+  String get lpPickShort;
+  String get lpNameShort;
   String get lp5unitB;
   String get lp6a;
   String get lp6b;
