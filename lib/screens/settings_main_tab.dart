@@ -25,7 +25,6 @@ import '../ui/common.dart';
 import '../ui/icons.dart';
 import '../ui/security_controls.dart';
 import '../ui/sync_status.dart';
-import '../ui/text_scale.dart';
 import '../ui/orientation.dart';
 import '../ui/start_screen.dart';
 import '../ui/settings_part.dart';
@@ -55,7 +54,6 @@ class MainSettingsTab extends StatelessWidget {
         children: [
           if (part == null || part == SettingsPart.look) ...[
             TourTarget('settings-language', child: _LanguageSection(repo: repo)),
-            _TextSizeSection(repo: repo),
             SettingsSection(title: tr.moreSection, children: [
               _OrientationSection(repo: repo),
               const SizedBox(height: 6),
@@ -863,73 +861,6 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
   }
 }
 
-/// «Розмір шрифту»: п'ять кнопок «А» зростаючого розміру, назва рівня й
-/// зразок тексту (одразу в новому розмірі).
-class _TextSizeSection extends StatelessWidget {
-  final Repository repo;
-  const _TextSizeSection({required this.repo});
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<double>(
-        valueListenable: AppTextScale.value,
-        builder: (context, current, _) {
-          final levels = AppTextScale.levels;
-          final i = levels.indexOf(current);
-          return SettingsSection(
-            title: tr.textSizeSection,
-            children: [
-              Text(tr.textSizeHint, style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
-              const SizedBox(height: 10),
-              // ціль уроку - лише вибір рівня й приклад (на найбільшому шрифті весь розділ
-              // вищий за місце над карткою: ободок не лізе під шапку)
-              TourTarget('settings-textsize', child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-              Row(children: [
-                for (var j = 0; j < levels.length; j++) ...[
-                  if (j > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: j == i,
-                      label: tr.textSizeLevels[j],
-                      child: InkWell(
-                        key: ValueKey('text-size-$j'),
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => AppTextScale.set(repo, levels[j]),
-                        child: Container(
-                          height: 60,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: j == i ? AppColors.create : AppColors.darkBtn,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          // «А» - завжди однаковий крок, незалежно від обраного
-                          child: Text(tr.textSizeLetter,
-                              textScaler: TextScaler.noScaling,
-                              style: TextStyle(
-                                color: j == i ? AppColors.bg : AppColors.text,
-                                fontSize: 16 + j * 5.0,
-                                fontWeight: FontWeight.w700,
-                              )),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ]),
-              const SizedBox(height: 10),
-              Text(tr.textSizeLevels[i < 0 ? 0 : i],
-                  style: TextStyle(color: AppColors.create, fontSize: 13.5, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(tr.textSizePreview, style: TextStyle(color: AppColors.text, fontSize: 15)),
-                ],
-              )),
-            ],
-          );
-        },
-      );
-}
 
 /// «Орієнтація екрана»: авто, вертикальна, горизонтальна.
 class _OrientationSection extends StatelessWidget {

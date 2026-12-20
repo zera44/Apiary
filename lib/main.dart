@@ -57,7 +57,7 @@ Future<void> _start() async {
     await repo.prepareLikeFreshInstall();
     auth = await GoogleAuthService.open();
     await StockPhotos.init();
-    await AppTextScale.load(repo); // розмір шрифту з налаштувань
+    await AppTextScale.load(repo); // шрифт - завжди найбільший
     await LessonExitHint.load(repo); // підпис біля хрестика уроку - раз
     await L10n.load(repo); // мова інтерфейсу з налаштувань
     await AppOrientation.load(repo); // орієнтація екрана з налаштувань

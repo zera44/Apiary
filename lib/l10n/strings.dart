@@ -75,10 +75,6 @@ abstract class AppStrings {
   String get otherAccountSignOut;
   String get firstLoginDone;
   String firstLoginFailed(String details);
-  String get textSizeSection;
-  String get textSizeHint;
-  List<String> get textSizeLevels;
-  String get textSizePreview;
   String get moreSection;
   String get orientationSection;
   String get orientationHint;
@@ -293,7 +289,6 @@ abstract class AppStrings {
   String get languageName;
   String get languageFlag;
   String get languageChange;
-  String get textSizeLetter;
 
   // ---- Спільні діалоги й кнопки ----
   String get menu;

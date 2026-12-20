@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../data/repository.dart';
 
-/// Розмір шрифту в усьому застосунку (Налаштування → «Головне»). Найменший
-/// рівень - звичайний розмір; далі лише більші (для людей зі слабким зором).
-/// Множиться на системний масштаб тексту Android. Налаштування цього
-/// телефона: у резервну копію не переходить (ключ `device_`).
+/// Розмір шрифту в усьому застосунку: завжди найбільший ([levels.last]), вибору
+/// розміру немає. Множиться на системний масштаб тексту Android. Менші рівні
+/// лишились лише для тестів розкладки.
 abstract final class AppTextScale {
   static const key = 'device_text_scale';
 
@@ -14,6 +13,7 @@ abstract final class AppTextScale {
   static const levels = [1.0, 1.15, 1.3, 1.5, 1.725];
 
   /// Обраний рівень (одразу перебудовує застосунок).
+  /// (Застосунок на старті - [load] - ставить найбільший; звичайний тут лише для тестів.)
   static final ValueNotifier<double> value = ValueNotifier(levels.first);
 
   /// Знайомство (перший вхід): поки триває, шрифт найбільший - щоб усе було
@@ -34,10 +34,10 @@ abstract final class AppTextScale {
   /// Рівень, що діє зараз.
   static double get effective => forced ? levels.last : value.value;
 
-  /// Під час запуску: збережений рівень (немає або невідомий - звичайний).
+  /// Під час запуску: завжди найбільший (раніше збережений менший рівень більше не діє).
   static Future<void> load(Repository repo) async {
     _home = repo;
-    value.value = _valid(double.tryParse(await repo.getMeta(key) ?? ''));
+    value.value = levels.last;
   }
 
   /// Справжня база застосунку: рівень - налаштування телефона, тож і зі «справжнього»

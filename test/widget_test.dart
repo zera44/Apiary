@@ -2549,7 +2549,7 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text(SettingsPart.look.label), findsOneWidget); // назва розділу на плашці
-    expect(find.text(tr.textSizeSection), findsOneWidget); // «Вигляд» - розмір шрифту
+    expect(find.byKey(const ValueKey('text-size-0')), findsNothing); // вибору розміру шрифту немає
     expect(SettingsPart.look.label, 'Загальне');
     await tester.scrollUntilVisible(find.byKey(const ValueKey('notifications-open')), 200);
     expect(find.byKey(const ValueKey('notifications-open')), findsOneWidget); // сповіщення - у «Загальному»

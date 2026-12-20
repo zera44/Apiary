@@ -141,14 +141,6 @@ class AppStringsEn extends AppStrings {
   @override
   String firstLoginFailed(String details) => 'Failed: $details';
   @override
-  String get textSizeSection => 'Text size';
-  @override
-  String get textSizeHint => 'For comfortable reading - across the whole app.';
-  @override
-  List<String> get textSizeLevels => const ['Normal', 'Larger', 'Large', 'Very large', 'Largest'];
-  @override
-  String get textSizePreview => 'Hive 12 - inspect today';
-  @override
   String get moreSection => 'More';
   @override
   String get orientationSection => 'Screen orientation';
@@ -586,8 +578,6 @@ class AppStringsEn extends AppStrings {
   String get languageFlag => '🇬🇧';
   @override
   String get languageChange => 'Change language';
-  @override
-  String get textSizeLetter => 'A';
 
   // ---- Спільні діалоги й кнопки ----
   @override
@@ -1141,9 +1131,8 @@ class AppStringsEn extends AppStrings {
   @override
   List<String> get guideSettings => const [
         'Settings sections are in the menu. Tap [“≡ General”].',
-        'Choose [“General”]: language, font, notifications.',
+        'Choose [“General”]: language, notifications.',
         '[Language] - Ukrainian or English.',
-        'Here you pick the [font size] for the whole app - up to the largest.',
         '[Notifications] - off by default. Tap to set them up.',
         '{Turn on} the [“Round notifications”] switch.',
         '[Time]: in the morning - the round reminder, later - a repeat if the round is not marked yet.',

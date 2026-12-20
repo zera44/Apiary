@@ -154,20 +154,19 @@ List<GuideStep> _settingsSteps() {
     GuideStep.tap('settings-menu', _t(t, 0), pic: LessonPic.templates),
     GuideStep.tap('nav-set-look', _t(t, 1), pic: LessonPic.templates),
     GuideStep.look(_t(t, 2), target: 'settings-language', pic: LessonPic.templates),
-    // шрифт - лише розповідь: урок завжди на найбільшому шрифті, вибір тут нічого б не показав
-    GuideStep.look(_t(t, 3), target: 'settings-textsize', pic: LessonPic.templates),
+    // розміру шрифту в налаштуваннях немає: застосунок завжди на найбільшому
     // сповіщення типово вимкнені: торкнись, увімкни й налаштуй (час і дні), «Зберегти»
     // крок іде далі, лише коли екран «Сповіщення» справді відкрито (дотик повз плитку,
     // у її полях, нічого не відкриває й не пропускає кроків)
-    GuideStep.free(_t(t, 4), waitFor: 'notif-enabled', target: 'settings-notifications', pic: LessonPic.templates),
-    GuideStep.tap('notif-enabled', _t(t, 5), pic: LessonPic.templates),
-    GuideStep.look(_t(t, 6), target: 'notif-times', pic: LessonPic.templates),
+    GuideStep.free(_t(t, 3), waitFor: 'notif-enabled', target: 'settings-notifications', pic: LessonPic.templates),
+    GuideStep.tap('notif-enabled', _t(t, 4), pic: LessonPic.templates),
+    GuideStep.look(_t(t, 5), target: 'notif-times', pic: LessonPic.templates),
     // дні - лише розповідь (без вибору), далі - календар, де видно ці дні
-    GuideStep.look(_t(t, 7), target: 'notif-days', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 8), target: 'notif-cal', pic: LessonPic.templates),
-    GuideStep.free(_t(t, 9),
+    GuideStep.look(_t(t, 6), target: 'notif-days', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 7), target: 'notif-cal', pic: LessonPic.templates),
+    GuideStep.free(_t(t, 8),
         waitFor: 'settings-notifications', form: 'notif-save', target: 'notif-save', pic: LessonPic.templates),
-    GuideStep.done(_t(t, 10), pic: LessonPic.templates),
+    GuideStep.done(_t(t, 9), pic: LessonPic.templates),
   ];
 }
 

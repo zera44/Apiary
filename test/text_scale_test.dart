@@ -82,42 +82,20 @@ void main() {
   Widget app(Widget home) =>
       MaterialApp(theme: buildAppTheme(), builder: (_, child) => AppTextScale.apply(child!), home: home);
 
-  testWidgets('рівень обирається в Налаштуваннях, діє одразу й зберігається', (tester) async {
-    // Налаштування відкрито поверх головного: зміна рівня їх не закриває
+  testWidgets('шрифт завжди найбільший: вибору в Налаштуваннях немає, збережений менший не діє', (tester) async {
     await tester.pumpWidget(app(const Scaffold(body: Text('головний'))));
     Navigator.of(
       tester.element(find.text('головний')),
     ).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(repo: repo)));
     await settle(tester);
-    expect(find.text(tr.textSizeSection), findsOneWidget);
-    expect(find.text(tr.textSizeLevels.first), findsOneWidget); // типово - звичайний
-    double scaleOf(Finder f) => MediaQuery.textScalerOf(tester.element(f)).scale(10);
-    expect(scaleOf(find.text(tr.textSizePreview)), 10);
-
-    await tester.tap(find.byKey(const ValueKey('text-size-3')));
-    await settle(tester);
-    expect(AppTextScale.value.value, 1.5);
-    expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text(tr.textSizeLevels[3]), findsOneWidget);
-    expect(scaleOf(find.text(tr.textSizePreview)), closeTo(15, 0.001));
-    expect(await tester.runAsync(() => repo.getMeta(AppTextScale.key)), '1.5');
-
-    // п'ятий рівень - на 15% більший за «дуже великий»
-    await tester.tap(find.byKey(const ValueKey('text-size-4')));
-    await settle(tester);
-    expect(AppTextScale.value.value, 1.725);
-    expect(find.text(tr.textSizeLevels.last), findsOneWidget);
-    expect(scaleOf(find.text(tr.textSizePreview)), closeTo(17.25, 0.001));
-    await tester.tap(find.byKey(const ValueKey('text-size-3')));
-    await settle(tester);
-
-    // перезапуск: збережений рівень повертається; сміття - звичайний
+    expect(find.byKey(const ValueKey('text-size-0')), findsNothing);
+    // раніше збережений рівень (звичайний) після запуску не діє - лише найбільший
+    await tester.runAsync(() => repo.setMeta(AppTextScale.key, '1.0'));
     AppTextScale.value.value = 1.0;
     await tester.runAsync(() => AppTextScale.load(repo));
-    expect(AppTextScale.value.value, 1.5);
-    await tester.runAsync(() => repo.setMeta(AppTextScale.key, '7'));
-    await tester.runAsync(() => AppTextScale.load(repo));
-    expect(AppTextScale.value.value, 1.0);
+    expect(AppTextScale.value.value, AppTextScale.levels.last);
+    await settle(tester);
+    expect(MediaQuery.textScalerOf(tester.element(find.byType(SettingsScreen))).scale(10), closeTo(17.25, 0.001));
   });
 
   testWidgets('орієнтація: обирається в «Головному», передається системі й зберігається', (tester) async {

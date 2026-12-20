@@ -140,14 +140,6 @@ class AppStringsUk extends AppStrings {
   @override
   String firstLoginFailed(String details) => 'Не вдалося: $details';
   @override
-  String get textSizeSection => 'Розмір шрифту';
-  @override
-  String get textSizeHint => 'Для зручного читання - в усьому застосунку.';
-  @override
-  List<String> get textSizeLevels => const ['Звичайний', 'Більший', 'Великий', 'Дуже великий', 'Найбільший'];
-  @override
-  String get textSizePreview => 'Вулик 12 - сьогодні оглянути';
-  @override
   String get moreSection => 'Додатково';
   @override
   String get orientationSection => 'Орієнтація екрана';
@@ -588,8 +580,6 @@ class AppStringsUk extends AppStrings {
   String get languageFlag => '🇺🇦';
   @override
   String get languageChange => 'Змінити мову';
-  @override
-  String get textSizeLetter => 'А';
 
   // ---- Спільні діалоги й кнопки ----
   @override
@@ -1145,9 +1135,8 @@ class AppStringsUk extends AppStrings {
   @override
   List<String> get guideSettings => const [
         'Розділи налаштувань - у меню. Торкнись [«≡ Загальне»].',
-        'Обери [«Загальне»]: мова, шрифт, сповіщення.',
+        'Обери [«Загальне»]: мова, сповіщення.',
         '[Мова] - українська чи англійська.',
-        'Тут обирають [розмір шрифту] для всього застосунку - аж до найбільшого.',
         '[Сповіщення] - типово вимкнені. Торкнись, щоб налаштувати.',
         '{Увімкни} перемикач [«Сповіщення про обхід»].',
         '[Час]: вранці - нагадування про обхід, далі - повторне, якщо обхід ще не відмічено.',
