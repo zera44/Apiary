@@ -1151,7 +1151,8 @@ class AppStringsUk extends AppStrings {
         '[Сповіщення] - типово вимкнені. Торкнись, щоб налаштувати.',
         '{Увімкни} перемикач [«Сповіщення про обхід»].',
         '[Час]: вранці - нагадування про обхід, далі - повторне, якщо обхід ще не відмічено.',
-        '[У які дні] нагадувати: щодня, 5/2, 2/2 чи довільно. {Обери} і торкнись «Далі».',
+        '[У які дні] нагадувати: щодня, 5/2, 2/2 чи довільно.',
+        'У [календарі] видно, в які дні прийде нагадування.',
         'Тепер натисни [«Зберегти»].',
         'Модулі, шаблони й акаунт - у тому ж меню.',
       ];
@@ -1372,7 +1373,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get replace => 'Замінити';
   @override
-  String get apiarySettings => 'Налаштування пасіки';
+  String get apiarySettings => 'Налаштувати огляд';
   @override
   String get back => 'Назад';
   @override
@@ -2591,6 +2592,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt2b => ' (меню ☰). Торкнись плашки меню.';
   @override
+  String get lt2c => 'Обери ';
+  @override
   String get lt3a => 'Це розділ ';
   @override
   String get lt3b => ' у «Налаштуваннях» - тут усі твої шаблони.';
@@ -2697,9 +2700,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get apiaryReportEmpty => 'На цій пасіці ще немає вуликів - звіт порожній.';
   @override
-  String get roundEvery => 'Обходити кожні … днів';
-  @override
-  String get roundEveryHint => 'порожньо - без нагадувань';
+  String get roundEveryLabel => 'Обходити кожні, днів';
   @override
   String get roundEveryNote =>
       'Діє для всіх вуликів пасіки. Вулику можна задати іншу у формі «Оглянути».';
@@ -3065,7 +3066,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get fillOtherDate => 'Інша дата';
   @override
-  String get basicsRoundIntro => 'Огляд зроблено. А тепер відміть, як часто його робити.';
+  String get basicsRoundIntroA => 'Огляд зроблено. А тепер ';
+  @override
+  String get basicsRoundIntroB => 'відміть, як часто його робити';
   @override
   String get basicsRoundA => 'Торкнись ';
   @override

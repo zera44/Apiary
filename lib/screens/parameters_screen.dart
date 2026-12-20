@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -6,7 +5,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../ui/common.dart';
-import '../ui/guide_bubble.dart' show lessonBubbleTop;
+import '../ui/guide_bubble.dart' show lessonBubbleTop, LessonDialogScope;
 import '../ui/mode_toggle.dart' show kToggleLessonBottom;
 import '../ui/type_picker.dart';
 import '../ui/theme.dart';
@@ -15,6 +14,7 @@ import '../tutorial/lesson.dart';
 import '../tutorial/lessons.dart' show kLessonVisitKey, kVisitsGroup;
 import 'history_screen.dart';
 import '../l10n/l10n.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Кому застосувати набір і порядок параметрів (перемикач угорі).
 enum ApplyScope {
@@ -333,7 +333,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
     final all = await repo.listParameters();
     if (!mounted) return;
     final targets = [for (final p in all) if (p.id != from.id && !p.deleted) p];
-    final picked = await showDialog<String>(
+    final picked = await showAppDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr.paramMoveWhere),
@@ -383,7 +383,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
       text.write(tr.paramMoveSkipped(_recordsWord(preview.skipped), typeName, from.name));
     }
     text.write(tr.paramMoveReplace(from.name, to.name));
-    final choice = await showDialog<String>(
+    final choice = await showAppDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr.paramMoveHistory),
@@ -1192,11 +1192,21 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
 
   /// Урок: клавіатуру закрили (кнопка «назад», «Готово» голосового вводу), а поле
   /// лишилося в фокусі - це теж кінець введення: крок іде далі.
+  bool _keyboardSeen = false;
+
   @override
   void didChangeMetrics() {
     if (_lesson == null || !mounted) return;
     final view = View.maybeOf(context);
-    if (view == null || view.viewInsets.bottom > 0) return;
+    if (view == null) return;
+    // клавіатура ще відкривається (перші кадри з нульовим відступом) - це не «закрили»:
+    // інакше фокус знімається одразу після дотику, і назву не вписати
+    if (view.viewInsets.bottom > 0) {
+      _keyboardSeen = true;
+      return;
+    }
+    if (!_keyboardSeen) return;
+    _keyboardSeen = false;
     if (_nameFocus.hasFocus) {
       _nameFocus.unfocus();
     } else if (_unitFocus.hasFocus) {
@@ -1445,7 +1455,6 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
         ],
       ],
     ]);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final form = Material(
       key: const ValueKey('param-form'),
       color: AppColors.panel,
@@ -1470,20 +1479,9 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
             ]),
           ),
           Expanded(
-            child: ValueListenableBuilder<double>(
-              valueListenable: lessonBubbleTop,
-              // урок: вміст прокручується з-під картки пасічника
-              builder: (context, top, child) => SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                    16,
-                    8,
-                    16,
-                    16 +
-                        (l != null && top > 0 && !keyboard
-                            ? math.max(0.0, MediaQuery.sizeOf(context).height - top - ParamForm.actionsHeight)
-                            : 0)),
-                child: child,
-              ),
+            // урок: репліка - рядком угорі (картки внизу немає), запасу під неї не треба
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: fields,
             ),
           ),
@@ -1526,17 +1524,17 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
       ),
     );
     if (l == null) return form;
+    // урок: форма з полями - репліка рядком угорі без пасічника (як форми «Складу»),
+    // форма під нею; клавіатура знизу нічого не ховає
     return Stack(children: [
-      Positioned.fill(child: form),
-      // клавіатура закриває низ - картка повернеться, щойно її сховають
-      if (!keyboard)
-        Positioned.fill(
-          child: LessonLayer(
-            lesson: l,
-            screen: 'param-form',
-            bottomInset: ParamForm.lessonLift + MediaQuery.paddingOf(context).bottom,
-          ),
+      Positioned.fill(child: LessonDialogScope(child: form)),
+      Positioned.fill(
+        child: LessonLayer(
+          lesson: l,
+          screen: 'param-form',
+          bottomInset: ParamForm.lessonLift + MediaQuery.paddingOf(context).bottom,
         ),
+      ),
     ]);
   }
 }

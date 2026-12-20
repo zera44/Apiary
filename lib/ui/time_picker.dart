@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'common.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
+import 'keyboard_dialog.dart';
 
 /// Вибір часу - два барабани (години 00–23 і хвилини 00–59), як у таймері
 /// телефона: вибране значення велике по центру, сусідні бліді вище й нижче,
@@ -10,7 +11,7 @@ import '../l10n/l10n.dart';
 /// цифри налазили одна на одну: висота рядка барабана росте разом зі шрифтом.
 /// Повертає хвилини від півночі або null (скасовано).
 Future<int?> showAppTimePicker(BuildContext context, int minutes) {
-  return showDialog<int>(
+  return showAppDialog<int>(
     context: context,
     builder: (_) => AppTimePickerDialog(initial: minutes),
   );

@@ -44,6 +44,7 @@ import '../tutorial/auto_lessons.dart';
 import '../ui/app_intro.dart';
 import 'tutorial_screen.dart';
 import 'whats_new_screen.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Головний екран (після «Почати» на заставці): назва застосунку й кнопки
 /// «Почати» (мої пасіки), «Сканувати QR-код» (відкрити вулик за наліпкою),
@@ -866,7 +867,7 @@ class _AdvisorState extends State<_Advisor> {
   Future<void> _showDueList() async {
     final apiaries = {for (final d in _due) d.t.apiaryName};
     if (apiaries.length == 1) return _openRound(_due.first.t);
-    final pick = await showDialog<VisitTarget?>(
+    final pick = await showAppDialog<VisitTarget?>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr.dueToday),

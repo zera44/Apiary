@@ -21,6 +21,7 @@ import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/ui/common.dart';
+import 'package:apiary/ui/nav_drawer.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/grid_view.dart';
 import 'package:apiary/ui/guide_bubble.dart';
@@ -227,8 +228,11 @@ void main() {
     expect(find.textContaining('Не вистачає параметрів'), findsOneWidget, reason: said(tester));
     expect(find.text('Пізніше'), findsOneWidget);
     expect(find.text('Почати'), findsNothing, reason: 'у пропозиції одна кнопка «Пізніше», урок - плитка');
+    // поки є пропозиція, список уроків не гортається
+    expect(tester.widget<ListView>(find.byType(ListView).first).physics, isA<NeverScrollableScrollPhysics>());
     await tester.tap(find.text('Пізніше'));
     await settle(tester);
+    expect(tester.widget<ListView>(find.byType(ListView).first).physics, isNull);
     expect(find.textContaining('Не вистачає параметрів'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -471,19 +475,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('notif-enabled')));
     await settle(tester, 8);
     expect(find.byKey(const ValueKey('notif-morning')), findsOneWidget);
-    // увімкнув - крок «Час» (лише розповідь), далі - «У які дні»: можна поклацати
+    // увімкнув - крок «Час» (лише розповідь), далі - «У які дні» (теж без вибору)
     expect(step(tester), 6, reason: said(tester));
     await next(tester);
     expect(step(tester), 7, reason: said(tester));
-    await tester.tap(find.byKey(const ValueKey('notif-mode-w52')));
-    await settle(tester);
-    expect(step(tester), 7, reason: 'після вибору - той самий крок, далі кнопкою');
+    // календар на «Щодня» поза кроком календаря не показується
+    expect(find.byKey(const ValueKey('notif-day-1')), findsNothing);
     await next(tester);
+    // 8 - календар: видно й на «Щодня»
     expect(step(tester), 8, reason: said(tester));
+    expect(find.textContaining('календарі'), findsOneWidget, reason: said(tester));
+    expect(find.byKey(const ValueKey('notif-day-1')), findsOneWidget);
+    await next(tester);
+    expect(step(tester), 9, reason: said(tester));
     await tester.tap(find.byKey(const ValueKey('notif-save')));
     await settle(tester, 8);
     expect(find.byType(NotifySettingsScreen), findsNothing);
-    expect(step(tester), 9, reason: said(tester));
+    expect(step(tester), 10, reason: said(tester));
     expect(tester.takeException(), isNull);
   });
 
@@ -587,6 +595,12 @@ void main() {
     // «Далі» в цьому кроці немає; порожня назва й «Готово» - крок той самий
     expect(find.text('Далі'), findsNothing);
     await tester.tap(find.byType(TextField).first);
+    // клавіатура ще відкривається (відступ 0): фокус із поля не знімається -
+    // інакше назву не вписати (клавіатура з'являлась і зникала)
+    tester.binding.handleMetricsChanged();
+    await tester.pump();
+    expect(tester.widget<EditableText>(find.byType(EditableText).first).focusNode.hasFocus, isTrue,
+        reason: 'фокус на назві лишився');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
@@ -960,6 +974,20 @@ void main() {
     expect(find.text('Далі'), findsNothing, reason: said(tester));
     await tester.tap(find.byIcon(TablerIcons.menu_2).first);
     await settle(tester, 8);
+    // меню відкрилось, «Налаштування» розкриті - людина сама обирає «Шаблони» (ободок)
+    expect(find.byType(SettingsScreen), findsNothing, reason: 'одразу в розділ не перекидає');
+    expect(find.textContaining('Обери'), findsOneWidget, reason: said(tester));
+    final menuTpl = find.descendant(of: find.byType(NavDrawer), matching: find.text('Шаблони'));
+    expect(menuTpl, findsOneWidget);
+    // «Назад» закриває меню - знову «Торкнись плашки меню»
+    await tester.tap(find.byKey(const ValueKey('lesson-back')).last);
+    await settle(tester);
+    expect(find.byType(NavDrawer), findsNothing);
+    expect(find.textContaining('(меню ☰)'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byIcon(TablerIcons.menu_2).first);
+    await settle(tester, 8);
+    await tester.tap(menuTpl);
+    await settle(tester, 8);
 
     expect(find.byType(SettingsScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Характеристики'), findsNothing);
@@ -1167,6 +1195,8 @@ void main() {
     await tester.tap(find.text('Далі'));
     await settle(tester);
     await tester.tap(find.byIcon(TablerIcons.menu_2).first); // людина сама торкається плашки меню
+    await settle(tester, 8);
+    await tester.tap(find.descendant(of: find.byType(NavDrawer), matching: find.text('Шаблони')));
     await settle(tester, 8);
     await tester.tap(find.text('Далі'));
     await settle(tester);

@@ -1147,7 +1147,8 @@ class AppStringsEn extends AppStrings {
         '[Notifications] - off by default. Tap to set them up.',
         '{Turn on} the [“Round notifications”] switch.',
         '[Time]: in the morning - the round reminder, later - a repeat if the round is not marked yet.',
-        '[On which days] to remind: daily, 5/2, 2/2 or custom. {Pick one} and tap “Next”.',
+        '[On which days] to remind: daily, 5/2, 2/2 or custom.',
+        'The [calendar] shows on which days the reminder comes.',
         'Now tap [“Save”].',
         'Modules, templates and account - in the same menu.',
       ];
@@ -1367,7 +1368,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get replace => 'Replace';
   @override
-  String get apiarySettings => 'Apiary settings';
+  String get apiarySettings => 'Set up inspections';
   @override
   String get back => 'Back';
   @override
@@ -2588,6 +2589,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt2b => ' (☰ menu). Tap the menu pill.';
   @override
+  String get lt2c => 'Choose ';
+  @override
   String get lt3a => 'This is the ';
   @override
   String get lt3b => ' section of Settings - all your templates are here.';
@@ -2695,9 +2698,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get apiaryReportEmpty => 'There are no hives in this apiary yet - the report is empty.';
   @override
-  String get roundEvery => 'Do a round every … days';
-  @override
-  String get roundEveryHint => 'empty - no reminders';
+  String get roundEveryLabel => 'Do a round every, days';
   @override
   String get roundEveryNote =>
       'Applies to all hives in the apiary. A hive can have its own in the "Inspect" form.';
@@ -3063,7 +3064,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get fillOtherDate => 'Other date';
   @override
-  String get basicsRoundIntro => 'Inspection done. Now set how often to do it.';
+  String get basicsRoundIntroA => 'Inspection done. Now ';
+  @override
+  String get basicsRoundIntroB => 'set how often to do it';
   @override
   String get basicsRoundA => 'Tap ';
   @override

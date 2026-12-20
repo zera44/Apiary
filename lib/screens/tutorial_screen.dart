@@ -633,7 +633,11 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   LessonDef lessonDef(String id) => kLessons.firstWhere((d) => d.id == id);
                   // уроки модулів - лише встановлених
                   final mods = [for (final g in kGuidedLessons) if (lessonModule(g.id) != null && lessonAvailable(g.id)) g];
-                  return ListView(padding: const EdgeInsets.all(12), children: [
+                  // поки пасічник пропонує урок, список не гортається (сам виводить плитку вище)
+                  return ListView(
+                      physics: _offer != null ? const NeverScrollableScrollPhysics() : null,
+                      padding: const EdgeInsets.all(12),
+                      children: [
                     section('rounds', tr.tutorialGroupBasics, ['basics', 'apiaries', 'params'], () => grid([
                           _LessonTile(
                             title: tr.lessonBasics,

@@ -334,6 +334,18 @@ class _FillDialogState extends State<_FillDialog> {
   }
 
   final _queenKey = GlobalKey();
+
+  /// Кнопки внизу форми: їхній верх - низ прокрутки (урок: скільки запасу під карткою).
+  final _actionsKey = GlobalKey();
+  double? _actionsTop;
+
+  void _measureActions() {
+    if (!mounted || _lesson == null) return;
+    final b = _actionsKey.currentContext?.findRenderObject();
+    if (b is! RenderBox || !b.attached || !b.hasSize) return;
+    final y = b.localToGlobal(Offset.zero).dy;
+    if (_actionsTop == null || (y - _actionsTop!).abs() > 0.5) setState(() => _actionsTop = y);
+  }
   final _framesKey = GlobalKey();
   final _absentKey = GlobalKey();
 
@@ -341,8 +353,19 @@ class _FillDialogState extends State<_FillDialog> {
   /// так, щоб став над нею (але не вище за верх прокрутки).
   void _scrollLitAbove() {
     if (_lesson == null) return;
+    // двічі: після першого кадру картка й розкладка ще можуть змінитися
+    // (картка росте до свого рівня, кнопки внизу - вищі на великому шрифті)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _scrollLitAboveNow();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollLitAboveNow();
+      });
+    });
+  }
+
+  void _scrollLitAboveNow() {
+    {
       final ctx = (_step == 0 ? _queenKey : _step == 1 ? _framesKey : null)?.currentContext;
       final limit = lessonBubbleTop.value;
       if (ctx == null || limit <= 0) return;
@@ -364,7 +387,7 @@ class _FillDialogState extends State<_FillDialog> {
         }
       }
       if (to != pos.pixels) pos.jumpTo(to);
-    });
+    }
   }
 
   ({List<InlineSpan> text, bool bear, bool tapNext}) get _lessonLine {
@@ -1146,14 +1169,17 @@ class _FillDialogState extends State<_FillDialog> {
             onPressed: _saving ? null : () => Navigator.pop(context),
           ),
       ]);
+    if (_lesson != null) WidgetsBinding.instance.addPostFrameCallback((_) => _measureActions());
     final content = ValueListenableBuilder<double>(
         valueListenable: lessonBubbleTop,
         // урок: вміст прокручується з-під хмарки пасічника
         builder: (context, top, child) => SingleChildScrollView(
           // зверху запас: підсвітка плитки не обрізається
           padding: EdgeInsets.fromLTRB(16, 14, 16,
+              // урок: запас = від верху картки пасічника до низу прокрутки (верх кнопок) -
+              // останній блок прокручується над картку; міряється, а не на око
               12 + (_lesson != null && top > 0
-                  ? math.max(0.0, MediaQuery.sizeOf(context).height - top - kFillActionsHeight)
+                  ? math.max(0.0, (_actionsTop ?? MediaQuery.sizeOf(context).height - kFillActionsHeight) - top)
                   : 0)),
           child: child),
         child: Column(
@@ -1268,7 +1294,7 @@ class _FillDialogState extends State<_FillDialog> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(padding: const EdgeInsets.fromLTRB(16, 10, 12, 12), child: head),
           Expanded(child: content),
-          Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 12), child: actions),
+          Padding(key: _actionsKey, padding: const EdgeInsets.fromLTRB(16, 4, 16, 12), child: actions),
         ]),
       ),
     );

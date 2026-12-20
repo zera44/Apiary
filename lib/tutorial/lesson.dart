@@ -154,7 +154,12 @@ class LessonController extends ChangeNotifier {
 
   /// «Назад»: крок повертається разом із тим, що він відкрив чи змінив.
   /// [context] - шар уроку, з якого натиснули (його вікно й закривається).
+  /// Екран сам повертає частину кроку (напр. закриває меню, відкрите на цьому ж кроці) -
+  /// тоді урок лишається на кроці. Повертає true, якщо щось повернув.
+  bool Function()? backWithinStep;
+
   void back(BuildContext context) {
+    if (!_finishing && (backWithinStep?.call() ?? false)) return;
     final p = backPlan?.call(_step);
     if (p == null || _finishing) return;
     switch (p.mode) {
@@ -253,7 +258,8 @@ class LessonController extends ChangeNotifier {
   /// список так, щоб ціль стала над карткою.
   void scrollHighlightedAbove(double limit) {
     final c = cue;
-    if (c == null || limit <= 0) return;
+    // відкрите вікно з полями: репліка - рядком угорі, картки внизу немає
+    if (c == null || limit <= 0 || lessonDialogOpen.value > 0) return;
     for (final n in c.highlight) {
       final ctx = key(n).currentContext;
       final box = ctx?.findRenderObject();
@@ -459,7 +465,7 @@ Widget _cardAt(LessonCue cue, List<Widget> buttons, VoidCallback? exit,
             buttons: buttons,
             ignore: buttons.isEmpty && exit == null,
             mascot: true,
-            steady: true,
+            steady: false,
             // стрілочка «Назад» зліва вгорі (на першому кроці уроку її немає)
             onBack: onBack,
             // кнопка виходу «Завершити урок» - у хмарці праворуч угорі

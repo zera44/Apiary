@@ -8,6 +8,7 @@ import 'common.dart';
 import 'date_picker.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
+import 'keyboard_dialog.dart';
 
 bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -216,7 +217,7 @@ class _LabelTag extends StatelessWidget {
 /// збережено.
 Future<bool> showNoteEditor(BuildContext context, Repository repo, EntityRef entity,
     {HiveNote? note}) async {
-  final res = await showDialog<bool>(
+  final res = await showAppDialog<bool>(
     context: context,
     builder: (_) => _NoteEditor(repo: repo, entity: entity, note: note),
   );
@@ -268,7 +269,7 @@ class _NoteEditorState extends State<_NoteEditor> {
 
   /// Довгий тап по мітці: перейменувати або видалити (нотатки лишаються).
   Future<void> _labelMenu(NoteLabel l) async {
-    final action = await showDialog<String>(
+    final action = await showAppDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(l.name),
@@ -368,7 +369,7 @@ class _NoteEditorState extends State<_NoteEditor> {
         ),
       ),
       actions: [
-        Row(children: [
+        KeyboardTuck(child: Row(children: [
           Expanded(
             child: PillButton(
                 text: tr.cancel,
@@ -384,7 +385,7 @@ class _NoteEditorState extends State<_NoteEditor> {
                 bg: AppColors.accent,
                 onPressed: _saving ? null : _save),
           ),
-        ]),
+        ])),
       ],
     );
   }

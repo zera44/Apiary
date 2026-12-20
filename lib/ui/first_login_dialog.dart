@@ -4,6 +4,7 @@ import '../data/first_login.dart';
 import '../l10n/l10n.dart';
 import 'common.dart';
 import 'theme.dart';
+import 'keyboard_dialog.dart';
 
 /// Що людина вибрала у вікні першого входу (null - вийти з акаунта).
 typedef FirstLoginAnswer = ({FirstLoginChoice? choice, bool signOut});
@@ -14,7 +15,7 @@ typedef FirstLoginAnswer = ({FirstLoginChoice? choice, bool signOut});
 Future<FirstLoginAnswer?> showFirstLoginDialog(BuildContext context, FirstLoginState state) async {
   final other = state == FirstLoginState.otherAccount;
   for (;;) {
-    final picked = await showDialog<FirstLoginAnswer>(
+    final picked = await showAppDialog<FirstLoginAnswer>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) {

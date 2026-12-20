@@ -51,6 +51,13 @@ class NavDrawer extends StatefulWidget {
   final SettingsPart? settingsPart;
   final ValueChanged<SettingsPart>? onSettingsPart;
 
+  /// Урок: меню показано поверх карти (не справжня шухляда) - «Налаштування» розкриті,
+  /// дотик по підрозділу лише кличе [onSettingsPart] (нічого не закриває).
+  final bool lessonOverlay;
+
+  /// Урок: обгортка підрозділу «Налаштувань» (ободок цілі).
+  final Widget Function(SettingsPart p, Widget tile)? decorateSettingsSub;
+
   const NavDrawer({
     super.key,
     required this.repo,
@@ -58,6 +65,8 @@ class NavDrawer extends StatefulWidget {
     this.finSection,
     this.settingsPart,
     this.onSettingsPart,
+    this.lessonOverlay = false,
+    this.decorateSettingsSub,
   });
 
   @override
@@ -72,7 +81,7 @@ class _NavDrawerState extends State<NavDrawer> {
   /// «Інші функції».
   late NavSection? _open = widget.finSection != null
       ? NavSection.finances
-      : widget.settingsPart != null
+      : widget.settingsPart != null || widget.lessonOverlay
       ? NavSection.settings
       : widget.current == NavSection.qr
       ? NavSection.qr
@@ -193,7 +202,8 @@ class _NavDrawerState extends State<NavDrawer> {
       final on = p == widget.settingsPart;
       final color = on ? AppColors.text : AppColors.textMuted;
       // ціль уроку «Налаштування»: розділ меню (nav-set-look - «Загальне»)
-      return TourTarget('nav-set-${p.name}', child: Padding(
+      final deco = widget.decorateSettingsSub ?? (_, w) => w;
+      return deco(p, TourTarget('nav-set-${p.name}', child: Padding(
         padding: const EdgeInsets.fromLTRB(40, 2, 12, 2),
         child: Material(
           color: on ? AppColors.accent : Colors.transparent,
@@ -213,6 +223,10 @@ class _NavDrawerState extends State<NavDrawer> {
               ),
             ),
             onTap: () {
+              if (widget.lessonOverlay) {
+                widget.onSettingsPart?.call(p);
+                return;
+              }
               final nav = Navigator.of(context);
               nav.pop(); // закрити меню
               if (widget.onSettingsPart != null) {
@@ -226,7 +240,7 @@ class _NavDrawerState extends State<NavDrawer> {
             },
           ),
         ),
-      ));
+      )));
     }
 
     Widget item(NavSection s, String label, {String? icon, IconData? data}) {
@@ -332,7 +346,7 @@ class _NavDrawerState extends State<NavDrawer> {
                       if (Modules.has(AppModule.ai))
                       (key: 'ai', label: tr.aiAssistant, widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
                       (key: 'tutorial', label: tr.tutorial, widget: TourTarget('nav-tutorial', child: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school))),
-                      (key: 'set', label: tr.settingsTitle, widget: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings)),
+                      (key: 'set', label: tr.settingsTitle, widget: TourTarget('nav-settings-row', child: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings))),
                       (key: 'feedback', label: tr.feedbackTitle, widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
                     ],
                     subs: switch (open) {
@@ -349,6 +363,8 @@ class _NavDrawerState extends State<NavDrawer> {
                     },
                     onOther: () => setState(() => _open = null),
                   ),
+                  // урок: запас на висоту картки - «Навчання» прокручується над нею
+                  const LessonSlack(),
                 ],
               ),
             ),

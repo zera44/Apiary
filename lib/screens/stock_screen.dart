@@ -15,6 +15,7 @@ import '../tutorial/guided.dart';
 import '../ui/common.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/first_hints.dart';
+import '../ui/keyboard_dialog.dart';
 import '../ui/date_picker.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
@@ -116,7 +117,7 @@ class _StockScreenState extends State<StockScreen> {
       });
 
   Future<void> _edit(StockItem it) => _guard(() async {
-        final res = await showDialog<_ItemResult>(
+        final res = await showAppDialog<_ItemResult>(
           context: context,
           builder: (_) => _ItemDialog(item: it),
         );
@@ -519,9 +520,8 @@ class _StockScreenState extends State<StockScreen> {
                                   crossAxisCount: _tileColumns(context, list, box.maxWidth - 24),
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 12,
-                                  // урок: плитка цілком над карткою (назва не ховається під вкладками)
-                                  childAspectRatio: _tileRatio(context, list, box.maxWidth - 24,
-                                      fit: slack > 0 ? box.maxHeight - slack + 40 : null),
+                                  // плитка завжди звичайного розміру (і в уроці): не стискається
+                                  childAspectRatio: _tileRatio(context, list, box.maxWidth - 24),
                                 ),
                           itemCount: list.length,
                           itemBuilder: (_, i) => TourTarget('stock-tile-$i', child: _tile(list[i], i)),
@@ -767,7 +767,7 @@ class StockPhoto extends StatelessWidget {
 Future<void> showStockPhoto(BuildContext context, String photo) {
   final path = StockPhotos.fullPath(photo);
   if (path == null) return Future.value();
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     barrierColor: Colors.black87,
     builder: (ctx) => Dialog.fullscreen(
@@ -800,12 +800,12 @@ Future<void> showStockPhoto(BuildContext context, String photo) {
   );
 }
 
-Widget _buttons(List<Widget> buttons) => Row(children: [
+Widget _buttons(List<Widget> buttons) => KeyboardTuck(child: Row(children: [
       for (var i = 0; i < buttons.length; i++) ...[
         if (i > 0) const SizedBox(width: 8),
         Expanded(child: buttons[i]),
       ]
-    ]);
+    ]));
 
 class _ItemResult {
   final String name;

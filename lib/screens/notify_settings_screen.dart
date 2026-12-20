@@ -49,9 +49,25 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
   }
   late DateTime _month = NotifySchedule.day(DateTime.now());
 
+  /// Урок, «Назад» на крок «Увімкни перемикач»: перемикач знову вимкнений, як був.
+  void _lessonStep() {
+    final s = _s;
+    if (!mounted || s == null || !_inLesson) return;
+    if (GuideHost.ringTarget.value == 'notif-enabled' && s.enabled) {
+      setState(() => _s = s.copyWith(enabled: false));
+    }
+  }
+
+  @override
+  void dispose() {
+    GuideHost.ringTarget.removeListener(_lessonStep);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    GuideHost.ringTarget.addListener(_lessonStep);
     NotifySchedule.load(widget.repo).then((s) {
       if (!mounted) return;
       setState(() {
@@ -359,15 +375,24 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                   ])),
                   // «Щодня» - усі дні, календар зайвий; в інших режимах він
                   // показує, у які дні прийдуть сповіщення
-                  if (s.enabled && s.mode != NotifyMode.daily) _card([_calendar(s)]),
+                  // урок (крок «календар») - календар і на «Щодня»: видно, що позначено всі дні
+                  if (s.enabled)
+                    ValueListenableBuilder<String?>(
+                      valueListenable: GuideHost.ringTarget,
+                      builder: (_, t, __) => s.mode != NotifyMode.daily || t == 'notif-cal'
+                          ? TourTarget('notif-cal', child: _card([_calendar(s)]))
+                          : const SizedBox.shrink(),
+                    ),
                   // урок: запас на висоту картки пасічника - цілі прокручуються вище за неї
                   const LessonSlack(),
                 ]),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: TourTarget(
+                // вільний крок уроку не малює ободка - кнопка обводиться сама
+                child: TourRing(
                   'notif-save',
+                  radius: 26,
                   child: PillButton(
                     key: const ValueKey('notif-save'),
                     text: tr.notifSave,

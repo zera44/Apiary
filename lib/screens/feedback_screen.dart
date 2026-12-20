@@ -8,6 +8,7 @@ import '../ui/nav_drawer.dart';
 import '../ui/theme.dart';
 import '../l10n/l10n.dart';
 import '../tutorial/guided.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Зворотний зв'язок (пункт бічного меню): поле для тексту, який
 /// надсилається листом розробникам (див. [FeedbackService]).
@@ -68,7 +69,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     final reason = notConfigured
         ? tr.feedbackNotConfigured
         : tr.feedbackSendFailed;
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr.notSent),
@@ -78,7 +79,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           style: TextStyle(color: AppColors.text),
         ),
         actions: [
-          Row(children: [
+          KeyboardTuck(child: Row(children: [
             Expanded(
               child: PillButton(
                 text: tr.copyAction,
@@ -101,7 +102,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               child: PillButton(
                   text: tr.ok, bg: AppColors.accent, onPressed: () => Navigator.pop(ctx)),
             ),
-          ]),
+          ])),
         ],
       ),
     );

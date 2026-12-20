@@ -8,6 +8,7 @@ import '../ui/common.dart';
 import '../ui/date_picker.dart';
 import '../ui/theme.dart';
 import '../l10n/l10n.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Екран "Історія" — усі значення ОДНОГО параметра, найновіші першими.
 /// Без [entity] — по всіх об'єктах (з каталогу параметрів), з [entity] —
@@ -67,7 +68,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _pickFilter() async {
-    final res = await showDialog<({EntityRef? ref})>(
+    final res = await showAppDialog<({EntityRef? ref})>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(tr.filterObject),

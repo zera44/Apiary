@@ -162,10 +162,12 @@ List<GuideStep> _settingsSteps() {
     GuideStep.free(_t(t, 4), waitFor: 'notif-enabled', target: 'settings-notifications', pic: LessonPic.templates),
     GuideStep.tap('notif-enabled', _t(t, 5), pic: LessonPic.templates),
     GuideStep.look(_t(t, 6), target: 'notif-times', pic: LessonPic.templates),
-    GuideStep.tryIt(_t(t, 7), target: 'notif-days', pic: LessonPic.templates),
-    GuideStep.free(_t(t, 8),
+    // дні - лише розповідь (без вибору), далі - календар, де видно ці дні
+    GuideStep.look(_t(t, 7), target: 'notif-days', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 8), target: 'notif-cal', pic: LessonPic.templates),
+    GuideStep.free(_t(t, 9),
         waitFor: 'settings-notifications', form: 'notif-save', target: 'notif-save', pic: LessonPic.templates),
-    GuideStep.done(_t(t, 9), pic: LessonPic.templates),
+    GuideStep.done(_t(t, 10), pic: LessonPic.templates),
   ];
 }
 

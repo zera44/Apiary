@@ -292,7 +292,15 @@ LessonCue? templatesLessonScript(LessonController c) {
         _t(tr.lt1),
       ]);
     case 2:
-      // налаштування - у меню ☰; в уроці меню немає, тож відкриваємо самі
+      // меню вже відкрите (плашку торкнулись) - людина сама обирає «Шаблони»
+      if (c.data['menu'] == '1') {
+        return LessonCue(screen: 'map', highlight: const ['menu-templates'], allow: const ['menu-templates'], text: [
+          _t(tr.lt2c),
+          _h(tr.quoted(tr.templates)),
+          _t('.'),
+        ]);
+      }
+      // налаштування - у меню ☰: людина сама торкається плашки меню
       return LessonCue(screen: 'map', highlight: const ['map-menu'], allow: const ['map-menu'], text: [
         _t(tr.lt2a),
         _h(tr.settingsQuoted),

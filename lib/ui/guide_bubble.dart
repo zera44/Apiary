@@ -269,7 +269,7 @@ List<Widget> lessonScene({
                       onBack: onBack,
                       onFinish: cardFinish,
                       finishHint: finishHint ? tr.lessonExitHint : null,
-                      steady: true,
+                      steady: false,
                     ),
                   ),
                 ),

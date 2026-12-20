@@ -11,6 +11,7 @@ import '../tutorial/auto_lessons.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'theme.dart';
+import 'keyboard_dialog.dart';
 
 String moduleDesc(AppModule m) => switch (m) {
       AppModule.stock => tr.moduleDescStock,
@@ -97,7 +98,7 @@ class _ModulesTabState extends State<ModulesTab> {
     await Modules.add(repo, m);
     if (!mounted) return;
     final nav = Navigator.of(context);
-    final show = await showDialog<bool>(
+    final show = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr.modulesAddedTitle(moduleName(m))),
@@ -118,7 +119,7 @@ class _ModulesTabState extends State<ModulesTab> {
   }
 
   Future<void> _remove(AppModule m) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr.modulesRemoveTitle(moduleName(m))),

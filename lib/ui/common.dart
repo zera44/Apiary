@@ -10,6 +10,7 @@ import 'icons.dart';
 import 'theme.dart';
 import 'whole_words.dart';
 import '../l10n/l10n.dart';
+import 'keyboard_dialog.dart';
 
 /// Кругла кнопка з іконкою, намальованою лініями.
 class CircleIconButton extends StatelessWidget {
@@ -886,16 +887,18 @@ class _SwatchPainter extends CustomPainter {
 
 /// Кнопки діалогу в один ряд, порівну: однаково в усіх вікнах додатка. На
 /// великому шрифті, коли підпис не вміщується, - одна під одною ([ButtonRow]).
-Widget dialogButtons(List<Widget> buttons) => buttons.every((b) => b is PillButton)
-    ? ButtonRow(buttons: buttons.cast<PillButton>(), gap: 8)
-    : Row(
-        children: [
-          for (var i = 0; i < buttons.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: buttons[i]),
-          ]
-        ],
-      );
+/// Кнопки вікна; з відкритою клавіатурою - або видно цілими, або сховані під нею ([KeyboardTuck]).
+Widget dialogButtons(List<Widget> buttons) => KeyboardTuck(
+    child: buttons.every((b) => b is PillButton)
+        ? ButtonRow(buttons: buttons.cast<PillButton>(), gap: 8)
+        : Row(
+            children: [
+              for (var i = 0; i < buttons.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: buttons[i]),
+              ]
+            ],
+          ));
 
 /// Підтвердження дії з третім станом: null - вікно закрили повз кнопки.
 Future<bool?> showConfirmOrDismiss(
@@ -905,7 +908,7 @@ String? title, String? confirmText,
   bool danger = true,
 String? cancelText,
 }) async {
-  final res = await showDialog<bool>(
+  final res = await showAppDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title ?? tr.confirmTitle),
@@ -943,7 +946,7 @@ Future<bool> showConfirm(
 
 /// Повідомлення з кнопкою "Гаразд".
 Future<void> showInfo(BuildContext context, String text, {String title = '', String? okText}) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: title.isEmpty ? null : Text(title),
@@ -973,7 +976,7 @@ Future<String?> showTextPrompt(BuildContext context,
   final ctrl = TextEditingController(text: initial)
     ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
   String? error;
-  return showDialog<String>(
+  return showAppDialog<String>(
     context: context,
     barrierDismissible: dismissible,
     builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
@@ -1064,7 +1067,7 @@ Future<(String?,)?> pickIcon(BuildContext context, {bool withReset = false, Stri
       );
   final hives = AppIcons.pickableIn('objects');
   final obstacles = AppIcons.pickableIn('obstacles');
-  return showDialog<(String?,)>(
+  return showAppDialog<(String?,)>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(switch (elType) {
@@ -1106,7 +1109,7 @@ Future<(String?,)?> pickIcon(BuildContext context, {bool withReset = false, Stri
 
 /// Діалог вибору кольору об'єкта. Результат як у [pickIcon].
 Future<(String?,)?> pickObjectColor(BuildContext context, {bool withReset = false}) {
-  return showDialog<(String?,)>(
+  return showAppDialog<(String?,)>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(tr.colorChoose),

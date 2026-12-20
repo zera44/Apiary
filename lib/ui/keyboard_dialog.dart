@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+
+/// Вікно (діалог) з полями: клавіатура його не стискає й не зсуває - вікно лишається
+/// того самого розміру й на тому самому місці. Поле, у якому пишуть, - над клавіатурою
+/// (лише коли вона його закрила б, вікно піднімається рівно настільки); кнопки внизу
+/// ([KeyboardTuck]) клавіатура закриває повністю, не наполовину.
+///
+/// Усі вікна застосунку відкриваються через [showAppDialog] - з цим правилом.
+class KeyboardDialogScope extends StatefulWidget {
+  final Widget child;
+  const KeyboardDialogScope({super.key, required this.child});
+
+  @override
+  State<KeyboardDialogScope> createState() => _KeyboardDialogScopeState();
+}
+
+class _KeyboardDialogScopeState extends State<KeyboardDialogScope> {
+  /// На скільки вікно піднято, щоб поле не опинилося під клавіатурою.
+  double _lift = 0;
+
+  void _check() {
+    if (!mounted) return;
+    final view = View.of(context);
+    final kb = view.viewInsets.bottom / view.devicePixelRatio;
+    if (kb <= 0) {
+      if (_lift != 0) setState(() => _lift = 0);
+      return;
+    }
+    final kbTop = view.physicalSize.height / view.devicePixelRatio - kb;
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null || ctx.findAncestorStateOfType<_KeyboardDialogScopeState>() != this) return;
+    final box = ctx.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    final need = box.localToGlobal(Offset(0, box.size.height)).dy + 8 - kbTop;
+    if (need > 0.5) setState(() => _lift += need);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+    return MediaQuery.removeViewInsets(
+      context: context,
+      removeBottom: true,
+      child: Transform.translate(offset: Offset(0, -_lift), child: widget.child),
+    );
+  }
+}
+
+/// Кнопки вікна з полями: з відкритою клавіатурою їх або видно цілими, або клавіатура
+/// закриває їх повністю. Край клавіатури посеред кнопок - кнопки опускаються під неї.
+/// Поза [KeyboardDialogScope] нічого не робить.
+class KeyboardTuck extends StatefulWidget {
+  final Widget child;
+  const KeyboardTuck({super.key, required this.child});
+
+  @override
+  State<KeyboardTuck> createState() => _KeyboardTuckState();
+}
+
+class _KeyboardTuckState extends State<KeyboardTuck> {
+  double _extra = 0;
+
+  void _check() {
+    if (!mounted) return;
+    final b = context.findRenderObject();
+    if (b is! RenderBox || !b.attached || !b.hasSize) return;
+    final view = View.of(context);
+    final kb = view.viewInsets.bottom / view.devicePixelRatio;
+    if (kb <= 0) {
+      if (_extra != 0) setState(() => _extra = 0);
+      return;
+    }
+    final kbTop = view.physicalSize.height / view.devicePixelRatio - kb;
+    final top = b.localToGlobal(Offset(0, _extra)).dy; // верх самих кнопок
+    final bottom = b.localToGlobal(Offset(0, b.size.height)).dy;
+    // вікно по центру: додане місце ділиться навпіл - крок подвійний; кілька кадрів - і готово
+    if (top < kbTop && bottom > kbTop + 0.5) setState(() => _extra += 2 * (kbTop - top) + 4);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.findAncestorStateOfType<_KeyboardDialogScopeState>() == null) return widget.child;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+    return Padding(padding: EdgeInsets.only(top: _extra), child: widget.child);
+  }
+}
+
+/// [showDialog] застосунку: вікно в [KeyboardDialogScope] (клавіатура не стискає вікно).
+Future<T?> showAppDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+  Color? barrierColor,
+  String? barrierLabel,
+  bool useSafeArea = true,
+  bool useRootNavigator = true,
+  RouteSettings? routeSettings,
+}) =>
+    showDialog<T>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      barrierColor: barrierColor,
+      barrierLabel: barrierLabel,
+      useSafeArea: useSafeArea,
+      useRootNavigator: useRootNavigator,
+      routeSettings: routeSettings,
+      builder: (c) => KeyboardDialogScope(child: Builder(builder: builder)),
+    );

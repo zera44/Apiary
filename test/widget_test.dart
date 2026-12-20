@@ -1172,7 +1172,7 @@ void main() {
     await settle(tester);
     expect(find.text('Звіт по пасіці (Excel)'), findsNothing); // у вікні уроку звіту немає
     expect(find.textContaining('як часто тобі треба робити обхід'), findsOneWidget); // крок 3: картка над вікном
-    await tester.enterText(find.byType(TextField).last, '7');
+    await tester.enterText(find.byKey(const ValueKey('round-days-field')), '7');
     await settle(tester);
     // крок 4: число є - «Натисни «Зберегти»»
     FocusManager.instance.primaryFocus?.unfocus();
@@ -2245,7 +2245,8 @@ void main() {
     final a = (await tester.runAsync(() => repo.listApiaries()))!.first;
     await pumpApp(tester, wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
-    await tester.tap(find.byTooltip('Налаштування пасіки'));
+    // звіт - у вікні «Налаштувати огляд» (квадрат із днями)
+    await tester.tap(find.byKey(const ValueKey('map-round-days')));
     await settle(tester);
     await tester.tap(find.text('Звіт по пасіці (Excel)'));
     await settle(tester);
@@ -2524,11 +2525,17 @@ void main() {
     final a = (await tester.runAsync(() => repo.listApiaries()))!.first;
     await pumpApp(tester, wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
-    expect(find.byTooltip('Налаштування пасіки'), findsOneWidget);
-    // назва й періодичність пасіки - з карти (торкнутися назви)
-    await tester.tap(find.byTooltip('Налаштування пасіки'));
+    expect(find.byTooltip('Перейменувати пасіку'), findsOneWidget);
+    // олівець біля назви - перейменування; дні обходу - квадрат («Налаштувати огляд»)
+    await tester.tap(find.byTooltip('Перейменувати пасіку'));
     await settle(tester);
-    expect(find.text('Налаштування пасіки'), findsOneWidget);
+    expect(find.text('Перейменувати пасіку'), findsWidgets);
+    await tester.tap(find.text('Скасувати'));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('map-round-days')));
+    await settle(tester);
+    expect(find.text('Налаштувати огляд'), findsOneWidget);
+    expect(find.byKey(const ValueKey('round-days-field')), findsOneWidget);
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
     expect(find.byTooltip('Налаштування'), findsNothing); // на місці шестерні - помічник

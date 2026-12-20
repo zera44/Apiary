@@ -42,6 +42,12 @@ abstract final class AppTextScale {
     await (_home ?? repo).setMeta(key, '${value.value}');
   }
 
+  /// Повернути рівень (урок, «Назад»): у справжню базу, без пісочниці уроку.
+  static Future<void> restore(double v) async {
+    value.value = _valid(v);
+    await _home?.setMeta(key, '${value.value}');
+  }
+
   static double _valid(double? v) => levels.contains(v) ? v! : levels.first;
 
   /// Екран, що лишається на обраному людиною рівні, навіть коли над ним

@@ -54,7 +54,11 @@ class DataTypePicker extends StatelessWidget {
       final w = (box.maxWidth - 8 * (cols - 1)) / cols;
       return Wrap(spacing: 8, runSpacing: 8, children: [
         for (final k in list)
-          SizedBox(width: w, child: (decorate ?? (_, t) => t)(k, _tile(k, DataTypes.label(k), enabled))),
+          // плитка завжди на всю ширину клітинки: обгортка уроку (ободок) не звужує її
+          SizedBox(
+              width: w,
+              child: (decorate ?? (_, t) => t)(
+                  k, SizedBox(width: w, child: _tile(k, DataTypes.label(k), enabled)))),
       ]);
     });
   }

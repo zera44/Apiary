@@ -20,6 +20,7 @@ import '../ui/theme.dart';
 import '../tutorial/lesson.dart';
 import 'parameters_screen.dart';
 import '../l10n/l10n.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Редактор заготовки (порт TemplateEditorScreen / TemplateGridArea).
 ///
@@ -577,7 +578,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     l?.addBackHandler(backToHives);
     final pageScroll = {'picker-hive': ScrollController(), 'picker-obstacle': ScrollController()};
     final hiveIcons = AppIcons.pickableIn('objects');
-    final picked = await showDialog<(String, String?)>(
+    final picked = await showAppDialog<(String, String?)>(
       context: context,
       barrierDismissible: l == null,
       builder: (ctx) => StatefulBuilder(builder: (ctx, setTab) {

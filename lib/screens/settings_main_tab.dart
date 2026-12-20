@@ -37,6 +37,7 @@ import 'home_screen.dart';
 import 'splash_screen.dart';
 import 'telegram_login_screen.dart';
 import '../tutorial/guided.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Налаштування → «Головне»: мова, розмір шрифту, орієнтація екрана, помічник «Пасічник» (і далі -
 /// інше про сам застосунок). Синхронізація, копії й акаунт - на вкладці
@@ -54,13 +55,14 @@ class MainSettingsTab extends StatelessWidget {
         children: [
           if (part == null || part == SettingsPart.look) ...[
             TourTarget('settings-language', child: _LanguageSection(repo: repo)),
-            TourTarget('settings-textsize', child: _TextSizeSection(repo: repo)),
+            _TextSizeSection(repo: repo),
             SettingsSection(title: tr.moreSection, children: [
               _OrientationSection(repo: repo),
               const SizedBox(height: 6),
               _StartScreenSection(repo: repo),
             ]),
-            TourTarget('settings-notifications', child: _NotificationsSection(repo: repo)),
+            // вільний крок уроку («Торкнись «Сповіщення»») - ободок малює сама плитка
+            TourRing('settings-notifications', radius: 16, child: _NotificationsSection(repo: repo)),
           ],
           // в уроці - запас знизу: останній рядок прокручується над картку уроку
           const LessonSlack(),
@@ -198,7 +200,7 @@ class _LanguageSection extends StatelessWidget {
   const _LanguageSection({required this.repo});
 
   Future<void> _choose(BuildContext context) async {
-    final code = await showDialog<String>(
+    final code = await showAppDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(tr.languageChange),
@@ -278,7 +280,7 @@ class _StartScreenSectionState extends State<_StartScreenSection> {
 
   Future<void> _choose(BuildContext context) async {
     final current = AppStartScreen.value.value;
-    final picked = await showDialog<StartScreen>(
+    final picked = await showAppDialog<StartScreen>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(tr.startScreenSection),
@@ -831,7 +833,7 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
         confirmText: tr.accountDeleteContinue,
         cancelText: tr.cancel);
     if (!first || !mounted) return;
-    final second = await showDialog<bool>(
+    final second = await showAppDialog<bool>(
       context: context,
       builder: (_) => const _TypeToConfirm(),
     );
@@ -878,6 +880,11 @@ class _TextSizeSection extends StatelessWidget {
             children: [
               Text(tr.textSizeHint, style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
               const SizedBox(height: 10),
+              // ціль уроку - лише вибір рівня й приклад (на найбільшому шрифті весь розділ
+              // вищий за місце над карткою: ободок не лізе під шапку)
+              TourTarget('settings-textsize', child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
               Row(children: [
                 for (var j = 0; j < levels.length; j++) ...[
                   if (j > 0) const SizedBox(width: 8),
@@ -916,6 +923,8 @@ class _TextSizeSection extends StatelessWidget {
                   style: TextStyle(color: AppColors.create, fontSize: 13.5, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(tr.textSizePreview, style: TextStyle(color: AppColors.text, fontSize: 15)),
+                ],
+              )),
             ],
           );
         },

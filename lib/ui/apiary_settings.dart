@@ -8,17 +8,17 @@ import 'common.dart';
 import 'guide_bubble.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
+import 'keyboard_dialog.dart';
 
-/// Налаштування пасіки: назва й періодичність обходу всієї пасіки (вулик із
+/// Налаштувати огляд: періодичність обходу всієї пасіки (вулик із
 /// власною періодичністю її перекриває). Відкривається з карти - торкнутися
 /// назви чи олівця біля неї. Повертає true, якщо щось змінили.
 /// [lesson] - у «Базових поняттях»: поле періодичності в медовому ободку, поверх вікна
 /// картка пасічника («Вкажи, як часто тобі треба робити обхід»), без звіту в Excel.
 Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
     {bool lesson = false}) async {
-    final nameCtrl = TextEditingController(text: a.name);
     final periodCtrl = TextEditingController(text: a.visitPeriod?.toString() ?? '');
-    final res = await showDialog<(String, int?)>(
+    final res = await showAppDialog<(String, int?)>(
       context: context,
       barrierDismissible: !lesson,
       // урок: вікно перебудовується з полем - є число, далі «Натисни «Зберегти»»
@@ -26,9 +26,8 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
         final p0 = int.tryParse(periodCtrl.text.trim());
         final ready = p0 != null && p0 > 0;
         void save() {
-          final n = nameCtrl.text.trim();
           final p = int.tryParse(periodCtrl.text.trim());
-          Navigator.pop(ctx, (n.isEmpty ? a.name : n, (p != null && p > 0) ? p : null));
+          Navigator.pop(ctx, (a.name, (p != null && p > 0) ? p : null));
         }
 
         final dialog = AlertDialog(
@@ -36,24 +35,15 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
           scrollable: true,
           title: Text(tr.apiarySettings),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TextField(
-              controller: nameCtrl,
-              autofocus: !lesson,
-              style: TextStyle(color: AppColors.text),
-              decoration: InputDecoration(labelText: tr.name),
+            // підпис над полем: на великому шрифті не обрізається
+            Padding(
+              padding: const EdgeInsets.only(left: 2, bottom: 6),
+              child: Text(tr.roundEveryLabel, style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
             ),
-            const SizedBox(height: 12),
             HoneyRing(
               on: lesson && !ready,
-              radius: 8,
-              child: TextField(
-                key: const ValueKey('round-days-field'),
-                controller: periodCtrl,
-                keyboardType: TextInputType.number,
-                style: TextStyle(color: AppColors.text),
-                decoration: InputDecoration(labelText: tr.roundEvery, hintText: tr.roundEveryHint),
-                onSubmitted: (_) => save(),
-              ),
+              radius: 14,
+              child: _daysStepper(periodCtrl, save),
             ),
             if (!lesson) ...[
               const SizedBox(height: 8),
@@ -72,7 +62,7 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
             ],
           ]),
           actions: [
-            Row(children: [
+            KeyboardTuck(child: Row(children: [
               Expanded(
                 child: PillButton(
                     text: tr.cancel,
@@ -86,35 +76,36 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
                       on: lesson && ready,
                       radius: 24,
                       child: PillButton(text: tr.save, bg: AppColors.accent, onPressed: save))),
-            ]),
+            ])),
           ],
         );
         if (!lesson) return dialog;
-        // урок: картка пасічника поверх вікна, вікно стискається над нею;
-        // з відкритою клавіатурою картка ховається (її не видно під нею)
-        final keyboard = MediaQuery.viewInsetsOf(ctx).bottom > 0;
+        // урок: вікно з полем - репліка рядком угорі без пасічника (як «Назва шаблону»),
+        // вікно під нею; клавіатура знизу нічого не ховає
+        final top = MediaQuery.paddingOf(ctx).top;
         return Stack(children: [
-          // з клавіатурою картки немає, а вікно саме підіймається над нею
-          Positioned.fill(
-              child: Padding(
-                  padding: EdgeInsets.only(bottom: keyboard ? 0 : 150), child: Center(child: dialog))),
-          if (!keyboard)
-            ...lessonScene(
-              pose: LessonPose.leaning,
-              overBottom: MediaQuery.paddingOf(ctx).bottom + 12,
-              bottomInset: MediaQuery.paddingOf(ctx).bottom,
-              // етап 3 - вписати дні, етап 4 - «Зберегти»
-              text: ready
-                  ? [
-                      TextSpan(text: tr.fillLessonSaveA),
-                      GuideBubble.highlight(tr.quoted(tr.save)),
-                      const TextSpan(text: '.'),
-                    ]
-                  : [TextSpan(text: tr.basicsRoundField)],
-              // «Назад» - закрити вікно: знову крок «Торкнись квадрата з днями»
-              onBack: () => Navigator.of(ctx).pop(),
-              onFinish: () => Navigator.of(ctx).popUntil((r) => r.isFirst),
+          Positioned.fill(child: LessonDialogScope(child: dialog)),
+          Positioned(
+            left: 8,
+            right: 8,
+            top: top + 6,
+            child: Material(
+              type: MaterialType.transparency,
+              child: LessonHint(
+                // етап 3 - вписати дні, етап 4 - «Зберегти»
+                text: ready
+                    ? [
+                        TextSpan(text: tr.fillLessonSaveA),
+                        GuideBubble.highlight(tr.quoted(tr.save)),
+                        const TextSpan(text: '.'),
+                      ]
+                    : [TextSpan(text: tr.basicsRoundField)],
+                // «Назад» - закрити вікно: знову крок «Торкнись квадрата з днями»
+                onBack: () => Navigator.of(ctx).pop(),
+                onFinish: () => Navigator.of(ctx).popUntil((r) => r.isFirst),
+              ),
             ),
+          ),
         ]);
       }),
     );
@@ -125,4 +116,49 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
     if (name == null && period == null) return lesson && res.$2 != null;
     await repo.updateApiary(a.id, name: name, visitPeriod: period);
     return true;
+}
+
+/// Дні між обходами: −/+ з числом посередині (число можна й вписати).
+Widget _daysStepper(TextEditingController ctrl, VoidCallback onDone) {
+  void bump(int d) {
+    final v = int.tryParse(ctrl.text.trim()) ?? 0;
+    final n = (v + d).clamp(0, 999);
+    ctrl.text = n == 0 ? '' : '$n';
+  }
+
+  Widget btn(IconData icon, int d) => Material(
+        color: AppColors.neutralBtn,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => bump(d),
+          child: SizedBox(width: 56, height: 56, child: Icon(icon, color: AppColors.text)),
+        ),
+      );
+  return Container(
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(14)),
+    child: Row(children: [
+      btn(TablerIcons.minus, -1),
+      Expanded(
+        child: TextField(
+          key: const ValueKey('round-days-field'),
+          controller: ctrl,
+          textAlign: TextAlign.center,
+          keyboardType: TextInputType.number,
+          style: TextStyle(color: AppColors.text, fontSize: 24, fontWeight: FontWeight.w600),
+          decoration: InputDecoration(
+            hintText: '-',
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            filled: false,
+            isDense: true,
+          ),
+          onSubmitted: (_) => onDone(),
+        ),
+      ),
+      btn(TablerIcons.plus, 1),
+    ]),
+  );
 }

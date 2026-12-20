@@ -1247,6 +1247,7 @@ abstract class AppStrings {
   String get lt1;
   String get lt2a;
   String get lt2b;
+  String get lt2c;
   String get lt3a;
   String get lt3b;
   String get lt4a;
@@ -1300,8 +1301,7 @@ abstract class AppStrings {
   String apiaryReportOf(String name);
   String get apiaryReportHint;
   String get apiaryReportEmpty;
-  String get roundEvery;
-  String get roundEveryHint;
+  String get roundEveryLabel;
   String get roundEveryNote;
   List<String> get weekdaysShort;
   String get chooseDateTitle;
@@ -1470,7 +1470,8 @@ abstract class AppStrings {
   String get queenNoMark;
   String get notChosen;
   String get fillOtherDate;
-  String get basicsRoundIntro;
+  String get basicsRoundIntroA;
+  String get basicsRoundIntroB;
   String get basicsRoundA;
   String get basicsRoundB;
   String get basicsRoundC;

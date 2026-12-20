@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -7,9 +9,11 @@ import '../ui/common.dart';
 import '../ui/fin_stack_row.dart' show finBigFont;
 import '../ui/guide_bubble.dart';
 import '../ui/mode_toggle.dart';
+import '../ui/text_scale.dart';
 import '../ui/theme.dart';
 import 'auto_lessons.dart';
 import 'lesson.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Уроки «з екскурсією»: пасічник веде по СПРАВЖНІХ екранах застосунку (у
 /// пісочниці), а не по спеціально підготовлених. Екрану досить позначити
@@ -198,8 +202,40 @@ class TourTarget extends StatefulWidget {
       final box = t.context.findRenderObject();
       if (pos == null || box is! RenderBox || !box.attached || !box.hasSize) continue;
       final r = box.localToGlobal(Offset.zero) & box.size;
-      final by = r.bottom + 12 - limit;
-      if (by <= 0 || pos.axis != Axis.vertical) continue;
+      if (pos.axis != Axis.vertical) continue;
+      var by = r.bottom + 12 - limit;
+      var up = false;
+      // «Назад»: екран лишився прокрученим нижче - ціль вище за верх прокрутки,
+      // її не видно; прокрутити вгору, щоб верх цілі став у верху списку
+      final view = Scrollable.maybeOf(t.context)?.context.findRenderObject();
+      if (view is RenderBox && view.attached) {
+        final viewTop = view.localToGlobal(Offset.zero).dy;
+        if (r.bottom < viewTop + 24) {
+          by = r.top - viewTop - 12;
+          up = true;
+        }
+      }
+      if (!up && by <= 0) continue;
+      final to = (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      if (to != pos.pixels) pos.jumpTo(to);
+    }
+  }
+
+  /// Ціль [name] у прокрутці - прокрутити якнайвище: її верх - на [above] під верхом
+  /// списку (розкритий розділ меню: пункт розділу й усі його підрозділи видно одразу).
+  static void scrollToTop(String name, {double above = 0}) {
+    for (final t in _all) {
+      if (t.widget.name != name || !t.mounted) continue;
+      final route = ModalRoute.of(t.context);
+      if (route != null && !route.isCurrent) continue;
+      final sc = Scrollable.maybeOf(t.context);
+      final pos = sc?.position;
+      final box = t.context.findRenderObject();
+      final view = sc?.context.findRenderObject();
+      if (pos == null || box is! RenderBox || view is! RenderBox || !box.attached || !box.hasSize) continue;
+      if (pos.axis != Axis.vertical) continue;
+      final by = box.localToGlobal(Offset.zero).dy - view.localToGlobal(Offset.zero).dy - above;
+      if (by.abs() < 1) continue;
       final to = (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
       if (to != pos.pixels) pos.jumpTo(to);
     }
@@ -232,7 +268,7 @@ class _TourTargetState extends State<TourTarget> {
 /// не ховає. Поза уроком - звичайне вікно.
 Future<T?> showLessonDialog<T>({required BuildContext context, required WidgetBuilder builder}) {
   final inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
-  return showDialog<T>(
+  return showAppDialog<T>(
     context: context,
     useRootNavigator: !inLesson,
     // в уроці: репліка - хмаринкою вгорі ([LessonHint]), вікно під нею
@@ -319,6 +355,33 @@ class GuideHost extends StatefulWidget {
 class GuideHostState extends State<GuideHost>
     with SingleTickerProviderStateMixin {
   final _nav = GlobalKey<NavigatorState>();
+
+  /// Скільки екранів відкрито в уроці (для «Назад»: повернути крок разом з екраном).
+  late final _routes = _RouteCount();
+
+  /// Для якого кроку й висоти картки ціль уже виводили; скільки кадрів ще стежити.
+  String? _scrollKey;
+  int _scrollFrames = 0;
+
+  /// Стан на початку кожного кроку: скільки екранів, чи відкрито меню, шрифт.
+  final _at = <int, ({int routes, bool drawer, double scale})>{};
+
+  /// Меню (шухляда) екрана уроку, якщо є.
+  ScaffoldState? _scaffold() {
+    ScaffoldState? found;
+    void visit(Element e) {
+      if (found != null) return;
+      if (e is StatefulElement && e.state is ScaffoldState) {
+        final r = ModalRoute.of(e);
+        if (r == null || r.isCurrent) found = e.state as ScaffoldState;
+        if (found != null) return;
+      }
+      e.visitChildElements(visit);
+    }
+    final ctx = _nav.currentContext;
+    if (ctx is Element) ctx.visitChildElements(visit);
+    return found;
+  }
   final _self = GlobalKey();
   late final Ticker _ticker;
   int _step = 0;
@@ -400,7 +463,22 @@ class GuideHostState extends State<GuideHost>
         final slack = (bottom - card + 12).clamp(kLessonReserve, bottom);
         if ((LessonSlack.height.value - slack).abs() > 1) LessonSlack.height.value = slack;
       }
-      if (s.target != null && card > 0) TourTarget.scrollAbove(s.target!, card);
+      // ціль виводиться на початку кроку (і коли картка змінила висоту) - кілька кадрів,
+      // поки екран розкладається; далі людина гортає вільно, урок її не повертає
+      final key = '$_step:${card.round()}';
+      if (key != _scrollKey) {
+        _scrollKey = key;
+        _scrollFrames = 20;
+      }
+      if (s.target != null && card > 0 && _scrollFrames > 0) {
+        _scrollFrames--;
+        // підрозділ меню («Загальне»): рядок «Налаштування» - угорі списку, підрозділи під ним
+        if (s.target!.startsWith('nav-set-')) {
+          TourTarget.scrollToTop('nav-settings-row');
+        } else {
+          TourTarget.scrollAbove(s.target!, card);
+        }
+      }
     }
     final r = _local(s.target);
     if (r != _target) setState(() => _target = r);
@@ -417,6 +495,15 @@ class GuideHostState extends State<GuideHost>
     });
     GuideHost.ringTarget.value = _cur.target;
     widget.onStep?.call(i, widget.steps.length);
+    _remember(i);
+  }
+
+  /// Запам'ятати стан на початку кроку [i] (коли екран кроку вже відкрито).
+  void _remember(int i) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _step != i) return;
+      _at[i] = (routes: _routes.n, drawer: _scaffold()?.isDrawerOpen ?? false, scale: AppTextScale.value.value);
+    });
   }
 
   void _done() {
@@ -445,14 +532,29 @@ class GuideHostState extends State<GuideHost>
 
   void _back() {
     if (_finished) return;
+    if (_step == 0) return _exit();
+    final p = _step - 1;
+    final was = _at[p];
     final nav = _nav.currentState;
-    final popped = nav != null && nav.canPop();
-    if (popped) {
-      nav.pop();
-    } else if (_step == 0) {
-      _exit();
+    // «Назад» повертає попередній крок повністю: ті самі екрани, меню, шрифт
+    // (а не «закрити, що відкрито, і шукати крок, чия ціль видна»)
+    if (was != null && nav != null && _routes.n >= was.routes) {
+      final sc = _scaffold();
+      if (sc != null && sc.isDrawerOpen && !was.drawer) sc.closeDrawer();
+      while (_routes.n > was.routes && nav.canPop()) {
+        nav.pop();
+      }
+      if (AppTextScale.value.value != was.scale) unawaited(AppTextScale.restore(was.scale));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _finished) return;
+        if (was.drawer && !(_scaffold()?.isDrawerOpen ?? true)) _scaffold()?.openDrawer();
+        _go(p);
+      });
       return;
     }
+    // екрана кроку вже немає (напр., його закрило «Зберегти») - як раніше
+    final popped = nav != null && nav.canPop();
+    if (popped) nav.pop();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_finished) _go(_prevStep());
     });
@@ -524,6 +626,7 @@ class GuideHostState extends State<GuideHost>
               Positioned.fill(
                 child: Navigator(
                   key: _nav,
+                  observers: [_routes],
                   onGenerateRoute: (_) =>
                       MaterialPageRoute<void>(builder: (_) => widget.first),
                 ),
@@ -619,4 +722,15 @@ Future<Apiary> seedGuideApiary(Repository repo) async {
     }
   }
   return (await repo.getApiary(aid))!;
+}
+
+/// Лічильник відкритих екранів навігатора уроку.
+class _RouteCount extends NavigatorObserver {
+  int n = 0;
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => n++;
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => n--;
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => n--;
 }
