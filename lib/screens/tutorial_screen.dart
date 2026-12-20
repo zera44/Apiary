@@ -718,7 +718,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                       ),
                     // місце під картку пасічника: нижні плитки не ховаються під нею
                     // (висота картки пасічника - [LessonSlack]-запас; до виміру - 340)
-                    if (_offer != null) SizedBox(height: _offerCardHeight > 0 ? _offerCardHeight + 24 : 340),
+                    if (_offer != null) SizedBox(height: _offerCardHeight > 0 ? _offerCardHeight + 160 : 340),
                   ]);
                 },
               ),
