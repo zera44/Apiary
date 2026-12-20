@@ -168,13 +168,15 @@ class _KeyboardTuckState extends State<KeyboardTuck> with WidgetsBindingObserver
       if (_extra != 0) setState(() => _extra = 0);
       return;
     }
-    // в уроці картка пасічника стоїть над клавіатурою - кнопки ховаються й під неї
-    final kbTop = coverTop(context) ?? view.physicalSize.height / view.devicePixelRatio - kb;
+    // в уроці картка пасічника стоїть над клавіатурою: кнопки, що зачепили картку,
+    // опускаються аж під клавіатуру (у щілину між карткою й клавіатурою не визирають)
+    final kbTop = view.physicalSize.height / view.devicePixelRatio - kb;
+    final cover = coverTop(context) ?? kbTop;
     // місце кнопок (без зсуву: зсув - лише малюнок, розкладку не міняє)
     final top = b.localToGlobal(Offset.zero).dy;
     final bottom = top + b.size.height;
-    // край клавіатури (чи картки над нею) посеред кнопок - опустити їх повністю під неї
-    final extra = top < kbTop && bottom > kbTop + 0.5 ? kbTop - top + 4 : 0.0;
+    // край клавіатури (чи картки над нею) посеред кнопок - опустити їх повністю під клавіатуру
+    final extra = top < kbTop && bottom > cover + 0.5 ? kbTop - top + 4 : 0.0;
     if ((extra - _extra).abs() > 0.5) setState(() => _extra = extra);
   }
 

@@ -652,6 +652,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await settle(tester);
     tester.view.resetViewInsets();
+    await settle(tester); // клавіатура сховалась - вікно знову на своєму місці
     await tester.enterText(find.byType(TextField).first, 'Обходи');
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester);
