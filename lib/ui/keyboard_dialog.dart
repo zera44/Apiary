@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'common.dart' show HoneyRing;
 import 'guide_bubble.dart' show lessonBubbleTop;
 
 /// Вікно (діалог) з полями: клавіатура його не стискає й не зсуває - вікно лишається
@@ -49,9 +50,20 @@ class _KeyboardDialogScopeState extends State<KeyboardDialogScope> with WidgetsB
     final kbTop = coverTop(context) ?? view.physicalSize.height / view.devicePixelRatio - kb;
     final ctx = FocusManager.instance.primaryFocus?.context;
     if (ctx == null || ctx.findAncestorStateOfType<_KeyboardDialogScopeState>() != this) return;
-    final box = ctx.findRenderObject();
+    // усе поле, а не лише рядок тексту: поле в медовому ободку уроку - разом з ободком
+    RenderObject? whole;
+    (ctx as Element).visitAncestorElements((e) {
+      final w = e.widget;
+      if (w is TextField) whole ??= e.renderObject;
+      if (w is HoneyRing) {
+        whole = e.renderObject;
+        return false;
+      }
+      return e.widget is! Dialog;
+    });
+    final box = whole ?? ctx.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return;
-    final need = box.localToGlobal(Offset(0, box.size.height)).dy + 8 - kbTop;
+    final need = box.localToGlobal(Offset(0, box.size.height)).dy + 10 - kbTop;
     if (need > 0.5) setState(() => _lift += need);
   }
 

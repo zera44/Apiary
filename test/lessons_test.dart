@@ -280,7 +280,7 @@ void main() {
     await settle(tester, 8);
     await tester.enterText(find.byType(TextField).first, 'Корпус 300-й');
     await settle(tester);
-    expect(find.textContaining('одиницю виміру'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Обери «шт»'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('шт').last);
     await settle(tester);
     expect(find.textContaining('Натисни «Зберегти»'), findsOneWidget, reason: said(tester));

@@ -768,7 +768,7 @@ class AppStringsEn extends AppStrings {
         '[“Time to buy”] - stock reached its minimum.',
         'Bought something new? Tap [“+ Item”].',
         'Enter [“Hive body 300”].',
-        'Choose the unit - [“pcs”].',
+        'Choose [“pcs”].',
         'Tap [“Save”].',
         'It\'s in stock!',
         'Used medicine for treatment? [Write it off].',
