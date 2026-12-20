@@ -77,6 +77,12 @@ class TutorialScreen extends StatefulWidget {
 class _TutorialScreenState extends State<TutorialScreen> {
   bool _opening = false;
 
+  @override
+  void dispose() {
+    _listCtrl.dispose();
+    super.dispose();
+  }
+
   /// Картка пасічника з пропозицією уроку: 'apiaries' («Мої пасіки») чи 'params'
   /// («Групи показників»); null - немає (див. [TutorialScreen.offerApiaries]).
   late String? _offer = widget.offer ?? (widget.offerApiaries ? 'apiaries' : null);
@@ -95,6 +101,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
 
   /// Картка пасічника з пропозицією: її верх - межа, вище за яку має стати плитка.
   final _offerCardKey = GlobalKey();
+  final _listCtrl = ScrollController();
   double _offerCardHeight = 0;
   int _offerTicks = 0;
 
@@ -109,10 +116,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
       }
       final c = _offerTileKey.currentContext;
       final box = c?.findRenderObject();
-      final scroll = c == null ? null : Scrollable.maybeOf(c);
-      final view = scroll?.context.findRenderObject();
-      if (card is RenderBox && card.attached && box is RenderBox && box.attached && view is RenderBox) {
-        final pos = scroll!.position;
+      // сам список уроків (плитки лежать у сітці зі своєю, не гортаною прокруткою)
+      final pos = _listCtrl.hasClients ? _listCtrl.position : null;
+      final view = pos?.context.notificationContext?.findRenderObject();
+      if (card is RenderBox && card.attached && box is RenderBox && box.attached && view is RenderBox && pos != null) {
         final limit = card.localToGlobal(Offset.zero).dy;
         final top = box.localToGlobal(Offset.zero).dy;
         final viewTop = view.localToGlobal(Offset.zero).dy;
@@ -673,6 +680,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   final mods = [for (final g in kGuidedLessons) if (lessonModule(g.id) != null && lessonAvailable(g.id)) g];
                   // поки пасічник пропонує урок, список не гортається (сам виводить плитку вище)
                   return ListView(
+                      controller: _listCtrl,
                       physics: _offer != null ? const NeverScrollableScrollPhysics() : null,
                       padding: const EdgeInsets.all(12),
                       children: [
