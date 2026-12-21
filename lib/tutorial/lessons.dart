@@ -222,12 +222,16 @@ int _paramsCheckpoint(int s) => switch (s) {
 /// «Назад» в уроці «Групи показників»: крок повертається разом із тим, що він
 /// відкрив (вікно закривається) чи змінив у пісочниці (урок наново з того кроку).
 LessonBackPlan? _paramsBack(int s) {
-  const pop = LessonBackMode.popWindow, same = LessonBackMode.inPlace, re = LessonBackMode.relaunch;
+  const pop = LessonBackMode.popWindow,
+      same = LessonBackMode.inPlace,
+      re = LessonBackMode.relaunch,
+      scr = LessonBackMode.screen;
   return switch (s) {
     2 => lessonBack(1, re), // панель вулика закрита
     3 => lessonBack(2, pop), // «Таблиця параметрів» закрита, панель відкрита
     4 => lessonBack(3, pop), // форма нового параметра закрита
-    5 || 6 => lessonBack(s - 1, same),
+    // форма сама скасовує дію кроку: назву (на 4), одиницю (на 5); тип - у межах кроку 5
+    5 || 6 => lessonBack(s - 1, scr, fallback: 3),
     7 => lessonBack(3, re), // створеного параметра ще немає
     8 => lessonBack(7, same),
     9 => lessonBack(8, pop), // вікно нової групи закрите

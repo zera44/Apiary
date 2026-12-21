@@ -62,6 +62,7 @@ Future<void> _start() async {
     auth = await GoogleAuthService.open();
     await StockPhotos.init();
     await AppTextScale.load(repo); // шрифт - завжди найбільший
+    VoiceInputHost.repo = repo; // разова підказка «Можна не друкувати…»
     await LessonExitHint.load(repo); // підпис біля хрестика уроку - раз
     await L10n.load(repo); // мова інтерфейсу з налаштувань
     await AppOrientation.load(repo); // орієнтація екрана з налаштувань

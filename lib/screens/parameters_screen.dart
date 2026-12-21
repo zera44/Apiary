@@ -1587,16 +1587,66 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
   bool get _isEdit => widget.param != null;
   bool get _isBase => widget.param?.isBase ?? false;
   LessonController? get _lesson => widget.lesson;
-  int _lessonStep = 0;
   int _nudges = 0;
 
   @override
   void initState() {
     super.initState();
     _nudges = widget.lesson?.nudges ?? 0;
-    _lessonStep = widget.lesson?.step ?? 0;
     widget.lesson?.addListener(_onLesson);
+    final l = widget.lesson;
+    if (l != null) {
+      l.addBackHandler(_lessonBackTo);
+      _prevWithin = l.backWithinStep;
+      l.backWithinStep = _lessonBackWithin;
+    }
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  bool Function()? _prevWithin;
+
+  /// Урок, «Назад» на кроці 5 після вибору типу: знімається вибір (і одиниця) -
+  /// знову «Обери «Ціле число»», крок той самий.
+  bool _lessonBackWithin() {
+    final l = widget.lesson;
+    if (l != null && l.step == 5 && _type.isNotEmpty && mounted) {
+      setState(() {
+        _type = '';
+        _unit.clear();
+        _unitHint = null;
+      });
+      _unitFocus.unfocus();
+      l.data['ptype'] = '';
+      l.refresh();
+      return true;
+    }
+    return _prevWithin?.call() ?? false;
+  }
+
+  /// Урок, «Назад» на крок [to]: скасовується дія цього кроку - назва (4), одиниця (5).
+  bool _lessonBackTo(int to) {
+    final l = widget.lesson;
+    if (l == null || !mounted) return false;
+    if (to == 4) {
+      setState(() {
+        _name.clear();
+        _type = '';
+        _unit.clear();
+        _nameHint = null;
+        _unitHint = null;
+      });
+      l.data['ptype'] = '';
+      l.data['pname'] = '';
+      return true;
+    }
+    if (to == 5) {
+      setState(() {
+        _unit.clear();
+        _unitHint = null;
+      });
+      return true;
+    }
+    return false;
   }
 
   /// Урок: клавіатуру закрили (кнопка «назад», «Готово» голосового вводу), а поле
@@ -1627,12 +1677,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
   /// обраний тип: інакше на кроці 5 уже нічого робити.
   void _onLesson() {
     final l = widget.lesson!;
-    final s = l.step;
-    if (_lessonStep == 6 && s == 5 && _type.isNotEmpty && mounted) {
-      setState(() => _type = '');
-      l.data['ptype'] = ''; // знову етап «тип значення»
-    }
-    _lessonStep = s;
+
     // «Далі» на кроці «назва», а назви ще немає - форма каже, чого бракує
     if (l.nudges != _nudges) {
       _nudges = l.nudges;
@@ -1648,7 +1693,12 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    widget.lesson?.removeListener(_onLesson);
+    final l = widget.lesson;
+    if (l != null) {
+      l.removeListener(_onLesson);
+      l.removeBackHandler(_lessonBackTo);
+      if (l.backWithinStep == _lessonBackWithin) l.backWithinStep = _prevWithin;
+    }
     _name.dispose();
     _nameFocus.dispose();
     _unitFocus.dispose();

@@ -5,13 +5,15 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:vosk_flutter/vosk_flutter.dart';
 
+import '../data/repository.dart';
 import '../logic/spoken_numbers.dart';
 import '../services/voice_input.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
 
-/// Висота смужки з мікрофоном над клавіатурою.
-const double kVoiceBarHeight = 46;
+/// Висота смужки з мікрофоном над клавіатурою: уся смужка - одна медова кнопка
+/// «Натисни й скажи» (не промахнешся).
+const double kVoiceBarHeight = 56;
 
 /// Вставити сказане [spoken] у поле на місце курсора (виділене - замінюється).
 /// Між словами - пробіл; на початку речення - велика літера, якщо [capitalize].
@@ -48,6 +50,17 @@ class VoiceInputHost extends StatefulWidget {
   final Widget child;
   const VoiceInputHost({super.key, required this.child});
 
+  /// Висота смужки над клавіатурою зараз (0 - її немає). Для застосунку
+  /// клавіатура вища на неї: картку уроку й поля треба ставити над смужкою
+  /// (`keyboardInset` у keyboard_dialog.dart).
+  static final ValueNotifier<double> barOverKeyboard = ValueNotifier(0);
+
+  /// База застосунку: чи вже бачили разову підказку «Можна не друкувати…».
+  static Repository? repo;
+
+  /// Ключ разової підказки (телефонний, «Скинути навчання» повертає її).
+  static const hintKey = 'hint:voice';
+
   /// Поля зі своїм мікрофоном (чат помічника): смужку над клавіатурою для
   /// них не показувати - інакше два мікрофони поруч.
   static final Expando<bool> _ownMic = Expando<bool>();
@@ -79,10 +92,29 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
   double? _downloading;
   bool _cancelDownload = false;
 
+  /// Разова підказка над смужкою: null - ще не знаємо, true - показати.
+  bool? _hint;
+  final _hintKey = GlobalKey();
+  double _hintH = 0;
+
+  Future<void> _loadHint() async {
+    final r = VoiceInputHost.repo;
+    if (r == null) return;
+    final seen = await r.getMeta(VoiceInputHost.hintKey);
+    if (mounted) setState(() => _hint = seen == null);
+  }
+
+  void _hintSeen() {
+    if (_hint != true) return;
+    setState(() => _hint = false);
+    unawaited(VoiceInputHost.repo?.setMeta(VoiceInputHost.hintKey, '1'));
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadHint();
     VoiceInput.instance.available().then((ok) {
       if (!mounted || !ok) return;
       setState(() => _available = true);
@@ -302,14 +334,30 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
     final show = _available && (listening || (_focused != null && kb > 0));
     // смужка над клавіатурою - для застосунку клавіатура вища на смужку; без
     // клавіатури (диктування триває) - смужка внизу як системна панель, щоб
-    // «клавіатура відкрита» (viewInsets) не вмикалось хибно
+    // «клавіатура відкрита» (viewInsets) не вмикалось хибно. Висоту смужки (і
+    // разової підказки) бачать і ті, хто міряє клавіатуру напряму
+    // (картка уроку над клавіатурою, вікна з полями - `keyboardInset`)
+    final hint = show && _hint == true && !listening;
+    if (hint) {
+      // висота підказки - після кадру (текст переноситься по-різному)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final b = _hintKey.currentContext?.findRenderObject();
+        final h = b is RenderBox && b.hasSize ? b.size.height : 0.0;
+        if (mounted && (h - _hintH).abs() > 0.5) setState(() => _hintH = h);
+      });
+    }
+    final barH = kVoiceBarHeight + (hint ? _hintH : 0);
+    final over = show && kb > 0 ? barH : 0.0;
+    if (VoiceInputHost.barOverKeyboard.value != over) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => VoiceInputHost.barOverKeyboard.value = over);
+    }
     MediaQueryData data = mq;
     if (show && kb > 0) {
-      data = mq.copyWith(viewInsets: mq.viewInsets.copyWith(bottom: kb + kVoiceBarHeight));
+      data = mq.copyWith(viewInsets: mq.viewInsets.copyWith(bottom: kb + barH));
     } else if (show) {
       data = mq.copyWith(
-        padding: mq.padding.copyWith(bottom: mq.padding.bottom + kVoiceBarHeight),
-        viewPadding: mq.viewPadding.copyWith(bottom: mq.viewPadding.bottom + kVoiceBarHeight),
+        padding: mq.padding.copyWith(bottom: mq.padding.bottom + barH),
+        viewPadding: mq.viewPadding.copyWith(bottom: mq.viewPadding.bottom + barH),
       );
     }
     // будова завжди та сама (Stack -> MediaQuery -> застосунок): інакше
@@ -326,61 +374,111 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
           // торкання смужки - «всередині» поля: фокус не губиться
           child: TextFieldTapRegion(child: _bar(listening)),
         ),
+      // разова підказка над смужкою: можна не друкувати
+      if (hint)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: (kb > 0 ? kb : mq.padding.bottom) + kVoiceBarHeight,
+          child: TextFieldTapRegion(child: _hintCard()),
+        ),
     ]);
   }
 
+  Widget _hintCard() => Material(
+        key: _hintKey,
+        color: AppColors.popupBg,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+          padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+          decoration: BoxDecoration(
+            color: AppColors.panel,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.create, width: 1.5),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Text(tr.voiceHint, style: TextStyle(color: AppColors.text, fontSize: 14, height: 1.3)),
+            ),
+            TextButton(
+              key: const ValueKey('voice-hint-ok'),
+              onPressed: _hintSeen,
+              child: Text(tr.voiceHintOk,
+                  style: TextStyle(color: AppColors.create, fontWeight: FontWeight.bold, fontSize: 15)),
+            ),
+          ]),
+        ),
+      );
+
+  /// Уся смужка - одна кнопка: медова «Натисни й скажи»; поки слухає - темна з
+  /// медовим ободком, сказане й «Стоп».
   Widget _bar(bool listening) {
     final dl = _downloading;
+    final numeric = _focused != null && _isNumeric(_focused!.widget);
+    final idle = !listening && dl == null && _message == null && !_busy;
     final text = listening
         ? (_partial.isEmpty ? tr.voiceSpeak : _partial)
         : dl != null
             ? (dl >= 1 ? tr.voiceUnpacking : tr.voiceDownloading((dl * 100).round()))
-            : (_message ??
-            (_focused != null && _isNumeric(_focused!.widget) ? tr.voiceSayNumber : tr.voiceInput));
+            : (_message ?? (numeric ? tr.voiceTapSayNumber : tr.voiceTapSay));
+    final honey = idle;
+    final fg = honey ? const Color(0xFF2A1A05) : (listening ? AppColors.text : AppColors.textMuted);
     return Material(
       color: AppColors.popupBg,
-      child: Row(children: [
-        const SizedBox(width: 14),
-        Expanded(
-          child: Text(text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  color: listening && _partial.isNotEmpty ? AppColors.text : AppColors.textMuted,
-                  fontSize: 14)),
-        ),
-        if (_offer && dl == null)
-          TextButton(
-            key: const ValueKey('voice-download'),
-            onPressed: _download,
-            child: Text(tr.download,
-                style: TextStyle(color: AppColors.create, fontWeight: FontWeight.bold)),
-          ),
-        GestureDetector(
-          key: const ValueKey('voice-mic'),
-          behavior: HitTestBehavior.opaque,
-          onTap: listening ? _stop : _start,
-          child: Container(
-            width: 64,
-            height: kVoiceBarHeight,
-            alignment: Alignment.center,
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: listening || dl != null ? AppColors.danger : AppColors.accent,
-                shape: BoxShape.circle,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+        child: Row(children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: listening ? tr.voiceStop : (numeric ? tr.voiceTapSayNumber : tr.voiceTapSay),
+              child: GestureDetector(
+                key: const ValueKey('voice-mic'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  _hintSeen();
+                  listening ? _stop() : _start();
+                },
+                child: Container(
+                  height: kVoiceBarHeight - 8,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: honey ? AppColors.create : AppColors.panel,
+                    borderRadius: BorderRadius.circular(12),
+                    border: honey ? null : Border.all(color: listening ? AppColors.danger : AppColors.create, width: 2),
+                  ),
+                  child: Row(children: [
+                    _busy
+                        ? SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.create))
+                        : Icon(listening || dl != null ? TablerIcons.player_stop : TablerIcons.microphone,
+                            color: listening || dl != null ? AppColors.danger : fg, size: 24),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(text,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: fg, fontSize: 15, fontWeight: honey ? FontWeight.bold : FontWeight.normal)),
+                    ),
+                    if (listening)
+                      Text(tr.voiceStop,
+                          style: TextStyle(color: AppColors.danger, fontSize: 15, fontWeight: FontWeight.bold)),
+                  ]),
+                ),
               ),
-              child: _busy
-                  ? const Padding(
-                      padding: EdgeInsets.all(10),
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Icon(listening || dl != null ? TablerIcons.player_stop : TablerIcons.microphone,
-                      color: Colors.white, size: 22),
             ),
           ),
-        ),
-      ]),
+          if (_offer && dl == null)
+            TextButton(
+              key: const ValueKey('voice-download'),
+              onPressed: _download,
+              child: Text(tr.download, style: TextStyle(color: AppColors.create, fontWeight: FontWeight.bold)),
+            ),
+        ]),
+      ),
     );
   }
 }

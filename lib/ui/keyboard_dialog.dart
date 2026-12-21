@@ -1,7 +1,10 @@
+import 'dart:ui' show FlutterView;
+
 import 'package:flutter/material.dart';
 
 import 'common.dart' show HoneyRing;
 import 'guide_bubble.dart' show lessonBubbleTop;
+import 'voice_input_bar.dart' show VoiceInputHost;
 
 /// Вікно (діалог) з полями: клавіатура його не стискає й не зсуває - вікно лишається
 /// того самого розміру й на тому самому місці. Поле, у якому пишуть, - над клавіатурою
@@ -29,6 +32,7 @@ class _KeyboardDialogScopeState extends State<KeyboardDialogScope> with WidgetsB
     WidgetsBinding.instance.addObserver(this);
     // картка уроку стала над клавіатурою (на кілька кадрів пізніше) - перевірити ще раз
     lessonBubbleTop.addListener(_onCard);
+    VoiceInputHost.barOverKeyboard.addListener(_onCard);
   }
 
   void _onCard() {
@@ -39,6 +43,7 @@ class _KeyboardDialogScopeState extends State<KeyboardDialogScope> with WidgetsB
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     lessonBubbleTop.removeListener(_onCard);
+    VoiceInputHost.barOverKeyboard.removeListener(_onCard);
     lift.dispose();
     super.dispose();
   }
@@ -55,7 +60,7 @@ class _KeyboardDialogScopeState extends State<KeyboardDialogScope> with WidgetsB
   void _check() {
     if (!mounted) return;
     final view = View.of(context);
-    final kb = view.viewInsets.bottom / view.devicePixelRatio;
+    final kb = keyboardInset(view);
     if (kb <= 0) {
       if (_lift != 0) setState(() => _lift = 0);
       lift.value = 0;
@@ -143,11 +148,13 @@ class _KeyboardTuckState extends State<KeyboardTuck> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    VoiceInputHost.barOverKeyboard.addListener(didChangeMetrics);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    VoiceInputHost.barOverKeyboard.removeListener(didChangeMetrics);
     super.dispose();
   }
 
@@ -163,7 +170,7 @@ class _KeyboardTuckState extends State<KeyboardTuck> with WidgetsBindingObserver
     final b = context.findRenderObject();
     if (b is! RenderBox || !b.attached || !b.hasSize) return;
     final view = View.of(context);
-    final kb = view.viewInsets.bottom / view.devicePixelRatio;
+    final kb = keyboardInset(view);
     if (kb <= 0) {
       if (_extra != 0) setState(() => _extra = 0);
       return;
@@ -189,11 +196,19 @@ class _KeyboardTuckState extends State<KeyboardTuck> with WidgetsBindingObserver
   }
 }
 
+/// Висота клавіатури для застосунку (логічні пікселі): системна клавіатура
+/// і наша смужка «Голосовий ввід» над нею (та лежить поверх вмісту, тож
+/// картка уроку й поле мають стояти над нею). 0 - клавіатури немає.
+double keyboardInset(FlutterView view) {
+  final kb = view.viewInsets.bottom / view.devicePixelRatio;
+  return kb <= 0 ? 0 : kb + VoiceInputHost.barOverKeyboard.value;
+}
+
 /// Верх клавіатури на екрані (null - клавіатури немає); в уроці - верх картки
 /// пасічника, якщо вона вища (картка стоїть над клавіатурою).
 double? coverTop(BuildContext context) {
   final view = View.of(context);
-  final kb = view.viewInsets.bottom / view.devicePixelRatio;
+  final kb = keyboardInset(view);
   if (kb <= 0) return null;
   var top = view.physicalSize.height / view.devicePixelRatio - kb;
   final card = lessonBubbleTop.value;
@@ -218,11 +233,13 @@ class _KeyboardAvoidState extends State<KeyboardAvoid> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    VoiceInputHost.barOverKeyboard.addListener(didChangeMetrics);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    VoiceInputHost.barOverKeyboard.removeListener(didChangeMetrics);
     super.dispose();
   }
 
@@ -236,7 +253,7 @@ class _KeyboardAvoidState extends State<KeyboardAvoid> with WidgetsBindingObserv
     final b = context.findRenderObject();
     if (b is! RenderBox || !b.attached || !b.hasSize) return;
     final view = View.of(context);
-    final kb = view.viewInsets.bottom / view.devicePixelRatio;
+    final kb = keyboardInset(view);
     final kbTop = view.physicalSize.height / view.devicePixelRatio - kb;
     // низ місця картки (підйом - відступ усередині знизу, тож низ блоку не змінюється)
     final bottom = b.localToGlobal(Offset(0, b.size.height)).dy;

@@ -877,19 +877,27 @@ void main() {
     expect(lesson().step, 5, reason: said(tester));
     await tapBack(tester, lesson, 4);
     expect(find.byType(ParamForm), findsOneWidget); // форма та сама
-    await tester.tap(find.byType(TextField).first);
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    // «Назад» скасовує дію кроку: назва стерта
+    expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, isEmpty);
+    await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
     await settle(tester);
     expect(lesson().step, 5, reason: said(tester));
     await tester.ensureVisible(find.text('Ціле число'));
+    await tester.tap(find.text('Ціле число'));
+    await settle(tester);
+    // «Назад» на етапі одиниць - вибір типу знято, крок той самий (знову «Обери «Ціле число»»)
+    await tapBack(tester, lesson, 5);
+    expect(find.textContaining('Введи шт'), findsNothing, reason: said(tester));
+    expect(find.byType(TextField), findsOneWidget, reason: 'поле одиниць сховане - тип не обрано');
     await tester.tap(find.text('Ціле число'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, 'шт');
     await settle(tester);
     expect(lesson().step, 6, reason: said(tester));
     await tapBack(tester, lesson, 5);
-    // тип знову обрати; одиниці вже є - одразу «зберегти»
-    await tester.tap(find.text('Ціле число'));
+    // «Назад» з «Не забудь зберегти» - одиниця стерта, тип лишився
+    expect(tester.widget<TextField>(find.byType(TextField).last).controller!.text, isEmpty);
+    await tester.enterText(find.byType(TextField).last, 'шт');
     await settle(tester);
     expect(lesson().step, 6, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);

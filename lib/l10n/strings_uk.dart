@@ -731,6 +731,16 @@ class AppStringsUk extends AppStrings {
   @override
   String get voiceInput => 'Голосовий ввід';
   @override
+  String get voiceTapSay => 'Натисни й скажи';
+  @override
+  String get voiceTapSayNumber => 'Натисни й скажи число';
+  @override
+  String get voiceStop => 'Стоп';
+  @override
+  String get voiceHint => 'Можна не друкувати - натисни мікрофон і скажи.';
+  @override
+  String get voiceHintOk => 'Зрозуміло';
+  @override
   String get download => 'Завантажити';
 
   // ---- Меню навігації ----

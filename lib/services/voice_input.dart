@@ -25,7 +25,10 @@ class VoiceInput {
 
   bool get platformOk => !kIsWeb && Platform.isAndroid;
 
-  Future<bool> available() async => platformOk;
+  /// Для знімків перевірки вигляду: смужка є й не на Android.
+  bool? debugAvailable;
+
+  Future<bool> available() async => debugAvailable ?? platformOk;
 
   bool _loaded = false;
   Future<void>? _loading;

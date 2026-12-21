@@ -11,7 +11,9 @@ import 'package:apiary/screens/parameters_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/services/voice_input.dart';
 import 'package:apiary/ui/apiary_settings.dart';
+import 'package:apiary/ui/voice_input_bar.dart';
 import 'package:apiary/ui/common.dart' show HoneyRing;
 import 'package:apiary/ui/fill_values_dialog.dart';
 import 'package:apiary/ui/first_hints.dart';
@@ -39,7 +41,7 @@ void main() {
   late Repository repo;
   var size = const Size(412, 915);
   // клавіатура телефона (логічні пікселі): з рядком «Голосовий ввід» - близько 400
-  const kbHeight = 400.0;
+  const kbHeight = 340.0; // системна клавіатура; смужку «Натисни й скажи» малює сам застосунок
   /// Де має бути низ картки (після клавіатури - там само, де й до неї); null - не перевіряти.
   double? cardBottomShould;
 
@@ -56,8 +58,10 @@ void main() {
 
   setUp(() async {
     cardBottomShould = null;
+    VoiceInput.instance.debugAvailable = true;
     final db = await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath);
     repo = Repository(db);
+    VoiceInputHost.repo = repo;
     await repo.init();
     AppTextScale.value.value = AppTextScale.levels.last;
   });
@@ -79,7 +83,8 @@ void main() {
       key: boundary,
       child: MaterialApp(
         theme: buildAppTheme(),
-        builder: (context, c) => AppTextScale.apply(c!),
+        // смужка «Натисни й скажи» над клавіатурою - як на телефоні
+        builder: (context, c) => AppTextScale.apply(VoiceInputHost(child: c!)),
         home: child,
       ));
 

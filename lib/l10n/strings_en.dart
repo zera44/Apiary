@@ -729,6 +729,16 @@ class AppStringsEn extends AppStrings {
   @override
   String get voiceInput => 'Voice input';
   @override
+  String get voiceTapSay => 'Tap and speak';
+  @override
+  String get voiceTapSayNumber => 'Tap and say a number';
+  @override
+  String get voiceStop => 'Stop';
+  @override
+  String get voiceHint => 'No need to type - tap the microphone and speak.';
+  @override
+  String get voiceHintOk => 'Got it';
+  @override
   String get download => 'Download';
 
   // ---- Меню навігації ----

@@ -367,6 +367,11 @@ abstract class AppStrings {
   String voiceDownloading(int percent);
   String get voiceSayNumber;
   String get voiceInput;
+  String get voiceTapSay;
+  String get voiceTapSayNumber;
+  String get voiceStop;
+  String get voiceHint;
+  String get voiceHintOk;
   String get download;
 
   // ---- Меню навігації ----
