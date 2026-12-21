@@ -7,6 +7,7 @@ import 'package:apiary/data/database.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/screens/home_screen.dart';
+import 'package:apiary/screens/parameters_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/tutorial/guided.dart';
@@ -18,6 +19,7 @@ import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -303,6 +305,39 @@ void main() {
       await tester.pumpWidget(wrap(TutorialScreen(realRepo: repo, openSandbox: sandbox, offer: 'params')));
       await settle(tester, 10);
       await snap(tester, 'tutorial_offer_params');
+    });
+
+    testWidgets('$tag «Групи показників»: перетягування в «Огляд»', (tester) async {
+      size = s;
+      await phone(tester);
+      await tester.runAsync(() => repo.setMeta('lesson_params',
+          jsonEncode({'step': 10, 'data': {'param': 'Кількість рамок з медом'}})));
+      await openTutorial(tester);
+      await openSectionWith(tester, 'Групи показників');
+      await tester.ensureVisible(find.text('Групи показників').last);
+      await tester.tap(find.text('Групи показників').last);
+      await settle(tester);
+      await tester.tap(find.text('Продовжити'));
+      await settle(tester, 15);
+      await snap(tester, 'drag_10_grab');
+      final grip = find.descendant(
+          of: find.widgetWithText(ParamRow, 'Періодичність обходу'), matching: find.byIcon(TablerIcons.grip_vertical));
+      final g = await tester.startGesture(tester.getCenter(grip));
+      await tester.pump();
+      await g.moveBy(const Offset(0, 12));
+      await settle(tester, 3);
+      await snap(tester, 'drag_11_folders');
+      final ogl = find.ancestor(of: find.text('Огляд'), matching: find.byWidgetPredicate((w) =>
+          w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('drop-'))).first;
+      await g.moveTo(tester.getCenter(ogl));
+      await tester.pump(const Duration(milliseconds: 400));
+      await snap(tester, 'drag_11_hold');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      await snap(tester, 'drag_12_open');
+      await g.up();
+      await settle(tester, 6);
+      await snap(tester, 'drag_13_done');
     });
 
     testWidgets('$tag урок «Налаштування»: ободок по обрису, календар', (tester) async {

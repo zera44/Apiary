@@ -59,6 +59,30 @@ void main() {
     await repo.db.close();
   });
 
+  /// Ручка ⋮⋮ рядка параметра [name].
+  Finder grip(String name) => find.descendant(
+      of: find.widgetWithText(ParamRow, name), matching: find.byIcon(TablerIcons.grip_vertical));
+
+  /// Узяти за ручку й перетягнути на папку [folder] ('drop-…'); [hold] - потримати,
+  /// поки папка розкриється, і відпустити в кінці її списку.
+  Future<void> dragTo(WidgetTester tester, Finder handle, String folder, {bool hold = false}) async {
+    final g = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump();
+    await g.moveBy(const Offset(0, 12));
+    await tester.pump();
+    final target = find.byKey(ValueKey(folder));
+    await g.moveTo(tester.getCenter(target));
+    await tester.pump();
+    if (hold) {
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump();
+      await g.moveTo(tester.getBottomLeft(find.byKey(ValueKey(folder))) + const Offset(40, -12));
+      await tester.pump();
+    }
+    await g.up();
+    await tester.pump();
+  }
+
   Future<void> settle(WidgetTester tester, [int n = 5]) async {
     for (var i = 0; i < n; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
@@ -688,28 +712,42 @@ void main() {
     // картка стоїть там само, де й на кроці 8 (не «підлетіла» після клавіатури)
     expect(tester.getRect(find.byType(LessonCard).last).bottom, closeTo(cardBottom8, 2),
         reason: 'картка на кроці 10 - на рівні кроку 8');
-    // 10. тап по «Періодичності обходу» (дата обходу вже на плитці картки) - вікно дій
-    expect(find.textContaining('Натисни на параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
-    final visitRow = find.widgetWithText(ParamRow, 'Періодичність обходу');
-    expect(ringOn(tester, find.descendant(of: visitRow, matching: find.byType(InkWell)).first), isTrue);
-    // інший рядок - нічого не відкриває (завіса)
+    // 10. «Періодичність обходу» - узяти за ⋮⋮ (дата обходу вже на плитці картки)
+    expect(find.textContaining('Візьми за ручку ліворуч параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
+    final visitGrip = grip('Періодичність обходу');
+    expect(ringOn(tester, visitGrip), isTrue);
+    // рядок у уроці вікна дій не відкриває
     await tester.tap(find.widgetWithText(ParamRow, 'Кількість рамок з медом'), warnIfMissed: false);
     await settle(tester);
     expect(find.text('Перенести в групу'), findsNothing);
-    await tester.tap(visitRow);
+    // 11. узяв - папки; відпустив повз папки - знову крок 10, нічого не змінилось
+    final g1 = await tester.startGesture(tester.getCenter(visitGrip));
+    await tester.pump();
+    await g1.moveBy(const Offset(0, 12));
+    await tester.pump();
+    expect(find.textContaining('Тягни на папку «Огляд»'), findsOneWidget, reason: said(tester));
+    expect(find.byKey(const ValueKey('drop-+')), findsOneWidget); // «Нова група…»
+    await g1.moveTo(const Offset(4, 4));
+    await tester.pump();
+    await g1.up();
     await settle(tester);
-    // 11. «Перенести в групу»; вікно закрили - знову крок 10
-    expect(find.textContaining('Обери «Перенести в групу»'), findsOneWidget, reason: said(tester));
-    await tester.binding.handlePopRoute();
-    await settle(tester);
-    expect(find.textContaining('Натисни на параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
-    await tester.tap(visitRow);
-    await settle(tester);
-    await tester.tap(find.text('Перенести в групу'));
-    await settle(tester);
-    // 12. обрати «Огляд»
-    expect(find.textContaining('обери групу «Огляд»'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.byKey(const ValueKey('move-visits')));
+    expect(find.textContaining('Візьми за ручку'), findsOneWidget, reason: said(tester));
+    // 12. потримав над «Огляд» - розкрилась; відпустив у ній
+    final visits = (await tester.runAsync(() => repo.paramGroups()))!; // справжні - порожні
+    expect(visits, isEmpty);
+    final g2 = await tester.startGesture(tester.getCenter(grip('Періодичність обходу')));
+    await tester.pump();
+    await g2.moveBy(const Offset(0, 12));
+    await tester.pump();
+    final ogl = find.byWidgetPredicate((w) => w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('drop-') &&
+        find.descendant(of: find.byWidget(w), matching: find.text('Огляд')).evaluate().isNotEmpty);
+    await g2.moveTo(tester.getCenter(ogl.first));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump();
+    expect(find.textContaining('Відпусти там, де хочеш'), findsOneWidget, reason: said(tester));
+    await g2.up();
     await settle(tester, 4);
     final groups = (await tester.runAsync(() => repo.paramGroups()))!;
     expect(groups, isEmpty); // справжні дані не чіпаємо - усе в пісочниці
@@ -869,24 +907,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('урок «Групи показників»: «Назад» у вікні дій параметра', (tester) async {
+  testWidgets('урок «Групи показників»: тягнення - повз папки нічого, у «Огляд» - далі', (tester) async {
     final lesson = await resumeAt(tester, 'params', 'Групи показників', 10, {'param': 'Сила сім\'ї'});
-    final visitRow = find.widgetWithText(ParamRow, 'Періодичність обходу');
-    await tester.tap(visitRow);
-    await settle(tester);
+    // узяв і відпустив на місці (своя папка розкрита, ліг туди ж) - крок знову 10
+    final g = await tester.startGesture(tester.getCenter(grip('Періодичність обходу')));
+    await tester.pump();
     expect(lesson().step, 11, reason: said(tester));
-    await tapBack(tester, lesson, 10);
-    expect(find.text('Перенести в групу'), findsNothing);
-    await tester.tap(visitRow);
+    await g.moveTo(const Offset(4, 4));
+    await tester.pump();
+    await g.up();
     await settle(tester);
-    await tester.tap(find.text('Перенести в групу'));
+    expect(lesson().step, 10, reason: said(tester));
+    // інший параметр у уроці не тягнеться
+    final other = await tester.startGesture(tester.getCenter(grip('Сила сім\'ї')));
+    await tester.pump();
+    expect(lesson().step, 10, reason: said(tester));
+    expect(find.byKey(const ValueKey('drop-+')), findsNothing);
+    await other.up();
     await settle(tester);
-    expect(lesson().step, 12, reason: said(tester));
-    await tapBack(tester, lesson, 10);
-    expect(find.byKey(const ValueKey('move-visits')), findsNothing);
-    await tester.tap(visitRow);
-    await settle(tester);
-    expect(lesson().step, 11, reason: said(tester));
     expect(tester.takeException(), isNull);
   });
 
@@ -1188,20 +1226,21 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Огляд');
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
-    expect(find.textContaining('Натисни на параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Візьми за ручку ліворуч параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
     // ціль уроку - у полі зору й не під карткою
     final row = find.widgetWithText(ParamRow, 'Періодичність обходу');
     expect(tester.getRect(row).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard)).top));
-    await tester.tap(row);
-    await settle(tester);
-    // вікно дій і вибір групи вміщуються над карткою
-    final move = find.text('Перенести в групу');
-    expect(tester.getRect(move).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top));
-    await tester.tap(move);
-    await settle(tester);
-    final visits = find.byKey(const ValueKey('move-visits'));
-    expect(tester.getRect(visits).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top));
-    await tester.tap(visits);
+    // під час тягнення папка «Огляд» - над карткою
+    final g = await tester.startGesture(tester.getCenter(grip('Періодичність обходу')));
+    await tester.pump();
+    await g.moveBy(const Offset(0, 12));
+    await settle(tester, 3);
+    final ogl = find.ancestor(of: find.text('Огляд'), matching: find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('drop-'))).first;
+    expect(tester.getRect(ogl).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top));
+    await g.moveTo(tester.getCenter(ogl));
+    await tester.pump();
+    await g.up();
     await settle(tester, 4);
     expect(find.textContaining('За потреби можна застосувати'), findsOneWidget, reason: said(tester));
     expect(tester.takeException(), isNull);
@@ -1286,15 +1325,28 @@ void main() {
     expect(groups.single.ids, [free]);
     expect(
         tester.getTopLeft(find.text('Настрої')).dy, lessThan(tester.getTopLeft(find.text('Настрій бджіл')).dy));
-    // «Змінити порядок» - ручки в розділі, «Готово» прибирає їх
+    // порядок і групи - перетягуванням за ⋮⋮ (окремої дії «Змінити порядок» немає)
     await tester.tap(find.text('Настрій бджіл'));
     await settle(tester);
-    await tester.tap(find.text('Змінити порядок'));
+    expect(find.text('Змінити порядок'), findsNothing);
+    await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.byIcon(TablerIcons.grip_vertical), findsWidgets);
-    await tester.tap(find.text('Готово'));
+    // перетягнув у «Без групи» - група порожня; «Скасувати» повертає
+    await dragTo(tester, grip('Настрій бджіл'), 'drop-');
     await settle(tester);
-    expect(find.byIcon(TablerIcons.grip_vertical), findsNothing);
+    expect((await tester.runAsync(() => repo.paramGroups()))!.single.ids, isEmpty);
+    expect(find.text('«Настрій бджіл» - в «Без групи»'), findsOneWidget);
+    await tester.tap(find.text('Скасувати'));
+    await settle(tester);
+    expect((await tester.runAsync(() => repo.paramGroups()))!.single.ids, [free]);
+    // повз папки - нічого не змінилось
+    final g = await tester.startGesture(tester.getCenter(grip('Настрій бджіл')));
+    await tester.pump();
+    await g.moveTo(const Offset(4, 4));
+    await tester.pump();
+    await g.up();
+    await settle(tester);
+    expect((await tester.runAsync(() => repo.paramGroups()))!.single.ids, [free]);
     expect(tester.takeException(), isNull);
   });
 

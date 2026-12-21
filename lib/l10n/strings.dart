@@ -1014,8 +1014,14 @@ abstract class AppStrings {
   String get groupNewDots;
   String get groupEmpty;
   String paramShowInCard(String name);
-  String get lpAct;
-  String get lpPickGroup;
+  String get lpDragTo;
+  String get lpDragHold;
+  String get lpDropHere;
+  String paramDragHandle(String name);
+  String paramDragTitle(String name);
+  String paramMovedTo(String name, String group);
+  String paramReordered(String name);
+  String get paramDropHint;
   String get paramTable;
   String get paramCreate;
   String get paramNoneYet;

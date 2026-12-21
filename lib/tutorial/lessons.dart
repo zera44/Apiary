@@ -154,23 +154,23 @@ LessonCue? paramsLessonScript(LessonController c) {
         text: [_t(tr.lpNameShort), _h(tr.quoted(kVisitsGroup)), _t('.')],
       );
     case 10:
-      // характеристика обходу - перенести в «Обходи»: тап по ній - вікно дій
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-visit-row'], text: [
+      // характеристика обходу - перенести в «Огляд»: узяти за ручку ⋮⋮
+      return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-visit-grip'], text: [
         _t(tr.lp10a),
         _h(tr.quoted(c.data['visit'] ?? tr.lessonVisitParam)),
         _t('.'),
       ]);
     case 11:
-      return LessonCue(screen: 'param-actions', pic: LessonPic.thinking, highlight: const ['act-move'], text: [
-        _t(tr.lpAct),
-        _h(tr.quoted(tr.paramActMove)),
-        _t('.'),
+      // тягне: папки згорнуті, «Огляд» в ободку - потримати, щоб розкрилась
+      return LessonCue(screen: 'params', pic: LessonPic.thinking, allowAll: true, highlight: const ['drop-visits'], text: [
+        _t(tr.lpDragTo),
+        _h(tr.quoted(kVisitsGroup)),
+        _t(tr.lpDragHold),
       ]);
     case 12:
-      return LessonCue(screen: 'param-move', pic: LessonPic.thinking, highlight: const ['move-visits'], text: [
-        _t(tr.lpPickGroup),
-        _h(tr.quoted(kVisitsGroup)),
-        _t('.'),
+      // «Огляд» розкрито: відпустити в потрібне місце
+      return LessonCue(screen: 'params', pic: LessonPic.thinking, allowAll: true, highlight: const ['drop-visits'], text: [
+        _t(tr.lpDropHere),
       ]);
     case 13:
       return LessonCue(
@@ -232,7 +232,7 @@ LessonBackPlan? _paramsBack(int s) {
     8 => lessonBack(7, same),
     9 => lessonBack(8, pop), // вікно нової групи закрите
     10 => lessonBack(8, re), // групи «Обходи» ще немає
-    11 || 12 => lessonBack(10, pop), // вікно дій / вибору групи закрите
+    11 || 12 => lessonBack(10, same), // тягнення скасовано - знову «Візьми за ⋮⋮»
     13 => lessonBack(10, re), // характеристика ще не в «Обходах»
     14 => lessonBack(13, same),
     15 => lessonBack(14, re), // параметр знову в картці

@@ -178,11 +178,21 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Огляд');
     await tap(tester, find.widgetWithText(PillButton, 'Зберегти'), 10);
     await snap(tester, l, 'Періодичність обходу');
-    await tap(tester, find.text('Періодичність обходу'));
-    await snap(tester, l, 'вікно дій');
-    await tap(tester, find.text('Перенести в групу'));
-    await snap(tester, l, 'вибір групи');
-    await tap(tester, find.byKey(const ValueKey('move-visits')), 8);
+    // перетягування за ручку: папки, потримати над «Огляд», відпустити
+    final drag = await tester.startGesture(tester.getCenter(find.descendant(
+        of: find.widgetWithText(ParamRow, 'Періодичність обходу'), matching: find.byIcon(TablerIcons.grip_vertical))));
+    await tester.pump();
+    await drag.moveBy(const Offset(0, 12));
+    await tester.pump(const Duration(milliseconds: 300));
+    await snap(tester, l, 'папки');
+    final ogl = find.ancestor(of: find.text('Огляд'), matching: find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('drop-'))).first;
+    await drag.moveTo(tester.getCenter(ogl));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump();
+    await snap(tester, l, 'папка розкрита');
+    await drag.up();
+    await tester.pump(const Duration(milliseconds: 600));
     await snap(tester, l, 'Застосувати до');
     await tap(tester, find.text('Далі'), 8);
     await snap(tester, l, 'вимкнути зайве');

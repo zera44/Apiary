@@ -2130,13 +2130,25 @@ class AppStringsUk extends AppStrings {
   @override
   String get groupNewDots => 'Нова група…';
   @override
-  String get groupEmpty => 'Порожньо. Тапни параметр - «Перенести в групу».';
+  String get groupEmpty => 'Порожньо. Перетягни сюди параметр за ручку ліворуч у рядку.';
   @override
   String paramShowInCard(String name) => '$name: показувати в картці';
   @override
-  String get lpAct => 'Обери ';
+  String get lpDragTo => 'Тягни на папку ';
   @override
-  String get lpPickGroup => 'Тепер обери групу ';
+  String get lpDragHold => ' і потримай.';
+  @override
+  String get lpDropHere => 'Відпусти там, де хочеш.';
+  @override
+  String paramDragHandle(String name) => 'Перетягнути «$name»';
+  @override
+  String paramDragTitle(String name) => 'Перенести «$name»';
+  @override
+  String paramMovedTo(String name, String group) => '«$name» - в «$group»';
+  @override
+  String paramReordered(String name) => '«$name» - на новому місці';
+  @override
+  String get paramDropHint => 'Відпусти на групі. Потримай - вона розкриється. Повз - нічого не зміниться.';
   @override
   String get paramTable => 'Параметри вулика';
   @override
@@ -2568,7 +2580,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp9b => ' та збережи свій прогрес!';
   @override
-  String get lp10a => 'Натисни на параметр ';
+  String get lp10a => 'Візьми за ручку ліворуч параметр ';
   @override
   String get lp11 =>
       'За потреби можна застосувати зміни як лише до 1 вулика, так і до всіх загалом';

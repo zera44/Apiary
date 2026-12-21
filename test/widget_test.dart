@@ -770,8 +770,8 @@ void main() {
     final locks = find.byType(LockMark).evaluate().length;
     // кожен обраний - або увімкнений перемикач, або замочок
     expect(on + locks, chosen.length);
-    // ручок немає, поки не обрали «Змінити порядок»
-    expect(find.byIcon(TablerIcons.grip_vertical), findsNothing);
+    // у кожного рядка - ручка ⋮⋮ (перетягнути)
+    expect(find.byIcon(TablerIcons.grip_vertical).evaluate().length, find.byType(ParamRow).evaluate().length);
     expect(tester.takeException(), isNull);
   });
 

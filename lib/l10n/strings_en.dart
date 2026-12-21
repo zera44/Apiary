@@ -2129,13 +2129,25 @@ class AppStringsEn extends AppStrings {
   @override
   String get groupNewDots => 'New group…';
   @override
-  String get groupEmpty => 'Empty. Tap a parameter - «Move to group».';
+  String get groupEmpty => 'Empty. Drag a parameter here by the handle on the left of its row.';
   @override
   String paramShowInCard(String name) => '$name: show on the card';
   @override
-  String get lpAct => 'Choose ';
+  String get lpDragTo => 'Drag onto the folder ';
   @override
-  String get lpPickGroup => 'Now choose the group ';
+  String get lpDragHold => ' and hold.';
+  @override
+  String get lpDropHere => 'Let go where you want.';
+  @override
+  String paramDragHandle(String name) => 'Drag «$name»';
+  @override
+  String paramDragTitle(String name) => 'Move «$name»';
+  @override
+  String paramMovedTo(String name, String group) => '«$name» - in «$group»';
+  @override
+  String paramReordered(String name) => '«$name» - in its new place';
+  @override
+  String get paramDropHint => 'Let go on a group. Hold - it opens. Elsewhere - nothing changes.';
   @override
   String get paramTable => 'Hive parameters';
   @override
@@ -2566,7 +2578,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp9b => ' and save your progress!';
   @override
-  String get lp10a => 'Tap the parameter ';
+  String get lp10a => 'Grab by the handle on the left the parameter ';
   @override
   String get lp11 => 'If needed, you can apply the changes to just 1 hive or to all of them';
   @override
