@@ -1088,6 +1088,9 @@ class _ParametersScreenState extends State<ParametersScreen> {
   Widget _loosePanel() {
     final byId = {for (final p in params ?? const <Parameter>[]) p.id: p};
     final ids = _folderIds('');
+    // урок: параметр кроку - першим (вікно низьке, решта гортається)
+    final first = _lesson == null ? null : (_lesson!.step == 14 ? _lesson!.data['param_id'] : _lessonVisit);
+    if (first != null && ids.remove(first)) ids.insert(0, first);
     final mq = MediaQuery.of(context);
     return ValueListenableBuilder<double>(
       valueListenable: lessonBubbleTop,
