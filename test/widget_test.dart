@@ -766,6 +766,8 @@ void main() {
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
     await settle(tester);
     final chosen = (await tester.runAsync(() => repo.attachedParameterIds(hive.entity, elType: 'hive')))!;
+    await tester.tap(find.byKey(const ValueKey('loose-folder'))); // «Періодичність обходу» - у папці «Без групи»
+    await settle(tester);
     final on = tester.widgetList<Switch>(find.byType(Switch)).where((s) => s.value).length;
     final locks = find.byType(LockMark).evaluate().length;
     // кожен обраний - або увімкнений перемикач, або замочок
@@ -792,9 +794,10 @@ void main() {
     expect(find.text('+ Група'), findsNothing);
     // обов'язкові (із замочком) лежать у «Загальному», в інших групах їх не показуємо
     final base = (await tester.runAsync(() => repo.baseParameterIds('hive')))!.toSet();
+    final visitId = await tester.runAsync(() => repo.baseParameterId('hive', 'visit_period'));
     expect(
         find.descendant(of: find.byKey(const ValueKey('param-section-g1')), matching: find.byType(ParamRow)),
-        findsNWidgets(chosen.where((id) => !base.contains(id)).length));
+        findsNWidgets(chosen.where((id) => !base.contains(id) || id == visitId).length));
     expect(tester.takeException(), isNull);
   });
 

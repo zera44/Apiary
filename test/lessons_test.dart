@@ -692,7 +692,7 @@ void main() {
     final visitGrip = grip('Періодичність обходу');
     expect(ringOn(tester, visitGrip), isTrue);
     // рядок у уроці вікна дій і вибору групи не відкриває
-    await tester.tap(find.widgetWithText(ParamRow, 'Кількість рамок з медом'), warnIfMissed: false);
+    await tester.tap(find.widgetWithText(ParamRow, 'Періодичність обходу'), warnIfMissed: false);
     await settle(tester);
     expect(find.text('Перенести в групу'), findsNothing);
     // 10. узяв - папки; відпустив повз папки - знову крок 9, нічого не змінилось
@@ -926,7 +926,7 @@ void main() {
     await settle(tester);
     expect(lesson().step, 9, reason: said(tester));
     // інший параметр у уроці не тягнеться
-    final other = await tester.startGesture(tester.getCenter(grip('Сила сім\'ї')));
+    final other = await tester.startGesture(tester.getCenter(grip('Мітка матки')));
     await tester.pump();
     expect(lesson().step, 9, reason: said(tester));
     expect(find.byKey(const ValueKey('drop-+')), findsNothing);
@@ -1307,6 +1307,7 @@ void main() {
     await tester.tapAt(const Offset(200, 80)); // поза вікном - закрити
     await settle(tester);
     expect(find.text('Історія записів'), findsNothing);
+    await tester.ensureVisible(find.text('Настрій'));
     await tester.tap(find.text('Настрій'));
     await settle(tester);
     await tester.tap(find.text('Змінити назву'));
