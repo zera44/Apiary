@@ -1235,6 +1235,12 @@ void main() {
     // під час тягнення «Нова група…» - над карткою
     final panelGrip = find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byIcon(TablerIcons.grip_vertical));
     expect(panelGrip, findsOneWidget, reason: 'всього ручок «${grip('Періодичність обходу').evaluate().length}», ${tester.getRect(panelGrip)} / ${tester.getRect(grip('Періодичність обходу'))}');
+    final rows = find.byType(ParamRow).evaluate().map((e) {
+      final r = (e.renderObject! as RenderBox);
+      final w = e.widget as ParamRow;
+      return '${w.param.name}@${r.localToGlobal(Offset.zero).dy.round()}';
+    }).join('; ');
+    expect(false, isTrue, reason: 'рядки: $rows; ручка вікна ${tester.getRect(panelGrip)}');
     final hit = tester.hitTestOnBinding(tester.getCenter(panelGrip)).path.map((e) => e.target.runtimeType.toString()).take(14).join(' > ');
     expect(hit.contains('_RenderListener') || hit.contains('Listener'), isTrue, reason: 'шлях дотику: $hit');
     final g = await tester.startGesture(tester.getCenter(panelGrip));
