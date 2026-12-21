@@ -1308,7 +1308,6 @@ void main() {
     await settle(tester);
     expect(find.text('Історія записів'), findsNothing);
     await tester.pump(const Duration(seconds: 1));
-    await tester.ensureVisible(find.text('Настрій'));
     await tester.tap(find.text('Настрій'));
     await settle(tester);
     expect(find.text('Змінити назву'), findsOneWidget, reason: find.byType(Text).evaluate().map((e) => (e.widget as Text).data).join(' | '));
