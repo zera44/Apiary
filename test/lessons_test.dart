@@ -1233,6 +1233,11 @@ void main() {
     final row = find.widgetWithText(ParamRow, 'Періодичність обходу');
     expect(tester.getRect(row).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard)).top));
     // під час тягнення «Нова група…» - над карткою
+    final gr = tester.getRect(grip('Періодичність обходу'));
+    final pr = tester.getRect(find.byKey(const ValueKey('loose-panel')));
+    final cr = tester.getRect(find.byType(LessonCard).last);
+    expect(pr.contains(gr.center), isTrue, reason: 'ручка $gr, вікно $pr, картка $cr');
+    expect(grip('Періодичність обходу').hitTestable(), findsOneWidget, reason: 'ручка $gr, вікно $pr, картка $cr');
     final g = await tester.startGesture(tester.getCenter(grip('Періодичність обходу')));
     await tester.pump();
     await g.moveBy(const Offset(0, 12));
