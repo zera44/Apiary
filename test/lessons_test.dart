@@ -785,7 +785,7 @@ void main() {
   // «Назад» на картці - у всіх уроках, крім першого кроку: крок повертається з тим, що він відкрив
   // чи змінив, і на екрані знову картка пасічника (без глухих станів)
   for (final (id, title, steps, data) in [
-    ('params', 'Групи показників', [3, 7, 8, 10, 13, 14, 15, 16], {'param': 'Сила сім\'ї'}),
+    ('params', 'Групи показників', [3, 7, 8, 9, 13, 14, 15, 16], {'param': 'Сила сім\'ї'}),
     ('templates', 'Шаблони', [2, 3, 4, 5, 15], {'template': 'Гора'}),
   ]) {
     for (final n in steps) {
@@ -1386,6 +1386,8 @@ void main() {
     }))!;
     final p = (await tester.runAsync(() => repo.addParameter('Сила')))!;
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('loose-folder')));
     await settle(tester);
     await tester.tap(find.descendant(
         of: find.widgetWithText(ParamRow, 'Сила'), matching: find.byType(Switch)));

@@ -857,6 +857,8 @@ void main() {
         .firstWhere((e) => e.isHive && e.groupId == groupId);
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
     await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('loose-folder')));
+    await settle(tester);
     await tester.tap(find.descendant(
         of: find.widgetWithText(ParamRow, 'Вага'), matching: find.byType(Switch)));
     await settle(tester);
@@ -1421,6 +1423,8 @@ void main() {
     final el = (await tester.runAsync(() => repo.getGroupElements(groupId)))!.first;
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: el)));
     await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('loose-folder')));
+    await settle(tester);
     expect(find.text('Вага'), findsOneWidget);
     expect(find.text('Мітка матки'), findsOneWidget);
     // обов'язкові (базові) — вгорі, з замочком і без кнопки редагування
@@ -1801,6 +1805,8 @@ void main() {
     final obstacle = (await tester.runAsync(() => repo.getGroupElements(groupId)))!
         .firstWhere((e) => !e.isHive);
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: obstacle)));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('loose-folder')));
     await settle(tester);
     expect(find.text('Вага'), findsOneWidget);
     expect(find.text('Мітка матки'), findsNothing);

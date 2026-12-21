@@ -149,7 +149,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
     _lesson?.addListener(_onLesson);
     if (_lesson != null) lessonBubbleTop.addListener(_keepTargetAbove);
     final st = _lesson?.step ?? 0;
-    _looseOpen = _lesson != null && st >= 9 && st <= 11; // урок продовжили з кроку «Візьми за ручку»
+    _looseOpen = _lesson != null && _lessonLoose(st); // урок продовжили з кроку «Візьми за ручку»
     _init();
   }
 
@@ -175,7 +175,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
       setState(() {
         // урок: вікно «Без групи» відкрите на кроках «взяти за ручку» й «тягни»
         final st = _lesson?.step ?? 0;
-        if (_lesson != null) _looseOpen = st >= 9 && st <= 11;
+        if (_lesson != null) _looseOpen = _lessonLoose(st);
       });
     }
     // новий крок: його ціль - над карткою (картка бува вища за ту, що була на кроці раніше)
@@ -1074,6 +1074,9 @@ class _ParametersScreenState extends State<ParametersScreen> {
     );
   }
 
+  /// Кроки уроку, на яких вікно «Без групи» відкрите: «візьми за ручку», «тягни», назва групи, «вимкни зайве».
+  static bool _lessonLoose(int st) => (st >= 9 && st <= 11) || st == 14;
+
   void _toggleLoose() {
     final l = _lesson;
     setState(() => _looseOpen = _lesson != null ? true : !_looseOpen);
@@ -1221,12 +1224,15 @@ class _ParametersScreenState extends State<ParametersScreen> {
           child: Text(tr.paramDragTitle(name),
               style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold)),
         ),
+        // урок: «Нова група…» - одразу під заголовком, щоб не лишалась під карткою
+        if (_lesson != null)
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: _folderTile('+', tr.groupNewDots, byId)),
         for (final (key, title) in folders)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: key == _openKey ? _openFolder(key, title, byId) : _folderTile(key, title, byId),
           ),
-        _folderTile('+', tr.groupNewDots, byId),
+        if (_lesson == null) _folderTile('+', tr.groupNewDots, byId),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
           child: Text(tr.paramDropHint,
