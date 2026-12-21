@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../data/models.dart';
@@ -159,6 +160,69 @@ class TourTarget extends StatefulWidget {
       best = box.localToGlobal(Offset.zero) & box.size;
     }
     return best;
+  }
+
+  /// Обрис цілі [name] (глобально): сам видимий елемент усередині цілі - перша
+  /// плашка з тлом чи рамкою (картка, кнопка, пункт меню) - і її заокруглення.
+  /// Ободок уроку йде по ньому, а не по прямокутнику цілі з відступами навколо.
+  static (Rect, double)? shapeOf(String name) {
+    final outer = rectOf(name);
+    if (outer == null) return null;
+    RenderBox? box;
+    for (final t in _all) {
+      if (t.widget.name != name || !t.mounted) continue;
+      final route = ModalRoute.of(t.context);
+      if (route != null && !route.isCurrent) continue;
+      final b = t.context.findRenderObject();
+      if (b is RenderBox && b.attached && b.hasSize) box = b;
+    }
+    if (box == null) return (outer, 16);
+    final found = _visual(box, 0);
+    if (found == null) return (outer, 16);
+    final (b, r) = found;
+    final rect = b.localToGlobal(Offset.zero) & b.size;
+    // знайшлась дрібниця всередині великої цілі (значок у картці, весь екран) -
+    // ободок по самій цілі
+    if (rect.width * rect.height < outer.width * outer.height * 0.5) return (outer, 16);
+    return (rect, r.clamp(0.0, rect.shortestSide / 2));
+  }
+
+  /// Перша плашка (тло чи рамка) під [o], не глибше за кілька рівнів.
+  static (RenderBox, double)? _visual(RenderObject o, int depth) {
+    if (depth > 12) return null;
+    if (o is RenderBox && o.hasSize && o.size.width > 8 && o.size.height > 8) {
+      final r = _radiusOf(o);
+      if (r != null) return (o, r);
+    }
+    (RenderBox, double)? hit;
+    o.visitChildren((c) => hit ??= _visual(c, depth + 1));
+    return hit;
+  }
+
+  static double? _radiusOf(RenderBox o) {
+    double fromBorder(BorderRadiusGeometry? b) =>
+        b?.resolve(TextDirection.ltr).topLeft.x ?? 0;
+    double fromShape(ShapeBorder s, Size size) => switch (s) {
+          StadiumBorder() || CircleBorder() => size.shortestSide / 2,
+          RoundedRectangleBorder(:final borderRadius) => fromBorder(borderRadius),
+          ContinuousRectangleBorder(:final borderRadius) => fromBorder(borderRadius),
+          _ => 0,
+        };
+    if (o is RenderDecoratedBox) {
+      final d = o.decoration;
+      if (d is BoxDecoration && (d.color != null || d.border != null || d.gradient != null)) {
+        return d.shape == BoxShape.circle ? o.size.shortestSide / 2 : fromBorder(d.borderRadius);
+      }
+      if (d is ShapeDecoration) return fromShape(d.shape, o.size);
+    }
+    if (o is RenderPhysicalModel) {
+      return o.shape == BoxShape.circle ? o.size.shortestSide / 2 : fromBorder(o.borderRadius);
+    }
+    if (o is RenderPhysicalShape) {
+      final c = o.clipper;
+      if (c is ShapeBorderClipper) return fromShape(c.shape, o.size);
+    }
+    return null;
   }
 
   /// Верх нижньої панелі екрана (глобально): цілі поза прокруткою, що стоять
@@ -390,6 +454,9 @@ class GuideHostState extends State<GuideHost>
   final bool _exitHint = LessonExitHint.take();
   Rect? _target;
 
+  /// Заокруглення цілі: ободок іде по її обрису ([TourTarget.shapeOf]).
+  double _targetRadius = 16;
+
   /// Висота нижньої панелі екрана (картка уроку - над нею).
   double _bar = 0;
   bool _finished = false;
@@ -427,6 +494,15 @@ class GuideHostState extends State<GuideHost>
   }
 
   /// Ціль у координатах шару.
+  /// Обрис цілі в координатах уроку (для ободка й дотику) і заокруглення.
+  (Rect, double)? _localShape(String? name) {
+    if (name == null) return null;
+    final g = TourTarget.shapeOf(name);
+    final self = _self.currentContext?.findRenderObject();
+    if (g == null || self is! RenderBox || !self.hasSize) return null;
+    return (self.globalToLocal(g.$1.topLeft) & g.$1.size, g.$2);
+  }
+
   Rect? _local(String? name) {
     if (name == null) return null;
     final g = TourTarget.rectOf(name);
@@ -485,8 +561,13 @@ class GuideHostState extends State<GuideHost>
         }
       }
     }
-    final r = _local(s.target);
-    if (r != _target) setState(() => _target = r);
+    final sh = _localShape(s.target);
+    if (sh?.$1 != _target || (sh?.$2 ?? 16) != _targetRadius) {
+      setState(() {
+        _target = sh?.$1;
+        _targetRadius = sh?.$2 ?? 16;
+      });
+    }
   }
 
   void _go(int i) {
@@ -655,7 +736,7 @@ class GuideHostState extends State<GuideHost>
               if (!s.free)
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: CustomPaint(painter: _ScrimPainter(_target)),
+                    child: CustomPaint(painter: _ScrimPainter(_target, _targetRadius)),
                   ),
                 ),
               // картка уроку - завжди внизу (не стрибає нагору)
@@ -674,7 +755,8 @@ class GuideHostState extends State<GuideHost>
 /// Затемнення з «вікном» навколо цілі й медовим ободком.
 class _ScrimPainter extends CustomPainter {
   final Rect? hole;
-  _ScrimPainter(this.hole);
+  final double radius;
+  _ScrimPainter(this.hole, this.radius);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -687,7 +769,8 @@ class _ScrimPainter extends CustomPainter {
       );
       return;
     }
-    final rr = RRect.fromRectAndRadius(h.inflate(6), const Radius.circular(16));
+    // ободок - по обрису цілі, на 5 від неї (як [HoneyRing])
+    final rr = RRect.fromRectAndRadius(h.inflate(5), Radius.circular(radius + 5));
     canvas.drawPath(
       Path.combine(PathOperation.difference, all, Path()..addRRect(rr)),
       Paint()..color = Colors.black.withValues(alpha: 0.55),
@@ -710,7 +793,7 @@ class _ScrimPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ScrimPainter old) => old.hole != hole;
+  bool shouldRepaint(_ScrimPainter old) => old.hole != hole || old.radius != radius;
 }
 
 /// Пісочниця для уроків-екскурсій: пасіка з вуликами (двоє чекають огляду).

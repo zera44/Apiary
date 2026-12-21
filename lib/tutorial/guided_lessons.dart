@@ -11,7 +11,6 @@ import '../screens/apiary_list_screen.dart';
 import '../screens/feedback_chat_screen.dart';
 import '../screens/finance_screen.dart';
 import '../screens/qr_generate_screen.dart';
-import '../screens/settings_screen.dart';
 import '../screens/stock_screen.dart';
 import '../services/feedback_chat.dart';
 import 'guided.dart';
@@ -150,23 +149,26 @@ List<GuideStep> _assistantSteps() {
 List<GuideStep> _settingsSteps() {
   final t = tr.guideSettings;
   return [
-    // меню справжнє: відкрити й обрати «Загальне»
-    GuideStep.tap('settings-menu', _t(t, 0), pic: LessonPic.templates),
-    GuideStep.tap('nav-set-look', _t(t, 1), pic: LessonPic.templates),
-    GuideStep.look(_t(t, 2), target: 'settings-language', pic: LessonPic.templates),
-    // розміру шрифту в налаштуваннях немає: застосунок завжди на найбільшому
+    // урок починається в «Моїх пасіках»: меню справжнє - відкрити, «Налаштування», «Загальне»
+    GuideStep.tap('apiaries-menu', _t(t, 0), pic: LessonPic.templates),
+    GuideStep.tap('nav-settings-row', _t(t, 1), pic: LessonPic.templates),
+    GuideStep.tap('nav-set-look', _t(t, 2), pic: LessonPic.templates),
+    GuideStep.look(_t(t, 3), target: 'settings-language', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 4), target: 'settings-start-screen', pic: LessonPic.templates),
     // сповіщення типово вимкнені: торкнись, увімкни й налаштуй (час і дні), «Зберегти»
     // крок іде далі, лише коли екран «Сповіщення» справді відкрито (дотик повз плитку,
     // у її полях, нічого не відкриває й не пропускає кроків)
-    GuideStep.free(_t(t, 3), waitFor: 'notif-enabled', target: 'settings-notifications', pic: LessonPic.templates),
-    GuideStep.tap('notif-enabled', _t(t, 4), pic: LessonPic.templates),
-    GuideStep.look(_t(t, 5), target: 'notif-times', pic: LessonPic.templates),
+    GuideStep.free(_t(t, 5), waitFor: 'notif-enabled', target: 'settings-notifications', pic: LessonPic.templates),
+    GuideStep.tap('notif-enabled', _t(t, 6), pic: LessonPic.templates),
+    // час - кожне нагадування окремим кроком (лише розповідь)
+    GuideStep.look(_t(t, 7), target: 'notif-morning-row', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 8), target: 'notif-repeat-row', pic: LessonPic.templates),
     // дні - лише розповідь (без вибору), далі - календар, де видно ці дні
-    GuideStep.look(_t(t, 6), target: 'notif-days', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 7), target: 'notif-cal', pic: LessonPic.templates),
-    GuideStep.free(_t(t, 8),
+    GuideStep.look(_t(t, 9), target: 'notif-days', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 10), target: 'notif-cal', pic: LessonPic.templates),
+    GuideStep.free(_t(t, 11),
         waitFor: 'settings-notifications', form: 'notif-save', target: 'notif-save', pic: LessonPic.templates),
-    GuideStep.done(_t(t, 9), pic: LessonPic.templates),
+    GuideStep.done(_t(t, 12), pic: LessonPic.templates),
   ];
 }
 
@@ -258,7 +260,11 @@ List<GuidedLesson> get kGuidedLessons => [
         title: () => tr.settingsTitle,
         image: 'assets/guide/beekeeper_templates.webp',
         steps: _settingsSteps,
-        start: (repo) async => SettingsScreen(repo: repo),
+        // з «Моїх пасік»: до налаштувань - через меню, як поза уроком
+        start: (repo) async {
+          await seedGuideApiary(repo);
+          return ApiaryListScreen(repo: repo);
+        },
       ),
       GuidedLesson(
         id: 'feedback',

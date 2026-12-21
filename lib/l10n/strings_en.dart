@@ -1130,16 +1130,19 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Settings sections are in the menu. Tap [“≡ General”].',
-        'Choose [“General”]: language, notifications.',
-        '[Language] - Ukrainian or English.',
-        '[Notifications] - off by default. Tap to set them up.',
-        '{Turn on} the [“Round notifications”] switch.',
-        '[Time]: in the morning - the round reminder, later - a repeat if the round is not marked yet.',
-        '[On which days] to remind: daily, 5/2, 2/2 or custom.',
-        'The [calendar] shows on which days the reminder comes.',
-        'Now tap [“Save”].',
-        'Modules, templates and account - in the same menu.',
+        'Settings are in the menu. Tap [“≡ My apiaries”].',
+        'Choose [“Settings”].',
+        'Now [“General”].',
+        'Here is the app [language].',
+        '[Start screen]: what opens first.',
+        '[Notifications] are off. Tap them.',
+        '{Turn on} [“Round notifications”].',
+        '[Morning]: the round reminder.',
+        '[Afternoon]: again, if the round is not marked.',
+        '[On which days] to remind.',
+        'The [calendar] shows these days.',
+        'Tap [“Save”].',
+        'The other settings are in the same menu.',
       ];
   @override
   List<String> get guideFeedback => const [
@@ -1907,9 +1910,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get notifHintDaily => 'Reminders come every day when some hives are due.';
   @override
-  String get notifHint52 => '5 days of reminders, then 2 quiet days, repeating.';
+  String get notifHint52 => '5 days of reminders, 2 quiet. Tap a day to start from it.';
   @override
-  String get notifHint22 => '2 days of reminders, then 2 quiet days. Reminder days are highlighted.';
+  String get notifHint22 => '2 days of reminders, 2 quiet. Tap a day to start from it.';
   @override
   String get notifHintCustom => 'Tap the days you want reminders. Tap again to remove.';
   @override

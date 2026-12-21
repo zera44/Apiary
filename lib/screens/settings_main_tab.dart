@@ -57,7 +57,7 @@ class MainSettingsTab extends StatelessWidget {
             SettingsSection(title: tr.moreSection, children: [
               _OrientationSection(repo: repo),
               const SizedBox(height: 6),
-              _StartScreenSection(repo: repo),
+              TourTarget('settings-start-screen', child: _StartScreenSection(repo: repo)),
             ]),
             // вільний крок уроку («Торкнись «Сповіщення»») - ободок малює сама плитка
             TourRing('settings-notifications', radius: 16, child: _NotificationsSection(repo: repo)),

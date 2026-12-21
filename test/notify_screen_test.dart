@@ -34,16 +34,16 @@ void main() {
     return s.position.maxScrollExtent;
   }
 
-  testWidgets('сповіщення: режими 2×2, «Щодня» без календаря й без прокрутки', (tester) async {
-    expect(await overflow(tester, const Size(412, 915), null), 0);
-    expect(find.byKey(const ValueKey('notif-day-1')), findsNothing);
+  testWidgets('сповіщення: режими 2×2, календар і на «Щодня»; минулі дні не натискаються', (tester) async {
+    await overflow(tester, const Size(412, 915), null);
+    expect(find.byKey(const ValueKey('notif-day-1')), findsOneWidget);
     for (final m in ['daily', 'w52', 'w22', 'custom']) {
       expect(find.byKey(ValueKey('notif-mode-$m')), findsOneWidget);
     }
   });
 
-  testWidgets('сповіщення: календар у режимах 5/2, 2/2, довільно - повного розміру', (tester) async {
-    for (final m in ['w52', 'w22', 'custom']) {
+  testWidgets('сповіщення: календар у всіх режимах - повного розміру', (tester) async {
+    for (final m in ['daily', 'w52', 'w22', 'custom']) {
       await overflow(tester, const Size(412, 915), m);
       expect(find.byKey(const ValueKey('notif-day-1')), findsOneWidget);
       expect(tester.getSize(find.byKey(const ValueKey('notif-day-1'))).height, greaterThanOrEqualTo(36));

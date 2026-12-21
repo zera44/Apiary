@@ -13,6 +13,7 @@ import '../data/repository.dart';
 import '../data/sync_api.dart';
 import '../data/sync_service.dart';
 import '../l10n/l10n.dart';
+import 'app_alive.dart';
 import 'app_config.dart';
 import 'app_foreground.dart';
 import 'backups.dart';
@@ -128,7 +129,11 @@ Future<bool> runBackgroundTask(String task,
     Future<SyncApi?> Function()? syncApi,
     AssistantModel Function()? assistantModel}) async {
   try {
-    final repo = await (openRepo ?? () async => Repository(await AppDatabase.openDefault()))();
+    // застосунок відкритий - він робить це сам; фонове завдання в тому самому
+    // процесі лише ризикувало б заблокувати йому базу (див. [AppAlive])
+    if (await AppAlive.ping()) return true;
+    final repo = await (openRepo ??
+        () async => Repository(await AppDatabase.openDefault(rollbackStale: false)))();
     await L10n.load(repo); // сповіщення - мовою, обраною в застосунку
     switch (task) {
       case BackgroundTasks.backup:

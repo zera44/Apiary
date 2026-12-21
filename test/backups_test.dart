@@ -7,6 +7,7 @@ import 'package:apiary/data/repository.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/backups_screen.dart';
 import 'package:apiary/screens/settings_screen.dart';
+import 'package:apiary/services/app_alive.dart';
 import 'package:apiary/services/background.dart';
 import 'package:apiary/services/backups.dart';
 import 'package:apiary/services/stock_photos.dart';
@@ -296,6 +297,20 @@ void main() {
           isTrue);
       expect((await backups.list()).single.kind, BackupKind.auto);
       expect(await runBackgroundTask('застаріле', openRepo: () async => repo), isTrue);
+    });
+
+    test('застосунок відкритий - фонове завдання не чіпає базу (робить сам застосунок)', () async {
+      AppAlive.register();
+      addTearDown(AppAlive.unregister);
+      expect(await AppAlive.ping(), isTrue);
+      // базу навіть не відкриває
+      expect(await runBackgroundTask(BackgroundTasks.backup, openRepo: () => throw StateError('відкрив базу')),
+          isTrue);
+      // застосунок закрито - знову працює
+      AppAlive.unregister();
+      expect(await AppAlive.ping(), isFalse);
+      expect(await runBackgroundTask(BackgroundTasks.backup, openRepo: () => throw StateError('відкрив базу')),
+          isFalse);
     });
 
     test('збій - система повторить пізніше', () async {

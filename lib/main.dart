@@ -19,6 +19,7 @@ import 'screens/home_screen.dart';
 import 'screens/notify_settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'logic/modules.dart';
+import 'services/app_alive.dart';
 import 'services/auth.dart';
 import 'services/background.dart';
 import 'services/backups.dart';
@@ -41,6 +42,7 @@ import 'ui/voice_input_bar.dart';
 /// щойно з'являється інтернет.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppAlive.register(); // фонові завдання не чіпають базу, поки застосунок живий
   await AppIcons.load(); // SVG-іконки з assets/icons
   await _start();
 }
@@ -52,9 +54,11 @@ Future<void> _start() async {
   final Repository repo;
   final AuthService auth;
   try {
-    final db = await AppDatabase.openDefault();
+    // база не відкрилась за пів хвилини - пояснення з «Спробувати ще раз»,
+    // а не вічна заставка
+    final db = await AppDatabase.openDefault().timeout(const Duration(seconds: 30));
     repo = Repository(db);
-    await repo.prepareLikeFreshInstall();
+    await repo.prepareLikeFreshInstall().timeout(const Duration(seconds: 30));
     auth = await GoogleAuthService.open();
     await StockPhotos.init();
     await AppTextScale.load(repo); // шрифт - завжди найбільший

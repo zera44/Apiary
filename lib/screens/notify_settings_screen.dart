@@ -9,7 +9,6 @@ import '../logic/notify_schedule.dart';
 import '../services/reminders.dart';
 import '../tutorial/guided.dart';
 import '../ui/common.dart';
-import '../ui/date_picker.dart';
 import '../ui/theme.dart';
 import '../ui/time_picker.dart';
 
@@ -73,10 +72,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
       setState(() {
         _s = s;
         _initial = _sig(s);
-        final last = s.custom.isEmpty ? null : (s.custom.toList()..sort()).last;
-        if (s.mode == NotifyMode.custom && last != null && last.isAfter(DateTime.now())) {
-          _month = DateTime(last.year, last.month);
-        }
+        // календар завжди відкривається на сьогоднішньому місяці
       });
     });
   }
@@ -89,17 +85,10 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
     if (t != null && mounted) setState(() => set(t));
   }
 
-  Future<void> _pickStart() async {
+  /// 5/2, 2/2: дотик по дню календаря - відлік режиму з нього.
+  void _setStart(DateTime d) {
     final s = _s!;
-    final cur = s.start ?? NotifySchedule.day(DateTime.now());
-    final res = await showAppDatePicker(context, formatDdMmYyyy(cur));
-    final d = parseDdMmYyyy(res);
-    if (d != null && mounted) {
-      setState(() {
-        _s = s.copyWith(start: d);
-        _month = DateTime(d.year, d.month);
-      });
-    }
+    setState(() => _s = s.copyWith(start: d));
   }
 
   void _setMode(NotifyMode m) {
@@ -224,12 +213,22 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
       for (var n = 1; n <= days; n++)
         Builder(builder: (_) {
           final d = DateTime(_month.year, _month.month, n);
-          final on = editable ? s.custom.contains(d) : s.allows(d);
-          final isStart = !editable && s.start != null && NotifySchedule.day(s.start!) == d;
+          // минулі дні - тьмяні й не натискаються: відлік завжди від сьогодні
+          final past = d.isBefore(today);
+          final on = !past && (editable ? s.custom.contains(d) : s.allows(d));
+          final cycle = s.mode == NotifyMode.w52 || s.mode == NotifyMode.w22;
+          final isStart = cycle && s.start != null && NotifySchedule.day(s.start!) == d;
           return GestureDetector(
             key: ValueKey('notif-day-$n'),
             behavior: HitTestBehavior.opaque,
-            onTap: editable ? () => _toggleDay(d) : null,
+            // «Довільно» - день так/ні; 5/2 і 2/2 - відлік із цього дня
+            onTap: past
+                ? null
+                : editable
+                    ? () => _toggleDay(d)
+                    : cycle
+                        ? () => _setStart(d)
+                        : null,
             child: Center(
               child: Container(
                 width: 36,
@@ -246,7 +245,11 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                 ),
                 child: Text('$n',
                     style: TextStyle(
-                        color: on ? const Color(0xFF1D1611) : AppColors.text,
+                        color: on
+                            ? const Color(0xFF1D1611)
+                            : past
+                                ? AppColors.textMuted.withValues(alpha: 0.45)
+                                : AppColors.text,
                         fontSize: 13,
                         fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
               ),
@@ -331,12 +334,14 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                     TourTarget(
                       'notif-times',
                       child: Column(children: [
-                        _timeRow(tr.notifRound, tr.notifRoundHint, s.morning,
-                            (m) => _s = s.copyWith(morning: m),
-                            key: const ValueKey('notif-morning')),
-                        _timeRow(tr.notifRepeatName, tr.notifRepeatHint, s.repeat,
-                            (m) => _s = s.copyWith(repeat: m),
-                            key: const ValueKey('notif-repeat')),
+                        TourTarget('notif-morning-row',
+                            child: _timeRow(tr.notifRound, tr.notifRoundHint, s.morning,
+                                (m) => _s = s.copyWith(morning: m),
+                                key: const ValueKey('notif-morning'))),
+                        TourTarget('notif-repeat-row',
+                            child: _timeRow(tr.notifRepeatName, tr.notifRepeatHint, s.repeat,
+                                (m) => _s = s.copyWith(repeat: m),
+                                key: const ValueKey('notif-repeat'))),
                       ]),
                     ),
                     ],
@@ -354,35 +359,10 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                           NotifyMode.custom => tr.notifHintCustom,
                         },
                         style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-                    if (s.mode == NotifyMode.w52 || s.mode == NotifyMode.w22)
-                      InkWell(
-                        key: const ValueKey('notif-start'),
-                        onTap: _pickStart,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: Row(children: [
-                            Expanded(
-                                child: Text(tr.notifStartFrom,
-                                    style: TextStyle(color: AppColors.text, fontSize: 15))),
-                            Text(formatDdMmYyyy(s.start ?? DateTime.now()),
-                                style: TextStyle(
-                                    color: AppColors.create,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700)),
-                          ]),
-                        ),
-                      ),
                   ])),
-                  // «Щодня» - усі дні, календар зайвий; в інших режимах він
-                  // показує, у які дні прийдуть сповіщення
-                  // урок (крок «календар») - календар і на «Щодня»: видно, що позначено всі дні
-                  if (s.enabled)
-                    ValueListenableBuilder<String?>(
-                      valueListenable: GuideHost.ringTarget,
-                      builder: (_, t, __) => s.mode != NotifyMode.daily || t == 'notif-cal'
-                          ? TourTarget('notif-cal', child: _card([_calendar(s)]))
-                          : const SizedBox.shrink(),
-                    ),
+                  // календар - завжди (і на «Щодня»): режим лише по-різному
+                  // підсвічує дні, відлік - від сьогодні
+                  if (s.enabled) TourTarget('notif-cal', child: _card([_calendar(s)])),
                   // урок: запас на висоту картки пасічника - цілі прокручуються вище за неї
                   const LessonSlack(),
                 ]),

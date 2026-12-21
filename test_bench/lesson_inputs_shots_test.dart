@@ -305,6 +305,56 @@ void main() {
       await snap(tester, 'tutorial_offer_params');
     });
 
+    testWidgets('$tag урок «Налаштування»: ободок по обрису, календар', (tester) async {
+      size = s;
+      await phone(tester);
+      await openTutorial(tester);
+      // «Налаштування» - і назва розділу «Навчання», і назва уроку: спершу розгорнути розділ
+      final header = find.descendant(
+          of: find.byKey(const ValueKey('lessons-section-settings')), matching: find.byType(InkWell));
+      await tester.ensureVisible(header.first);
+      await settle(tester, 2);
+      await tester.tap(header.first);
+      await settle(tester, 2);
+      await tester.ensureVisible(find.text('Налаштування').last);
+      await tester.tap(find.text('Налаштування').last);
+      await settle(tester, 12);
+      Finder target(String n) => find.byWidgetPredicate((w) => w is TourTarget && w.name == n);
+      await snap(tester, 'set_0_menu');
+      await tester.tap(target('apiaries-menu'));
+      await settle(tester, 8);
+      await snap(tester, 'set_1_settings');
+      await tester.tap(target('nav-settings-row'));
+      await settle(tester, 8);
+      await snap(tester, 'set_2_general');
+      await tester.tap(target('nav-set-look'));
+      await settle(tester, 10);
+      await snap(tester, 'set_3_language');
+      await nextGuided(tester);
+      await snap(tester, 'set_4_start');
+      await nextGuided(tester);
+      await snap(tester, 'set_5_notif');
+      await tester.tap(target('settings-notifications'));
+      await settle(tester, 8);
+      await snap(tester, 'set_6_enable');
+      await tester.tap(find.byKey(const ValueKey('notif-enabled')));
+      await settle(tester, 8);
+      await snap(tester, 'set_7_morning');
+      await nextGuided(tester);
+      await snap(tester, 'set_8_repeat');
+      await nextGuided(tester);
+      await snap(tester, 'set_9_days');
+      await nextGuided(tester);
+      await snap(tester, 'set_10_cal');
+      for (final m in ['w52', 'w22', 'custom']) {
+        await tester.tap(find.byKey(ValueKey('notif-mode-$m')), warnIfMissed: false);
+        await settle(tester, 4);
+        await snap(tester, 'set_10_cal_$m');
+      }
+      await nextGuided(tester);
+      await snap(tester, 'set_11_save');
+    });
+
     testWidgets('$tag «Склад»: нова номенклатура і списання', (tester) async {
       size = s;
       await phone(tester);

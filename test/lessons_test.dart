@@ -13,6 +13,7 @@ import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/tutorial/lessons.dart';
 import 'package:apiary/tutorial/lesson.dart';
 import 'package:apiary/screens/parameters_screen.dart';
+import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/notify_settings_screen.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/screens/settings_screen.dart';
@@ -423,12 +424,13 @@ void main() {
     await tester.tap(header.first);
     await settle(tester, 2);
     await startGuided(tester, 'Налаштування');
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    // урок починається в «Моїх пасіках»
+    expect(find.byType(ApiaryListScreen), findsOneWidget);
     expect(step(tester), 0, reason: said(tester));
-    expect(find.textContaining('Торкнись'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Налаштування - у меню'), findsOneWidget, reason: said(tester));
     // перший крок уроку - без «Назад»
     expect(find.byKey(const ValueKey('lesson-back')), findsNothing);
-    final menu = find.byWidgetPredicate((w) => w is TourTarget && w.name == 'settings-menu');
+    final menu = find.byWidgetPredicate((w) => w is TourTarget && w.name == 'apiaries-menu');
     await tester.tap(menu);
     await settle(tester, 8);
     expect(step(tester), 1, reason: said(tester));
@@ -448,44 +450,53 @@ void main() {
     expect(step(tester), 0, reason: said(tester));
     await tester.tap(menu);
     await settle(tester, 8);
+    // «Налаштування» в меню розгортає підрозділи
+    await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'nav-settings-row'));
+    await settle(tester, 8);
+    expect(step(tester), 2, reason: said(tester));
     await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'nav-set-look'));
     await settle(tester, 8);
     expect(find.byType(Drawer), findsNothing);
-    expect(step(tester), 2, reason: said(tester));
-    expect(find.textContaining('українська чи англійська'), findsOneWidget, reason: said(tester));
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(step(tester), 3, reason: said(tester));
+    expect(find.textContaining('мова'), findsWidgets, reason: said(tester));
     expect(AppTextScale.effective, AppTextScale.levels.last, reason: 'урок - на найбільшому шрифті');
     await next(tester);
-    // кроку про шрифт немає (вибору розміру немає) - одразу сповіщення:
-    // типово вимкнені, торкнись - відкриється екран, увімкни й налаштуй
+    // новий крок - початковий екран
+    expect(step(tester), 4, reason: said(tester));
+    expect(find.textContaining('Початковий екран'), findsWidgets, reason: said(tester));
+    await next(tester);
     expect(find.textContaining('розмір шрифту'), findsNothing, reason: said(tester));
-    expect(step(tester), 3, reason: said(tester));
+    expect(step(tester), 5, reason: said(tester));
     expect(find.text('Вимкнено'), findsOneWidget);
     await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'settings-notifications'));
     await settle(tester, 8);
-    expect(step(tester), 4, reason: said(tester));
+    expect(step(tester), 6, reason: said(tester));
     expect(find.byKey(const ValueKey('notif-enabled')), findsOneWidget);
     // вимкнено - час і дні сховані, лише перемикач
     expect(find.byKey(const ValueKey('notif-morning')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('notif-enabled')));
     await settle(tester, 8);
     expect(find.byKey(const ValueKey('notif-morning')), findsOneWidget);
-    // увімкнув - крок «Час» (лише розповідь), далі - «У які дні» (теж без вибору)
-    expect(step(tester), 5, reason: said(tester));
-    await next(tester);
-    expect(step(tester), 6, reason: said(tester));
-    // календар на «Щодня» поза кроком календаря не показується
-    expect(find.byKey(const ValueKey('notif-day-1')), findsNothing);
-    await next(tester);
-    // 7 - календар: видно й на «Щодня»
+    // увімкнув - «Зранку», «Удень» (кожне окремим кроком), «У які дні», календар
     expect(step(tester), 7, reason: said(tester));
-    expect(find.textContaining('календарі'), findsOneWidget, reason: said(tester));
-    expect(find.byKey(const ValueKey('notif-day-1')), findsOneWidget);
+    expect(find.textContaining('Зранку'), findsOneWidget, reason: said(tester));
     await next(tester);
     expect(step(tester), 8, reason: said(tester));
+    expect(find.textContaining('Удень'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    expect(step(tester), 9, reason: said(tester));
+    // календар - завжди, і на «Щодня»
+    expect(find.byKey(const ValueKey('notif-day-1')), findsOneWidget);
+    await next(tester);
+    expect(step(tester), 10, reason: said(tester));
+    expect(find.textContaining('календарі'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    expect(step(tester), 11, reason: said(tester));
     await tester.tap(find.byKey(const ValueKey('notif-save')));
     await settle(tester, 8);
     expect(find.byType(NotifySettingsScreen), findsNothing);
-    expect(step(tester), 9, reason: said(tester));
+    expect(step(tester), 12, reason: said(tester));
     expect(tester.takeException(), isNull);
   });
 
