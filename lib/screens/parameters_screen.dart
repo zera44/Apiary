@@ -1090,7 +1090,13 @@ class _ParametersScreenState extends State<ParametersScreen> {
     final ids = _folderIds('');
     // урок: параметр кроку - першим (вікно низьке, решта гортається)
     final first = _lesson == null ? null : (_lesson!.step == 14 ? _lesson!.data['param_id'] : _lessonVisit);
-    if (first != null && ids.remove(first)) ids.insert(0, first);
+    final total = ids.length;
+    // урок: у вікні лише параметр кроку (решта не потрібна, а гортання зсунуло б ціль із поля зору)
+    if (first != null && ids.contains(first)) {
+      ids
+        ..clear()
+        ..add(first);
+    }
     final mq = MediaQuery.of(context);
     return ValueListenableBuilder<double>(
       valueListenable: lessonBubbleTop,
@@ -1122,7 +1128,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
                       child: Text(tr.paramNoGroup,
                           style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold)),
                     ),
-                    Text('${ids.length}', style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+                    Text('$total', style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
                     IconButton(
                       key: const ValueKey('loose-close'),
                       tooltip: tr.close,
@@ -1133,6 +1139,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
                   Flexible(
                     child: ListView(
                       shrinkWrap: true,
+                      physics: _lesson == null ? null : const NeverScrollableScrollPhysics(),
                       children: [
                         // підказка гортається разом із рядками (вікно низьке); в уроці її немає - підказує картка
                         if (_lesson == null || ids.isEmpty)
