@@ -1283,7 +1283,7 @@ void main() {
   });
 
   testWidgets('параметри: тап по рядку - вікно дій; «Змінити назву» - поки немає записів', (tester) async {
-    await phone(tester);
+    await phone(tester, const Size(412, 1500));
     final aid = (await tester.runAsync(() => repo.addApiary('П')))!;
     final gid = (await tester.runAsync(
         () => repo.addGroup(aid, {'0,0': 'hive'}, 0, 0, groupLabel: 'Вулик 1')))!;
