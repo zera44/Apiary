@@ -1100,7 +1100,8 @@ class _ParametersScreenState extends State<ParametersScreen> {
         return Positioned(
           left: 0,
           right: 0,
-          bottom: _lesson == null ? 0 : (real > 0 ? real : _lift(context)),
+          // урок: над карткою пасічника із запасом (картка на кроці бува вищою, ніж була на мить раніше)
+          bottom: _lesson == null ? 0 : (real > 0 ? real + 44 : _lift(context) + 44),
           child: Material(
             key: const ValueKey('loose-panel'),
             color: AppColors.popupBg,
@@ -1129,15 +1130,17 @@ class _ParametersScreenState extends State<ParametersScreen> {
                       onPressed: _lesson != null ? null : () => setState(() => _looseOpen = false),
                     ),
                   ]),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(ids.isEmpty ? tr.looseEmpty : tr.looseHint,
-                        style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                  ),
                   Flexible(
                     child: ListView(
                       shrinkWrap: true,
                       children: [
+                        // підказка гортається разом із рядками (вікно низьке); в уроці її немає - підказує картка
+                        if (_lesson == null || ids.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text(ids.isEmpty ? tr.looseEmpty : tr.looseHint,
+                                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                          ),
                         for (final id in ids)
                           if (byId[id] != null)
                             Padding(
