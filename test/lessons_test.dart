@@ -1239,6 +1239,8 @@ void main() {
     await tester.pump();
     await g.moveBy(const Offset(0, 12));
     await settle(tester, 3);
+    expect(find.byKey(const ValueKey('loose-panel')), findsNothing, reason: 'тягнення не почалось; ${said(tester)}');
+    expect(find.byKey(const ValueKey('drop-+'), skipOffstage: false), findsOneWidget, reason: 'drop-+ поза екраном?');
     final nw = find.byKey(const ValueKey('drop-+'));
     expect(tester.getRect(nw).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top));
     await g.moveTo(tester.getCenter(nw));
