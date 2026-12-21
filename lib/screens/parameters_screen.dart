@@ -236,7 +236,8 @@ class _ParametersScreenState extends State<ParametersScreen> {
   bool _lockedBase(Parameter p) => p.isBase && targetType != null && p.baseType == targetType;
 
   /// Характеристика з замочком: обов'язкова, закріплена вгорі, без редагування.
-  bool _pinned(Parameter p) => _lockedBase(p) || (widget.catalog && p.isBase);
+  bool _pinned(Parameter p) =>
+      (_lockedBase(p) && p.baseKey != kLessonVisitKey) || (widget.catalog && p.isBase);
 
   bool _saving = false;
 
@@ -1156,7 +1157,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
                               child: ParamRow(
                                 param: byId[id]!,
                                 subtitle: _subtitle(byId[id]!),
-                                locked: false,
+                                locked: _lockedBase(byId[id]!),
                                 switchable: !widget.catalog,
                                 on: selected.contains(id),
                                 handle: _handle(byId[id]!),
