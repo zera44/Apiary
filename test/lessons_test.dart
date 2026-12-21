@@ -1240,7 +1240,10 @@ void main() {
     final gr = tester.getRect(grip('Періодичність обходу'));
     final pr = tester.getRect(find.byKey(const ValueKey('loose-panel')));
     final cr = tester.getRect(find.byType(LessonCard).last);
-    expect(pr.contains(gr.center), isTrue, reason: 'ручка $gr, вікно $pr, картка $cr');
+    final lv = find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byType(ListView));
+    final rw = find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byType(ParamRow));
+    final dbg = 'список ${tester.getRect(lv)}, рядок ${tester.getRect(rw)}, прокрутка ${tester.state<ScrollableState>(find.descendant(of: lv, matching: find.byType(Scrollable))).position.pixels}';
+    expect(pr.contains(gr.center), isTrue, reason: 'ручка $gr, вікно $pr, картка $cr; $dbg');
     expect(grip('Періодичність обходу').hitTestable(), findsOneWidget, reason: 'ручка $gr, вікно $pr, картка $cr');
     final g = await tester.startGesture(tester.getCenter(grip('Періодичність обходу')));
     await tester.pump();
