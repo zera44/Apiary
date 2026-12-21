@@ -1310,6 +1310,7 @@ void main() {
     await tester.ensureVisible(find.text('Настрій'));
     await tester.tap(find.text('Настрій'));
     await settle(tester);
+    expect(find.text('Змінити назву'), findsOneWidget, reason: find.byType(Text).evaluate().map((e) => (e.widget as Text).data).join(' | '));
     await tester.tap(find.text('Змінити назву'));
     await settle(tester);
     expect(find.text('Редагувати параметр'), findsOneWidget);
