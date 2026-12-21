@@ -135,14 +135,27 @@ LessonCue? paramsLessonScript(LessonController c) {
         _t(tr.lp7b),
       ]);
     case 8:
-      return LessonCue(screen: 'params', pic: LessonPic.surprised, highlight: const ['new-group'], text: [
+      // нові параметри лежать у папці «Без групи» (кут екрана)
+      return LessonCue(screen: 'params', pic: LessonPic.surprised, highlight: const ['loose-folder'], text: [
         _t(tr.lp8a),
-        _h(tr.lp8b),
-        _t(' '),
-        _h(tr.quoted(kVisitsGroup)),
+        _h(tr.quoted(tr.lp8b)),
         _t('.'),
       ]);
     case 9:
+      // характеристика обходу - у новій групі: у вікні «Без групи» узяти за ручку ⋮⋮
+      return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-visit-grip'], text: [
+        _t(tr.lp10a),
+        _h(tr.quoted(c.data['visit'] ?? tr.lessonVisitParam)),
+        _t('.'),
+      ]);
+    case 10:
+      // тягне: папки, «Нова група…» в ободку - відпустити на ній
+      return LessonCue(screen: 'params', pic: LessonPic.thinking, allowAll: true, highlight: const ['drop-new'], text: [
+        _t(tr.lpDragTo),
+        _h(tr.quoted(tr.groupNewDots)),
+        _t(tr.lpDragHold),
+      ]);
+    case 11:
       return LessonCue(
         screen: 'group-form',
         pic: LessonPic.thinking,
@@ -153,25 +166,6 @@ LessonCue? paramsLessonScript(LessonController c) {
             : const ['group-field'],
         text: [_t(tr.lpNameShort), _h(tr.quoted(kVisitsGroup)), _t('.')],
       );
-    case 10:
-      // характеристика обходу - перенести в «Огляд»: узяти за ручку ⋮⋮
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-visit-grip'], text: [
-        _t(tr.lp10a),
-        _h(tr.quoted(c.data['visit'] ?? tr.lessonVisitParam)),
-        _t('.'),
-      ]);
-    case 11:
-      // тягне: папки згорнуті, «Огляд» в ободку - потримати, щоб розкрилась
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, allowAll: true, highlight: const ['drop-visits'], text: [
-        _t(tr.lpDragTo),
-        _h(tr.quoted(kVisitsGroup)),
-        _t(tr.lpDragHold),
-      ]);
-    case 12:
-      // «Огляд» розкрито: відпустити в потрібне місце
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, allowAll: true, highlight: const ['drop-visits'], text: [
-        _t(tr.lpDropHere),
-      ]);
     case 13:
       return LessonCue(
         screen: 'params',
@@ -213,8 +207,7 @@ LessonCue? paramsLessonScript(LessonController c) {
 int _paramsCheckpoint(int s) => switch (s) {
       <= 2 => 1,
       >= 3 && <= 6 => 3,
-      9 => 8,
-      >= 10 && <= 12 => 10,
+      >= 9 && <= 12 => 9,
       > 16 => 16,
       _ => s,
     };
@@ -234,10 +227,10 @@ LessonBackPlan? _paramsBack(int s) {
     5 || 6 => lessonBack(s - 1, scr, fallback: 3),
     7 => lessonBack(3, re), // створеного параметра ще немає
     8 => lessonBack(7, same),
-    9 => lessonBack(8, pop), // вікно нової групи закрите
-    10 => lessonBack(8, re), // групи «Обходи» ще немає
-    11 || 12 => lessonBack(10, same), // тягнення скасовано - знову «Візьми за ⋮⋮»
-    13 => lessonBack(10, re), // характеристика ще не в «Обходах»
+    9 => lessonBack(8, same), // вікно «Без групи» закривається (екран за кроком)
+    10 => lessonBack(9, same), // тягнення скасовано - знову «Візьми за ⋮⋮»
+    11 => lessonBack(9, pop), // вікно нової групи закрите
+    13 => lessonBack(9, re), // характеристика ще не в «Огляді»
     14 => lessonBack(13, same),
     15 => lessonBack(14, re), // параметр знову в картці
     16 => lessonBack(15, re), // знову «Таблиця параметрів»
@@ -276,13 +269,11 @@ Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
       await repo.setAttachedParameters([...ids, pid], hive.entity);
     }
   }
-  if (step >= 10) {
-    // «Періодичність обходу» перенесена в «Обходи» (крок 12)
+  if (step >= 13) {
+    // «Періодичність обходу» перенесена в нову групу «Огляд» (крок 11)
     final ids = <String>[];
-    if (step >= 13) {
-      final id = await repo.baseParameterId('hive', kLessonVisitKey);
-      if (id != null) ids.add(id);
-    }
+    final id = await repo.baseParameterId('hive', kLessonVisitKey);
+    if (id != null) ids.add(id);
     await repo.setParamGroups([ParamGroup(id: 'lesson-visits', name: kVisitsGroup, ids: ids)]);
   }
   return (await repo.getApiary(aid))!;

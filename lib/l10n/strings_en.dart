@@ -2125,6 +2125,14 @@ class AppStringsEn extends AppStrings {
   @override
   String get paramNoGroup => 'No group';
   @override
+  String get groupGeneral => 'General';
+  @override
+  String get looseTip => 'No group';
+  @override
+  String get looseHint => 'Tap a parameter for actions and group choice. Or grab its handle and drag.';
+  @override
+  String get looseEmpty => 'Every parameter is in a group.';
+  @override
   String get paramAlwaysSuffix => ' · always on';
   @override
   String get paramActHistory => 'Record history';
@@ -2143,9 +2151,9 @@ class AppStringsEn extends AppStrings {
   @override
   String paramShowInCard(String name) => '$name: show on the card';
   @override
-  String get lpDragTo => 'Drag onto the folder ';
+  String get lpDragTo => 'Drag onto ';
   @override
-  String get lpDragHold => ' and hold.';
+  String get lpDragHold => '.';
   @override
   String get lpDropHere => 'Let go where you want.';
   @override
@@ -2580,9 +2588,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp7b => ' is already on the hive card.';
   @override
-  String get lp8a => 'Goodness, what a mess! Quickly create ';
+  String get lp8a => 'Goodness, what a mess! Tap the folder ';
   @override
-  String get lp8b => 'a new group';
+  String get lp8b => 'No group';
   @override
   String get lp9a => 'Name it ';
   @override

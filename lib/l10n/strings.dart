@@ -1010,6 +1010,10 @@ abstract class AppStrings {
   String paramDeleted(String name);
   String get paramTableOther;
   String get paramNoGroup;
+  String get groupGeneral;
+  String get looseTip;
+  String get looseHint;
+  String get looseEmpty;
   String get paramAlwaysSuffix;
   String get paramActHistory;
   String get paramActMove;

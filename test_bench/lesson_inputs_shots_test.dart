@@ -242,10 +242,19 @@ void main() {
     testWidgets('$tag «Нова група»: назва', (tester) async {
       size = s;
       await phone(tester);
-      await resumeAt(tester, 'params', 'Групи показників', 8);
+      await resumeAt(tester, 'params', 'Групи показників', 9);
       await tester.pump(const Duration(milliseconds: 600));
       await settle(tester);
-      await tester.tap(find.text('+ Група'));
+      // вікно «Без групи» → тягнемо на «Нова група…» → вікно назви
+      final gripV = find.descendant(
+          of: find.widgetWithText(ParamRow, 'Періодичність обходу'), matching: find.byIcon(TablerIcons.grip_vertical));
+      final gd = await tester.startGesture(tester.getCenter(gripV));
+      await tester.pump();
+      await gd.moveBy(const Offset(0, 12));
+      await settle(tester, 3);
+      await gd.moveTo(tester.getCenter(find.byKey(const ValueKey('drop-+'))));
+      await tester.pump();
+      await gd.up();
       await settle(tester, 8);
       await snap(tester, 'group_name');
       final before = cardBottom(tester);
@@ -316,7 +325,7 @@ void main() {
       size = s;
       await phone(tester);
       await tester.runAsync(() => repo.setMeta('lesson_params',
-          jsonEncode({'step': 10, 'data': {'param': 'Кількість рамок з медом'}})));
+          jsonEncode({'step': 9, 'data': {'param': 'Кількість рамок з медом'}})));
       await openTutorial(tester);
       await openSectionWith(tester, 'Групи показників');
       await tester.ensureVisible(find.text('Групи показників').last);
@@ -332,16 +341,16 @@ void main() {
       await g.moveBy(const Offset(0, 12));
       await settle(tester, 3);
       await snap(tester, 'drag_11_folders');
-      final ogl = find.ancestor(of: find.text('Огляд'), matching: find.byWidgetPredicate((w) =>
-          w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('drop-'))).first;
-      await g.moveTo(tester.getCenter(ogl));
+      await g.moveTo(tester.getCenter(find.byKey(const ValueKey('drop-+'))));
       await tester.pump(const Duration(milliseconds: 400));
       await snap(tester, 'drag_11_hold');
-      await tester.pump(const Duration(milliseconds: 600));
-      await tester.pump();
-      await snap(tester, 'drag_12_open');
       await g.up();
-      await settle(tester, 6);
+      await settle(tester, 8);
+      await snap(tester, 'drag_12_dialog');
+      await tester.enterText(find.byType(TextField).first, 'Огляд');
+      await settle(tester, 3);
+      await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+      await settle(tester, 8);
       await snap(tester, 'drag_13_done');
     });
 

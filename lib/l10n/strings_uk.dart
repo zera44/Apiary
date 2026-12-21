@@ -2126,6 +2126,14 @@ class AppStringsUk extends AppStrings {
   @override
   String get paramNoGroup => 'Без групи';
   @override
+  String get groupGeneral => 'Загальне';
+  @override
+  String get looseTip => 'Без групи';
+  @override
+  String get looseHint => 'Торкнись параметра - дії та вибір групи. Або візьми за ручку й перетягни.';
+  @override
+  String get looseEmpty => 'Усі параметри в групах.';
+  @override
   String get paramAlwaysSuffix => ' · завжди є';
   @override
   String get paramActHistory => 'Історія записів';
@@ -2144,9 +2152,9 @@ class AppStringsUk extends AppStrings {
   @override
   String paramShowInCard(String name) => '$name: показувати в картці';
   @override
-  String get lpDragTo => 'Тягни на папку ';
+  String get lpDragTo => 'Тягни на ';
   @override
-  String get lpDragHold => ' і потримай.';
+  String get lpDragHold => '.';
   @override
   String get lpDropHere => 'Відпусти там, де хочеш.';
   @override
@@ -2582,9 +2590,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp7b => ' вже в картці вулика.';
   @override
-  String get lp8a => 'Боже, який безлад! Швиденько створи ';
+  String get lp8a => 'Боже, який безлад! Торкнись папки ';
   @override
-  String get lp8b => 'нову групу';
+  String get lp8b => 'Без групи';
   @override
   String get lp9a => 'Назви її ';
   @override

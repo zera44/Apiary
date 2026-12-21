@@ -788,11 +788,13 @@ void main() {
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
     await settle(tester);
     expect(find.text('Огляд'), findsOneWidget);
-    expect(find.text('Без групи'), findsOneWidget);
-    expect(find.text('+ Група'), findsOneWidget);
+    expect(find.text('Загальне'), findsOneWidget); // закріплена група
+    expect(find.text('+ Група'), findsNothing);
+    // обов'язкові (із замочком) лежать у «Загальному», в інших групах їх не показуємо
+    final base = (await tester.runAsync(() => repo.baseParameterIds('hive')))!.toSet();
     expect(
         find.descendant(of: find.byKey(const ValueKey('param-section-g1')), matching: find.byType(ParamRow)),
-        findsNWidgets(chosen.length));
+        findsNWidgets(chosen.where((id) => !base.contains(id)).length));
     expect(tester.takeException(), isNull);
   });
 
