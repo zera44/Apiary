@@ -434,6 +434,8 @@ void main() {
       await tester.runAsync(() => repo.addApiary('Пасіка 1'));
       final a = (await tester.runAsync(() => repo.listApiaries()))!.first;
       AppTextScale.lessons.value = 1; // урок - найбільший шрифт
+      VoiceInputHost.basicsLesson = true; // «Базові поняття»: тут підказка про мікрофон
+      addTearDown(() => VoiceInputHost.basicsLesson = false);
       await tester.pumpWidget(wrap(Scaffold(
         body: Builder(
             builder: (ctx) => Center(

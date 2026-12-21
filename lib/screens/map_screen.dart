@@ -19,6 +19,7 @@ import '../services/reminders.dart';
 import '../ui/apiary_settings.dart';
 import '../tutorial/auto_lessons.dart';
 import '../ui/app_drawer.dart';
+import '../ui/voice_input_bar.dart';
 import '../ui/characteristics_panel.dart';
 import '../ui/common.dart';
 import '../ui/date_picker.dart' show formatDdMmYyyy;
@@ -668,6 +669,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       ..addListener(() => setState(() {}));
     repo.notesChanges.addListener(_loadNotesCount);
     if (widget.tutorial) LessonLevel.reset(); // «Базові поняття»: картка на одному рівні
+    if (widget.tutorial && widget.lesson == null) VoiceInputHost.basicsLesson = true; // лише тут підказка про мікрофон
     if (widget.tutorial && widget.resumeLesson != null) {
       _lesson = switch (widget.resumeLesson) {
         'round' => _Lesson.round,
@@ -786,6 +788,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       if (AppTextScale.lessons.value > 0) AppTextScale.lessons.value--;
     });
     }
+    if (widget.tutorial && widget.lesson == null) VoiceInputHost.basicsLesson = false;
     repo.notesChanges.removeListener(_loadNotesCount);
     widget.lesson?.removeListener(_onLessonStep);
     if (widget.lesson != null) lessonBubbleTop.removeListener(_keepHivesAboveBubble);

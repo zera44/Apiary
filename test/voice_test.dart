@@ -87,4 +87,14 @@ void main() {
     expect(find.byKey(const ValueKey('voice-mic')), findsNothing);
     expect(find.byType(TextField), findsOneWidget);
   });
+
+  test('підказка про мікрофон: лише в «Базових поняттях» і поза навчанням, якщо їх не проходили', () {
+    bool a(bool l, bool b, bool d) => VoiceInputHost.hintAllowed(inLesson: l, basics: b, basicsDone: d);
+    expect(a(true, true, false), isTrue); // «Базові поняття»
+    expect(a(true, true, true), isTrue); // повтор «Базових понять»
+    expect(a(true, false, false), isFalse); // будь-який інший урок
+    expect(a(true, false, true), isFalse);
+    expect(a(false, false, false), isTrue); // звичайна робота, навчання не проходили
+    expect(a(false, false, true), isFalse); // «Базові» пройдено - не показуємо
+  });
 }

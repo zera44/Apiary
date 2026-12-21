@@ -8,6 +8,8 @@ import 'package:vosk_flutter/vosk_flutter.dart';
 import '../data/repository.dart';
 import '../logic/spoken_numbers.dart';
 import '../services/voice_input.dart';
+import '../tutorial/auto_lessons.dart' show lessonDoneKey;
+import 'text_scale.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
 
@@ -61,6 +63,14 @@ class VoiceInputHost extends StatefulWidget {
   /// Ключ разової підказки (телефонний, «Скинути навчання» повертає її).
   static const hintKey = 'hint:voice';
 
+  /// Іде урок «Базові поняття» - лише в ньому підказка показується в навчанні.
+  static bool basicsLesson = false;
+
+  /// Де показувати разову підказку: в уроці - лише в «Базових поняттях»; поза
+  /// навчанням - лише якщо «Базові поняття» не проходили.
+  static bool hintAllowed({required bool inLesson, required bool basics, required bool basicsDone}) =>
+      inLesson ? basics : !basicsDone;
+
   /// Поля зі своїм мікрофоном (чат помічника): смужку над клавіатурою для
   /// них не показувати - інакше два мікрофони поруч.
   static final Expando<bool> _ownMic = Expando<bool>();
@@ -94,6 +104,14 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
 
   /// Разова підказка над смужкою: null - ще не знаємо, true - показати.
   bool? _hint;
+
+  /// «Базові поняття» вже пройдено - поза навчанням підказку не показуємо.
+  bool _basicsDone = false;
+
+  /// Підказка - у «Базових поняттях»; поза навчанням - лише якщо їх не проходили;
+  /// в інших уроках її немає.
+  bool get _hintAllowed => VoiceInputHost.hintAllowed(
+      inLesson: AppTextScale.lessons.value > 0, basics: VoiceInputHost.basicsLesson, basicsDone: _basicsDone);
   final _hintKey = GlobalKey();
   double _hintH = 0;
 
@@ -101,7 +119,13 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
     final r = VoiceInputHost.repo;
     if (r == null) return;
     final seen = await r.getMeta(VoiceInputHost.hintKey);
-    if (mounted) setState(() => _hint = seen == null);
+    final done = await r.getMeta(lessonDoneKey('basics')) != null;
+    if (mounted) {
+      setState(() {
+        _hint = seen == null;
+        _basicsDone = done;
+      });
+    }
   }
 
   void _hintSeen() {
@@ -115,6 +139,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadHint();
+    AppTextScale.lessons.addListener(_loadHint); // урок почався чи скінчився - «Базові» могли стати пройденими
     VoiceInput.instance.available().then((ok) {
       if (!mounted || !ok) return;
       setState(() => _available = true);
@@ -126,6 +151,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    AppTextScale.lessons.removeListener(_loadHint);
     FocusManager.instance.removeListener(_onFocus);
     _sub?.cancel();
     _limit?.cancel();
@@ -337,7 +363,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
     // «клавіатура відкрита» (viewInsets) не вмикалось хибно. Висоту смужки (і
     // разової підказки) бачать і ті, хто міряє клавіатуру напряму
     // (картка уроку над клавіатурою, вікна з полями - `keyboardInset`)
-    final hint = show && _hint == true && !listening;
+    final hint = show && _hint == true && _hintAllowed && !listening;
     if (hint) {
       // висота підказки - після кадру (текст переноситься по-різному)
       WidgetsBinding.instance.addPostFrameCallback((_) {
