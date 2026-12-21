@@ -1308,7 +1308,9 @@ void main() {
     await settle(tester);
     expect(find.text('Історія записів'), findsNothing);
     await tester.pump(const Duration(seconds: 1));
-    expect(tester.getRect(find.byKey(const ValueKey('loose-panel'))).bottom, lessThan(0), reason: 'вікно ${tester.getRect(find.byKey(const ValueKey('loose-panel')))} список ${tester.getRect(find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byType(ListView)))} рядки ${find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byType(ParamRow)).evaluate().map((e) => (e.renderObject! as RenderBox).localToGlobal(Offset.zero).dy).toList()}');
+    // вікно низьке - решта рядків гортається
+    await tester.drag(find.byKey(const ValueKey('loose-panel')), const Offset(0, -150));
+    await settle(tester);
     await tester.tap(find.text('Настрій'));
     await settle(tester);
     expect(find.text('Змінити назву'), findsOneWidget, reason: find.byType(Text).evaluate().map((e) => (e.widget as Text).data).join(' | '));
