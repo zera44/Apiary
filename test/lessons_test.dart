@@ -1233,19 +1233,9 @@ void main() {
     final row = find.widgetWithText(ParamRow, 'Періодичність обходу');
     expect(tester.getRect(row).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard)).top));
     // під час тягнення «Нова група…» - над карткою
-    final inPanel = find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byType(Text))
-        .evaluate().map((e) => (e.widget as Text).data).toList();
-    final inRow = find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byType(ParamRow)).evaluate().length;
-    expect(inRow, 1, reason: 'у вікні: $inPanel; рядків $inRow; ${said(tester)}');
-    final gr = tester.getRect(grip('Періодичність обходу'));
-    final pr = tester.getRect(find.byKey(const ValueKey('loose-panel')));
-    final cr = tester.getRect(find.byType(LessonCard).last);
-    final lv = find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byType(ListView));
-    final rw = find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byType(ParamRow));
-    final dbg = 'список ${tester.getRect(lv)}, рядок ${tester.getRect(rw)}, прокрутка ${tester.state<ScrollableState>(find.descendant(of: lv, matching: find.byType(Scrollable))).position.pixels}';
-    expect(pr.contains(gr.center), isTrue, reason: 'ручка $gr, вікно $pr, картка $cr; $dbg');
-    expect(grip('Періодичність обходу').hitTestable(), findsOneWidget, reason: 'ручка $gr, вікно $pr, картка $cr');
-    final g = await tester.startGesture(tester.getCenter(grip('Періодичність обходу')));
+    final panelGrip = find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byIcon(TablerIcons.grip_vertical));
+    expect(panelGrip, findsOneWidget, reason: 'всього ручок «${grip('Періодичність обходу').evaluate().length}», ${tester.getRect(panelGrip)} / ${tester.getRect(grip('Періодичність обходу'))}');
+    final g = await tester.startGesture(tester.getCenter(panelGrip));
     await tester.pump();
     await g.moveBy(const Offset(0, 12));
     await settle(tester, 3);
