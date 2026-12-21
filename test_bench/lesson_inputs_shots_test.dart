@@ -14,7 +14,7 @@ import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/services/voice_input.dart';
 import 'package:apiary/ui/apiary_settings.dart';
 import 'package:apiary/ui/voice_input_bar.dart';
-import 'package:apiary/ui/common.dart' show HoneyRing;
+import 'package:apiary/ui/common.dart' show HoneyRing, PillButton;
 import 'package:apiary/ui/fill_values_dialog.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/guide_bubble.dart';
