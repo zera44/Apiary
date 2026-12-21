@@ -1307,6 +1307,7 @@ void main() {
     await tester.tapAt(const Offset(200, 80)); // поза вікном - закрити
     await settle(tester);
     expect(find.text('Історія записів'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
     await tester.ensureVisible(find.text('Настрій'));
     await tester.tap(find.text('Настрій'));
     await settle(tester);
