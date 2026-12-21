@@ -411,6 +411,11 @@ void main() {
       await snap(tester, 'stock_name');
       await keyboard(tester, true, field: find.byType(TextField).first);
       await snap(tester, 'stock_name_kb', kb: true);
+      VoiceInputHost.debugSpeech.value = 'Корпус триста перший з двома нижніми рамками і запасною маткою'; // довге - у два рядки
+      await settle(tester, 3);
+      await snap(tester, 'stock_name_listen_long', kb: true);
+      VoiceInputHost.debugSpeech.value = null;
+      await settle(tester, 3);
       await tester.enterText(find.byType(TextField).first, 'Корпус 300-й');
       await keyboard(tester, false);
       await snap(tester, 'stock_unit');
@@ -448,6 +453,14 @@ void main() {
       await snap(tester, 'round_days');
       await keyboard(tester, true, field: find.byKey(const ValueKey('round-days-field')));
       await snap(tester, 'round_days_kb', kb: true);
+      VoiceInputHost.debugSpeech.value = ''; // слухає, ще нічого не сказано
+      await settle(tester, 3);
+      await snap(tester, 'round_days_listen', kb: true);
+      VoiceInputHost.debugSpeech.value = 'сім';
+      await settle(tester, 3);
+      await snap(tester, 'round_days_listen_text', kb: true);
+      VoiceInputHost.debugSpeech.value = null;
+      await settle(tester, 3);
       await tester.enterText(find.byKey(const ValueKey('round-days-field')), '7');
       await keyboard(tester, false);
       await snap(tester, 'round_save');

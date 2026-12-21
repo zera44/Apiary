@@ -66,6 +66,9 @@ class VoiceInputHost extends StatefulWidget {
   /// Іде урок «Базові поняття» - лише в ньому підказка показується в навчанні.
   static bool basicsLesson = false;
 
+  /// Лише для знімків: null - як є; '' - «слухає», нічого не сказано; текст - слухає й розпізнав його.
+  static final ValueNotifier<String?> debugSpeech = ValueNotifier(null);
+
   /// Де показувати разову підказку: в уроці - лише в «Базових поняттях»; поза
   /// навчанням - лише якщо «Базові поняття» не проходили.
   static bool hintAllowed({required bool inLesson, required bool basics, required bool basicsDone}) =>
@@ -115,6 +118,10 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
   final _hintKey = GlobalKey();
   double _hintH = 0;
 
+  void _debugRebuild() {
+    if (mounted) setState(() {});
+  }
+
   Future<void> _loadHint() async {
     final r = VoiceInputHost.repo;
     if (r == null) return;
@@ -139,6 +146,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadHint();
+    VoiceInputHost.debugSpeech.addListener(_debugRebuild);
     AppTextScale.lessons.addListener(_loadHint); // урок почався чи скінчився - «Базові» могли стати пройденими
     VoiceInput.instance.available().then((ok) {
       if (!mounted || !ok) return;
@@ -151,6 +159,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    VoiceInputHost.debugSpeech.removeListener(_debugRebuild);
     AppTextScale.lessons.removeListener(_loadHint);
     FocusManager.instance.removeListener(_onFocus);
     _sub?.cancel();
@@ -356,7 +365,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final kb = mq.viewInsets.bottom;
-    final listening = _target != null;
+    final listening = _target != null || VoiceInputHost.debugSpeech.value != null;
     final show = _available && (listening || (_focused != null && kb > 0));
     // смужка над клавіатурою - для застосунку клавіатура вища на смужку; без
     // клавіатури (диктування триває) - смужка внизу як системна панель, щоб
@@ -443,7 +452,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
     final numeric = _focused != null && _isNumeric(_focused!.widget);
     final idle = !listening && dl == null && _message == null && !_busy;
     final text = listening
-        ? (_partial.isEmpty ? tr.voiceSpeak : _partial)
+        ? (((VoiceInputHost.debugSpeech.value ?? _partial)).isEmpty ? tr.voiceSpeak : (VoiceInputHost.debugSpeech.value ?? _partial))
         : dl != null
             ? (dl >= 1 ? tr.voiceUnpacking : tr.voiceDownloading((dl * 100).round()))
             : (_message ?? (numeric ? tr.voiceTapSayNumber : tr.voiceTapSay));
