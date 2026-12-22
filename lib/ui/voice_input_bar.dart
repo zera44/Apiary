@@ -11,6 +11,7 @@ import '../services/voice_input.dart';
 import '../tutorial/auto_lessons.dart' show lessonDoneKey;
 import 'text_scale.dart';
 import 'theme.dart';
+import 'whole_words.dart' show textWidthOf;
 import '../l10n/l10n.dart';
 
 /// Висота смужки з мікрофоном над клавіатурою: уся смужка - одна медова кнопка
@@ -63,16 +64,13 @@ class VoiceInputHost extends StatefulWidget {
   /// Ключ разової підказки (телефонний, «Скинути навчання» повертає її).
   static const hintKey = 'hint:voice';
 
-  /// Іде урок «Базові поняття» - лише в ньому підказка показується в навчанні.
-  static bool basicsLesson = false;
-
   /// Лише для знімків: null - як є; '' - «слухає», нічого не сказано; текст - слухає й розпізнав його.
   static final ValueNotifier<String?> debugSpeech = ValueNotifier(null);
 
-  /// Де показувати разову підказку: в уроці - лише в «Базових поняттях»; поза
-  /// навчанням - лише якщо «Базові поняття» не проходили.
-  static bool hintAllowed({required bool inLesson, required bool basics, required bool basicsDone}) =>
-      inLesson ? basics : !basicsDone;
+  /// Де показувати разову підказку: лише поза навчанням і лише якщо «Базові поняття»
+  /// не проходили. В уроці про мікрофон каже картка пасічника (дві картки одна над
+  /// одною закривали б поле й кнопки).
+  static bool hintAllowed({required bool inLesson, required bool basicsDone}) => !inLesson && !basicsDone;
 
   /// Поля зі своїм мікрофоном (чат помічника): смужку над клавіатурою для
   /// них не показувати - інакше два мікрофони поруч.
@@ -111,10 +109,9 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
   /// «Базові поняття» вже пройдено - поза навчанням підказку не показуємо.
   bool _basicsDone = false;
 
-  /// Підказка - у «Базових поняттях»; поза навчанням - лише якщо їх не проходили;
-  /// в інших уроках її немає.
+  /// Підказка - лише поза навчанням, якщо «Базові поняття» не проходили.
   bool get _hintAllowed => VoiceInputHost.hintAllowed(
-      inLesson: AppTextScale.lessons.value > 0, basics: VoiceInputHost.basicsLesson, basicsDone: _basicsDone);
+      inLesson: AppTextScale.lessons.value > 0, basicsDone: _basicsDone);
   final _hintKey = GlobalKey();
   double _hintH = 0;
 
@@ -251,9 +248,14 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
       _limit = Timer(const Duration(minutes: 2), _stop);
     } on PlatformException catch (e) {
       if (e.code == 'NOMODEL' || e.code == 'MODEL') {
-        // моделі немає або вона пошкоджена (плагін її прибрав) - скачати знову
-        _offer = true;
-        _say(tr.voiceModelBroken);
+        // моделі немає або вона пошкоджена (плагін її прибрав). Є в APK - наступний
+        // дотик розпакує її знову; немає - скачати
+        if (await VoiceInput.instance.modelOnPhone().catchError((Object _) => false)) {
+          _say(tr.voiceTryAgain);
+        } else {
+          _offer = true;
+          _say(tr.voiceModelBroken);
+        }
       } else {
         _say(tr.voiceUnavailable(e.message ?? e.code));
       }
@@ -435,11 +437,13 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
             Expanded(
               child: Text(tr.voiceHint, style: TextStyle(color: AppColors.text, fontSize: 14, height: 1.3)),
             ),
-            TextButton(
+            // хрестик, а не слово: текст на всю ширину - підказка вдвічі нижча
+            IconButton(
               key: const ValueKey('voice-hint-ok'),
+              tooltip: tr.voiceHintOk,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: _hintSeen,
-              child: Text(tr.voiceHintOk,
-                  style: TextStyle(color: AppColors.create, fontWeight: FontWeight.bold, fontSize: 15)),
+              icon: Icon(TablerIcons.x, color: AppColors.create, size: 24),
             ),
           ]),
         ),
@@ -455,6 +459,8 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
         ? (((VoiceInputHost.debugSpeech.value ?? _partial)).isEmpty ? tr.voiceSpeak : (VoiceInputHost.debugSpeech.value ?? _partial))
         : dl != null
             ? (dl >= 1 ? tr.voiceUnpacking : tr.voiceDownloading((dl * 100).round()))
+            : _offer
+            ? '${tr.download} · $kVoskModelMb ${tr.mbShort}'
             : (_message ?? (numeric ? tr.voiceTapSayNumber : tr.voiceTapSay));
     final honey = idle;
     final fg = honey ? const Color(0xFF2A1A05) : (listening ? AppColors.text : AppColors.textMuted);
@@ -472,7 +478,8 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   _hintSeen();
-                  listening ? _stop() : _start();
+                  // збірка без моделі: уся смужка - «Завантажити», а не вузька кнопка збоку
+                  listening ? _stop() : (_offer && dl == null ? _download() : _start());
                 },
                 child: Container(
                   height: kVoiceBarHeight - 8,
@@ -492,11 +499,15 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
                             color: listening || dl != null ? AppColors.danger : fg, size: 24),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(text,
+                      child: LayoutBuilder(builder: (context, box) => Text(
+                          // вузький екран: «…число» не вміщується рядком - коротше, а не обрізано
+                          idle && numeric && !_offer && textWidthOf(context, text, const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)) > box.maxWidth
+                              ? tr.voiceTapSay
+                              : text,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              color: fg, fontSize: 15, fontWeight: honey ? FontWeight.bold : FontWeight.normal)),
+                              color: fg, fontSize: 15, fontWeight: honey ? FontWeight.bold : FontWeight.normal))),
                     ),
                     if (listening)
                       Text(tr.voiceStop,
@@ -506,12 +517,6 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
               ),
             ),
           ),
-          if (_offer && dl == null)
-            TextButton(
-              key: const ValueKey('voice-download'),
-              onPressed: _download,
-              child: Text(tr.download, style: TextStyle(color: AppColors.create, fontWeight: FontWeight.bold)),
-            ),
         ]),
       ),
     );

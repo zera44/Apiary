@@ -356,6 +356,7 @@ abstract class AppStrings {
   String get voicePreparing;
   String get voiceNoMic;
   String get voiceModelBroken;
+  String get voiceTryAgain;
   String voiceUnavailable(String details);
   String get voiceModelReady;
   String get voiceDownloadPaused;
@@ -1490,6 +1491,7 @@ abstract class AppStrings {
   String get basicsRoundB;
   String get basicsRoundC;
   String get basicsRoundField;
+  String get basicsRoundFieldVoice;
   String get basicsParamsA;
   String get offerApiariesA;
   String get notifUnsavedTitle;

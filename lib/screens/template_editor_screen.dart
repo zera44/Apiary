@@ -44,7 +44,11 @@ class TemplateEditorScreen extends StatefulWidget {
   /// Новий шаблон, уже намальований (урок: «Назад» після збереження - шаблон
   /// знову в редакторі, ще не збережений).
   final ApiaryTemplate? draft;
-  const TemplateEditorScreen({super.key, required this.repo, this.templateId, this.lesson, this.draft});
+
+  /// Одразу вікно назви (урок: «Назад» після «Зберегти»).
+  final bool openName;
+  const TemplateEditorScreen(
+      {super.key, required this.repo, this.templateId, this.lesson, this.draft, this.openName = false});
   @override
   State<TemplateEditorScreen> createState() => _TemplateEditorScreenState();
 }
@@ -143,7 +147,9 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
   // урок «Шаблони»: «Назад» повертає плитки й режими редактора
   // ---------------------------------------------------------------------
 
-  final _lessonSnaps = <int, _LessonEdSnap>{};
+  /// Знімки живуть, поки йде урок: після «Зберегти» й «Назад» редактор новий, а кроки ті самі.
+  static final _snapsOf = Expando<Map<int, _LessonEdSnap>>();
+  Map<int, _LessonEdSnap> get _lessonSnaps => _snapsOf[_lesson!] ??= {};
 
   /// Новий крок - знімок редактора на його початку (після перебудови: крок
   /// міняється до того, як редактор застосує вибір).
@@ -171,6 +177,10 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
       moveMode = snap.moving;
       _drag = null;
     });
+    if (widget.draft != null && cells.isNotEmpty) {
+      final (cx, cy) = _cellsCenter();
+      grid.centerOnGrid(cx, cy);
+    }
     _afterChange();
     if (to == 7) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -215,6 +225,11 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     grid.centerOnGrid(cx, cy);
     setState(() {});
     _snapLessonStep(); // урок: знімок першого кроку в редакторі - з уже завантаженими плитками
+    if (widget.openName) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_save());
+      });
+    }
   }
 
   (double, double) _cellsCenter() {
@@ -823,6 +838,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
           title: tr.templateName,
           initial: title.trim().isEmpty ? tr.templateNew : title.trim(),
           dismissible: l == null,
+          // урок: клавіатура сама не відкривається - «Зберегти» видно
+          autofocus: l == null,
           wrap: l == null ? null : (d) => lessonDialog(l, 'template-name', d, drawToggle: false, hint: true),
           decorate: l == null
               ? null

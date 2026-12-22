@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -15,8 +16,10 @@ import '../screens/settings_screen.dart';
 import '../screens/stock_screen.dart';
 import '../screens/tutorial_screen.dart';
 import '../tutorial/guided.dart';
+import '../tutorial/lesson.dart' show kLessonReserve;
 import 'common.dart';
 import 'fin_drawer.dart';
+import 'guide_bubble.dart' show lessonBubbleTop;
 import 'qr_actions.dart';
 import 'settings_part.dart';
 import 'icons.dart';
@@ -86,6 +89,49 @@ class _NavDrawerState extends State<NavDrawer> {
       : widget.current == NavSection.qr
       ? NavSection.qr
       : null;
+
+  @override
+  void initState() {
+    super.initState();
+    GuideHost.ringTarget.addListener(_lessonStep);
+    // урок: меню щойно відкрилось знову («Назад») - розділ одразу розкритий, якщо крок про його пункт
+    if (GuideHost.ringTarget.value == 'nav-set-look' &&
+        context.findAncestorStateOfType<GuideHostState>() != null) {
+      _open = NavSection.settings;
+    }
+    if (widget.lessonOverlay) _keepSettingsTop(20);
+  }
+
+  @override
+  void dispose() {
+    GuideHost.ringTarget.removeListener(_lessonStep);
+    super.dispose();
+  }
+
+  /// Урок «Шаблони»: «Налаштування» - угорі списку, підрозділи під ним, над карткою
+  /// пасічника (кілька кадрів, поки картка й запас доходять до розміру).
+  void _keepSettingsTop(int frames) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      TourTarget.scrollToTop('nav-settings-row');
+      if (frames > 0) {
+        _keepSettingsTop(frames - 1);
+        WidgetsBinding.instance.scheduleFrame();
+      }
+    });
+  }
+
+  /// Урок «Налаштування», «Назад»: меню - рівно як на тому кроці (розділ згорнутий чи
+  /// розкритий).
+  void _lessonStep() {
+    if (!mounted || context.findAncestorStateOfType<GuideHostState>() == null) return;
+    final t = GuideHost.ringTarget.value;
+    if (t == 'nav-settings-row' && _open == NavSection.settings) {
+      setState(() => _open = null);
+    } else if (t == 'nav-set-look' && _open != NavSection.settings) {
+      setState(() => _open = NavSection.settings);
+    }
+  }
 
   void _go(BuildContext context, NavSection target) {
     if (target == NavSection.finances ||
@@ -364,7 +410,14 @@ class _NavDrawerState extends State<NavDrawer> {
                     onOther: () => setState(() => _open = null),
                   ),
                   // урок: запас на висоту картки - «Навчання» прокручується над нею
-                  const LessonSlack(),
+                  if (widget.lessonOverlay)
+                    ValueListenableBuilder<double>(
+                      valueListenable: lessonBubbleTop,
+                      builder: (context, top, _) => SizedBox(
+                          height: math.max(kLessonReserve, MediaQuery.sizeOf(context).height - top + 12)),
+                    )
+                  else
+                    const LessonSlack(),
                 ],
               ),
             ),

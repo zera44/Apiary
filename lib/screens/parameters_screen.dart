@@ -147,14 +147,49 @@ class _ParametersScreenState extends State<ParametersScreen> {
   void initState() {
     super.initState();
     _lesson?.addListener(_onLesson);
+    _lesson?.addBackHandler(_lessonBackTo);
     if (_lesson != null) lessonBubbleTop.addListener(_keepTargetAbove);
     final st = _lesson?.step ?? 0;
     _looseOpen = _lesson != null && _lessonLoose(st); // урок продовжили з кроку «Візьми за ручку»
     _init();
   }
 
+  /// Урок, «Назад» після «Зберегти»: те саме вікно знову відкрите й заповнене -
+  /// форма параметра (крок 6) чи назва групи (крок 11), а збережене скасоване.
+  bool _lessonBackTo(int to) {
+    final l = _lesson;
+    if (l == null || !mounted || params == null) return false;
+    if (to == 6 && l.step == 7) {
+      final id = l.data.remove('param_id');
+      setState(() {
+        if (id != null) {
+          selected.remove(id);
+          _hiding.add(id);
+          params!.removeWhere((p) => p.id == id);
+        }
+      });
+      if (id != null) unawaited(repo.deleteParameter(id));
+      final type = l.data['param_type'] ?? DataTypes.int_;
+      l.data['ptype'] = type;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_openForm(null, l.data['param'], l.data['param_unit'], type));
+      });
+      return true;
+    }
+    if (to == 11 && l.step == 13 && _lessonVisit != null) {
+      setState(() => groups.removeWhere((g) => g.name.trim().toLowerCase() == kVisitsGroup.toLowerCase()));
+      unawaited(repo.setParamGroups(groups));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_addGroup(moveId: _lessonVisit, initial: kVisitsGroup));
+      });
+      return true;
+    }
+    return false;
+  }
+
   @override
   void dispose() {
+    _lesson?.removeBackHandler(_lessonBackTo);
     _holdTimer?.cancel();
     _dragScroll.dispose();
     _lesson?.removeListener(_onLesson);
@@ -312,7 +347,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
   /// Тип даних змінюється, поки немає записів. Щоб перейти на інший тип
   /// пізніше, створюють новий параметр і переносять у нього історію (кнопка
   /// «Перенести історію…» у формі редагування).
-  Future<String?> _openForm([Parameter? param, String? presetName, String? presetUnit]) async {
+  Future<String?> _openForm([Parameter? param, String? presetName, String? presetUnit, String? presetType]) async {
     final isEdit = param != null;
     final isBase = param?.isBase ?? false;
     // тип можна змінити, поки в параметра немає жодного запису (базовим — ніколи)
@@ -331,6 +366,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
         param: param,
         presetName: presetName,
         presetUnit: presetUnit,
+        presetType: presetType,
         typeLocked: typeLocked,
         canDelete: !widget.catalog,
         lesson: l,
@@ -547,13 +583,28 @@ class _ParametersScreenState extends State<ParametersScreen> {
   }
 
   /// Нова група; [moveId] - параметр, який одразу перенести в неї.
-  Future<void> _addGroup({String? moveId}) async {
+  Future<void> _addGroup({String? moveId, String initial = ''}) async {
     final l = _lesson;
-    l?.data['gname'] = '';
+    l?.data['gname'] = initial;
+    final ctrl = TextEditingController();
+    bool named() => ctrl.text.trim().toLowerCase() == kVisitsGroup.toLowerCase();
+    // урок, «Назад» на «Зберегти»: спершу стирається назва, вікно лишається
+    final prevWithin = l?.backWithinStep;
+    bool within() {
+      if (l!.step != 11 || !named()) return prevWithin?.call() ?? false;
+      ctrl.clear();
+      l.data['gname'] = '';
+      l.refresh();
+      return true;
+    }
+
+    l?.backWithinStep = within;
     final name = await showTextPrompt(
       context,
       title: tr.groupNew,
-      initial: '',
+      initial: initial,
+      controller: ctrl,
+      autofocus: initial.isEmpty,
       dismissible: l == null,
       // урок: група має зватися «Обходи»
       validate: l == null
@@ -570,9 +621,12 @@ class _ParametersScreenState extends State<ParametersScreen> {
           ? null
           : (v) {
               l.data['gname'] = v;
+              // назву вписано - клавіатура ховається: «Зберегти» видно
+              if (named()) FocusManager.instance.primaryFocus?.unfocus();
               l.refresh();
             },
     );
+    if (l != null && l.backWithinStep == within) l.backWithinStep = prevWithin;
     if (name == null || name.trim().isEmpty || !mounted) {
       l?.advance(11, 9); // урок: вікно закрили - знову «Візьми за ручку»
       return;
@@ -1102,13 +1156,15 @@ class _ParametersScreenState extends State<ParametersScreen> {
     return ValueListenableBuilder<double>(
       valueListenable: lessonBubbleTop,
       builder: (context, top, _) {
-        // урок: вікно - над карткою пасічника
+        // урок: висота картки пасічника від низу
         final real = _lesson != null && top > 0 ? mq.size.height - mq.padding.bottom - top : 0.0;
+        // урок: вікно - суцільне до низу екрана, картка пасічника лежить поверх нього
+        // (запас знизу на її висоту), список з-під вікна не просвічує
+        final under = _lesson == null ? 0.0 : (real > 0 ? real : _lift(context)) + 24;
         return Positioned(
           left: 0,
           right: 0,
-          // урок: над карткою пасічника із запасом (картка на кроці бува вищою, ніж була на мить раніше)
-          bottom: _lesson == null ? 0 : (real > 0 ? real + 44 : _lift(context) + 44),
+          bottom: 0,
           child: Material(
             key: const ValueKey('loose-panel'),
             color: AppColors.popupBg,
@@ -1118,9 +1174,9 @@ class _ParametersScreenState extends State<ParametersScreen> {
             ),
             clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: mq.size.height * 0.45),
+              constraints: BoxConstraints(maxHeight: mq.size.height * 0.45 + under),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                padding: EdgeInsets.fromLTRB(12, 6, 12, 10 + under),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
                     Icon(TablerIcons.folder, color: AppColors.create, size: 22),
@@ -1639,6 +1695,7 @@ class ParamForm extends StatefulWidget {
   final Parameter? param;
   final String? presetName;
   final String? presetUnit;
+  final String? presetType;
   final bool typeLocked;
 
   /// «Видалити параметр» у формі (поза каталогом - там видаляють у вікні дій).
@@ -1649,6 +1706,7 @@ class ParamForm extends StatefulWidget {
     this.param,
     this.presetName,
     this.presetUnit,
+    this.presetType,
     this.typeLocked = false,
     this.canDelete = true,
     this.lesson,
@@ -1719,7 +1777,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
   final _option = TextEditingController();
   /// Урок «Групи показників»: тип нового параметра обирають самі (крок 5 каже,
   /// що назва й тип обов'язкові) - спершу жоден не обрано.
-  late String _type = widget.param?.dataType ?? (widget.lesson != null ? '' : DataTypes.text);
+  late String _type = widget.param?.dataType ?? widget.presetType ?? (widget.lesson != null ? '' : DataTypes.text);
   late List<String> _options = [...?widget.param?.options];
   String? _error;
   bool _nameError = false;

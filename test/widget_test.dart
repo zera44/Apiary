@@ -1170,6 +1170,32 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
+    // «Назад» - рівно на одну дію: «Зберегти» → вулички → матка → картка вулика
+    Future<void> oneBack(String expected) async {
+      await tester.tap(find.byKey(const ValueKey('lesson-back')).last);
+      for (var i = 0; i < 4; i++) {
+        await settle(tester);
+      }
+      expect(find.textContaining(expected), findsOneWidget, reason: 'після «Назад»');
+    }
+
+    expect(find.textContaining('як часто його робити'), findsOneWidget);
+    await oneBack('Я нагадаю');
+    await oneBack('скільки вуличок');
+    await oneBack('Огляд - це 30 секунд');
+    await oneBack('Це картка вулика');
+    await tester.tap(find.text('Оглянути'));
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    await tester.tap(find.byKey(const ValueKey('queen-color-Білий')));
+    await settle(tester);
+    await tester.tap(find.descendant(of: frames, matching: find.byIcon(TablerIcons.plus)));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('fill-save-inspection')));
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
     // крок про періодичність: квадрат із днями - тап, число, «Зберегти»
     expect(find.textContaining('як часто його робити'), findsOneWidget);
     await tester.tap(find.text('Далі'));
@@ -1195,6 +1221,20 @@ void main() {
     expect(find.textContaining('Не вистачає параметрів'), findsNothing);
     // базові поняття пройдено - спершу «основа Vulyk», без вибору пігулок
     expect(find.textContaining('Синя пігулка'), findsNothing);
+    expect(find.textContaining('основа Vulyk'), findsOneWidget);
+    // «Назад»: вікно знову на «Зберегти» → число стерте → квадрат із днями
+    await oneBack('Натисни «Зберегти»');
+    await oneBack('як часто робити обхід');
+    await oneBack('квадрата з днями');
+    await tester.tap(find.byKey(const ValueKey('map-round-days')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('round-days-field')), '7');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
     expect(find.textContaining('основа Vulyk'), findsOneWidget);
     // основа - кінець уроку: лише «Завершити», без «Далі»
     expect(find.text('Далі'), findsNothing);

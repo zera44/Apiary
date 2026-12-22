@@ -53,6 +53,9 @@ class _ModulesTabState extends State<ModulesTab> {
   Repository get repo => widget.repo;
 
   bool _voiceOnPhone = false;
+
+  /// Модель голосу вкладена в застосунок або вже скачана раніше - про завантаження мовчимо.
+  bool _voiceBuiltIn = false;
   bool _voiceLoading = false;
   double _voiceProgress = 0;
   bool _voiceFailed = false;
@@ -70,7 +73,12 @@ class _ModulesTabState extends State<ModulesTab> {
     } catch (_) {
       on = false;
     }
-    if (mounted) setState(() => _voiceOnPhone = on);
+    if (mounted) {
+      setState(() {
+        _voiceOnPhone = on;
+        _voiceBuiltIn = on;
+      });
+    }
   }
 
   Future<void> _downloadVoice() async {
@@ -138,6 +146,7 @@ class _ModulesTabState extends State<ModulesTab> {
   }
 
   Widget _voiceBox() {
+    if (_voiceBuiltIn) return const SizedBox.shrink();
     final mb = (kVoskModelMb * _voiceProgress).round();
     return Container(
       margin: const EdgeInsets.only(top: 12),

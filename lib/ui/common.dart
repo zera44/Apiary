@@ -972,10 +972,14 @@ Future<String?> showTextPrompt(BuildContext context,
     Widget Function(Widget dialog)? wrap,
     Widget Function(String which, Widget button)? decorate,
     void Function(String text)? onChanged,
+    TextEditingController? controller,
+    bool autofocus = true,
     bool dismissible = true}) {
   // початкова назва виділена: перше ж натискання клавіші замінює її
-  final ctrl = TextEditingController(text: initial)
+  final ctrl = (controller ?? TextEditingController())
+    ..text = initial
     ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
+  var touched = false;
   String? error;
   return showAppDialog<String>(
     context: context,
@@ -1001,7 +1005,15 @@ Future<String?> showTextPrompt(BuildContext context,
               'field',
               TextField(
                 controller: ctrl,
-                autofocus: true,
+                autofocus: autofocus,
+                // без автофокусу: перший дотик виділяє запропоновану назву - нову пишуть одразу
+                onTap: autofocus
+                    ? null
+                    : () {
+                        if (ctrl.text != initial || touched) return;
+                        touched = true;
+                        ctrl.selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
+                      },
                 style: TextStyle(color: AppColors.text),
                 onChanged: (v) {
                   if (error != null) setD(() => error = null);

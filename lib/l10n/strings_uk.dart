@@ -703,11 +703,13 @@ class AppStringsUk extends AppStrings {
   String voiceModelOnce(int mb) =>
       'Для голосу один раз завантаж модель ~$mb МБ (краще через Wi-Fi)';
   @override
-  String get voicePreparing => 'Готую розпізнавання…';
+  String get voicePreparing => 'Готую голос, кілька секунд…';
   @override
   String get voiceNoMic => 'Немає дозволу на мікрофон (Налаштування телефону → Дозволи)';
   @override
   String get voiceModelBroken => 'Модель голосу пошкоджена - завантаж її ще раз';
+  @override
+  String get voiceTryAgain => 'Не вийшло. Перевір вільне місце (450 МБ) і натисни ще раз';
   @override
   String voiceUnavailable(String details) => 'Голосовий ввід недоступний: $details';
   @override
@@ -1144,7 +1146,7 @@ class AppStringsUk extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Налаштування - у меню. Торкнись [«≡ Мої пасіки»].',
+        'Сьогодні поговоримо про налаштування. [Перейди у меню]!',
         'Обери [«Налаштування»].',
         'Тепер [«Загальне»].',
         'Тут [мова] застосунку.',
@@ -2541,9 +2543,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp1b => 'Натисни на вулик';
   @override
-  String get lp2a => 'Як бачиш - геть не густо. Додаймо нові ';
+  String get lp2a => 'Як бачиш, параметрів кіт наплакав. ';
   @override
-  String get lp2b => 'параметри';
+  String get lp2b => 'Додай нові';
   @override
   String get lp3a =>
       'Тут створюють параметри. Натисни ';
@@ -3105,6 +3107,8 @@ class AppStringsUk extends AppStrings {
   String get basicsRoundB => 'квадрата з днями';
   @override
   String get basicsRoundField => 'Вкажи, як часто робити обхід.';
+  @override
+  String get basicsRoundFieldVoice => 'Впиши число або натисни мікрофон і скажи.';
   @override
   String get basicsRoundC => ' в нижньому правому куті.';
   @override

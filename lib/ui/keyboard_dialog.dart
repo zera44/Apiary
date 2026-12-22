@@ -6,6 +6,9 @@ import 'common.dart' show HoneyRing;
 import 'guide_bubble.dart' show lessonBubbleTop;
 import 'voice_input_bar.dart' show VoiceInputHost;
 
+/// Урок: пауза в наборі числа, після якої вважаємо, що його дописали (клавіатура ховається).
+const kLessonTypingPause = Duration(seconds: 2);
+
 /// Вікно (діалог) з полями: клавіатура його не стискає й не зсуває - вікно лишається
 /// того самого розміру й на тому самому місці. Поле, у якому пишуть, - над клавіатурою
 /// (лише коли вона його закрила б, вікно піднімається рівно настільки); кнопки внизу

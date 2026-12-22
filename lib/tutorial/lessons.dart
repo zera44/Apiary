@@ -80,7 +80,7 @@ LessonCue? paramsLessonScript(LessonController c) {
       return LessonCue(screen: 'map', highlight: const ['panel-params'], allow: const ['panel'], text: [
         _t(tr.lp2a),
         _h(tr.lp2b),
-        _t('!'),
+        _t('.'),
       ]);
     case 3:
       return LessonCue(screen: 'params', pic: LessonPic.blueprint, highlight: const ['param-create'], text: [
@@ -156,15 +156,16 @@ LessonCue? paramsLessonScript(LessonController c) {
         _t(tr.lpDragHold),
       ]);
     case 11:
+      final named = (c.data['gname'] ?? '').toLowerCase() == kVisitsGroup.toLowerCase();
       return LessonCue(
         screen: 'group-form',
         pic: LessonPic.thinking,
         allowAll: true,
         // «Зберегти» в ободку - лише коли назва вже «Огляд» (інакше ободок - на полі)
-        highlight: (c.data['gname'] ?? '').toLowerCase() == kVisitsGroup.toLowerCase()
-            ? const ['group-save']
-            : const ['group-field'],
-        text: [_t(tr.lpNameShort), _h(tr.quoted(kVisitsGroup)), _t('.')],
+        highlight: named ? const ['group-save'] : const ['group-field'],
+        text: named
+            ? [_t(tr.fillLessonSaveA), _h(tr.quoted(tr.save)), _t('.')]
+            : [_t(tr.lpNameShort), _h(tr.quoted(kVisitsGroup)), _t('.')],
       );
     case 13:
       return LessonCue(
@@ -225,12 +226,12 @@ LessonBackPlan? _paramsBack(int s) {
     4 => lessonBack(3, pop), // форма нового параметра закрита
     // форма сама скасовує дію кроку: назву (на 4), одиницю (на 5); тип - у межах кроку 5
     5 || 6 => lessonBack(s - 1, scr, fallback: 3),
-    7 => lessonBack(3, re), // створеного параметра ще немає
+    7 => lessonBack(6, scr, fallback: 3), // форма знову відкрита, параметр ще не збережений
     8 => lessonBack(7, same),
     9 => lessonBack(8, same), // вікно «Без групи» закривається (екран за кроком)
     10 => lessonBack(9, same), // тягнення скасовано - знову «Візьми за ⋮⋮»
-    11 => lessonBack(9, pop), // вікно нової групи закрите
-    13 => lessonBack(9, re), // характеристика ще не в «Огляді»
+    11 => lessonBack(9, pop), // вікно нової групи закрите (тягнення - одна дія: крок 10 лише поки тягнуть)
+    13 => lessonBack(11, scr, fallback: 9), // вікно «Нова група» знову відкрите, група ще не збережена
     14 => lessonBack(13, same),
     15 => lessonBack(14, re), // параметр знову в картці
     16 => lessonBack(15, re), // знову «Таблиця параметрів»
@@ -405,7 +406,7 @@ LessonBackPlan? _templatesBack(int s) {
     7 => lessonBack(6, scr, fallback: 5), // вікно гортається назад до вуликів
     >= 8 && <= 13 => lessonBack(s - 1, scr, fallback: 5),
     14 => lessonBack(13, pop), // вікно назви закрите
-    15 => lessonBack(13, scr, fallback: 5), // шаблон знову в редакторі, ще не збережений
+    15 => lessonBack(14, scr, fallback: 5), // вікно назви знову відкрите, шаблон ще не збережений
     _ => null,
   };
 }

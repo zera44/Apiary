@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -10,6 +11,7 @@ import 'date_picker.dart';
 import 'guide_bubble.dart';
 import 'whole_words.dart';
 import 'icons.dart';
+import 'keyboard_dialog.dart' show kLessonTypingPause;
 import 'pick_sheet.dart';
 import 'theme.dart';
 import 'thousands_input.dart';
@@ -86,10 +88,14 @@ class FillLesson {
 
   /// «Кількість вуличок з бджолами» (обов'язкова характеристика вулика).
   final String? beeFramesParamId;
+
+  /// «Назад» після «Зберегти»: форма знову відкрита з уже заповненим (на кроці «Зберегти»).
+  final Map<String, String>? draft;
   const FillLesson({
     required this.dateParamId,
     required this.colorParamId,
     this.beeFramesParamId,
+    this.draft,
   });
 }
 
@@ -281,6 +287,20 @@ class _FillDialogState extends State<_FillDialog> {
         }
       }
     }
+    final draft = widget.lesson?.draft;
+    if (draft != null) {
+      for (final e in draft.entries) {
+        final t = _text[e.key];
+        if (t != null) {
+          t.text = e.value;
+        } else {
+          _picked[e.key] = e.value;
+        }
+      }
+      final frames = widget.lesson!.beeFramesParamId;
+      _passed.addAll([0, if (frames != null && _text[frames] != null) 1]);
+      _step = 5;
+    }
     if (widget.lesson != null) {
       lessonBubbleTop.addListener(_scrollLitAbove);
       _scrollLitAbove();
@@ -289,6 +309,7 @@ class _FillDialogState extends State<_FillDialog> {
 
   @override
   void dispose() {
+    _typed?.cancel();
     lessonBubbleTop.removeListener(_scrollLitAbove);
     for (final c in _text.values) {
       c.dispose();
@@ -314,6 +335,46 @@ class _FillDialogState extends State<_FillDialog> {
   // 0 - мітка матки; 1 - вулички «−»/«+»; 5 - «Зберегти огляд» (короткі
   // хмарки: на найбільшому шрифті форма лишається видимою)
   int _step = 0;
+
+  /// Пройдені кроки форми: «Назад» повертає рівно на один.
+  final List<int> _passed = [];
+
+  void _formGo(int to) {
+    _passed.add(_step);
+    setState(() => _step = to);
+  }
+
+  /// «Назад» у формі: скасувати дію попереднього кроку (вулички чи мітку матки);
+  /// на першому кроці - закрити форму без збереження.
+  void _formBack() {
+    if (_saving) return;
+    _typed?.cancel();
+    if (_passed.isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final to = _passed.removeLast();
+    setState(() {
+      if (to == 1) _text[_lesson?.beeFramesParamId]?.clear();
+      if (to == 0) _picked[_lesson!.colorParamId] = '';
+      _step = to;
+    });
+    _scrollLitAbove();
+  }
+
+  /// Число вписують з клавіатури: крок іде далі, коли дописали («Готово» чи пауза), а не
+  /// після першої цифри; клавіатура ховається - «Зберегти» видно.
+  Timer? _typed;
+  void _lessonTyped() {
+    if (_lesson == null) return;
+    _typed?.cancel();
+    _typed = Timer(kLessonTypingPause, () {
+      if (!mounted) return;
+      FocusManager.instance.primaryFocus?.unfocus();
+      _lessonCheck();
+    });
+  }
+
   FillLesson? get _lesson => widget.lesson;
 
   bool _ring(int step) => _lesson != null && _step == step;
@@ -329,8 +390,11 @@ class _FillDialogState extends State<_FillDialog> {
     final framesDone = framesId == null ||
         _text[framesId] == null ||
         (_text[framesId]!.text.trim()).isNotEmpty;
-    if (_step == 0 && queenDone) setState(() => _step = framesDone ? 5 : 1);
-    if (_step == 1 && framesDone) setState(() => _step = 5);
+    if (_step == 0 && queenDone) {
+      _formGo(framesDone ? 5 : 1);
+    } else if (_step == 1 && framesDone) {
+      _formGo(5);
+    }
     _scrollLitAbove();
   }
 
@@ -1061,7 +1125,8 @@ class _FillDialogState extends State<_FillDialog> {
               decoration: _cellInput,
               keyboardType: TextInputType.number,
               inputFormatters: [_intFilter],
-              onChanged: (_) => _lessonCheck(),
+              onChanged: (_) => _lessonTyped(),
+              onSubmitted: (_) => _lessonCheck(),
             ),
           ),
           step(TablerIcons.plus, 1),
@@ -1108,8 +1173,8 @@ class _FillDialogState extends State<_FillDialog> {
         onTap: line.tapNext ? () => setState(() => _step = _step == 0 ? 2 : _step + 1) : null,
         onContinue: line.tapNext ? () => setState(() => _step = _step == 0 ? 2 : _step + 1) : null,
         bottomInset: MediaQuery.of(context).padding.bottom,
-        // «Назад» - закрити форму без збереження: знову картка вулика з «Оглянути»
-        onBack: _saving ? null : () => Navigator.of(context).pop(),
+        // «Назад» - рівно на крок: «Зберегти» → вулички → матка → картка вулика
+        onBack: _saving ? null : _formBack,
         // «Завершити» - у хмарці
         onFinish: () => Navigator.of(context).popUntil((r) => r.isFirst),
       ),

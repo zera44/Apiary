@@ -76,11 +76,36 @@ class _QrGenerateScreenState extends State<QrGenerateScreen> {
   @override
   void initState() {
     super.initState();
+    _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     _init();
+  }
+
+  bool _inLesson = false;
+
+  /// Урок: пісочниця й вибір перед «Згенерувати» - «Назад» прибирає коди, і вулики знову обрані.
+  Map<String, List<Map<String, Object?>>>? _before;
+  Set<String> _chosenBefore = {};
+
+  Future<bool> _lessonBack(String key) async {
+    final b = _before;
+    if (!mounted || key != 'qr-generate' || b == null) return false;
+    await widget.repo.restoreAll(b);
+    if (!mounted) return false;
+    setState(() {
+      selected
+        ..clear()
+        ..addAll(_chosenBefore);
+      _cells = null;
+      _busy = false;
+    });
+    await _reload();
+    return false; // екран наліпок закриє сам урок
   }
 
   @override
   void dispose() {
+    GuideHost.backHandlers.remove(_lessonBack);
     grid.dispose();
     super.dispose();
   }
@@ -178,6 +203,10 @@ class _QrGenerateScreenState extends State<QrGenerateScreen> {
             hiveLabelName(a.first, elements), hiveLabelName(b.first, elements));
         return c != 0 ? c : order[a.first.id]!.compareTo(order[b.first.id]!);
       });
+      if (_inLesson) {
+        _before = await widget.repo.dumpAll();
+        _chosenBefore = {...selected};
+      }
       final codes = await widget.repo.generateQrForObjects(chosen);
       final byId = {for (final o in chosen) o.first.id: o.first};
       final labels = [

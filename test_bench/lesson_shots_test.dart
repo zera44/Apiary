@@ -467,7 +467,7 @@ void main() {
     await settle(tester, 8);
 
     // 2. панель вулика, «Параметри» в ободку й не притемнені
-    expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('кіт наплакав'), findsOneWidget, reason: said(tester));
     final paramsBtn = find.widgetWithText(PillButton, 'Додати параметри');
     expect(ringOn(tester, paramsBtn), isTrue);
     expectLit(tester, paramsBtn);
@@ -771,7 +771,7 @@ void main() {
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     await tester.tapAt(tester.getCenter(glow.first));
     await settle(tester, 8);
-    expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('кіт наплакав'), findsOneWidget, reason: said(tester));
     // картка прокручується з-під хмарки (як і людина, прокручуємо вміст угору)
     final list = find.descendant(of: find.byType(CharacteristicsPanel), matching: find.byType(Scrollable)).first;
     await tester.dragFrom(tester.getTopLeft(list) + const Offset(180, 60), const Offset(0, -240));

@@ -38,16 +38,27 @@ class FinAddScreen extends StatefulWidget {
 
   /// Зміна наявного запису: той самий екран, заповнений тим, що обрано раніше.
   final FinEntry? edit;
+
+  /// Урок: сюди пишеться введене, щоб «Назад» після запису знову відкрив заповнену форму.
+  final FinDraft? draft;
   const FinAddScreen(
       {super.key,
       required this.repo,
       this.kind = kFinExpense,
       this.imagePath,
       this.ocr,
-      this.edit});
+      this.edit,
+      this.draft});
 
   @override
   State<FinAddScreen> createState() => _FinAddScreenState();
+}
+
+/// Введене в «Новій операції» (для «Назад» в уроці).
+class FinDraft {
+  String? kind, categoryId, accountId;
+  String sum = '', note = '';
+  DateTime? date;
 }
 
 class _FLine {
@@ -107,7 +118,7 @@ class _FLine {
 }
 
 class _FinAddScreenState extends State<FinAddScreen> {
-  late String _kind = widget.edit?.kind ?? widget.kind;
+  late String _kind = widget.edit?.kind ?? widget.draft?.kind ?? widget.kind;
   final _note = TextEditingController();
   bool _accountFromOp = false;
   List<FinCategory> _cats = [];
@@ -220,6 +231,15 @@ class _FinAddScreenState extends State<FinAddScreen> {
         _lines.add(_FLine(name: l.name, qty: l.qty, unit: l.unit, price: l.price, toStock: l.toStock));
       }
     }
+    final d = widget.draft;
+    if (d != null && d.kind != null) {
+      _catId = d.categoryId;
+      _accountId = d.accountId;
+      _date = d.date ?? _date;
+      _note.text = d.note;
+      _sum.text = d.sum;
+      _sumManual = d.sum.isNotEmpty;
+    }
     if (_lines.isEmpty) _lines.add(_FLine());
     _load().then((_) {
       if (widget.imagePath != null) _recognize(widget.imagePath!);
@@ -228,6 +248,13 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   @override
   void dispose() {
+    widget.draft
+      ?..kind = _kind
+      ..categoryId = _catId
+      ..accountId = _accountId
+      ..date = _date
+      ..note = _note.text
+      ..sum = _sum.text;
     for (final l in _lines) {
       l.dispose();
     }

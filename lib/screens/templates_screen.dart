@@ -49,17 +49,17 @@ class TemplatesScreenState extends State<TemplatesScreen> {
   }
 
   /// Урок «Шаблони», останній крок: «Назад» - збережений шаблон знову в
-  /// редакторі (ще не збережений), крок «збережи».
+  /// редакторі (ще не збережений), вікно назви відкрите.
   bool _lessonBackTo(int to) {
     final l = widget.lesson;
     final t = templates?.where((t) => t.name == l?.data['template']).firstOrNull;
-    if (l == null || to != 13 || l.step != 15 || t == null) return false;
+    if (l == null || to != 14 || l.step != 15 || t == null) return false;
     () async {
       await widget.repo.deleteTemplate(t.id);
       await _reload();
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => TemplateEditorScreen(repo: widget.repo, lesson: l, draft: t),
+        builder: (_) => TemplateEditorScreen(repo: widget.repo, lesson: l, draft: t, openName: true),
       ));
       if (!mounted || l.finished) return;
       await _reload();

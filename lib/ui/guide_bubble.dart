@@ -445,7 +445,8 @@ class LessonCard extends StatelessWidget {
   /// Кнопки «Назад» (ліворуч) і виходу (праворуч) - у кутах хмарки, текст іде
   /// поруч із ними, а не під окремим рядком (хмарка нижча). Лише коли є підпис біля
   /// виходу (перший крок) чи самотня «Назад» - окремий рядок угорі.
-  bool get _exitInCorner => onFinish != null && finishHint == null;
+  /// На фінальному кроці кнопки виходу немає, «Назад» - у тому ж куті, що й на інших кроках.
+  bool get _exitInCorner => finishHint == null || onFinish == null;
 
   /// Місце під «Назад» над пасічником (кутова «Назад» лежить над ним).
   double get _backRoom => _exitInCorner && onBack != null ? 46.0 : 0.0;
@@ -573,13 +574,14 @@ class LessonCard extends StatelessWidget {
                         // вміщається в середню смугу між ними - по центру на всю ширину;
                         // забагато - звужується й іде над «Далі», праворуч від виходу вільно
                         final btn = buttons.isNotEmpty ? PillButton.snapHeight(15) + 8 : 0.0;
-                        final top = _exitInCorner ? 46.0 : 0.0;
+                        final exit = _exitInCorner && onFinish != null;
+                        final top = exit ? 46.0 : 0.0;
                         final band = _fieldMin(memo) - 2 * math.max(top, btn);
                         final fits = below == null && _textHeight(context, box.maxWidth) <= band;
                         return Padding(
                           padding: fits
                               ? EdgeInsets.zero
-                              : EdgeInsets.only(right: _exitInCorner ? 40 : 0, bottom: btn),
+                              : EdgeInsets.only(right: exit ? 40 : 0, bottom: btn),
                           child: Column(
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -621,7 +623,7 @@ class LessonCard extends StatelessWidget {
               onPressed: onBack,
             ),
           ),
-        if (_exitInCorner)
+        if (_exitInCorner && onFinish != null)
           Positioned(
             top: 2,
             right: 2,

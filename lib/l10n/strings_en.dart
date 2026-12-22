@@ -707,6 +707,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get voiceModelBroken => 'The voice model is damaged - download it again';
   @override
+  String get voiceTryAgain => 'That did not work. Check free space (450 MB) and tap again';
+  @override
   String voiceUnavailable(String details) => 'Voice input unavailable: $details';
   @override
   String get voiceModelReady => 'The model is ready - tap the microphone and speak';
@@ -1140,7 +1142,7 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Settings are in the menu. Tap [“≡ My apiaries”].',
+        'Today let us talk about settings. [Open the menu]!',
         'Choose [“Settings”].',
         'Now [“General”].',
         'Here is the app [language].',
@@ -2540,9 +2542,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp1b => 'Tap a hive';
   @override
-  String get lp2a => 'As you can see, it is pretty sparse. Let us add new ';
+  String get lp2a => 'As you can see, parameters are few and far between. ';
   @override
-  String get lp2b => 'parameters';
+  String get lp2b => 'Add new ones';
   @override
   String get lp3a => 'Parameters are created here. Tap ';
   @override
@@ -3103,6 +3105,8 @@ class AppStringsEn extends AppStrings {
   String get basicsRoundB => 'the days square';
   @override
   String get basicsRoundField => 'Enter how often to do a round.';
+  @override
+  String get basicsRoundFieldVoice => 'Type a number, or tap the microphone and say it.';
   @override
   String get basicsRoundC => ' in the bottom right corner.';
   @override

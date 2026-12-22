@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../data/repository.dart';
 import '../logic/modules.dart';
+import '../screens/feedback_chat_screen.dart' show openFeedback;
 import '../screens/tutorial_screen.dart' show SandboxOpener, openSandboxRepository;
 import 'guided.dart';
 import 'guided_lessons.dart';
@@ -222,6 +224,13 @@ Future<void> runGuidedLesson(
             saveLessonProgress(real, def.id, total <= 1 ? 0 : math.min(99, i * 100 ~/ (total - 1))),
         onDone: () {
           real?.setMeta(lessonDoneKey(def.id), '1');
+          if (def.id == 'feedback' && !closed) {
+            // «Напиши відгук» - одразу справжня розмова, а не назад у «Навчання»
+            closed = true;
+            nav.popUntil((r) => r.isFirst);
+            unawaited(openFeedback(nav, real));
+            return;
+          }
           close();
         },
       ),

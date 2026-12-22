@@ -16,7 +16,10 @@ import '../ui/time_picker.dart';
 /// графік днів (щодня, 5/2, 2/2, довільно) з календарем.
 class NotifySettingsScreen extends StatefulWidget {
   final Repository repo;
-  const NotifySettingsScreen({super.key, required this.repo});
+
+  /// Урок, «Назад» після «Зберегти»: налаштоване, але ще не збережене.
+  final NotifySchedule? draft;
+  const NotifySettingsScreen({super.key, required this.repo, this.draft});
 
   @override
   State<NotifySettingsScreen> createState() => _NotifySettingsScreenState();
@@ -70,7 +73,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
     NotifySchedule.load(widget.repo).then((s) {
       if (!mounted) return;
       setState(() {
-        _s = s;
+        _s = widget.draft ?? s;
         _initial = _sig(s);
         // календар завжди відкривається на сьогоднішньому місяці
       });

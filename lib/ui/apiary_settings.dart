@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -9,6 +11,7 @@ import 'guide_bubble.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
 import 'keyboard_dialog.dart';
+import 'voice_input_bar.dart';
 
 /// Налаштувати огляд: періодичність обходу всієї пасіки (вулик із
 /// власною періодичністю її перекриває). Відкривається з карти - торкнутися
@@ -16,15 +19,30 @@ import 'keyboard_dialog.dart';
 /// [lesson] - у «Базових поняттях»: поле періодичності в медовому ободку, поверх вікна
 /// картка пасічника («Вкажи, як часто тобі треба робити обхід»), без звіту в Excel.
 Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
-    {bool lesson = false}) async {
-    final periodCtrl = TextEditingController(text: a.visitPeriod?.toString() ?? '');
+    {bool lesson = false, int? draft}) async {
+    final periodCtrl = TextEditingController(text: (draft ?? a.visitPeriod)?.toString() ?? '');
+    final focus = FocusNode();
+    // урок: дописали число (пауза) - клавіатура ховається, «Зберегти» видно
+    Timer? pause;
+    var last = periodCtrl.text;
+    void typed() {
+      if (periodCtrl.text == last) return;
+      last = periodCtrl.text;
+      pause?.cancel();
+      if (!focus.hasFocus || last.trim().isEmpty) return;
+      pause = Timer(kLessonTypingPause, focus.unfocus);
+    }
+
+    if (lesson) periodCtrl.addListener(typed);
     final res = await showAppDialog<(String, int?)>(
       context: context,
       barrierDismissible: !lesson,
       // урок: вікно перебудовується з полем - є число, далі «Натисни «Зберегти»»
-      builder: (_) => ListenableBuilder(listenable: periodCtrl, builder: (ctx, _) {
+      builder: (_) => ListenableBuilder(listenable: Listenable.merge([periodCtrl, focus, VoiceInputHost.barOverKeyboard]), builder: (ctx, _) {
         final p0 = int.tryParse(periodCtrl.text.trim());
-        final ready = p0 != null && p0 > 0;
+        final typing = lesson && focus.hasFocus && keyboardInset(View.of(ctx)) > 0;
+        // «Натисни «Зберегти»» - лише коли клавіатура схована й кнопку видно
+        final ready = p0 != null && p0 > 0 && !typing;
         void save() {
           final p = int.tryParse(periodCtrl.text.trim());
           Navigator.pop(ctx, (a.name, (p != null && p > 0) ? p : null));
@@ -43,7 +61,7 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
             HoneyRing(
               on: lesson && !ready,
               radius: 14,
-              child: _daysStepper(periodCtrl, save),
+              child: _daysStepper(periodCtrl, lesson ? focus.unfocus : save, focus),
             ),
             if (!lesson) ...[
               const SizedBox(height: 8),
@@ -95,14 +113,22 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
                     GuideBubble.highlight(tr.quoted(tr.save)),
                     const TextSpan(text: '.'),
                   ]
-                : [TextSpan(text: tr.basicsRoundField)],
-            // «Назад» - закрити вікно: знову крок «Торкнись квадрата з днями»
-            onBack: () => Navigator.of(ctx).pop(),
+                // клавіатура з мікрофоном відкрита - про голос каже сама картка
+                : [
+                    TextSpan(
+                        text: typing && VoiceInputHost.barOverKeyboard.value > 0
+                            ? tr.basicsRoundFieldVoice
+                            : tr.basicsRoundField)
+                  ],
+            // «Назад» - рівно на крок: число вписано - стерти його; ні - закрити вікно
+            // (знову «Торкнись квадрата з днями»)
+            onBack: () => periodCtrl.text.trim().isNotEmpty ? periodCtrl.clear() : Navigator.of(ctx).pop(),
             onFinish: () => Navigator.of(ctx).popUntil((r) => r.isFirst),
           ),
         ]);
       }),
     );
+    pause?.cancel();
     if (res == null) return false;
     final name = res.$1 == a.name ? null : res.$1;
     final period = res.$2 == a.visitPeriod ? null : (res.$2,);
@@ -113,7 +139,7 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
 }
 
 /// Дні між обходами: −/+ з числом посередині (число можна й вписати).
-Widget _daysStepper(TextEditingController ctrl, VoidCallback onDone) {
+Widget _daysStepper(TextEditingController ctrl, VoidCallback onDone, FocusNode focus) {
   void bump(int d) {
     final v = int.tryParse(ctrl.text.trim()) ?? 0;
     final n = (v + d).clamp(0, 999);
@@ -138,6 +164,7 @@ Widget _daysStepper(TextEditingController ctrl, VoidCallback onDone) {
         child: TextField(
           key: const ValueKey('round-days-field'),
           controller: ctrl,
+          focusNode: focus,
           textAlign: TextAlign.center,
           keyboardType: TextInputType.number,
           style: TextStyle(color: AppColors.text, fontSize: 24, fontWeight: FontWeight.w600),

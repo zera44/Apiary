@@ -120,6 +120,15 @@ jobs:
       # будь-яких інших кроків, які могли б тихо переписати файл версій).
       - name: Залежності
         run: flutter pub get --enforce-lockfile
+      # українська модель голосового вводу Vosk (~137 МБ) - вкладається в APK, щоб людина
+      # нічого не довантажувала; у git її немає, між збірками лежить у кеші
+      - uses: actions/cache@v4
+        with:
+          path: packages/vosk_flutter/android/src/main/assets/vosk
+          key: vosk-uk-v3-small-${{ hashFiles('tool/get_vosk_model.sh') }}
+      - name: Модель голосового вводу (Vosk)
+        shell: bash
+        run: bash tool/get_vosk_model.sh
       - name: Згенерувати платформні файли
         env:
           APIARY_SIGNING: '1'

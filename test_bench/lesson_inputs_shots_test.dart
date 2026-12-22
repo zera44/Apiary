@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:apiary/data/database.dart';
+import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/screens/home_screen.dart';
@@ -239,6 +240,46 @@ void main() {
       await snap(tester, 'param_save');
     });
 
+    testWidgets('$tag «Без групи» над карткою, меню «Шаблонів», «Зворотний зв\'язок», «Склад»', (tester) async {
+      size = s;
+      await phone(tester);
+      await tester.runAsync(() => repo.setMeta(
+          'lesson_params',
+          jsonEncode({
+            'step': 14,
+            'data': {'param': 'Кількість рамок з медом', 'param_type': DataTypes.int_, 'param_unit': 'шт'}
+          })));
+      await openTutorial(tester);
+      await openSectionWith(tester, 'Групи показників');
+      await tester.tap(find.text('Групи показників').last);
+      await settle(tester);
+      await tester.tap(find.text('Продовжити'));
+      await settle(tester, 15);
+      await snap(tester, 'loose_14');
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 3);
+      await resumeAt(tester, 'templates', 'Шаблони', 2);
+      await tester.tap(find.byIcon(TablerIcons.menu_2).first);
+      await settle(tester, 8);
+      await snap(tester, 'templates_menu');
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 3);
+      for (final (title, name, n) in [('Зворотний зв\'язок', 'feedback', 3), ('Склад', 'stock_first', 2)]) {
+        await openTutorial(tester);
+        await openSectionWith(tester, title);
+        await tester.ensureVisible(find.text(title).last);
+        await settle(tester, 2);
+        await tester.tap(find.text(title).last);
+        await settle(tester, 12);
+        for (var i = 0; i < n; i++) {
+          await snap(tester, '${name}_$i');
+          if (i + 1 < n) await nextGuided(tester);
+        }
+        await tester.pumpWidget(const SizedBox());
+        await settle(tester, 3);
+      }
+    });
+
     testWidgets('$tag «Нова група»: назва', (tester) async {
       size = s;
       await phone(tester);
@@ -448,8 +489,6 @@ void main() {
       await tester.runAsync(() => repo.addApiary('Пасіка 1'));
       final a = (await tester.runAsync(() => repo.listApiaries()))!.first;
       AppTextScale.lessons.value = 1; // урок - найбільший шрифт
-      VoiceInputHost.basicsLesson = true; // «Базові поняття»: тут підказка про мікрофон
-      addTearDown(() => VoiceInputHost.basicsLesson = false);
       await tester.pumpWidget(wrap(Scaffold(
         body: Builder(
             builder: (ctx) => Center(
@@ -471,6 +510,12 @@ void main() {
       VoiceInputHost.debugSpeech.value = null;
       await settle(tester, 3);
       await tester.enterText(find.byKey(const ValueKey('round-days-field')), '7');
+      await settle(tester, 3);
+      await snap(tester, 'round_days_typed_kb', kb: true);
+      // поки клавіатура закриває кнопки, про «Зберегти» картка не каже
+      expect(find.textContaining('Натисни «Зберегти»'), findsNothing);
+      await tester.pump(const Duration(seconds: 3)); // дописав - клавіатура ховається сама
+      expect(FocusManager.instance.primaryFocus?.context?.widget is EditableText, isFalse);
       await keyboard(tester, false);
       await snap(tester, 'round_save');
     });

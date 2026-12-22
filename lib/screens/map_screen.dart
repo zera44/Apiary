@@ -19,7 +19,6 @@ import '../services/reminders.dart';
 import '../ui/apiary_settings.dart';
 import '../tutorial/auto_lessons.dart';
 import '../ui/app_drawer.dart';
-import '../ui/voice_input_bar.dart';
 import '../ui/characteristics_panel.dart';
 import '../ui/common.dart';
 import '../ui/date_picker.dart' show formatDdMmYyyy;
@@ -237,6 +236,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   String? _snapKey;
   bool _restoring = false;
 
+  /// Збережене в уроці - щоб «Назад» знову відкрив те саме вікно на кроці «Зберегти».
+  Map<String, String>? _lessonFill;
+  int? _lessonPeriod;
+
   // ключі кнопок, які урок дозволяє натиснути (решта — під «завісою»)
   final _gateKey = GlobalKey();
   final _backKey = GlobalKey();
@@ -383,6 +386,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _restoring = true;
     setState(() {});
     final target = _snaps[_snaps.length - 2];
+    final was = _lesson;
     try {
       final dump = await target.db;
       await repo.restoreAll(dump);
@@ -424,6 +428,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     } finally {
       _restoring = false;
       if (mounted) setState(() {});
+    }
+    if (!mounted) return;
+    // попередня дія - «Зберегти» у вікні: воно знову відкрите й заповнене
+    if (was == _Lesson.round && _lesson == _Lesson.inspect && panelOpen && _lessonFill != null) {
+      unawaited(_panelFill(draft: _lessonFill));
+    } else if (was == _Lesson.core && _lesson == _Lesson.round && _inspectRead && _lessonPeriod != null) {
+      unawaited(_editRound(draft: _lessonPeriod));
     }
   }
 
@@ -669,7 +680,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       ..addListener(() => setState(() {}));
     repo.notesChanges.addListener(_loadNotesCount);
     if (widget.tutorial) LessonLevel.reset(); // «Базові поняття»: картка на одному рівні
-    if (widget.tutorial && widget.lesson == null) VoiceInputHost.basicsLesson = true; // лише тут підказка про мікрофон
     if (widget.tutorial && widget.resumeLesson != null) {
       _lesson = switch (widget.resumeLesson) {
         'round' => _Lesson.round,
@@ -788,7 +798,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       if (AppTextScale.lessons.value > 0) AppTextScale.lessons.value--;
     });
     }
-    if (widget.tutorial && widget.lesson == null) VoiceInputHost.basicsLesson = false;
     repo.notesChanges.removeListener(_loadNotesCount);
     widget.lesson?.removeListener(_onLessonStep);
     if (widget.lesson != null) lessonBubbleTop.removeListener(_keepHivesAboveBubble);
@@ -1882,7 +1891,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     }
   }
 
-  Future<void> _panelFill() async {
+  Future<void> _panelFill({Map<String, String>? draft}) async {
     final el = panelElement;
     if (el == null) return;
     _fillSaved = false;
@@ -1905,7 +1914,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       final mark = await repo.baseParameterId(el.type, 'queen_mark');
       final frames = await repo.baseParameterId(el.type, 'bee_frames');
       if (date != null && mark != null) {
-        lesson = FillLesson(dateParamId: date, colorParamId: mark, beeFramesParamId: frames);
+        lesson = FillLesson(dateParamId: date, colorParamId: mark, beeFramesParamId: frames, draft: draft);
       }
       if (!mounted) return;
     }
@@ -2000,6 +2009,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     );
     if (lesson != null && mounted) setState(() => _lessonFormOpen = false);
     if (result != null) {
+      if (lesson != null) _lessonFill = Map.of(result.values);
       last = await _saveFill(cur, result);
       _fillSaved = true;
       if (el.isHive) done++;
@@ -2790,15 +2800,16 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   }
 
   /// Квадрат із днями - «Налаштувати огляд» (періодичність обходу пасіки).
-  Future<void> _editRound() async {
+  Future<void> _editRound({int? draft}) async {
     final cur = await repo.getApiary(widget.apiary.id) ?? widget.apiary;
     if (!mounted) return;
-    final changed = await editApiarySettings(context, repo, cur, lesson: widget.tutorial);
+    final changed = await editApiarySettings(context, repo, cur, lesson: widget.tutorial, draft: draft);
     if (!changed || !mounted) return;
     final fresh = await repo.getApiary(widget.apiary.id);
     if (fresh != null && mounted) setState(() => _apiaryName = fresh.name);
     // урок: період обходу задано - далі основа Vulyk («Групи показників» пропонує «Навчання»)
     if (widget.tutorial && _lesson == _Lesson.round && fresh?.visitPeriod != null && mounted) {
+      _lessonPeriod = fresh!.visitPeriod;
       setState(() => _lesson = _Lesson.core);
     }
     await _refreshOverdue(); // періодичність пасіки - квадрат і кружечки

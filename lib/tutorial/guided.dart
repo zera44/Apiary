@@ -409,6 +409,14 @@ class GuideHost extends StatefulWidget {
     this.onStep,
   });
 
+  /// «Назад»: екрани самі скасовують дію кроку, на який повертаємось. Ключ - ціль
+  /// кроку, для вільного - `free:<ціль чи waitFor>`. true - екран сам відкрив те, що
+  /// було на тому кроці (форму, список), закривати нічого не треба.
+  static final backHandlers = <Future<bool> Function(String key)>[];
+
+  static String backKey(GuideStep s) =>
+      s.free ? 'free:${s.target ?? s.waitFor}' : (s.target ?? '');
+
   /// Ціль поточного кроку (для [TourRing]); без уроку - null.
   static final ringTarget = ValueNotifier<String?>(null);
 
@@ -468,12 +476,16 @@ class GuideHostState extends State<GuideHost>
   /// не одразу, тож назад - лише якщо її так і нема.
   Duration? _formGone;
 
+  /// Скільки уроків-екскурсій зараз відкрито.
+  static int _active = 0;
+
   int get step => _step;
   GuideStep get _cur => widget.steps[_step];
 
   @override
   void initState() {
     super.initState();
+    _active++;
     _ticker = createTicker(_tick)..start();
     LessonSlack.height.value = kLessonReserve;
     LessonLevel.reset(); // новий урок - картка з першого кроку на своєму рівні
@@ -487,8 +499,14 @@ class GuideHostState extends State<GuideHost>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (AppTextScale.lessons.value > 0) AppTextScale.lessons.value--;
     });
-    LessonSlack.height.value = 0;
-    GuideHost.ringTarget.value = null;
+    // після кадру: зараз дерево закривається, а на ці значення дивиться й екран, що лишається
+    // (новий урок тим часом міг початися - його значень не чіпаємо)
+    _active--;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_active > 0) return;
+      LessonSlack.height.value = 0;
+      GuideHost.ringTarget.value = null;
+    });
     _ticker.dispose();
     super.dispose();
   }
@@ -616,10 +634,27 @@ class GuideHostState extends State<GuideHost>
     });
   }
 
-  void _back() {
-    if (_finished) return;
+  bool _backing = false;
+
+  Future<void> _back() async {
+    if (_finished || _backing) return;
     if (_step == 0) return _exit();
     final p = _step - 1;
+    _backing = true;
+    var reopened = false;
+    try {
+      final key = GuideHost.backKey(widget.steps[p]);
+      for (final h in GuideHost.backHandlers.reversed.toList()) {
+        if (await h(key)) {
+          reopened = true;
+          break;
+        }
+      }
+    } finally {
+      _backing = false;
+    }
+    if (!mounted || _finished || _step != p + 1) return;
+    if (reopened) return _go(p);
     final was = _at[p];
     final nav = _nav.currentState;
     // «Назад» повертає попередній крок повністю: ті самі екрани, меню, шрифт
@@ -770,7 +805,9 @@ class _ScrimPainter extends CustomPainter {
       return;
     }
     // ободок - по обрису цілі, на 5 від неї (як [HoneyRing])
-    final rr = RRect.fromRectAndRadius(h.inflate(5), Radius.circular(radius + 5));
+    final rr = RRect.fromRectAndRadius(
+        // ціль на весь екран - ободок усередині екрана, а не за його краями
+        h.width >= size.width - 1 ? h.deflate(3) : h.inflate(5), Radius.circular(radius + 5));
     canvas.drawPath(
       Path.combine(PathOperation.difference, all, Path()..addRRect(rr)),
       Paint()..color = Colors.black.withValues(alpha: 0.55),

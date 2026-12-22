@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -516,12 +517,40 @@ class _FinanceScreenState extends State<FinanceScreen> {
   @override
   void initState() {
     super.initState();
+    _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     repo.stockChanges.addListener(_reload);
     _reload();
   }
 
+  bool _inLesson = false;
+
+  /// Урок: «Назад» знову відкриває те, що було на попередньому кроці, - операції
+  /// категорії чи «Нову операцію» з уже введеним (запис скасовується).
+  ({String? categoryId, bool onlyStock, String? title})? _lastHistory;
+  FinDraft? _draft;
+  Future<Map<String, List<Map<String, Object?>>>>? _beforeAdd;
+
+  Future<bool> _lessonBack(String key) async {
+    if (!mounted) return false;
+    final h = _lastHistory, before = _beforeAdd;
+    if (key == 'fin-history-list' && h != null) {
+      unawaited(_history(categoryId: h.categoryId, onlyStock: h.onlyStock, title: h.title));
+      return true;
+    }
+    if (key == 'free:fin-donut' && before != null) {
+      await repo.restoreAll(await before);
+      await _reload();
+      if (!mounted) return false;
+      unawaited(_add());
+      return true;
+    }
+    return false;
+  }
+
   @override
   void dispose() {
+    GuideHost.backHandlers.remove(_lessonBack);
     repo.stockChanges.removeListener(_reload);
     super.dispose();
   }
@@ -606,8 +635,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   Future<void> _add() async {
+    if (_inLesson) {
+      _beforeAdd = repo.dumpAll();
+      _draft ??= FinDraft();
+    }
     final msg = await Navigator.of(context).push<String>(
-        MaterialPageRoute(builder: (_) => FinAddScreen(repo: repo, kind: _kind)));
+        MaterialPageRoute(builder: (_) => FinAddScreen(repo: repo, kind: _kind, draft: _draft)));
     if (!mounted) return;
     await _reload();
     if (msg != null && mounted) {
@@ -630,6 +663,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   Future<void> _history({String? categoryId, bool onlyStock = false, String? title}) async {
     final (f, t) = _range;
+    _lastHistory = (categoryId: categoryId, onlyStock: onlyStock, title: title);
     await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => FinHistoryScreen(
               repo: repo,

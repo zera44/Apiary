@@ -51,13 +51,17 @@ class Vosk {
     return '';
   }
 
-  /// Чи модель [version] уже розпакована на телефоні.
+  /// Чи модель [version] уже є: розпакована на телефоні або вкладена в APK.
   static Future<bool> ready(String version) async =>
       (await _channel.invokeMethod<bool>('ready', {'version': version})) ?? false;
 
-  /// Завантажити модель [version]. Якщо її ще немає на телефоні -
-  /// розпакувати скачаний архів [zip] (кілька секунд; архів потім
-  /// видаляється). Нова назва версії - модель розпакується заново, стара
+  /// Чи модель [version] уже розпакована (голос стартує одразу).
+  static Future<bool> unpacked(String version) async =>
+      (await _channel.invokeMethod<bool>('unpacked', {'version': version})) ?? false;
+
+  /// Завантажити модель [version]. Якщо її ще не розпаковано - розпакувати
+  /// (кілька секунд) скачаний архів [zip] (потім видаляється), а без нього -
+  /// вкладений в APK. Нова назва версії - модель розпакується заново, стара
   /// видалиться.
   static Future<void> init({required String version, String? zip}) =>
       _channel.invokeMethod('init', {'zip': zip, 'version': version});

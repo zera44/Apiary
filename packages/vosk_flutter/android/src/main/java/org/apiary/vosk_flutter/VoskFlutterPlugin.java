@@ -43,9 +43,10 @@ import org.vosk.Recognizer;
  * Офлайн-розпізнавання мови Vosk для «Моя пасіка».
  *
  * Методи (канал "vosk_flutter"):
- *  - ready {version}: чи модель уже розпакована на телефоні;
- *  - init {zip, version}: розпакувати скачаний архів моделі (лише першого
- *    разу, потім архів видаляється) і завантажити модель;
+ *  - ready {version}: чи модель уже є (розпакована на телефоні або вкладена в APK);
+ *  - unpacked {version}: чи модель уже розпакована на телефоні;
+ *  - init {zip, version}: розпакувати архів моделі (вкладений в APK або
+ *    скачаний; лише першого разу, скачаний потім видаляється) і завантажити модель;
  *  - permission: чи є дозвіл на мікрофон, за потреби - запитати;
  *  - start: слухати мікрофон; stop: зупинити (прийде остаточний текст);
  *    cancel: зупинити без результату.
@@ -160,6 +161,11 @@ public class VoskFlutterPlugin implements FlutterPlugin, ActivityAware,
                 break;
             case "ready": {
                 String v = call.argument("version");
+                result.success(v != null && (new File(modelRoot(v), ".ok").exists() || bundled(v)));
+                break;
+            }
+            case "unpacked": {
+                String v = call.argument("version");
                 result.success(v != null && new File(modelRoot(v), ".ok").exists());
                 break;
             }
@@ -182,13 +188,26 @@ public class VoskFlutterPlugin implements FlutterPlugin, ActivityAware,
         }
     }
 
+    /** Модель, вкладена в APK (її кладе збірка, див. tool/get_vosk_model.sh). */
+    private static String assetOf(String version) {
+        return "vosk/" + version + ".zip";
+    }
+
+    private boolean bundled(String version) {
+        try (InputStream in = context.getAssets().open(assetOf(version))) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     private File modelRoot(String version) {
         return new File(context.getFilesDir(), "vosk/" + version.replaceAll("[^A-Za-z0-9._-]", "_"));
     }
 
     /**
      * Завантажити модель [version]. Якщо її ще не розпаковано - розпакувати
-     * скачаний архів [zip] (після цього архів видаляється).
+     * скачаний архів [zip] (після цього архів видаляється), а без нього - вкладений в APK.
      */
     private void init(String zip, String version, MethodChannel.Result result) {
         if (version == null) {
@@ -201,7 +220,7 @@ public class VoskFlutterPlugin implements FlutterPlugin, ActivityAware,
         }
         worker.execute(() -> {
             try {
-                File dir = unpack(zip, modelRoot(version));
+                File dir = unpack(zip, version);
                 Model m = new Model(dir.getAbsolutePath());
                 main.post(() -> {
                     Model old = model;
@@ -236,14 +255,16 @@ public class VoskFlutterPlugin implements FlutterPlugin, ActivityAware,
      * ".ok" ставиться після повного розпакування). Повертає теку моделі
      * (єдина тека верхнього рівня архіву або сам [root]).
      */
-    private File unpack(String zipPath, File root) throws IOException {
+    private File unpack(String zipPath, String version) throws IOException {
+        File root = modelRoot(version);
         File ok = new File(root, ".ok");
         if (ok.exists() && zipPath != null) {
             //noinspection ResultOfMethodCallIgnored
             new File(zipPath).delete(); // модель уже розпакована - архів зайвий
         }
         if (!ok.exists()) {
-            if (zipPath == null || !new File(zipPath).isFile()) throw new IOException("NOMODEL");
+            boolean fromZip = zipPath != null && new File(zipPath).isFile();
+            if (!fromZip && !bundled(version)) throw new IOException("NOMODEL");
             deleteTree(root);
             if (!root.mkdirs() && !root.isDirectory()) throw new IOException("не вдалося створити " + root);
             // старі версії моделі більше не потрібні
@@ -255,7 +276,8 @@ public class VoskFlutterPlugin implements FlutterPlugin, ActivityAware,
             }
             String canonRoot = root.getCanonicalPath() + File.separator;
             byte[] buf = new byte[1 << 16];
-            try (InputStream in = new BufferedInputStream(new FileInputStream(zipPath), 1 << 16);
+            try (InputStream in = new BufferedInputStream(
+                    fromZip ? new FileInputStream(zipPath) : context.getAssets().open(assetOf(version)), 1 << 16);
                  ZipInputStream zip = new ZipInputStream(in)) {
                 ZipEntry e;
                 while ((e = zip.getNextEntry()) != null) {
@@ -276,7 +298,7 @@ public class VoskFlutterPlugin implements FlutterPlugin, ActivityAware,
             }
             if (!ok.createNewFile() && !ok.exists()) throw new IOException("не вдалося записати позначку");
             //noinspection ResultOfMethodCallIgnored
-            new File(zipPath).delete(); // друга копія моделі на телефоні не потрібна
+            if (fromZip) new File(zipPath).delete(); // друга копія моделі на телефоні не потрібна
         }
         File[] items = root.listFiles(f -> f.isDirectory());
         File[] all = root.listFiles(f -> !f.getName().equals(".ok"));

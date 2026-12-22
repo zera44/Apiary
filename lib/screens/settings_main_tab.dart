@@ -145,7 +145,36 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
   @override
   void initState() {
     super.initState();
+    _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     _load();
+  }
+
+  @override
+  void dispose() {
+    GuideHost.backHandlers.remove(_lessonBack);
+    super.dispose();
+  }
+
+  bool _inLesson = false;
+  Future<Map<String, List<Map<String, Object?>>>>? _before;
+
+  Future<void> _open({NotifySchedule? draft}) async {
+    if (_inLesson && draft == null) _before = widget.repo.dumpAll();
+    await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => NotifySettingsScreen(repo: widget.repo, draft: draft)));
+    if (mounted) await _load();
+  }
+
+  /// Урок, «Назад» після «Зберегти»: «Сповіщення» знову відкриті, налаштоване - ще не збережене.
+  Future<bool> _lessonBack(String key) async {
+    final before = _before;
+    if (!mounted || key != 'free:notif-save' || before == null) return false;
+    final saved = await NotifySchedule.load(widget.repo);
+    await widget.repo.restoreAll(await before);
+    if (!mounted) return false;
+    unawaited(_open(draft: saved));
+    return true;
   }
 
   Future<void> _load() async {
@@ -182,11 +211,7 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
             leading: Icon(TablerIcons.bell, color: AppColors.create),
             title: tr.notifTitle,
             value: _mode ?? tr.notifSummary,
-            onTap: () async {
-              await Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => NotifySettingsScreen(repo: widget.repo)));
-              if (mounted) await _load();
-            },
+            onTap: _open,
           ),
         ],
       );
