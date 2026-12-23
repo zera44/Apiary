@@ -274,6 +274,8 @@ class LessonController extends ChangeNotifier {
       // найближчий вертикальний прокручуваний предок (вкладені списки без прокрутки пропускаємо)
       ScrollPosition? pos;
       ctx.visitAncestorElements((e) {
+        // вікно «Без групи» саме стає над карткою; прокрутка заховала б ціль за його верхній край
+        if (e.widget.key == const ValueKey('loose-panel')) return false;
         if (e is StatefulElement && e.state is ScrollableState) {
           final p = (e.state as ScrollableState).position;
           if (p.axis == Axis.vertical && p.maxScrollExtent > p.minScrollExtent) {

@@ -972,12 +972,10 @@ Future<String?> showTextPrompt(BuildContext context,
     Widget Function(Widget dialog)? wrap,
     Widget Function(String which, Widget button)? decorate,
     void Function(String text)? onChanged,
-    TextEditingController? controller,
     bool autofocus = true,
     bool dismissible = true}) {
   // початкова назва виділена: перше ж натискання клавіші замінює її
-  final ctrl = (controller ?? TextEditingController())
-    ..text = initial
+  final ctrl = TextEditingController(text: initial)
     ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
   var touched = false;
   String? error;

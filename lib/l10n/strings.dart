@@ -1026,7 +1026,6 @@ abstract class AppStrings {
   String paramShowInCard(String name);
   String get lpDragTo;
   String get lpDragHold;
-  String get lpDropHere;
   String paramDragHandle(String name);
   String paramDragTitle(String name);
   String paramMovedTo(String name, String group);
@@ -1037,7 +1036,6 @@ abstract class AppStrings {
   String get paramNoneYet;
   String get characteristicCreate;
   String get groupNew;
-  String groupNameIt(String name);
   String get groupName;
   String get groupDelete;
   String get groupNewButton;
@@ -1217,9 +1215,9 @@ abstract class AppStrings {
   // ---- Уроки ----
   String get lessonParamFallback;
 
-  /// Урок «Групи показників»: група, яку створюють, і характеристика, яку в неї переносять.
-  String get lessonVisitsGroup;
-  String get lessonVisitParam;
+  /// «Зайвий» параметр уроку «Групи показників» (його вимикають) і його одиниця.
+  String get lessonExtraParam;
+  String get lessonExtraUnit;
   String get lp1a;
   String get lp1b;
   String get lp2a;
@@ -1240,8 +1238,10 @@ abstract class AppStrings {
   String get lp5unitA;
   String get lpEnter;
   String get lpPickShort;
-  String get lpNameShort;
   String lessonEnterIt(String what);
+
+  /// Урок: обрано чи вказано не те (кількість, одиниця).
+  String lessonSetIt(String what);
   String get lp5unitB;
   String get lp6a;
   String get lp6b;

@@ -174,25 +174,23 @@ void main() {
     await tap(tester, find.text('Далі'), 10);
     await snap(tester, l, 'папка «Без групи»');
     await tap(tester, find.byKey(const ValueKey('loose-folder')), 8);
-    await snap(tester, l, 'Періодичність обходу');
-    // перетягування за ручку: папки, відпустити на «Нова група…», назвати
+    await snap(tester, l, 'взяти за ручку');
+    // перетягування за ручку: папки, відпустити на «Загальне»
     final drag = await tester.startGesture(tester.getCenter(find.descendant(
-        of: find.widgetWithText(ParamRow, 'Періодичність обходу'), matching: find.byIcon(TablerIcons.grip_vertical))));
+        of: find.widgetWithText(ParamRow, 'Сила сім\'ї'), matching: find.byIcon(TablerIcons.grip_vertical))));
     await tester.pump();
     await drag.moveBy(const Offset(0, 12));
     await tester.pump(const Duration(milliseconds: 300));
     await snap(tester, l, 'папки');
-    await drag.moveTo(tester.getCenter(find.byKey(const ValueKey('drop-+'))));
+    await drag.moveTo(tester.getCenter(find.byKey(const ValueKey('drop-general'))));
     await tester.pump(const Duration(milliseconds: 300));
     await drag.up();
     await tester.pump(const Duration(milliseconds: 600));
-    await snap(tester, l, 'назва групи');
-    await tester.enterText(find.byType(TextField).first, 'Огляд');
-    await tap(tester, find.widgetWithText(PillButton, 'Зберегти'), 10);
+    await settle(tester, 10);
     await snap(tester, l, 'Застосувати до');
     await tap(tester, find.text('Далі'), 8);
     await snap(tester, l, 'вимкнути зайве');
-    await tap(tester, find.descendant(of: find.widgetWithText(ParamRow, 'Сила сім\'ї'), matching: find.byType(Switch)));
+    await tap(tester, find.descendant(of: find.widgetWithText(ParamRow, 'Кількість відкритого розплоду'), matching: find.byType(Switch)));
     await snap(tester, l, 'назад до вулика');
     await tap(tester, find.byWidgetPredicate((w) => w is CircleIconButton && w.icon == 'back_arrow'), 10);
     await snap(tester, l, 'фінал');

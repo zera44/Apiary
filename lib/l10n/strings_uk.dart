@@ -803,7 +803,7 @@ class AppStringsUk extends AppStrings {
   List<String> get guideFinance => const [
         'Це фінанси пасіки.',
         'Перемикай [«Витрати» і «Дохід»].',
-        '[Період] - день, тиждень, місяць, рік або свій.',
+        '[Період] - день, тиждень, місяць, рік або свій період.',
         'Кільце - куди пішли гроші.',
         'Нижче - суми за категоріями. Торкнись [категорії].',
         'Тут усі операції цієї категорії. «Далі» - назад до фінансів.',
@@ -812,7 +812,6 @@ class AppStringsUk extends AppStrings {
         'Введи {суму}, обери {категорію} - і [«Додати»].',
         '[Камера] тут - одразу зйомка чека.',
         'Рахунки, перекази й статистика - у меню [«≡ Фінанси»].',
-        'Порада: утримай «Фінанси» на головному - одразу нова витрата.',
       ];
   @override
   List<String> get guideFinanceBar => const [
@@ -1157,6 +1156,7 @@ class AppStringsUk extends AppStrings {
         '[Удень]: ще раз, якщо обхід не відмічено.',
         '[У які дні] нагадувати.',
         'У [календарі] видно ці дні.',
+        'Все можна [налаштувати під себе].',
         'Натисни [«Зберегти»].',
         'Решта налаштувань - у тому ж меню.',
       ];
@@ -2158,8 +2158,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get lpDragHold => '.';
   @override
-  String get lpDropHere => 'Відпусти там, де хочеш.';
-  @override
   String paramDragHandle(String name) => 'Перетягнути «$name»';
   @override
   String paramDragTitle(String name) => 'Перенести «$name»';
@@ -2179,8 +2177,6 @@ class AppStringsUk extends AppStrings {
   String get characteristicCreate => 'Створити характеристику';
   @override
   String get groupNew => 'Нова група';
-  @override
-  String groupNameIt(String name) => 'Назви групу «$name»';
   @override
   String get groupName => 'Назва групи';
   @override
@@ -2535,9 +2531,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonParamFallback => 'параметр';
   @override
-  String get lessonVisitsGroup => 'Огляд';
+  String get lessonExtraParam => 'Кількість відкритого розплоду';
   @override
-  String get lessonVisitParam => 'Періодичність обходу';
+  String get lessonExtraUnit => 'рамок';
   @override
   String get lp1a => 'Друже, хочеш більше знати про обходи? ';
   @override
@@ -2562,7 +2558,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonStockItem => 'Корпус 300-й';
   @override
-  String get lessonFramesParam => 'Кількість рамок з медом';
+  String get lessonFramesParam => 'Медові рамки';
   @override
   String get lp5a => 'Тепер обери тип значення. ';
   @override
@@ -2578,9 +2574,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get lpPickShort => 'Обери ';
   @override
-  String get lpNameShort => 'Назви ';
-  @override
   String lessonEnterIt(String what) => 'Введи «$what»';
+  @override
+  String lessonSetIt(String what) => 'Вкажи «$what»';
   @override
   String get lp5unitB => 'шт';
   @override
@@ -2680,7 +2676,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt15a => 'Вау, швидко вчишся! Шаблон ';
   @override
-  String get lt15b => ' готовий! Натисни «Завершити» - і вирішиш, чи залишити його собі.';
+  String get lt15b => ' готовий! Натисни «Завершити».';
   @override
   String get lessonParamsTitle => 'Групи показників';
 

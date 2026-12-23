@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -15,7 +14,6 @@ import '../ui/type_picker.dart';
 import '../ui/theme.dart';
 import '../ui/whole_words.dart';
 import '../tutorial/lesson.dart';
-import '../tutorial/lessons.dart' show kLessonVisitKey, kVisitsGroup;
 import 'history_screen.dart';
 import '../l10n/l10n.dart';
 import '../ui/keyboard_dialog.dart';
@@ -33,11 +31,14 @@ enum ApplyScope {
   apiary,
 }
 
+/// Закріплена група: обов'язкові параметри (із замочком) завжди в ній, угорі; свої - під ними.
+const kGeneralGroupId = 'general';
+
 /// Екран «Параметри вулика»: один екран замість колишніх «Списку» й
 /// «Конструктора». Угорі - кому застосувати; нижче групи-розділи (як у картці
-/// вулика) з параметрами, наприкінці «Без групи» і «＋ Група». Перемикач у
+/// вулика) з параметрами, «Без групи» - папкою в куті. Перемикач у
 /// рядку - чи є параметр у картці; обов'язкові - із замочком. Тап по рядку -
-/// вікно дій (історія, перенести в групу, змінити назву, змінити порядок).
+/// вікно дій (історія, перенести в групу, змінити назву), ручка ⋮⋮ - перетягнути.
 /// «Назад» записує набір автоматично; «＋» угорі - новий параметр.
 ///
 /// Режими: для розміщеного об'єкта ([ParametersScreen.forElement] - набір
@@ -45,9 +46,6 @@ enum ApplyScope {
 /// ([ParametersScreen.forTemplate] - обраний список повертається через
 /// Navigator.pop) і каталог ([ParametersScreen.catalog]: без перемикачів, у
 /// вікні дій - «Видалити»).
-/// Закріплена група: обов'язкові параметри (із замочком) завжди в ній, угорі; свої - під ними.
-const kGeneralGroupId = 'general';
-
 class ParametersScreen extends StatefulWidget {
   final Repository repo;
   final MapElement? element;
@@ -140,8 +138,14 @@ class _ParametersScreenState extends State<ParametersScreen> {
 
   LessonController? get _lesson => widget.lesson;
 
-  /// Урок: характеристика обходу, яку переносять в «Обходи».
-  String? _lessonVisit;
+  /// Урок: створений параметр («Медові рамки») - його тягнуть у «Загальне».
+  String? get _lessonParam => _lesson?.data['param_id'];
+
+  /// Урок: параметр, який уже був і не потрібен, - його вимикають (крок 14).
+  String? get _lessonExtra => _lesson?.data['extra_id'];
+
+  /// Перетягування в «Загальне» - лише в уроці; поза ним параметр кладуть тільки в інші групи.
+  bool _canDropInto(String key, String from) => key != kGeneralGroupId || _lesson != null || from == kGeneralGroupId;
 
   @override
   void initState() {
@@ -155,7 +159,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
   }
 
   /// Урок, «Назад» після «Зберегти»: те саме вікно знову відкрите й заповнене -
-  /// форма параметра (крок 6) чи назва групи (крок 11), а збережене скасоване.
+  /// форма параметра (крок 6); з «Застосувати до» - параметр знову в «Без групи» (крок 9).
   bool _lessonBackTo(int to) {
     final l = _lesson;
     if (l == null || !mounted || params == null) return false;
@@ -176,12 +180,13 @@ class _ParametersScreenState extends State<ParametersScreen> {
       });
       return true;
     }
-    if (to == 11 && l.step == 13 && _lessonVisit != null) {
-      setState(() => groups.removeWhere((g) => g.name.trim().toLowerCase() == kVisitsGroup.toLowerCase()));
-      unawaited(repo.setParamGroups(groups));
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_addGroup(moveId: _lessonVisit, initial: kVisitsGroup));
+    if (to == 9 && l.step == 13 && _lessonParam != null) {
+      setState(() {
+        for (final g in groups) {
+          g.ids.remove(_lessonParam);
+        }
       });
+      unawaited(repo.setParamGroups(groups));
       return true;
     }
     return false;
@@ -228,12 +233,15 @@ class _ParametersScreenState extends State<ParametersScreen> {
       if (gi > 0) groups.insert(0, groups.removeAt(gi));
       groups.first.name = tr.groupGeneral;
     }
-    final l = _lesson;
-    if (l != null) {
-      _lessonVisit = await repo.baseParameterId('hive', kLessonVisitKey);
-      final v = _lessonVisit == null ? null : await repo.getParameter(_lessonVisit!);
-      if (v != null) l.setData('visit', v.name);
+    // обов'язкові - лише в «Загальному» (з давніших версій могли лишитись в інших групах)
+    final baseIds = (await repo.baseParameterIds('hive')).toSet();
+    var moved = false;
+    for (final g in groups) {
+      final n = g.ids.length;
+      g.ids.removeWhere(baseIds.contains);
+      moved = moved || g.ids.length != n;
     }
+    if (moved) unawaited(repo.setParamGroups(groups));
     if (widget.element != null) {
       selected = await repo.attachedParameterIds(widget.element!.entity, elType: targetType);
     } else {
@@ -243,6 +251,9 @@ class _ParametersScreenState extends State<ParametersScreen> {
         ...widget.initialIds,
       ];
     }
+    // урок: «Кількість відкритого розплоду» увімкнена, доки її не вимкнуть (крок 14)
+    final extra = _lessonExtra;
+    if (extra != null && _lesson!.step < 15 && !selected.contains(extra)) selected.add(extra);
     await _reload();
   }
 
@@ -271,8 +282,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
   bool _lockedBase(Parameter p) => p.isBase && targetType != null && p.baseType == targetType;
 
   /// Характеристика з замочком: обов'язкова, закріплена вгорі, без редагування.
-  bool _pinned(Parameter p) =>
-      (_lockedBase(p) && p.baseKey != kLessonVisitKey) || (widget.catalog && p.isBase);
+  bool _pinned(Parameter p) => _lockedBase(p) || (widget.catalog && p.isBase);
 
   bool _saving = false;
 
@@ -562,12 +572,6 @@ class _ParametersScreenState extends State<ParametersScreen> {
   /// який перервали, продовжиться з ними).
   void _groupsChanged() {
     repo.setParamGroups(groups);
-    final l = _lesson;
-    if (l == null) return;
-    final g = groups.where((x) => x.name.trim().toLowerCase() == kVisitsGroup.toLowerCase()).firstOrNull;
-    if (g != null && _lessonVisit != null && g.ids.contains(_lessonVisit) && l.step == 11) {
-      l.go(13);
-    }
   }
 
   /// Перенести параметр у групу [groupId] (null - «Без групи»), у кінець.
@@ -583,54 +587,9 @@ class _ParametersScreenState extends State<ParametersScreen> {
   }
 
   /// Нова група; [moveId] - параметр, який одразу перенести в неї.
-  Future<void> _addGroup({String? moveId, String initial = ''}) async {
-    final l = _lesson;
-    l?.data['gname'] = initial;
-    final ctrl = TextEditingController();
-    bool named() => ctrl.text.trim().toLowerCase() == kVisitsGroup.toLowerCase();
-    // урок, «Назад» на «Зберегти»: спершу стирається назва, вікно лишається
-    final prevWithin = l?.backWithinStep;
-    bool within() {
-      if (l!.step != 11 || !named()) return prevWithin?.call() ?? false;
-      ctrl.clear();
-      l.data['gname'] = '';
-      l.refresh();
-      return true;
-    }
-
-    l?.backWithinStep = within;
-    final name = await showTextPrompt(
-      context,
-      title: tr.groupNew,
-      initial: initial,
-      controller: ctrl,
-      autofocus: initial.isEmpty,
-      dismissible: l == null,
-      // урок: група має зватися «Обходи»
-      validate: l == null
-          ? null
-          : (v) => v.toLowerCase() == kVisitsGroup.toLowerCase()
-              ? null
-              : tr.groupNameIt(kVisitsGroup),
-      wrap: l == null ? null : (d) => lessonDialog(l, 'group-form', d, bottomInset: _lift(context, safe: false), hint: true),
-      decorate: l == null
-          ? null
-          : (which, b) => LessonTarget(lesson: l, name: 'group-$which', radius: 14, child: b),
-      // урок: ободок - на полі, поки назва не «Огляд»; далі - на «Зберегти»
-      onChanged: l == null
-          ? null
-          : (v) {
-              l.data['gname'] = v;
-              // назву вписано - клавіатура ховається: «Зберегти» видно
-              if (named()) FocusManager.instance.primaryFocus?.unfocus();
-              l.refresh();
-            },
-    );
-    if (l != null && l.backWithinStep == within) l.backWithinStep = prevWithin;
-    if (name == null || name.trim().isEmpty || !mounted) {
-      l?.advance(11, 9); // урок: вікно закрили - знову «Візьми за ручку»
-      return;
-    }
+  Future<void> _addGroup({String? moveId}) async {
+    final name = await showTextPrompt(context, title: tr.groupNew, initial: '');
+    if (name == null || name.trim().isEmpty || !mounted) return;
     final g = ParamGroup(id: 'g${DateTime.now().microsecondsSinceEpoch}', name: name.trim());
     setState(() => groups.add(g));
     if (moveId != null) {
@@ -677,8 +636,9 @@ class _ParametersScreenState extends State<ParametersScreen> {
 
   void _startDrag(Parameter p, PointerDownEvent e) {
     final l = _lesson;
-    // урок: тягнуть лише «Періодичність обходу» на своєму кроці
-    if (l != null && (l.step != 9 || p.id != _lessonVisit)) return;
+    // урок: тягнуть лише створений параметр на своєму кроці
+    if (l != null && (l.step != 9 || p.id != _lessonParam)) return;
+    if (_pinned(p)) return; // обов'язкові - завжди в «Загальному»
     if (_dragId != null) return;
     final from = _folderOf(p.id);
     setState(() {
@@ -784,13 +744,17 @@ class _ParametersScreenState extends State<ParametersScreen> {
       if (l != null && l.step == 10) l.go(9);
       return;
     }
-    if (l != null && target != '+') {
-      // урок: годиться лише «Нова група…»; інакше - знову «Візьми за ручку»
-      if (l.step == 10) l.go(9);
+    if (l != null) {
+      // урок: годиться лише «Загальне»; інакше - знову «Візьми за ручку»
+      if (target != kGeneralGroupId) {
+        if (l.step == 10) l.go(9);
+        return;
+      }
+      _dropInto(id, target, null);
+      l.advance(10, 13);
       return;
     }
     if (target == '+') {
-      l?.advance(10, 11);
       unawaited(_addGroup(moveId: id));
       return;
     }
@@ -848,7 +812,9 @@ class _ParametersScreenState extends State<ParametersScreen> {
   }
 
   /// Ручка ⋮⋮: забирає дотик одразу (список не гортається, рядок не відкривається).
+  /// Обов'язковий параметр не переносять - замість ручки порожнє місце.
   Widget _handle(Parameter p) {
+    if (_pinned(p)) return const SizedBox(width: 12, height: 48);
     Widget h = RawGestureDetector(
       gestures: {
         _EagerGrab: GestureRecognizerFactoryWithHandlers<_EagerGrab>(_EagerGrab.new, (_) {}),
@@ -865,8 +831,8 @@ class _ParametersScreenState extends State<ParametersScreen> {
         ),
       ),
     );
-    if (p.id == _lessonVisit) {
-      h = LessonTarget(lesson: _lesson, name: 'lesson-visit-grip', radius: 12, child: h);
+    if (p.id == _lessonParam) {
+      h = LessonTarget(lesson: _lesson, name: 'lesson-param-grip', radius: 12, child: h);
     }
     return h;
   }
@@ -1008,6 +974,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
       tr.paramMoveTitle(p.name),
       (ctx) => [
         for (final g in groups)
+          if (_canDropInto(g.id, current))
           _sheetRow(
               ctx,
               'move-${g.id}',
@@ -1129,8 +1096,8 @@ class _ParametersScreenState extends State<ParametersScreen> {
     );
   }
 
-  /// Кроки уроку, на яких вікно «Без групи» відкрите: «візьми за ручку», «тягни», назва групи, «вимкни зайве».
-  static bool _lessonLoose(int st) => (st >= 9 && st <= 11) || st == 14;
+  /// Кроки уроку, на яких вікно «Без групи» відкрите: «візьми за ручку», «тягни», «вимкни зайве».
+  static bool _lessonLoose(int st) => st == 9 || st == 10 || st == 14;
 
   void _toggleLoose() {
     final l = _lesson;
@@ -1144,20 +1111,20 @@ class _ParametersScreenState extends State<ParametersScreen> {
     final byId = {for (final p in params ?? const <Parameter>[]) p.id: p};
     final ids = _folderIds('');
     // урок: параметр кроку - першим (вікно низьке, решта гортається)
-    final first = _lesson == null ? null : (_lesson!.step == 14 ? _lesson!.data['param_id'] : _lessonVisit);
+    final first = _lesson == null ? null : (_lesson!.step == 14 ? _lessonExtra : _lessonParam);
     final total = ids.length;
-    // урок: у вікні лише параметр кроку (решта не потрібна, а гортання зсунуло б ціль із поля зору)
-    if (first != null && ids.contains(first)) {
-      ids
-        ..clear()
-        ..add(first);
-    }
+    if (first != null && ids.remove(first)) ids.insert(0, first);
     final mq = MediaQuery.of(context);
     return ValueListenableBuilder<double>(
       valueListenable: lessonBubbleTop,
       builder: (context, top, _) {
         // урок: висота картки пасічника від низу
-        final real = _lesson != null && top > 0 ? mq.size.height - mq.padding.bottom - top : 0.0;
+        // (від справжнього низу екрана параметрів, а не з розміру вікна)
+        final stack = _stackKey.currentContext?.findRenderObject();
+        final box = stack is RenderBox && stack.attached && stack.hasSize ? stack : null;
+        final height = box?.size.height ?? mq.size.height - mq.padding.vertical;
+        final bottom = box?.localToGlobal(Offset(0, height)).dy ?? mq.size.height - mq.padding.bottom;
+        final real = _lesson != null && top > 0 ? bottom - top : 0.0;
         // урок: вікно - суцільне до низу екрана, картка пасічника лежить поверх нього
         // (запас знизу на її висоту), список з-під вікна не просвічує
         final under = _lesson == null ? 0.0 : (real > 0 ? real : _lift(context)) + 24;
@@ -1174,7 +1141,9 @@ class _ParametersScreenState extends State<ParametersScreen> {
             ),
             clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: mq.size.height * 0.45 + under),
+              // не вище за екран (висока картка на малому екрані): перший рядок - завжди видно
+              constraints: BoxConstraints(
+                  maxHeight: math.min(mq.size.height * 0.45 + under, height - 16)),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(12, 6, 12, 10 + under),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1221,7 +1190,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
                                 onTap: () => _actions(byId[id]!),
                                 onSwitch: (v) => _switch(byId[id]!, v),
                                 lesson: _lesson,
-                                switchTarget: id == _lesson?.data['param_id'] ? 'lesson-param-check' : null,
+                                switchTarget: id == _lessonExtra ? 'lesson-param-check' : null,
                               ),
                             ),
                       ],
@@ -1279,7 +1248,8 @@ class _ParametersScreenState extends State<ParametersScreen> {
     final byId = {for (final p in all) p.id: p};
     final name = byId[_dragId]?.name ?? '';
     final folders = <(String, String)>[
-      for (final g in groups) (g.id, g.name),
+      for (final g in groups)
+        if (_canDropInto(g.id, _folderOf(_dragId ?? ''))) (g.id, g.name),
       ('', tr.paramNoGroup),
     ];
     _rowKeys.clear();
@@ -1294,15 +1264,12 @@ class _ParametersScreenState extends State<ParametersScreen> {
           child: Text(tr.paramDragTitle(name),
               style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold)),
         ),
-        // урок: «Нова група…» - одразу під заголовком, щоб не лишалась під карткою
-        if (_lesson != null)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: _folderTile('+', tr.groupNewDots, byId)),
         for (final (key, title) in folders)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: key == _openKey ? _openFolder(key, title, byId) : _folderTile(key, title, byId),
           ),
-        if (_lesson == null) _folderTile('+', tr.groupNewDots, byId),
+        _folderTile('+', tr.groupNewDots, byId),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
           child: Text(tr.paramDropHint,
@@ -1315,8 +1282,8 @@ class _ParametersScreenState extends State<ParametersScreen> {
 
   GlobalKey _folderKey(String key) => _folderKeys.putIfAbsent(key, GlobalKey.new);
 
-  Widget _lessonDrop(String key, Widget child) => _lesson != null && key == '+'
-      ? LessonTarget(lesson: _lesson, name: 'drop-new', radius: 14, child: child)
+  Widget _lessonDrop(String key, Widget child) => _lesson != null && key == kGeneralGroupId
+      ? LessonTarget(lesson: _lesson, name: 'drop-general', radius: 14, child: child)
       : child;
 
   /// Згорнута папка: значок, назва, скільки в ній; під пальцем - медова, з
@@ -1559,7 +1526,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
                     onTap: () => _actions(p),
                     onSwitch: (v) => _switch(p, v),
                     lesson: _lesson,
-                    switchTarget: p.id == _lesson?.data['param_id'] ? 'lesson-param-check' : null,
+                    switchTarget: p.id == _lessonExtra ? 'lesson-param-check' : null,
                   ),
                 ),
             ]),
@@ -1586,7 +1553,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
       }
     });
     // урок: зайвий параметр вимкнено
-    if (!v && p.id == _lesson?.data['param_id']) _lesson?.advance(14, 15);
+    if (!v && p.id == _lessonExtra) _lesson?.advance(14, 15);
   }
 }
 
@@ -1921,7 +1888,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
   void _lessonFilled() {
     final l = _lesson;
     if (l == null) return;
-    // урок: лише точна назва «Кількість рамок з медом», тип «Ціле число» й одиниця «шт»
+    // урок: лише точна назва «Медові рамки», тип «Ціле число» й одиниця «шт»
     final nameOk = _nameOk;
     l.data['pname'] = _name.text.trim();
     // вписано саме назву з репліки (набрано чи надиктовано) - одразу далі

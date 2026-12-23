@@ -4,6 +4,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../logic/cell_value.dart';
+import '../screens/parameters_screen.dart' show kGeneralGroupId;
 import '../ui/guide_bubble.dart';
 import 'lesson.dart';
 
@@ -49,17 +50,6 @@ class LessonDef {
 
 TextSpan _t(String s) => TextSpan(text: s);
 TextSpan _h(String s) => GuideBubble.highlight(s);
-
-/// Ключі медової підказки «Обходи» - три базові характеристики обходу.
-const kVisitKeys = ['visit_period', 'visit_left', 'visit_start'];
-
-/// Група, яку створює урок «Групи показників» (мовою інтерфейсу).
-String get kVisitsGroup => tr.lessonVisitsGroup;
-
-/// Характеристика, яку урок «Групи показників» переносить в «Обходи»:
-/// періодичність (дата обходу й дні до нього вже на плитках картки вулика -
-/// у групі вони б повторились).
-const kLessonVisitKey = 'visit_period';
 
 // ---------------------------------------------------------------------------
 // 1. Обходи
@@ -142,31 +132,19 @@ LessonCue? paramsLessonScript(LessonController c) {
         _t('.'),
       ]);
     case 9:
-      // характеристика обходу - у новій групі: у вікні «Без групи» узяти за ручку ⋮⋮
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-visit-grip'], text: [
+      // створений параметр - у «Загальне»: у вікні «Без групи» узяти його за ручку ⋮⋮
+      return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-param-grip'], text: [
         _t(tr.lp10a),
-        _h(tr.quoted(c.data['visit'] ?? tr.lessonVisitParam)),
+        _h(tr.quoted(param)),
         _t('.'),
       ]);
     case 10:
-      // тягне: папки, «Нова група…» в ободку - відпустити на ній
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, allowAll: true, highlight: const ['drop-new'], text: [
+      // тягне: папки, «Загальне» в ободку - відпустити на ній
+      return LessonCue(screen: 'params', pic: LessonPic.thinking, allowAll: true, highlight: const ['drop-general'], text: [
         _t(tr.lpDragTo),
-        _h(tr.quoted(tr.groupNewDots)),
+        _h(tr.quoted(tr.groupGeneral)),
         _t(tr.lpDragHold),
       ]);
-    case 11:
-      final named = (c.data['gname'] ?? '').toLowerCase() == kVisitsGroup.toLowerCase();
-      return LessonCue(
-        screen: 'group-form',
-        pic: LessonPic.thinking,
-        allowAll: true,
-        // «Зберегти» в ободку - лише коли назва вже «Огляд» (інакше ободок - на полі)
-        highlight: named ? const ['group-save'] : const ['group-field'],
-        text: named
-            ? [_t(tr.fillLessonSaveA), _h(tr.quoted(tr.save)), _t('.')]
-            : [_t(tr.lpNameShort), _h(tr.quoted(kVisitsGroup)), _t('.')],
-      );
     case 13:
       return LessonCue(
         screen: 'params',
@@ -230,8 +208,7 @@ LessonBackPlan? _paramsBack(int s) {
     8 => lessonBack(7, same),
     9 => lessonBack(8, same), // вікно «Без групи» закривається (екран за кроком)
     10 => lessonBack(9, same), // тягнення скасовано - знову «Візьми за ⋮⋮»
-    11 => lessonBack(9, pop), // вікно нової групи закрите (тягнення - одна дія: крок 10 лише поки тягнуть)
-    13 => lessonBack(11, scr, fallback: 9), // вікно «Нова група» знову відкрите, група ще не збережена
+    13 => lessonBack(9, scr, fallback: 9), // параметр знову в «Без групи» (тягнення - одна дія: крок 10 лише поки тягнуть)
     14 => lessonBack(13, same),
     15 => lessonBack(14, re), // параметр знову в картці
     16 => lessonBack(15, re), // знову «Таблиця параметрів»
@@ -261,21 +238,20 @@ Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
   c.data['hive'] = hive.id;
   final step = c.step;
   final name = c.data['param'];
+  // «зайвий» параметр уроку: уже був до нас, на кроці 14 його вимикають. До вулика його додає
+  // сам екран параметрів - на картці вулика на початку уроку його ще не видно
+  c.data['extra_id'] =
+      await repo.addParameter(tr.lessonExtraParam, unit: tr.lessonExtraUnit, dataType: DataTypes.int_);
   if (step >= 7 && name != null) {
     final pid = await repo.addParameter(name,
         unit: c.data['param_unit'], dataType: c.data['param_type'] ?? DataTypes.text);
     c.data['param_id'] = pid;
-    if (step < 15) {
-      final ids = await repo.attachedParameterIds(hive.entity, elType: 'hive');
-      await repo.setAttachedParameters([...ids, pid], hive.entity);
+    final ids = await repo.attachedParameterIds(hive.entity, elType: 'hive');
+    await repo.setAttachedParameters([...ids, pid], hive.entity);
+    if (step >= 13) {
+      // параметр уже перетягнуто в «Загальне» (крок 10)
+      await repo.setParamGroups([ParamGroup(id: kGeneralGroupId, name: tr.groupGeneral, ids: [pid])]);
     }
-  }
-  if (step >= 13) {
-    // «Періодичність обходу» перенесена в нову групу «Огляд» (крок 11)
-    final ids = <String>[];
-    final id = await repo.baseParameterId('hive', kLessonVisitKey);
-    if (id != null) ids.add(id);
-    await repo.setParamGroups([ParamGroup(id: 'lesson-visits', name: kVisitsGroup, ids: ids)]);
   }
   return (await repo.getApiary(aid))!;
 }

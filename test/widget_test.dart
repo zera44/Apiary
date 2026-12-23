@@ -200,7 +200,7 @@ void main() {
     await tester.tap(find.widgetWithText(PillButton, 'Списати'));
     await settle(tester);
     expect(find.text('Списання: Цукор'), findsOneWidget);
-    expect(find.text('Кількість'), findsOneWidget);
+    expect(find.text('Кількість, кг'), findsOneWidget);
     expect(find.textContaining('Загальна вартість'), findsNothing);
     await tester.enterText(find.byType(TextField).first, '10');
     await tester.tap(find.widgetWithText(PillButton, 'Списати').last);
@@ -766,14 +766,14 @@ void main() {
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
     await settle(tester);
     final chosen = (await tester.runAsync(() => repo.attachedParameterIds(hive.entity, elType: 'hive')))!;
-    await tester.tap(find.byKey(const ValueKey('loose-folder'))); // «Періодичність обходу» - у папці «Без групи»
+    await tester.tap(find.byKey(const ValueKey('loose-folder'))); // необов'язкові - у папці «Без групи»
     await settle(tester);
     final on = tester.widgetList<Switch>(find.byType(Switch)).where((s) => s.value).length;
     final locks = find.byType(LockMark).evaluate().length;
     // кожен обраний - або увімкнений перемикач, або замочок
     expect(on + locks, chosen.length);
-    // у кожного рядка - ручка ⋮⋮ (перетягнути)
-    expect(find.byIcon(TablerIcons.grip_vertical).evaluate().length, find.byType(ParamRow).evaluate().length);
+    // у необов'язкових - ручка ⋮⋮ (перетягнути); обов'язкові завжди в «Загальному», без ручки
+    expect(find.byIcon(TablerIcons.grip_vertical).evaluate().length, find.byType(ParamRow).evaluate().length - locks);
     expect(tester.takeException(), isNull);
   });
 
@@ -794,10 +794,9 @@ void main() {
     expect(find.text('+ Група'), findsNothing);
     // обов'язкові (із замочком) лежать у «Загальному», в інших групах їх не показуємо
     final base = (await tester.runAsync(() => repo.baseParameterIds('hive')))!.toSet();
-    final visitId = await tester.runAsync(() => repo.baseParameterId('hive', 'visit_period'));
     expect(
         find.descendant(of: find.byKey(const ValueKey('param-section-g1')), matching: find.byType(ParamRow)),
-        findsNWidgets(chosen.where((id) => !base.contains(id) || id == visitId).length));
+        findsNWidgets(chosen.where((id) => !base.contains(id)).length));
     expect(tester.takeException(), isNull);
   });
 

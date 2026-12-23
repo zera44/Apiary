@@ -104,8 +104,7 @@ List<GuideStep> _financeSteps() {
     GuideStep.look(_t(t, 7), target: 'fin-add-scan', pic: LessonPic.laptop),
     GuideStep.free(_t(t, 8), waitFor: 'fin-donut', pic: LessonPic.scheming),
     GuideStep.look(_t(t, 9), target: 'fin-receipt', pic: LessonPic.laptop),
-    GuideStep.look(_t(t, 10), target: 'fin-menu', pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 11)),
+    GuideStep.done(_t(t, 10), target: 'fin-menu', pic: LessonPic.thinking),
   ];
 }
 
@@ -166,9 +165,11 @@ List<GuideStep> _settingsSteps() {
     // дні - лише розповідь (без вибору), далі - календар, де видно ці дні
     GuideStep.look(_t(t, 9), target: 'notif-days', pic: LessonPic.templates),
     GuideStep.look(_t(t, 10), target: 'notif-cal', pic: LessonPic.templates),
-    GuideStep.free(_t(t, 11),
+    // той самий календар в ободку - екран не стрибає, міняється лише репліка
+    GuideStep.look(_t(t, 11), target: 'notif-cal', pic: LessonPic.templates),
+    GuideStep.free(_t(t, 12),
         waitFor: 'settings-notifications', form: 'notif-save', target: 'notif-save', pic: LessonPic.templates),
-    GuideStep.done(_t(t, 12), pic: LessonPic.templates),
+    GuideStep.done(_t(t, 13), pic: LessonPic.templates),
   ];
 }
 

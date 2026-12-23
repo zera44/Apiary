@@ -881,8 +881,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
       body: SafeArea(
         child: Stack(children: [
           ScreenColumn(children: [
-            TourTarget('fin-menu', child: TopBar(
+            TopBar(
               title: tr.finances,
+              // урок обводить саму плашку меню, а не всю шапку
+              decorateTitle: (w) => TourTarget('fin-menu', child: w),
               onBack: () => Navigator.pop(context),
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               trailing: TourTarget('fin-receipt', child: Tooltip(
@@ -906,7 +908,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   ),
                 ),
               )),
-            )),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: TourTarget('fin-segment', child: FinSegment(

@@ -1594,16 +1594,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     final last = await repo.lastUpdated(entity);
     final groups = await repo.paramGroups();
     // «Періодичність обходу» на панелі не показуємо: вона у вікні «Кількість днів до обходу».
-    // Лише коли її самі поклали в групу (урок «Групи показників» - в «Обходи») - у групі,
-    // зі значенням, що діє (своє чи пасіки)
-    final periodId = fresh.isHive ? await repo.baseParameterId('hive', 'visit_period') : null;
-    final periodGrouped = periodId != null && groups.any((g) => g.ids.contains(periodId));
-    final hidePeriod = periodGrouped ? null : periodId;
-    if (periodGrouped) {
-      final key = entity.groupId != null ? 'g:${entity.groupId}' : 'e:${entity.elementId}';
-      final t = (await repo.visitTargets()).where((t) => t.key == key).firstOrNull;
-      if (t?.periodDays != null) latest[periodId] = '${t!.periodDays}';
-    }
+    // (і тоді, коли в давнішій версії її поклали у свою групу)
+    final hidePeriod = fresh.isHive ? await repo.baseParameterId('hive', 'visit_period') : null;
     // вулик на кілька клітинок — один код на весь вулик
     final qr = fresh.isHive
         ? await repo.qrForObject(hiveObjectOf(fresh, elements))

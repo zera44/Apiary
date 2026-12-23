@@ -304,6 +304,14 @@ void main() {
     expect(find.byType(LessonCard), findsOneWidget);
     await tester.tap(find.text('+ Номенклатура'));
     await settle(tester, 8);
+    // інша назва - не далі: з нею урок завів би в глухий кут
+    await tester.enterText(find.byType(TextField).first, 'Абв');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(find.text('Введи «Корпус 300-й»'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await settle(tester);
+    expect(find.byType(AlertDialog), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Корпус 300-й');
     await settle(tester);
     expect(find.textContaining('Обери «шт»'), findsOneWidget, reason: said(tester));
@@ -329,8 +337,24 @@ void main() {
     expect(find.textContaining('Списано!'), findsNothing, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Списати').first);
     await settle(tester, 8);
-    await tester.enterText(find.byType(TextField).first, '5');
+    // лише 5: інше число не списується, вікно лишається з червоною підказкою
+    await tester.enterText(find.byType(TextField).first, '1');
     await settle(tester);
+    expect(find.text('Вкажи «5 шт»'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Списати').last);
+    await settle(tester, 8);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.textContaining('Вкажи 5 шт'), findsOneWidget, reason: said(tester));
+    // кнопками −/+: до 5 і не більше
+    final plus = find.descendant(
+        of: find.byKey(const ValueKey('stock-move-stepper')), matching: find.byIcon(TablerIcons.plus));
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(plus);
+      await tester.pump();
+    }
+    await settle(tester);
+    expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, '5');
+    expect(find.text('Вкажи «5 шт»'), findsNothing);
     expect(find.textContaining('Натисни «Списати»'), findsOneWidget, reason: said(tester));
     expect(ringOn(tester, find.widgetWithText(PillButton, 'Списати').last), isTrue);
     await tester.tap(find.widgetWithText(PillButton, 'Списати').last);
@@ -343,6 +367,10 @@ void main() {
     await tester.tap(find.widgetWithText(PillButton, 'Прихід').first);
     await settle(tester, 8);
     expect(find.textContaining('Вкажи 10 шт'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, '7');
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await settle(tester, 8);
+    expect(find.text('Вкажи «10 шт»'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, '10');
     await settle(tester);
     expect(find.textContaining('Натисни «Зберегти»'), findsOneWidget, reason: said(tester));
@@ -518,10 +546,13 @@ void main() {
     expect(find.textContaining('календарі'), findsOneWidget, reason: said(tester));
     await next(tester);
     expect(step(tester), 11, reason: said(tester));
+    expect(find.textContaining('налаштувати під себе'), findsOneWidget, reason: said(tester));
+    await next(tester);
+    expect(step(tester), 12, reason: said(tester));
     await tester.tap(find.byKey(const ValueKey('notif-save')));
     await settle(tester, 8);
     expect(find.byType(NotifySettingsScreen), findsNothing);
-    expect(step(tester), 12, reason: said(tester));
+    expect(step(tester), 13, reason: said(tester));
     expect(tester.takeException(), isNull);
   });
 
@@ -574,7 +605,9 @@ void main() {
     expect(step(tester), 9, reason: said(tester));
     expect(find.textContaining('одразу зйомка чека'), findsOneWidget, reason: said(tester));
     await next(tester);
-    await next(tester);
+    // останній крок: обведено саму плашку меню, а не всю шапку
+    expect(find.textContaining('Рахунки, перекази'), findsOneWidget, reason: said(tester));
+    expect(TourTarget.rectOf('fin-menu')!.right, lessThan(TourTarget.rectOf('fin-receipt')!.left));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
@@ -620,8 +653,8 @@ void main() {
     await settle(tester);
 
     // 4. етап «назва»: «Далі» без назви - форма каже, чого бракує
-    expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Кількість рамок з медом'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи «Медові рамки»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Медові рамки'), findsOneWidget, reason: said(tester));
     // «Далі» в цьому кроці немає; порожня назва й «Готово» - крок той самий
     expect(find.text('Далі'), findsNothing);
     await tester.tap(find.byType(TextField).first);
@@ -633,24 +666,24 @@ void main() {
         reason: 'фокус на назві лишився');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
-    expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи «Медові рамки»'), findsOneWidget, reason: said(tester));
     // «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
     expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
     await tester.tap(create);
     await settle(tester);
-    expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи «Медові рамки»'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
     await settle(tester);
     // вписано не ту назву - крок той самий, і «Готово» не веде далі: під полем підказка
-    expect(find.textContaining('Введи «Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Введи «Медові рамки»'), findsOneWidget, reason: said(tester));
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
     expect(find.textContaining('Обери «Ціле число»'), findsNothing, reason: said(tester));
-    expect(find.text('Введи «Кількість рамок з медом»'), findsOneWidget, reason: 'підказка під полем');
+    expect(find.text('Введи «Медові рамки»'), findsOneWidget, reason: 'підказка під полем');
     // саме та назва - одразу далі
-    await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
+    await tester.enterText(find.byType(TextField).first, 'Медові рамки');
     await settle(tester);
     // 5. етап «тип даних»
     expect(find.textContaining('Обери «Ціле число»'), findsOneWidget, reason: said(tester));
@@ -675,7 +708,7 @@ void main() {
 
     // 7. параметр уже в картці - «Далі»
     expect(find.textContaining('вже в картці вулика'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('«Кількість рамок з медом»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('«Медові рамки»'), findsOneWidget, reason: said(tester));
     expect(find.text('Конструктор'), findsNothing); // вкладок більше немає
     await tester.tap(find.text('Далі'));
     await settle(tester);
@@ -687,65 +720,41 @@ void main() {
     expect(find.byKey(const ValueKey('loose-panel')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('loose-folder')));
     await settle(tester);
-    // 9. «Періодичність обходу» - узяти за ⋮⋮ (вікно «Без групи» відкрите)
+    // 9. створений параметр - узяти за ⋮⋮ (вікно «Без групи» відкрите)
     expect(find.byKey(const ValueKey('loose-panel')), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Візьми за ручку ліворуч параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
-    final visitGrip = grip('Періодичність обходу');
-    expect(ringOn(tester, visitGrip), isTrue);
+    expect(find.textContaining('Візьми за ручку ліворуч параметр «Медові рамки»'), findsOneWidget,
+        reason: said(tester));
+    // поруч - параметр, який уже був (його вимкнуть на кроці 14); обов'язкові - лише в «Загальному»
+    expect(find.text('Кількість відкритого розплоду'), findsOneWidget);
+    final paramGrip = grip('Медові рамки');
+    expect(ringOn(tester, paramGrip), isTrue);
     // рядок у уроці вікна дій і вибору групи не відкриває
-    await tester.tap(find.widgetWithText(ParamRow, 'Періодичність обходу'), warnIfMissed: false);
+    await tester.tap(find.widgetWithText(ParamRow, 'Медові рамки'), warnIfMissed: false);
     await settle(tester);
     expect(find.text('Перенести в групу'), findsNothing);
-    // 10. узяв - папки; відпустив повз папки - знову крок 9, нічого не змінилось
-    final g1 = await tester.startGesture(tester.getCenter(visitGrip));
-    await tester.pump();
-    await g1.moveBy(const Offset(0, 12));
-    await tester.pump();
-    expect(find.textContaining('Тягни на «Нова група…»'), findsOneWidget, reason: said(tester));
-    expect(find.byKey(const ValueKey('drop-+')), findsOneWidget); // «Нова група…»
-    await g1.moveTo(const Offset(4, 4));
-    await tester.pump();
-    await g1.up();
-    await settle(tester);
-    expect(find.textContaining('Візьми за ручку'), findsOneWidget, reason: said(tester));
-    // в уроці годиться лише «Нова група…»: на «Загальне» параметр не ляже
-    final g0 = await tester.startGesture(tester.getCenter(grip('Періодичність обходу')));
-    await tester.pump();
-    await g0.moveBy(const Offset(0, 12));
-    await tester.pump();
-    await g0.moveTo(tester.getCenter(find.byKey(const ValueKey('drop-$kGeneralGroupId'))));
-    await tester.pump();
-    await g0.up();
-    await settle(tester);
-    expect(find.textContaining('Візьми за ручку'), findsOneWidget, reason: said(tester));
-    // 11. відпустив на «Нова група…» - назва лише «Огляд»
-    await dragTo(tester, grip('Періодичність обходу'), 'drop-+');
+    // 10. узяв - папки; відпустив повз папки чи на іншу папку - знову крок 9
+    for (final where in [null, 'drop-+', 'drop-']) {
+      final g = await tester.startGesture(tester.getCenter(grip('Медові рамки')));
+      await tester.pump();
+      await g.moveBy(const Offset(0, 12));
+      await tester.pump();
+      expect(find.textContaining('Тягни на «Загальне»'), findsOneWidget, reason: said(tester));
+      await g.moveTo(where == null ? const Offset(4, 4) : tester.getCenter(find.byKey(ValueKey(where))));
+      await tester.pump();
+      await g.up();
+      await settle(tester);
+      expect(find.textContaining('Візьми за ручку'), findsOneWidget, reason: '$where: ${said(tester)}');
+    }
+    // відпустив на «Загальне» - параметр там
+    await dragTo(tester, grip('Медові рамки'), 'drop-$kGeneralGroupId');
     await settle(tester, 8);
-    expect(find.textContaining('Назви «Огляд»'), findsOneWidget, reason: said(tester));
-    // клавіатура піднімає картку - але рівень уроку це не змінює
-    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
-    addTearDown(tester.view.resetViewInsets);
-    await tester.pump(const Duration(milliseconds: 300));
-    await settle(tester);
-    tester.view.resetViewInsets();
-    await settle(tester); // клавіатура сховалась - вікно знову на своєму місці
-    await tester.enterText(find.byType(TextField).first, 'Обходи');
-    await settle(tester);
-    // назва не та - ободок на полі, а не на «Зберегти»
-    expect(ringOn(tester, find.widgetWithText(PillButton, 'Зберегти').last), isFalse);
-    expect(ringOn(tester, find.byType(TextField).first), isTrue);
-    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
-    await settle(tester);
-    expect(find.textContaining('Назви групу «Огляд»'), findsOneWidget, reason: said(tester));
-    await tester.enterText(find.byType(TextField).first, 'Огляд');
-    await settle(tester);
-    expect(ringOn(tester, find.widgetWithText(PillButton, 'Зберегти').last), isTrue);
-    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
-    await settle(tester, 8);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('param-section-$kGeneralGroupId')),
+            matching: find.text('Медові рамки')),
+        findsOneWidget);
     final groups = (await tester.runAsync(() => repo.paramGroups()))!;
     expect(groups, isEmpty); // справжні дані не чіпаємо - усе в пісочниці
-
-    // картка стоїть там само, де й на кроці 8 (не «підлетіла» після клавіатури)
     expect(tester.getRect(find.byType(LessonCard).last).bottom, closeTo(cardBottom8, 2),
         reason: 'картка на кроці 13 - на рівні кроку 8');
 
@@ -755,11 +764,11 @@ void main() {
     await tester.tap(find.text('Далі'));
     await settle(tester);
 
-    // 14. вимкнути зайве - свій параметр
+    // 14. вимкнути зайве - параметр, що вже був
     expect(find.textContaining('Вимкни все зайве'), findsOneWidget, reason: said(tester));
     await tester.pump(const Duration(milliseconds: 500)); // список доїхав до параметра
     final check = find.descendant(
-        of: find.widgetWithText(ParamRow, 'Кількість рамок з медом'), matching: find.byType(Switch));
+        of: find.widgetWithText(ParamRow, 'Кількість відкритого розплоду'), matching: find.byType(Switch));
     expect(ringOn(tester, check), isTrue);
     await tester.tap(check);
     await settle(tester);
@@ -769,11 +778,12 @@ void main() {
     await tester.tap(backArrow().first);
     await settle(tester, 10);
 
-    // 16. таблиця на панелі - з групою «Огляд»; «Завершити»
+    // 16. картка вулика - з групою «Загальне» і новим параметром, без вимкненого; «Завершити»
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('вона ідеальна'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Огляд'), findsWidgets);
-    expect(find.text('Кількість рамок з медом'), findsNothing);
+    expect(find.textContaining('Загальне'), findsWidgets);
+    expect(find.textContaining('Медові рамки'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('відкритого розплоду'), findsNothing);
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(MapScreen), findsNothing, reason: said(tester));
@@ -885,7 +895,7 @@ void main() {
     'Налаштування': {
       5: (t) => t.tap(tour('settings-notifications')),
       6: (t) => t.tap(find.byKey(const ValueKey('notif-enabled'))),
-      11: (t) => t.tap(find.byKey(const ValueKey('notif-save'))),
+      12: (t) => t.tap(find.byKey(const ValueKey('notif-save'))),
     },
     'Зворотний зв\'язок': {},
   };
@@ -953,14 +963,14 @@ void main() {
     expect(find.byType(ParamForm), findsNothing); // форму закрито
     await tester.tap(create);
     await settle(tester);
-    await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
+    await tester.enterText(find.byType(TextField).first, 'Медові рамки');
     await settle(tester);
     expect(lesson().step, 5, reason: said(tester));
     await tapBack(tester, lesson, 4);
     expect(find.byType(ParamForm), findsOneWidget); // форма та сама
     // «Назад» скасовує дію кроку: назва стерта
     expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, isEmpty);
-    await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
+    await tester.enterText(find.byType(TextField).first, 'Медові рамки');
     await settle(tester);
     expect(lesson().step, 5, reason: said(tester));
     await tester.ensureVisible(find.text('Ціле число'));
@@ -987,7 +997,7 @@ void main() {
     // «Назад» після «Зберегти» - та сама форма, заповнена; параметр ще не збережений
     await tapBack(tester, lesson, 6);
     expect(find.byType(ParamForm), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, 'Кількість рамок з медом');
+    expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, 'Медові рамки');
     await tapBack(tester, lesson, 5);
     await tester.enterText(find.byType(TextField).last, 'шт');
     await settle(tester);
@@ -1022,26 +1032,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('урок «Групи показників»: «Назад» після нової групи - вікно назви, потім порожня назва', (tester) async {
+  testWidgets('урок «Групи показників»: «Назад» після «Загального» - параметр знову в «Без групи»', (tester) async {
     final lesson = await resumeAt(tester, 'params', 'Групи показників', 13, {'param': 'Сила сім\'ї'});
-    await tapBack(tester, lesson, 11);
-    TextField field() => tester.widget<TextField>(find.byType(TextField).last);
-    expect(field().controller!.text, 'Огляд');
-    await tapBack(tester, lesson, 11);
-    expect(field().controller!.text, isEmpty); // назву стерто, вікно те саме
-    await tester.enterText(find.byType(TextField).last, 'Огляд');
-    await settle(tester);
-    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
+    await tapBack(tester, lesson, 9);
+    expect(find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.text('Сила сім\'ї')),
+        findsOneWidget);
+    await dragTo(tester, grip('Сила сім\'ї'), 'drop-$kGeneralGroupId'); // дію можна повторити
     await settle(tester, 8);
     expect(lesson().step, 13, reason: said(tester));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('урок «Групи показників»: тягнення - повз папки нічого, лише «Нова група…» - далі', (tester) async {
+  testWidgets('урок «Групи показників»: тягнення - повз папки нічого, лише «Загальне» - далі', (tester) async {
     final lesson = await resumeAt(tester, 'params', 'Групи показників', 9, {'param': 'Сила сім\'ї'});
     expect(find.byKey(const ValueKey('loose-panel')), findsOneWidget, reason: said(tester));
     // узяв і відпустив повз папки - крок знову 9
-    final g = await tester.startGesture(tester.getCenter(grip('Періодичність обходу')));
+    final g = await tester.startGesture(tester.getCenter(grip('Сила сім\'ї')));
     await tester.pump();
     expect(lesson().step, 10, reason: said(tester));
     await g.moveTo(const Offset(4, 4));
@@ -1050,12 +1056,14 @@ void main() {
     await settle(tester);
     expect(lesson().step, 9, reason: said(tester));
     // інший параметр у уроці не тягнеться
-    final other = await tester.startGesture(tester.getCenter(grip('Мітка матки')));
+    final other = await tester.startGesture(tester.getCenter(grip('Кількість відкритого розплоду')));
     await tester.pump();
     expect(lesson().step, 9, reason: said(tester));
     expect(find.byKey(const ValueKey('drop-+')), findsNothing);
     await other.up();
     await settle(tester);
+    // обов'язкові не переносять - ручки в них немає
+    expect(grip('Мітка матки'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -1339,7 +1347,7 @@ void main() {
     final card = find.byType(LessonCard);
     expect(tester.getRect(save).bottom, lessThanOrEqualTo(640));
     expect(tester.getRect(card).bottom, lessThanOrEqualTo(tester.getRect(save).top));
-    await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
+    await tester.enterText(find.byType(TextField).first, 'Медові рамки');
     await settle(tester);
     await tester.pump(const Duration(milliseconds: 600)); // тип даних доїхав над картку
     await tester.ensureVisible(find.text('Ціле число'));
@@ -1354,27 +1362,21 @@ void main() {
     // папка «Без групи» в ободку (кут екрана)
     await tester.tap(find.byKey(const ValueKey('loose-folder')));
     await settle(tester, 8);
-    expect(find.textContaining('Візьми за ручку ліворуч параметр «Періодичність обходу»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Візьми за ручку ліворуч параметр «Медові рамки»'), findsOneWidget, reason: said(tester));
     // ціль уроку - у вікні «Без групи», у полі зору й не під карткою
-    final row = find.widgetWithText(ParamRow, 'Періодичність обходу');
+    final row = find.widgetWithText(ParamRow, 'Медові рамки');
     expect(tester.getRect(row).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard)).top));
-    // під час тягнення «Нова група…» - над карткою
-    final panelGrip = find.descendant(of: find.byKey(const ValueKey('loose-panel')), matching: find.byIcon(TablerIcons.grip_vertical));
-    expect(panelGrip, findsOneWidget, reason: 'всього ручок «${grip('Періодичність обходу').evaluate().length}», ${tester.getRect(panelGrip)} / ${tester.getRect(grip('Періодичність обходу'))}');
-    final g = await tester.startGesture(tester.getCenter(panelGrip));
+    // під час тягнення «Загальне» - над карткою
+    final g = await tester.startGesture(tester.getCenter(grip('Медові рамки')));
     await tester.pump();
     await g.moveBy(const Offset(0, 12));
     await settle(tester, 3);
     expect(find.byKey(const ValueKey('loose-panel')), findsNothing, reason: 'тягнення не почалось; ${said(tester)}');
-    expect(find.byKey(const ValueKey('drop-+'), skipOffstage: false), findsOneWidget, reason: 'drop-+ поза екраном?');
-    final nw = find.byKey(const ValueKey('drop-+'));
+    final nw = find.byKey(const ValueKey('drop-$kGeneralGroupId'));
     expect(tester.getRect(nw).bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top));
     await g.moveTo(tester.getCenter(nw));
     await tester.pump();
     await g.up();
-    await settle(tester, 8);
-    await tester.enterText(find.byType(TextField).first, 'Огляд');
-    await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
     await settle(tester, 8);
     expect(find.textContaining('За потреби можна застосувати'), findsOneWidget, reason: said(tester));
     expect(tester.takeException(), isNull);
@@ -1457,6 +1459,8 @@ void main() {
     await tester.tap(find.text('Перенести в групу'));
     await settle(tester);
     expect(find.text('Перенести «Настрій бджіл» у групу'), findsOneWidget);
+    // поза уроком у «Загальне» не переносять
+    expect(find.byKey(const ValueKey('move-$kGeneralGroupId')), findsNothing);
     await tester.tap(find.text('Нова група…'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).first, 'Настрої');
@@ -1481,9 +1485,11 @@ void main() {
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
     expect((await tester.runAsync(() => repo.paramGroups()))!.last.ids, [free]);
-    // повз папки - нічого не змінилось
+    // повз папки - нічого не змінилось; «Загального» серед папок немає
     final g = await tester.startGesture(tester.getCenter(grip('Настрій бджіл')));
     await tester.pump();
+    expect(find.byKey(const ValueKey('drop-$kGeneralGroupId')), findsNothing);
+    expect(find.byKey(const ValueKey('drop-+')), findsOneWidget);
     await g.moveTo(const Offset(4, 4));
     await tester.pump();
     await g.up();

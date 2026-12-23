@@ -800,7 +800,7 @@ class AppStringsEn extends AppStrings {
   List<String> get guideFinance => const [
         'These are the apiary finances.',
         'Switch between [“Expenses” and “Income”].',
-        '[Period] - day, week, month, year or your own.',
+        '[Period] - day, week, month, year or your own period.',
         'The ring shows where the money went.',
         'Below - totals by category. Tap a [category].',
         'Here are all operations of this category. “Next” - back to finances.',
@@ -809,7 +809,6 @@ class AppStringsEn extends AppStrings {
         'Enter the {amount}, pick a {category} - and [“Add”].',
         'The [camera] here - straight to a receipt photo.',
         'Accounts, transfers and statistics - in the [“≡ Finances”] menu.',
-        'Tip: long-press “Finances” on home - a new expense right away.',
       ];
   @override
   List<String> get guideFinanceBar => const [
@@ -1153,6 +1152,7 @@ class AppStringsEn extends AppStrings {
         '[Afternoon]: again, if the round is not marked.',
         '[On which days] to remind.',
         'The [calendar] shows these days.',
+        'You can set everything up [your way].',
         'Tap [“Save”].',
         'The other settings are in the same menu.',
       ];
@@ -2157,8 +2157,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get lpDragHold => '.';
   @override
-  String get lpDropHere => 'Let go where you want.';
-  @override
   String paramDragHandle(String name) => 'Drag «$name»';
   @override
   String paramDragTitle(String name) => 'Move «$name»';
@@ -2178,8 +2176,6 @@ class AppStringsEn extends AppStrings {
   String get characteristicCreate => 'Create a characteristic';
   @override
   String get groupNew => 'New group';
-  @override
-  String groupNameIt(String name) => 'Name the group "$name"';
   @override
   String get groupName => 'Group name';
   @override
@@ -2533,9 +2529,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonParamFallback => 'parameter';
   @override
-  String get lessonVisitsGroup => 'Inspection';
+  String get lessonExtraParam => 'Open brood';
   @override
-  String get lessonVisitParam => 'Inspection interval';
+  String get lessonExtraUnit => 'frames';
   @override
   String get lp1a =>
       'Friend, want to learn more about rounds? ';
@@ -2560,7 +2556,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonStockItem => 'Hive body 300';
   @override
-  String get lessonFramesParam => 'Frames with honey';
+  String get lessonFramesParam => 'Honey frames';
   @override
   String get lp5a => 'Now pick the value type. ';
   @override
@@ -2576,9 +2572,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get lpPickShort => 'Choose ';
   @override
-  String get lpNameShort => 'Name it ';
-  @override
   String lessonEnterIt(String what) => 'Enter "$what"';
+  @override
+  String lessonSetIt(String what) => 'Set “$what”';
   @override
   String get lp5unitB => 'pcs';
   @override
@@ -2677,7 +2673,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt15a => 'Wow, you learn fast! The template ';
   @override
-  String get lt15b => ' is ready! Tap “Finish” and decide whether to keep it.';
+  String get lt15b => ' is ready! Tap “Finish”.';
   @override
   String get lessonParamsTitle => 'Indicator groups';
 

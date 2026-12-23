@@ -7,6 +7,7 @@ import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
+import 'package:apiary/screens/fin_add_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/parameters_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
@@ -15,7 +16,7 @@ import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/services/voice_input.dart';
 import 'package:apiary/ui/apiary_settings.dart';
 import 'package:apiary/ui/voice_input_bar.dart';
-import 'package:apiary/ui/common.dart' show HoneyRing, PillButton;
+import 'package:apiary/ui/common.dart' show CircleIconButton, HoneyRing;
 import 'package:apiary/ui/fill_values_dialog.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/guide_bubble.dart';
@@ -168,9 +169,6 @@ void main() {
         mode: FileMode.append);
   }
 
-  double? cardBottom(WidgetTester tester) =>
-      find.byType(LessonCard).evaluate().isEmpty ? null : tester.getRect(find.byType(LessonCard).last).bottom;
-
   Future<void> openTutorial(WidgetTester tester) async {
     await tester.pumpWidget(wrap(TutorialScreen(realRepo: repo, openSandbox: sandbox)));
     await settle(tester);
@@ -187,8 +185,8 @@ void main() {
     }
   }
 
-  Future<void> resumeAt(WidgetTester tester, String id, String title, int n) async {
-    await tester.runAsync(() => repo.setMeta('lesson_$id', jsonEncode({'step': n, 'data': {}})));
+  Future<void> resumeAt(WidgetTester tester, String id, String title, int n, [Map<String, String>? extra]) async {
+    await tester.runAsync(() => repo.setMeta('lesson_$id', jsonEncode({'step': n, 'data': extra ?? const <String, String>{}})));
     await openTutorial(tester);
     await openSectionWith(tester, title);
     await tester.ensureVisible(find.text(title).last);
@@ -221,7 +219,7 @@ void main() {
       await settle(tester, 4);
       await snap(tester, 'param_name_wrong_kb', kb: true);
       await keyboard(tester, true, field: find.byType(TextField).first);
-      await tester.enterText(find.byType(TextField).first, 'Кількість рамок з медом');
+      await tester.enterText(find.byType(TextField).first, 'Медові рамки');
       await keyboard(tester, false);
       await snap(tester, 'param_type');
       await tester.ensureVisible(find.text('Ціле число'));
@@ -247,7 +245,7 @@ void main() {
           'lesson_params',
           jsonEncode({
             'step': 14,
-            'data': {'param': 'Кількість рамок з медом', 'param_type': DataTypes.int_, 'param_unit': 'шт'}
+            'data': {'param': 'Медові рамки', 'param_type': DataTypes.int_, 'param_unit': 'шт'}
           })));
       await openTutorial(tester);
       await openSectionWith(tester, 'Групи показників');
@@ -264,6 +262,10 @@ void main() {
       await snap(tester, 'templates_menu');
       await tester.pumpWidget(const SizedBox());
       await settle(tester, 3);
+      await resumeAt(tester, 'templates', 'Шаблони', 15, {'template': 'Новий шаблон'});
+      await snap(tester, 'templates_done');
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 3);
       for (final (title, name, n) in [('Зворотний зв\'язок', 'feedback', 3), ('Склад', 'stock_first', 2)]) {
         await openTutorial(tester);
         await openSectionWith(tester, title);
@@ -278,40 +280,6 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await settle(tester, 3);
       }
-    });
-
-    testWidgets('$tag «Нова група»: назва', (tester) async {
-      size = s;
-      await phone(tester);
-      await resumeAt(tester, 'params', 'Групи показників', 9);
-      await tester.pump(const Duration(milliseconds: 600));
-      await settle(tester);
-      // вікно «Без групи» → тягнемо на «Нова група…» → вікно назви
-      final gripV = find.descendant(
-          of: find.widgetWithText(ParamRow, 'Періодичність обходу'), matching: find.byIcon(TablerIcons.grip_vertical));
-      final gd = await tester.startGesture(tester.getCenter(gripV));
-      await tester.pump();
-      await gd.moveBy(const Offset(0, 12));
-      await settle(tester, 3);
-      await gd.moveTo(tester.getCenter(find.byKey(const ValueKey('drop-+'))));
-      await tester.pump();
-      await gd.up();
-      await settle(tester, 8);
-      await snap(tester, 'group_name');
-      final before = cardBottom(tester);
-      await keyboard(tester, true, field: find.byType(TextField).first);
-      await snap(tester, 'group_name_kb', kb: true);
-      await tester.enterText(find.byType(TextField).first, 'Огавввва');
-      await settle(tester, 3);
-      await snap(tester, 'group_name_wrong_kb', kb: true);
-      await keyboard(tester, false);
-      // клавіатура сховалась - картка знову там, де була до неї
-      cardBottomShould = before;
-      await snap(tester, 'group_name_after_kb');
-      await tester.enterText(find.byType(TextField).first, 'Огляд');
-      await settle(tester, 3);
-      await snap(tester, 'group_name_ok');
-      cardBottomShould = null;
     });
 
     testWidgets('$tag Форма огляду (Базові поняття): вулички', (tester) async {
@@ -362,11 +330,11 @@ void main() {
       await snap(tester, 'tutorial_offer_params');
     });
 
-    testWidgets('$tag «Групи показників»: перетягування в «Огляд»', (tester) async {
+    testWidgets('$tag «Групи показників»: перетягування в «Загальне»', (tester) async {
       size = s;
       await phone(tester);
       await tester.runAsync(() => repo.setMeta('lesson_params',
-          jsonEncode({'step': 9, 'data': {'param': 'Кількість рамок з медом'}})));
+          jsonEncode({'step': 9, 'data': {'param': 'Медові рамки', 'param_type': DataTypes.int_, 'param_unit': 'шт'}})));
       await openTutorial(tester);
       await openSectionWith(tester, 'Групи показників');
       await tester.ensureVisible(find.text('Групи показників').last);
@@ -376,23 +344,28 @@ void main() {
       await settle(tester, 15);
       await snap(tester, 'drag_10_grab');
       final grip = find.descendant(
-          of: find.widgetWithText(ParamRow, 'Періодичність обходу'), matching: find.byIcon(TablerIcons.grip_vertical));
+          of: find.widgetWithText(ParamRow, 'Медові рамки'), matching: find.byIcon(TablerIcons.grip_vertical));
       final g = await tester.startGesture(tester.getCenter(grip));
       await tester.pump();
       await g.moveBy(const Offset(0, 12));
       await settle(tester, 3);
       await snap(tester, 'drag_11_folders');
-      await g.moveTo(tester.getCenter(find.byKey(const ValueKey('drop-+'))));
+      await g.moveTo(tester.getCenter(find.byKey(const ValueKey('drop-general'))));
       await tester.pump(const Duration(milliseconds: 400));
       await snap(tester, 'drag_11_hold');
       await g.up();
       await settle(tester, 8);
-      await snap(tester, 'drag_12_dialog');
-      await tester.enterText(find.byType(TextField).first, 'Огляд');
-      await settle(tester, 3);
-      await tester.tap(find.widgetWithText(PillButton, 'Зберегти').last);
-      await settle(tester, 8);
       await snap(tester, 'drag_13_done');
+      await tester.tap(find.text('Далі'));
+      await settle(tester, 8);
+      await snap(tester, 'drag_14_off');
+      await tester.tap(find.descendant(
+          of: find.widgetWithText(ParamRow, 'Кількість відкритого розплоду'), matching: find.byType(Switch)));
+      await settle(tester, 8);
+      await snap(tester, 'drag_15_back');
+      await tester.tap(find.byWidgetPredicate((w) => w is CircleIconButton && w.icon == 'back_arrow').first);
+      await settle(tester, 12);
+      await snap(tester, 'drag_16_card');
     });
 
     testWidgets('$tag урок «Налаштування»: ободок по обрису, календар', (tester) async {
@@ -442,7 +415,42 @@ void main() {
         await snap(tester, 'set_10_cal_$m');
       }
       await nextGuided(tester);
-      await snap(tester, 'set_11_save');
+      await snap(tester, 'set_11_own');
+      await nextGuided(tester);
+      await snap(tester, 'set_12_save');
+    });
+
+    testWidgets('$tag урок «Фінанси»: період і останній крок', (tester) async {
+      size = s;
+      await phone(tester);
+      await openTutorial(tester);
+      await openSectionWith(tester, 'Фінанси');
+      await tester.ensureVisible(find.text('Фінанси').last);
+      await tester.tap(find.text('Фінанси').last);
+      await settle(tester, 12);
+      Finder target(String n) => find.byWidgetPredicate((w) => w is TourTarget && w.name == n);
+      await nextGuided(tester);
+      await nextGuided(tester);
+      await snap(tester, 'fin_period');
+      await nextGuided(tester);
+      await nextGuided(tester);
+      await tester.tap(target('fin-cat-0'));
+      await settle(tester, 8);
+      await nextGuided(tester);
+      await tester.tap(find.byTooltip('Нова операція'));
+      await settle(tester, 8);
+      await nextGuided(tester);
+      await tester.tap(find.descendant(
+          of: find.byType(FinAddScreen),
+          matching: find.byWidgetPredicate((w) => w is CircleIconButton && w.icon == 'back_arrow')));
+      await settle(tester, 8);
+      final leave = find.text('Вийти');
+      if (leave.evaluate().isNotEmpty) {
+        await tester.tap(leave);
+        await settle(tester, 8);
+      }
+      await nextGuided(tester);
+      await snap(tester, 'fin_last');
     });
 
     testWidgets('$tag «Склад»: нова номенклатура і списання', (tester) async {
@@ -480,7 +488,19 @@ void main() {
       await snap(tester, 'stock_writeoff');
       await keyboard(tester, true, field: find.byType(TextField).first);
       await snap(tester, 'stock_writeoff_kb', kb: true);
+      await tester.enterText(find.byType(TextField).first, '1');
+      await settle(tester);
       await keyboard(tester, false);
+      await snap(tester, 'stock_writeoff_wrong');
+      await tester.enterText(find.byType(TextField).first, '5');
+      await settle(tester);
+      await snap(tester, 'stock_writeoff_done');
+      await tester.tap(find.text('Списати').last);
+      await settle(tester, 8);
+      await nextGuided(tester);
+      await tester.tap(find.text('Прихід').first);
+      await settle(tester, 8);
+      await snap(tester, 'stock_receive');
     });
 
     testWidgets('$tag «Налаштувати огляд» (Базові поняття)', (tester) async {

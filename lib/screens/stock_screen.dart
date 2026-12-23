@@ -887,38 +887,37 @@ class _ItemDialogState extends State<_ItemDialog> {
   String? _error;
   bool _picking = false;
 
-  /// Урок «Склад»: назву вписано (як у підказці чи «Готово» на клавіатурі) -
-  /// крок «Вкажи одиницю».
-  late bool _nameDone = widget.draft != null;
+  /// Урок «Склад» приймає лише назву й одиницю з репліки (без різниці великих і малих):
+  /// з іншою назвою позиція стала б не на те місце, на яке ведуть дальші кроки.
+  bool _inLesson = false;
+  bool get _nameDone => _name.text.trim().toLowerCase() == tr.lessonStockItem.toLowerCase();
+  bool get _unitDone => _unit == kStockUnits.first;
+
+  /// Урок: вписано не те - підказка червоним на місці підпису поля.
+  bool _nameWrong = false, _unitWrong = false;
 
   @override
   void initState() {
     super.initState();
-    if (context.findAncestorStateOfType<GuideHostState>() != null) GuideHost.backHandlers.add(_lessonBack);
+    _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
   }
 
   /// «Назад» у формі: скасовується лише останнє - одиниця, потім назва.
   Future<bool> _lessonBack(String key) async {
     if (!mounted) return false;
     if (key == 'free:stock-unit-pcs') setState(() => _unit = null);
-    if (key == 'free:stock-name') {
-      setState(() {
-        _name.clear();
-        _nameDone = false;
-      });
-    }
+    if (key == 'free:stock-name') setState(_name.clear);
     return false;
   }
 
   void _nameChanged(String v) {
-    final done = context.findAncestorStateOfType<GuideHostState>() != null &&
-        v.trim().toLowerCase() == tr.lessonStockItem.toLowerCase();
     setState(() {
       _error = null;
-      if (done) _nameDone = true;
+      _nameWrong = _inLesson && !tr.lessonStockItem.toLowerCase().startsWith(v.trim().toLowerCase());
     });
     // вписали саме те, що просить урок, - клавіатуру сховати: далі одиниця
-    if (done) FocusScope.of(context).unfocus();
+    if (_inLesson && _nameDone) FocusScope.of(context).unfocus();
   }
 
   /// Фото, зроблене в цьому діалозі (якщо діалог скасують — прибрати).
@@ -959,6 +958,13 @@ class _ItemDialogState extends State<_ItemDialog> {
   }
 
   void _save() {
+    if (_inLesson && !(_nameDone && _unitDone)) {
+      setState(() {
+        _nameWrong = !_nameDone;
+        _unitWrong = !_unitDone;
+      });
+      return;
+    }
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _error = tr.enterName);
@@ -1095,55 +1101,18 @@ class _ItemDialogState extends State<_ItemDialog> {
   }
 
   /// Мінімальний залишок кнопками −/+ (крок 1) і полем посередині (можна вписати).
-  Widget _minStepper() {
-    void bump(int d) {
-      final v = parseAmount(_min.text) ?? 0;
-      final n = math.max(0.0, v + d);
-      setState(() {
-        _min.text = n == 0 ? '' : formatAmount(n);
-        _error = null;
-      });
-    }
-
-    Widget btn(IconData icon, int d, String tip) => Material(
-          color: AppColors.neutralBtn,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => bump(d),
-            child: Tooltip(
-                message: tip,
-                child: SizedBox(width: 48, height: 48, child: Icon(icon, color: AppColors.text))),
-          ),
-        );
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(12)),
-      child: Row(children: [
-        btn(TablerIcons.minus, -1, tr.stockMin),
-        Expanded(
-          child: TextField(
-            controller: _min,
-            textAlign: TextAlign.center,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: thousandsInput,
-            style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w600),
-            decoration: InputDecoration(
-              hintText: '0',
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              filled: false,
-              isDense: true,
-              suffixText: _unitValue.isEmpty ? null : stockUnit(_unitValue),
-            ),
-            onChanged: (_) => setState(() => _error = null),
-          ),
-        ),
-        btn(TablerIcons.plus, 1, tr.stockMin),
-      ]),
-    );
-  }
+  Widget _minStepper() => _QtyStepper(
+        controller: _min,
+        tip: tr.stockMin,
+        onChanged: (_) => setState(() => _error = null),
+        onBump: (d) {
+          final n = math.max(0.0, (parseAmount(_min.text) ?? 0) + d);
+          setState(() {
+            _min.text = n == 0 ? '' : formatAmount(n);
+            _error = null;
+          });
+        },
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1159,7 +1128,8 @@ class _ItemDialogState extends State<_ItemDialog> {
           padding: const EdgeInsets.only(top: 10, bottom: 4),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             // підпис «Назва» - над полем (як «Одиниця виміру» нижче): ободок уроку його не закриває
-            Text(tr.name, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            Text(_nameWrong ? tr.lessonEnterIt(tr.lessonStockItem) : tr.name,
+                style: TextStyle(color: _nameWrong ? AppColors.danger : AppColors.textMuted, fontSize: 13)),
             const SizedBox(height: 6),
             TourRing('stock-name', radius: 12, child: TextField(
               controller: _name,
@@ -1168,16 +1138,23 @@ class _ItemDialogState extends State<_ItemDialog> {
               textInputAction: TextInputAction.done,
               style: TextStyle(color: AppColors.text),
               onChanged: _nameChanged,
-              onSubmitted: (v) {
-                if (v.trim().isNotEmpty) setState(() => _nameDone = true);
+              onSubmitted: (_) {
+                if (_inLesson) setState(() => _nameWrong = !_nameDone);
               },
             )),
             // позначки для уроку «Склад» (крок іде далі, щойно це зроблено)
-            if (_nameDone && _name.text.trim().isNotEmpty)
-              const TourTarget('stock-name-done', child: SizedBox.shrink()),
-            if (_unit != null) const TourTarget('stock-unit-done', child: SizedBox.shrink()),
+            if (_nameDone) const TourTarget('stock-name-done', child: SizedBox.shrink()),
+            if (_unitDone) const TourTarget('stock-unit-done', child: SizedBox.shrink()),
             const SizedBox(height: 14),
-            Text(tr.unit, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            Text(
+                _inLesson && (_unitWrong || _unit != null) && !_unitDone
+                    ? tr.lessonSetIt(stockUnit(kStockUnits.first))
+                    : tr.unit,
+                style: TextStyle(
+                    color: _inLesson && (_unitWrong || _unit != null) && !_unitDone
+                        ? AppColors.danger
+                        : AppColors.textMuted,
+                    fontSize: 13)),
             const SizedBox(height: 6),
             _units(context),
             if (_unit == '') ...[
@@ -1191,7 +1168,8 @@ class _ItemDialogState extends State<_ItemDialog> {
               ),
             ],
             const SizedBox(height: 14),
-            Text(tr.stockMin, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            Text(_unitValue.isEmpty ? tr.stockMin : '${tr.stockMin}, ${stockUnit(_unitValue)}',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
             const SizedBox(height: 6),
             _minStepper(),
             Padding(
@@ -1278,6 +1256,67 @@ class _ItemDialogState extends State<_ItemDialog> {
   }
 }
 
+/// Кількість: кнопки −/+ (крок 1) і поле посередині - число можна й вписати
+/// (як дні в «Налаштувати огляд»).
+class _QtyStepper extends StatelessWidget {
+  final TextEditingController controller;
+  final String tip;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<int> onBump;
+  final ValueChanged<String>? onSubmitted;
+  const _QtyStepper({
+    super.key,
+    required this.controller,
+    required this.tip,
+    required this.onChanged,
+    required this.onBump,
+    this.onSubmitted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget btn(IconData icon, int d) => Material(
+          color: AppColors.neutralBtn,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => onBump(d),
+            child: Tooltip(
+                message: '${d > 0 ? '+' : '−'}1: $tip',
+                child: SizedBox(width: 48, height: 48, child: Icon(icon, color: AppColors.text))),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: AppColors.darkBtn, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        btn(TablerIcons.minus, -1),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
+            inputFormatters: thousandsInput,
+            style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w600),
+            decoration: InputDecoration(
+              hintText: '0',
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
+              isDense: true,
+            ),
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
+          ),
+        ),
+        btn(TablerIcons.plus, 1),
+      ]),
+    );
+  }
+}
+
 /// Результат діалогу операції. [amount] — кількість (для переобліку —
 /// фактична кількість), [total] — загальна вартість приходу.
 class _Move {
@@ -1310,13 +1349,16 @@ class _MoveDialogState extends State<_MoveDialog> {
   late DateTime _date = widget.draft?.date ?? DateTime.now();
   String? _error;
 
-  /// Урок «Склад»: кількість вписано (та, що в підказці, чи «Готово») - крок «Натисни…».
-  late bool _qtySubmitted = widget.draft != null;
+  bool _inLesson = false;
+
+  /// Урок: вписано не ту кількість - підказка червоним на місці підпису.
+  bool _qtyWrong = false;
 
   @override
   void initState() {
     super.initState();
-    if (context.findAncestorStateOfType<GuideHostState>() != null) GuideHost.backHandlers.add(_lessonBack);
+    _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
   }
 
   /// «Назад» у формі: стерти кількість - знову «Вкажи … шт».
@@ -1324,23 +1366,50 @@ class _MoveDialogState extends State<_MoveDialog> {
     if (mounted && key == 'free:stock-move-qty') {
       setState(() {
         _amount.clear();
-        _qtySubmitted = false;
+        _qtyWrong = false;
       });
     }
     return false;
   }
 
-  /// Кількість, яку просить урок: списати 5, докупити 10.
-  double? get _lessonQty => switch (op) {
-        StockOp.writeOff => 5,
-        StockOp.receive => 10,
-        StockOp.inventory => null,
-      };
+  /// Кількість, яку просить урок: списати 5, докупити 10. Іншу урок не приймає.
+  double? get _lessonQty => !_inLesson
+      ? null
+      : switch (op) {
+          StockOp.writeOff => 5,
+          StockOp.receive => 10,
+          StockOp.inventory => null,
+        };
 
   bool get _qtyDone {
-    final v = parseAmount(_amount.text);
-    if (v == null || v <= 0) return false;
-    return _qtySubmitted || (_lessonQty != null && (v - _lessonQty!).abs() < 1e-9);
+    final v = parseAmount(_amount.text), want = _lessonQty;
+    return v != null && want != null && (v - want).abs() < 1e-9;
+  }
+
+  /// Вписали (не кнопками). Урок: те, що просили, - клавіатуру сховати (далі кнопка), не те - червона підказка.
+  void _typed(String v) {
+    final want = _lessonQty;
+    setState(() {
+      _error = null;
+      _qtyWrong = want != null && !_qtyDone && !formatAmount(want).startsWith(v.trim());
+    });
+    if (_qtyDone) FocusScope.of(context).unfocus();
+  }
+
+  /// −/+: не менше нуля; списати - не більше залишку, в уроці - не більше, ніж просять.
+  /// Переоблік починає з кількості за записами.
+  void _bump(int d) {
+    final left = widget.item.quantity ?? 0;
+    final from = parseAmount(_amount.text) ?? (op == StockOp.inventory ? left : 0);
+    var n = math.max(0.0, from + d);
+    if (d > 0 && op == StockOp.writeOff) n = math.min(n, math.max(from, left));
+    if (d > 0 && _lessonQty != null) n = math.min(n, _lessonQty!);
+    setState(() {
+      _amount.text = n == 0 && op != StockOp.inventory ? '' : formatAmount(n);
+      _error = null;
+      _qtyWrong = false;
+    });
+    if (_qtyDone) FocusScope.of(context).unfocus();
   }
 
   StockOp get op => widget.op;
@@ -1369,6 +1438,10 @@ class _MoveDialogState extends State<_MoveDialog> {
 
   void _save() {
     final it = widget.item;
+    if (_lessonQty != null && !_qtyDone) {
+      setState(() => _qtyWrong = true);
+      return;
+    }
     final v = parseAmount(_amount.text);
     if (v == null || (op != StockOp.inventory && v == 0)) {
       setState(() => _error = op == StockOp.inventory
@@ -1415,7 +1488,8 @@ class _MoveDialogState extends State<_MoveDialog> {
       content: SizedBox(
         width: 320,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(top: 10, bottom: 4),
+          // з боків - місце для ободка уроку (край прокрутки обрізав би його)
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 op == StockOp.inventory
@@ -1439,29 +1513,26 @@ class _MoveDialogState extends State<_MoveDialog> {
             const SizedBox(height: 10),
             // 2. кількість (урок «Склад» підсвічує поле)
             // підпис - над полем: медовий ободок уроку не закриває його
-            LabeledField(
-              above: true,
-              label: op == StockOp.inventory ? tr.actualQuantity : tr.quantity,
-              suffix: stockUnit(it.unit),
-              field: (label) => TourRing('stock-move-qty', radius: 12, child: TextField(
+            Text(
+                _qtyWrong
+                    ? tr.lessonSetIt('${formatAmount(_lessonQty!)} ${stockUnit(it.unit)}')
+                    // одиниця - в підписі: число рівно посередині між −/+
+                    : '${op == StockOp.inventory ? tr.actualQuantity : tr.quantity}, ${stockUnit(it.unit)}',
+                style: TextStyle(color: _qtyWrong ? AppColors.danger : AppColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 6),
+            TourRing(
+              'stock-move-qty',
+              radius: 12,
+              child: _QtyStepper(
+                key: const ValueKey('stock-move-stepper'),
                 controller: _amount,
-                autofocus: widget.draft == null,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                textInputAction: TextInputAction.done,
-                inputFormatters: numeric,
-                style: TextStyle(color: AppColors.text),
-                decoration: _dec(label, suffix: stockUnit(it.unit)),
-                onChanged: (v) {
-                  setState(() => _error = null);
-                  // вписали те, що просить урок, - клавіатуру сховати: далі кнопка
-                  final n = parseAmount(v);
-                  if (_lessonQty != null && n != null && (n - _lessonQty!).abs() < 1e-9 &&
-                      context.findAncestorStateOfType<GuideHostState>() != null) {
-                    FocusScope.of(context).unfocus();
-                  }
+                tip: op == StockOp.inventory ? tr.actualQuantity : tr.quantity,
+                onChanged: _typed,
+                onBump: _bump,
+                onSubmitted: (_) {
+                  if (_lessonQty != null) setState(() => _qtyWrong = !_qtyDone);
                 },
-                onSubmitted: (_) => setState(() => _qtySubmitted = true),
-              )),
+              ),
             ),
             if (_qtyDone) const TourTarget('stock-qty-done', child: SizedBox.shrink()),
             const SizedBox(height: 10),
