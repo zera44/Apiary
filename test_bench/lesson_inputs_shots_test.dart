@@ -128,6 +128,16 @@ void main() {
     final b = boundary.currentContext?.findRenderObject();
     if (b is! RenderRepaintBoundary) return;
     final file = '${size.width.toInt()}x${size.height.toInt()}_$name.png';
+    // тіні - як на телефоні (у тестах вони суцільні: ободок виглядав би залитим)
+    debugDisableShadows = false;
+    void repaint(RenderObject o) {
+      o.markNeedsPaint();
+      o.visitChildren(repaint);
+    }
+
+    repaint(b);
+    await tester.pump();
+    debugDisableShadows = true;
     await tester.runAsync(() async {
       final img = await b.toImage(pixelRatio: 1);
       final data = await img.toByteData(format: ui.ImageByteFormat.png);

@@ -594,8 +594,13 @@ class TopBar extends StatelessWidget {
 
   /// Обгортка плашки меню (урок: ціль - сама плашка, а не вся шапка).
   final Widget Function(Widget pill)? decorateTitle;
+
+  /// Ширина [trailing], коли там кілька кнопок: слово назви, що не вміщується між ними й «назад»,
+  /// не рветься - назва стає рядком під кнопками.
+  final double? trailingWidth;
   const TopBar(
       {super.key,
+      this.trailingWidth,
       required this.title,
       this.onBack,
       this.trailing,
@@ -606,9 +611,9 @@ class TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      AssistantSlotSpace(builder: (context, reserve) => _bar(reserve));
+      AssistantSlotSpace(builder: (context, reserve) => _bar(context, reserve));
 
-  Widget _bar(double reserve) {
+  Widget _bar(BuildContext context, double reserve) {
     // під помічника: шапка вища, праворуч - відступ до кнопки
     var height = reserve > 0 ? AssistantSlot.headerHeight : 52.0;
     // плашка меню вища за 52: без місця під помічника її не можна обрізати
@@ -649,6 +654,24 @@ class TopBar extends StatelessWidget {
         ),
       ]);
     }
+    final titleStyle = TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold);
+    final below = trailingWidth != null &&
+        onTitleTap == null &&
+        widestWordOf(context, title, titleStyle) >
+            math.min(MediaQuery.sizeOf(context).width, kContentMaxWidth) - 14 - right - 48 - trailingWidth!;
+    if (below) {
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        _row(height, right, titled: false),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle),
+        ),
+      ]);
+    }
+    return _row(height, right);
+  }
+
+  Widget _row(double height, double right, {bool titled = true}) {
     // висота шапки - мінімум: на великому шрифті плашка вища й росте, а не обрізається
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: height),
@@ -716,13 +739,15 @@ class TopBar extends StatelessWidget {
             )
           else
             Expanded(
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+              child: !titled
+                  ? const SizedBox.shrink()
+                  : Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
             ),
           // без дії праворуч - назва по центру між «назад» і помічником
           trailing ?? SizedBox(width: (48 - right).clamp(0, 34).toDouble()),

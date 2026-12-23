@@ -1172,7 +1172,7 @@ void main() {
     await tester.tap(find.text('Далі'));
     await settle(tester);
     // налаштування - у меню ☰: без «Далі», людина сама торкається плашки меню
-    expect(find.textContaining('(меню ☰)'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Відкрий меню'), findsOneWidget, reason: said(tester));
     expect(find.text('Далі'), findsNothing, reason: said(tester));
     await tester.tap(find.byIcon(TablerIcons.menu_2).first);
     await settle(tester, 8);
@@ -1187,7 +1187,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('lesson-back')).last);
     await settle(tester);
     expect(find.byType(NavDrawer), findsNothing);
-    expect(find.textContaining('(меню ☰)'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Відкрий меню'), findsOneWidget, reason: said(tester));
     await tester.tap(find.byIcon(TablerIcons.menu_2).first);
     await settle(tester, 8);
     await tester.tap(menuTpl);
