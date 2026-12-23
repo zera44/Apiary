@@ -2544,9 +2544,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp2b => 'Add new ones';
   @override
-  String get lp3a => 'Parameters are created here. Tap ';
+  String get lp3a => 'This is the parameter editor. ';
   @override
-  String get lp3b => '"Create a parameter"';
+  String get lp3b => 'Tap create parameters';
   @override
   String get lp4a => 'First, the ';
   @override

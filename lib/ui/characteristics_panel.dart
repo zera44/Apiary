@@ -8,8 +8,10 @@ import 'cell_style.dart';
 import 'common.dart';
 import '../icons/app_icons.dart';
 import 'icons.dart';
+import '../screens/parameters_screen.dart' show kGeneralGroupId;
 import '../tutorial/lesson.dart';
 import 'theme.dart';
+import 'type_picker.dart';
 import 'whole_words.dart';
 import '../l10n/l10n.dart';
 
@@ -407,11 +409,26 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       if (frames != null) _paramTile(frames, tap, icon: TablerIcons.layout_grid),
     ];
 
+    // «Загальне» - це самі головні плитки: свій параметр із нього (кладе урок «Групи показників») -
+    // така сама плитка поруч, без окремого рядка групи
+    for (final g in data.groups.where((g) => g.id == kGeneralGroupId)) {
+      for (final id in g.ids) {
+        final own = byId[id];
+        if (own == null || !used.add(id)) continue;
+        final tile = _paramTile(own, tap, glyphOf: true);
+        top.add(id == widget.lesson?.data['param_id']
+            ? _TileBox(
+                need: tile.need,
+                child: LessonTarget(lesson: widget.lesson, name: 'panel-own', radius: 16, child: tile.child))
+            : tile);
+      }
+    }
+
     // групи показують усі свої параметри (і ті, що вже на головних плитках);
     // в «Інше» - лише те, чого немає ні на плитках, ні в групах
     final groups = <(String, String, List<Widget>)>[];
     final grouped = <String>{};
-    for (final g in data.groups) {
+    for (final g in data.groups.where((g) => g.id != kGeneralGroupId)) {
       final items = [for (final id in g.ids) if (byId[id] != null && grouped.add(id)) byId[id]!];
       if (items.isNotEmpty) groups.add((g.id, g.name, [for (final e in items) _paramTile(e, tap)]));
     }
@@ -421,7 +438,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     ];
     if (other.isNotEmpty) groups.add(('other', tr.panelOther, other));
     if (widget.lesson != null) {
-      // група, що з'явилась посеред уроку («Загальне» після перетягування), - теж розгорнута
+      // група, що з'явилась посеред уроку, - теж розгорнута
       for (final g in groups) {
         if (_lessonOpened.add(g.$1)) _open.add(g.$1);
       }
@@ -433,7 +450,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text('-', style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
         ),
-      if (top.isNotEmpty) _grid(top),
+      if (top.isNotEmpty) _grid(top, wideLast: true),
       for (final (id, name, tiles) in groups) ...[
         const SizedBox(height: 10),
         _groupRow(id, name, tiles.length),
@@ -485,7 +502,8 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
   /// Плитки по дві в ряд (непарна остання лишає порожнє місце); на великому
   /// шрифті, коли значення чи слово назви не вміщується в половину, - по одній.
   /// Плитки в ряду однакової висоти, висота росте разом із текстом.
-  Widget _grid(List<Widget> tiles) {
+  /// [wideLast] - плитка без пари в останньому ряду - на всю ширину.
+  Widget _grid(List<Widget> tiles, {bool wideLast = false}) {
     // найширше, що треба плиткам (значення в рядок, слово назви цілим)
     final need = tiles.whereType<_TileBox>().fold(0.0, (a, t) => math.max(a, t.need));
     return LayoutBuilder(builder: (context, box) {
@@ -493,7 +511,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       final rows = <Widget>[];
       for (var i = 0; i < tiles.length; i += per) {
         if (i > 0) rows.add(const SizedBox(height: 8));
-        rows.add(per == 1
+        rows.add(per == 1 || (wideLast && i + 1 == tiles.length)
             ? tiles[i]
             : IntrinsicHeight(
                 child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -512,7 +530,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
 
   /// Плитка: кружечок зі значком, назва й значення по центру. Не нижча за 124;
   /// на великому шрифті росте, текст не стискається.
-  Widget _tile({
+  _TileBox _tile({
     Key? key,
     required String label,
     required String value,
@@ -560,7 +578,9 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     ));
   }
 
-  Widget _paramTile((Parameter, String?) e, void Function(String)? tap, {IconData? icon, String? label}) {
+  /// [glyphOf] - у кружечку позначка типу («123», календар…), а не загальний значок списку.
+  _TileBox _paramTile((Parameter, String?) e, void Function(String)? tap,
+      {IconData? icon, String? label, bool glyphOf = false}) {
     final p = e.$1, v = e.$2;
     final empty = v == null || v.isEmpty;
     Color? circle;
@@ -582,7 +602,9 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       value: text,
       muted: empty,
       circle: circle,
-      icon: Icon(glyph, size: 22, color: circle != null ? const Color(0xFF181310) : AppColors.create),
+      icon: glyphOf && circle == null
+          ? DataTypePicker.glyph(p.dataType, AppColors.create)
+          : Icon(glyph, size: 22, color: circle != null ? const Color(0xFF181310) : AppColors.create),
       onTap: tap == null ? null : () => tap(p.id),
     );
   }

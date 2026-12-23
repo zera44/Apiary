@@ -175,7 +175,9 @@ LessonCue? paramsLessonScript(LessonController c) {
       return LessonCue(
         screen: 'map',
         pic: LessonPic.surprised,
-        allow: const ['panel'],
+        // новий параметр - великою плиткою в ободку; картку видно всю, без затемнення
+        allowAll: true,
+        highlight: const ['panel-own'],
         onDone: c.complete,
         text: [_t(tr.lp14)],
       );

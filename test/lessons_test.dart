@@ -644,7 +644,7 @@ void main() {
     // 3. «Створити параметр»
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Параметри вулика'), findsOneWidget);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     final create = find.byTooltip('Створити параметр');
     expectLit(tester, create);
     // перемикач «Застосувати до» з'являється лише на своєму кроці
@@ -670,7 +670,7 @@ void main() {
     // «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     await tester.tap(create);
     await settle(tester);
     expect(find.textContaining('Введи «Медові рамки»'), findsOneWidget, reason: said(tester));
@@ -781,8 +781,14 @@ void main() {
     // 16. картка вулика - з групою «Загальне» і новим параметром, без вимкненого; «Завершити»
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('вона ідеальна'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Загальне'), findsWidgets);
-    expect(find.textContaining('Медові рамки'), findsOneWidget, reason: said(tester));
+    // новий параметр - плитка на всю ширину серед головних, в ободку й цілою над карткою; рядка групи немає
+    expect(find.textContaining('Загальне'), findsNothing);
+    final own = find.textContaining('Медові рамки');
+    expect(own, findsOneWidget, reason: said(tester));
+    expect(ringOn(tester, own), isTrue);
+    final ownRing = tester.getRect(find.ancestor(of: own, matching: find.byType(HoneyRing)).first);
+    expect(ownRing.width, greaterThan(tester.getSize(find.byKey(const ValueKey('panel-tile-queen_mark'))).width * 1.8));
+    expect(ownRing.bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top));
     expect(find.textContaining('відкритого розплоду'), findsNothing);
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
@@ -1120,7 +1126,7 @@ void main() {
     // системне «назад» у формі - знову крок «Створити параметр», а не глухий кут
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     // «назад» на екрані - вихід з уроку
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
@@ -1137,7 +1143,7 @@ void main() {
     await settle(tester, 15);
     // одразу «Параметри вулика» уроку
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
 

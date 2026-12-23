@@ -2546,9 +2546,9 @@ class AppStringsUk extends AppStrings {
   String get lp2b => 'Додай нові';
   @override
   String get lp3a =>
-      'Тут створюють параметри. Натисни ';
+      'Це редактор параметрів. ';
   @override
-  String get lp3b => '«Створити параметр»';
+  String get lp3b => 'Натисни створити параметри';
   @override
   String get lp4a => 'Спершу - ';
   @override

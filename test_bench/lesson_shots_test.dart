@@ -477,7 +477,7 @@ void main() {
     // 3. «Створити параметр»
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Параметри вулика'), findsOneWidget);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     final create = find.byTooltip('Створити параметр');
     expectLit(tester, create);
     // перемикач «Застосувати до» з'являється лише на своєму кроці
@@ -494,7 +494,7 @@ void main() {
     // «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     await tester.tap(create);
     await settle(tester);
     expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
@@ -612,7 +612,7 @@ void main() {
     // системне «назад» у формі - знову крок «Створити параметр», а не глухий кут
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     // «назад» на екрані - вихід з уроку
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
@@ -629,7 +629,7 @@ void main() {
     await settle(tester, 15);
     // одразу «Таблиця параметрів» вулика уроку
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
 
