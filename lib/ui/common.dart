@@ -611,9 +611,12 @@ class TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      AssistantSlotSpace(builder: (context, reserve) => _bar(context, reserve));
+      AssistantSlotSpace(
+          builder: (context, reserve) => trailingWidth == null
+              ? _bar(context, reserve, 0)
+              : LayoutBuilder(builder: (context, box) => _bar(context, reserve, box.maxWidth)));
 
-  Widget _bar(BuildContext context, double reserve) {
+  Widget _bar(BuildContext context, double reserve, double width) {
     // під помічника: шапка вища, праворуч - відступ до кнопки
     var height = reserve > 0 ? AssistantSlot.headerHeight : 52.0;
     // плашка меню вища за 52: без місця під помічника її не можна обрізати
@@ -658,7 +661,7 @@ class TopBar extends StatelessWidget {
     final below = trailingWidth != null &&
         onTitleTap == null &&
         widestWordOf(context, title, titleStyle) >
-            math.min(MediaQuery.sizeOf(context).width, kContentMaxWidth) - 14 - right - 48 - trailingWidth!;
+            width - 14 - right - 48 - trailingWidth!;
     if (below) {
       return Column(mainAxisSize: MainAxisSize.min, children: [
         _row(height, right, titled: false),
@@ -1291,6 +1294,19 @@ class _HoneyRingState extends State<HoneyRing> {
     // ободок малюється ПОЗА кнопкою й нічого не зсуває (розмір той самий);
     // увімкнений ободок - ще й «вікно» в затемненні уроку (див. LessonScrim)
     return Stack(clipBehavior: Clip.none, children: [
+      // без заливки: сяйво - під вмістом (він його закриває), ободок - поверх
+      if (widget.clear)
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.radius),
+              boxShadow: [
+                if (widget.on)
+                  BoxShadow(color: AppColors.create.withValues(alpha: 0.5), blurRadius: 12, spreadRadius: 5)
+              ],
+            ),
+          ),
+        ),
       SpotlightHole(on: widget.on, radius: widget.radius, child: widget.child),
       if (widget.on)
         Positioned(
@@ -1304,10 +1320,7 @@ class _HoneyRingState extends State<HoneyRing> {
                 borderRadius: BorderRadius.circular(widget.radius + 5),
                 border: Border.all(color: AppColors.create, width: 3),
                 boxShadow: [
-                  BoxShadow(
-                      color: AppColors.create.withValues(alpha: 0.5),
-                      blurRadius: 12,
-                      blurStyle: widget.clear ? BlurStyle.outer : BlurStyle.normal)
+                  if (!widget.clear) BoxShadow(color: AppColors.create.withValues(alpha: 0.5), blurRadius: 12)
                 ],
               ),
             ),
