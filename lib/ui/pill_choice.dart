@@ -220,11 +220,12 @@ class PillCards extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
         child: Text(lead, style: TextStyle(color: AppColors.text, fontSize: 17, height: 1.3)),
       ),
-      card('pill-word-blue', tr.pillBlue, kPillBlue, const Color(0xFF6F9BFF), tr.pillBlueLabel,
-          tr.pillBlueDesc, blueAction, onBlue),
-      const SizedBox(height: 10),
+      // спершу червона (без навчання), під нею синя (пройти навчання)
       card('pill-word-red', tr.pillRed, kPillRed, const Color(0xFFFF6B6B), tr.pillRedTitle,
           tr.pillRedDesc, redAction, onRed),
+      const SizedBox(height: 10),
+      card('pill-word-blue', tr.pillBlue, kPillBlue, const Color(0xFF6F9BFF), tr.pillBlueLabel,
+          tr.pillBlueDesc, blueAction, onBlue),
     ]);
   }
 }

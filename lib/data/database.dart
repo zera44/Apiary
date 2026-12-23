@@ -37,10 +37,19 @@ class AppDatabase {
     return databaseFactory;
   }
 
-  static Future<Database> openDefault() async {
+  /// База застосунку. На Android усі рушії одного процесу (застосунок і фонові
+  /// завдання) ділять ОДНЕ з'єднання sqflite; поки триває чийсь запис
+  /// (транзакція), решта запитів стоїть у черзі. Фонове завдання, зупинене
+  /// системою посеред запису, лишало б чергу навіки (вічне завантаження,
+  /// застосунок висить на заставці до «Примусово зупинити»).
+  ///
+  /// [rollbackStale] - застосунок, відкриваючи базу, відкочує такий покинутий
+  /// запис (він атомарний: даних не псує). Фонові завдання - ні: поки
+  /// застосунок живий, вони не працюють ([AppAlive]).
+  static Future<Database> openDefault({bool rollbackStale = true}) async {
     final dir = await getApplicationSupportDirectory();
     await dir.create(recursive: true);
-    return open(platformFactory, p.join(dir.path, fileName));
+    return open(platformFactory, p.join(dir.path, fileName), rollbackStale: rollbackStale);
   }
 
   /// Тимчасова база в пам'яті для режиму навчання: щоразу нова й порожня,
@@ -139,7 +148,7 @@ class AppDatabase {
   /// [path] може бути [inMemoryDatabasePath] (тести). [version] і
   /// [steps] - лише для тестів міграцій.
   static Future<Database> open(DatabaseFactory factory, String path,
-      {bool singleInstance = true, int? version, Map<int, Migration>? steps}) async {
+      {bool singleInstance = true, int? version, Map<int, Migration>? steps, bool rollbackStale = false}) async {
     final target = version ?? schemaVersion;
     final plan = steps ?? migrations;
     final db = await factory.openDatabase(
@@ -147,10 +156,10 @@ class AppDatabase {
       options: OpenDatabaseOptions(
         version: target,
         singleInstance: singleInstance,
-        // базу відкривають двоє в одному процесі (застосунок і фонове
-        // завдання): відкриття не має відкочувати чужу незавершену
-        // транзакцію (так sqflite робить у налагоджувальній збірці)
-        rollbackActiveTransactionOnOpen: false,
+        // незавершений запис у спільному з'єднанні: застосунок відкочує
+        // (покинутий зупиненим фоновим завданням), фонове завдання - ні
+        // (див. [openDefault])
+        rollbackActiveTransactionOnOpen: rollbackStale,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },

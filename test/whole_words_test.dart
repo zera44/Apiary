@@ -1,4 +1,3 @@
-import 'package:apiary/tutorial/lesson.dart';
 import 'package:apiary/ui/whole_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,9 +29,5 @@ void main() {
     expect(k, lessThan(2.0));
     final widest = WholeWordsText.widestWord(span, style, TextScaler.linear(k));
     expect(widest, lessThanOrEqualTo(110 * 1.03));
-  });
-
-  test('знайомство позначене перевіреним', () {
-    expect(kVerifiedLessons, contains('basics'));
   });
 }

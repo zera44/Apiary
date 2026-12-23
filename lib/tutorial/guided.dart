@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../ui/common.dart';
+import '../ui/fin_stack_row.dart' show finBigFont;
 import '../ui/guide_bubble.dart';
 import '../ui/mode_toggle.dart';
+import '../ui/text_scale.dart';
 import '../ui/theme.dart';
 import 'auto_lessons.dart';
 import 'lesson.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Уроки «з екскурсією»: пасічник веде по СПРАВЖНІХ екранах застосунку (у
 /// пісочниці), а не по спеціально підготовлених. Екрану досить позначити
@@ -39,20 +46,54 @@ class GuideStep {
   /// Останній крок: «Завершити ✓».
   final bool done;
 
+  /// Текст на великому шрифті (від 1.3, [finBigFont]), коли екран там
+  /// малює інше (у «Фінансах» - смуга замість кільця).
+  final String? bigFontText;
+
+  /// «Далі» спершу закриває екран, відкритий попереднім кроком (повертає назад).
+  final bool popOnNext;
+
+  /// Крок «спробуй»: ціль можна торкатися (змінити шрифт тощо), далі - кнопкою «Далі».
+  final bool tryIt;
+
+  /// Останній крок: торкнутися цілі (напр., «Навчання» в меню) - урок пройдено
+  /// (100%); сама ціль поза уроком не спрацьовує - з уроку повертаємось у «Навчання».
+  final bool tapToFinish;
+
   const GuideStep.tap(this.target, this.text, {this.pic = LessonPic.smile})
     : tap = true,
       free = false,
       waitFor = null,
       form = null,
-      done = false;
+      done = false,
+      bigFontText = null,
+      popOnNext = false,
+      tryIt = false,
+      tapToFinish = false;
 
   /// Пасічник розповідає (ціль, якщо є, - лише підсвічена), «Продовжити».
-  const GuideStep.look(this.text, {this.target, this.pic = LessonPic.smile})
+  const GuideStep.look(this.text,
+      {this.target, this.pic = LessonPic.smile, this.bigFontText, this.popOnNext = false})
     : tap = false,
       free = false,
       waitFor = null,
       form = null,
-      done = false;
+      done = false,
+      tryIt = false,
+      tapToFinish = false;
+
+  /// Крок «спробуй»: пасічник просить щось зробити на цілі (її можна торкатися),
+  /// потім «Далі».
+  const GuideStep.tryIt(this.text, {required String this.target, this.pic = LessonPic.smile})
+    : tap = false,
+      free = false,
+      waitFor = null,
+      form = null,
+      done = false,
+      bigFontText = null,
+      popOnNext = false,
+      tryIt = true,
+      tapToFinish = false;
 
   /// Вільний крок: натискати можна все, далі - коли на екрані з'явиться [waitFor].
   const GuideStep.free(
@@ -63,14 +104,21 @@ class GuideStep {
     this.pic = LessonPic.smile,
   }) : tap = false,
        free = true,
-       done = false;
+       done = false,
+       bigFontText = null,
+       popOnNext = false,
+       tryIt = false,
+      tapToFinish = false;
 
-  const GuideStep.done(this.text, {this.target, this.pic = LessonPic.smile})
+  const GuideStep.done(this.text, {this.target, this.pic = LessonPic.smile, this.tapToFinish = false})
     : tap = false,
       free = false,
       waitFor = null,
       form = null,
-      done = true;
+      done = true,
+      bigFontText = null,
+      popOnNext = false,
+      tryIt = false;
 }
 
 /// Текст хмарки з розміткою: [кнопка] - виділено, {завдання} - напівжирно.
@@ -114,8 +162,71 @@ class TourTarget extends StatefulWidget {
     return best;
   }
 
+  /// Обрис цілі [name] (глобально): сам видимий елемент усередині цілі - перша
+  /// плашка з тлом чи рамкою (картка, кнопка, пункт меню) - і її заокруглення.
+  /// Ободок уроку йде по ньому, а не по прямокутнику цілі з відступами навколо.
+  static (Rect, double)? shapeOf(String name) {
+    final outer = rectOf(name);
+    if (outer == null) return null;
+    RenderBox? box;
+    for (final t in _all) {
+      if (t.widget.name != name || !t.mounted) continue;
+      final route = ModalRoute.of(t.context);
+      if (route != null && !route.isCurrent) continue;
+      final b = t.context.findRenderObject();
+      if (b is RenderBox && b.attached && b.hasSize) box = b;
+    }
+    if (box == null) return (outer, 16);
+    final found = _visual(box, 0);
+    if (found == null) return (outer, 16);
+    final (b, r) = found;
+    final rect = b.localToGlobal(Offset.zero) & b.size;
+    // знайшлась дрібниця всередині великої цілі (значок у картці, весь екран) -
+    // ободок по самій цілі
+    if (rect.width * rect.height < outer.width * outer.height * 0.5) return (outer, 16);
+    return (rect, r.clamp(0.0, rect.shortestSide / 2));
+  }
+
+  /// Перша плашка (тло чи рамка) під [o], не глибше за кілька рівнів.
+  static (RenderBox, double)? _visual(RenderObject o, int depth) {
+    if (depth > 12) return null;
+    if (o is RenderBox && o.hasSize && o.size.width > 8 && o.size.height > 8) {
+      final r = _radiusOf(o);
+      if (r != null) return (o, r);
+    }
+    (RenderBox, double)? hit;
+    o.visitChildren((c) => hit ??= _visual(c, depth + 1));
+    return hit;
+  }
+
+  static double? _radiusOf(RenderBox o) {
+    double fromBorder(BorderRadiusGeometry? b) =>
+        b?.resolve(TextDirection.ltr).topLeft.x ?? 0;
+    double fromShape(ShapeBorder s, Size size) => switch (s) {
+          StadiumBorder() || CircleBorder() => size.shortestSide / 2,
+          RoundedRectangleBorder(:final borderRadius) => fromBorder(borderRadius),
+          ContinuousRectangleBorder(:final borderRadius) => fromBorder(borderRadius),
+          _ => 0,
+        };
+    if (o is RenderDecoratedBox) {
+      final d = o.decoration;
+      if (d is BoxDecoration && (d.color != null || d.border != null || d.gradient != null)) {
+        return d.shape == BoxShape.circle ? o.size.shortestSide / 2 : fromBorder(d.borderRadius);
+      }
+      if (d is ShapeDecoration) return fromShape(d.shape, o.size);
+    }
+    if (o is RenderPhysicalModel) {
+      return o.shape == BoxShape.circle ? o.size.shortestSide / 2 : fromBorder(o.borderRadius);
+    }
+    if (o is RenderPhysicalShape) {
+      final c = o.clipper;
+      if (c is ShapeBorderClipper) return fromShape(c.shape, o.size);
+    }
+    return null;
+  }
+
   /// Верх нижньої панелі екрана (глобально): цілі поза прокруткою, що стоять
-  /// унизу одна над одною («+ Карта», «Згенерувати», поле вводу помічника…).
+  /// унизу одна над одною («Додати карту», «Згенерувати», поле вводу помічника…).
   /// Картка уроку стоїть над нею. Немає панелі - [screenBottom].
   /// [inset] - системний відступ знизу (панель навігації телефона): кнопка
   /// над ним усе одно «внизу».
@@ -155,8 +266,40 @@ class TourTarget extends StatefulWidget {
       final box = t.context.findRenderObject();
       if (pos == null || box is! RenderBox || !box.attached || !box.hasSize) continue;
       final r = box.localToGlobal(Offset.zero) & box.size;
-      final by = r.bottom + 12 - limit;
-      if (by <= 0 || pos.axis != Axis.vertical) continue;
+      if (pos.axis != Axis.vertical) continue;
+      var by = r.bottom + 12 - limit;
+      var up = false;
+      // «Назад»: екран лишився прокрученим нижче - ціль вище за верх прокрутки,
+      // її не видно; прокрутити вгору, щоб верх цілі став у верху списку
+      final view = Scrollable.maybeOf(t.context)?.context.findRenderObject();
+      if (view is RenderBox && view.attached) {
+        final viewTop = view.localToGlobal(Offset.zero).dy;
+        if (r.bottom < viewTop + 24) {
+          by = r.top - viewTop - 12;
+          up = true;
+        }
+      }
+      if (!up && by <= 0) continue;
+      final to = (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      if (to != pos.pixels) pos.jumpTo(to);
+    }
+  }
+
+  /// Ціль [name] у прокрутці - прокрутити якнайвище: її верх - на [above] під верхом
+  /// списку (розкритий розділ меню: пункт розділу й усі його підрозділи видно одразу).
+  static void scrollToTop(String name, {double above = 0}) {
+    for (final t in _all) {
+      if (t.widget.name != name || !t.mounted) continue;
+      final route = ModalRoute.of(t.context);
+      if (route != null && !route.isCurrent) continue;
+      final sc = Scrollable.maybeOf(t.context);
+      final pos = sc?.position;
+      final box = t.context.findRenderObject();
+      final view = sc?.context.findRenderObject();
+      if (pos == null || box is! RenderBox || view is! RenderBox || !box.attached || !box.hasSize) continue;
+      if (pos.axis != Axis.vertical) continue;
+      final by = box.localToGlobal(Offset.zero).dy - view.localToGlobal(Offset.zero).dy - above;
+      if (by.abs() < 1) continue;
       final to = (pos.pixels + by).clamp(pos.minScrollExtent, pos.maxScrollExtent);
       if (to != pos.pixels) pos.jumpTo(to);
     }
@@ -181,6 +324,37 @@ class _TourTargetState extends State<TourTarget> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Вікно (форма) в уроці-екскурсії: відкривається всередині уроку
+/// ([showLessonDialog]); поки воно відкрите, репліка - хмаринкою без пасічника
+/// вгорі екрана ([LessonHint]), вікно - під нею, клавіатура знизу нічого з уроку
+/// не ховає. Поза уроком - звичайне вікно.
+Future<T?> showLessonDialog<T>({required BuildContext context, required WidgetBuilder builder}) {
+  final inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+  return showAppDialog<T>(
+    context: context,
+    useRootNavigator: !inLesson,
+    // в уроці: репліка - хмаринкою вгорі ([LessonHint]), вікно під нею
+    builder: (c) => !inLesson ? builder(c) : LessonDialogScope(child: Builder(builder: builder)),
+  );
+}
+
+/// Ціль уроку-екскурсії у вікні поверх уроку (форма списання тощо): затемнення
+/// уроку туди не сягає, тож медовий ободок малює сама ціль - коли поточний
+/// крок вказує на неї ([GuideHost.ringTarget]).
+class TourRing extends StatelessWidget {
+  final String name;
+  final Widget child;
+  final double radius;
+  const TourRing(this.name, {super.key, required this.child, this.radius = 999});
+
+  @override
+  Widget build(BuildContext context) => TourTarget(name,
+      child: ValueListenableBuilder<String?>(
+          valueListenable: GuideHost.ringTarget,
+          builder: (_, t, c) => HoneyRing(on: t == name, radius: radius, child: c!),
+          child: child));
 }
 
 /// Урок-екскурсія з плиток «Навчання».
@@ -235,6 +409,17 @@ class GuideHost extends StatefulWidget {
     this.onStep,
   });
 
+  /// «Назад»: екрани самі скасовують дію кроку, на який повертаємось. Ключ - ціль
+  /// кроку, для вільного - `free:<ціль чи waitFor>`. true - екран сам відкрив те, що
+  /// було на тому кроці (форму, список), закривати нічого не треба.
+  static final backHandlers = <Future<bool> Function(String key)>[];
+
+  static String backKey(GuideStep s) =>
+      s.free ? 'free:${s.target ?? s.waitFor}' : (s.target ?? '');
+
+  /// Ціль поточного кроку (для [TourRing]); без уроку - null.
+  static final ringTarget = ValueNotifier<String?>(null);
+
   @override
   State<GuideHost> createState() => GuideHostState();
 }
@@ -242,6 +427,33 @@ class GuideHost extends StatefulWidget {
 class GuideHostState extends State<GuideHost>
     with SingleTickerProviderStateMixin {
   final _nav = GlobalKey<NavigatorState>();
+
+  /// Скільки екранів відкрито в уроці (для «Назад»: повернути крок разом з екраном).
+  late final _routes = _RouteCount();
+
+  /// Для якого кроку й висоти картки ціль уже виводили; скільки кадрів ще стежити.
+  String? _scrollKey;
+  int _scrollFrames = 0;
+
+  /// Стан на початку кожного кроку: скільки екранів, чи відкрито меню, шрифт.
+  final _at = <int, ({int routes, bool drawer, double scale})>{};
+
+  /// Меню (шухляда) екрана уроку, якщо є.
+  ScaffoldState? _scaffold() {
+    ScaffoldState? found;
+    void visit(Element e) {
+      if (found != null) return;
+      if (e is StatefulElement && e.state is ScaffoldState) {
+        final r = ModalRoute.of(e);
+        if (r == null || r.isCurrent) found = e.state as ScaffoldState;
+        if (found != null) return;
+      }
+      e.visitChildElements(visit);
+    }
+    final ctx = _nav.currentContext;
+    if (ctx is Element) ctx.visitChildElements(visit);
+    return found;
+  }
   final _self = GlobalKey();
   late final Ticker _ticker;
   int _step = 0;
@@ -249,6 +461,9 @@ class GuideHostState extends State<GuideHost>
   /// Перший відкритий урок - біля кнопки виходу підпис на першому кроці.
   final bool _exitHint = LessonExitHint.take();
   Rect? _target;
+
+  /// Заокруглення цілі: ободок іде по її обрису ([TourTarget.shapeOf]).
+  double _targetRadius = 16;
 
   /// Висота нижньої панелі екрана (картка уроку - над нею).
   double _bar = 0;
@@ -261,25 +476,51 @@ class GuideHostState extends State<GuideHost>
   /// не одразу, тож назад - лише якщо її так і нема.
   Duration? _formGone;
 
+  /// Скільки уроків-екскурсій зараз відкрито.
+  static int _active = 0;
+
   int get step => _step;
   GuideStep get _cur => widget.steps[_step];
 
   @override
   void initState() {
     super.initState();
+    _active++;
     _ticker = createTicker(_tick)..start();
     LessonSlack.height.value = kLessonReserve;
     LessonLevel.reset(); // новий урок - картка з першого кроку на своєму рівні
+    GuideHost.ringTarget.value = _cur.target;
+    // усі уроки - на найбільшому шрифті (обраний людиною рівень лишається)
+    WidgetsBinding.instance.addPostFrameCallback((_) => AppTextScale.lessons.value++);
   }
 
   @override
   void dispose() {
-    LessonSlack.height.value = 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (AppTextScale.lessons.value > 0) AppTextScale.lessons.value--;
+    });
+    // після кадру: зараз дерево закривається, а на ці значення дивиться й екран, що лишається
+    // (новий урок тим часом міг початися - його значень не чіпаємо)
+    _active--;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_active > 0) return;
+      LessonSlack.height.value = 0;
+      GuideHost.ringTarget.value = null;
+    });
     _ticker.dispose();
     super.dispose();
   }
 
   /// Ціль у координатах шару.
+  /// Обрис цілі в координатах уроку (для ободка й дотику) і заокруглення.
+  (Rect, double)? _localShape(String? name) {
+    if (name == null) return null;
+    final g = TourTarget.shapeOf(name);
+    final self = _self.currentContext?.findRenderObject();
+    if (g == null || self is! RenderBox || !self.hasSize) return null;
+    return (self.globalToLocal(g.$1.topLeft) & g.$1.size, g.$2);
+  }
+
   Rect? _local(String? name) {
     if (name == null) return null;
     final g = TourTarget.rectOf(name);
@@ -321,10 +562,30 @@ class GuideHostState extends State<GuideHost>
         final slack = (bottom - card + 12).clamp(kLessonReserve, bottom);
         if ((LessonSlack.height.value - slack).abs() > 1) LessonSlack.height.value = slack;
       }
-      if (s.target != null && card > 0) TourTarget.scrollAbove(s.target!, card);
+      // ціль виводиться на початку кроку (і коли картка змінила висоту) - кілька кадрів,
+      // поки екран розкладається; далі людина гортає вільно, урок її не повертає
+      final key = '$_step:${card.round()}';
+      if (key != _scrollKey) {
+        _scrollKey = key;
+        _scrollFrames = 20;
+      }
+      if (s.target != null && card > 0 && _scrollFrames > 0) {
+        _scrollFrames--;
+        // підрозділ меню («Загальне»): рядок «Налаштування» - угорі списку, підрозділи під ним
+        if (s.target!.startsWith('nav-set-')) {
+          TourTarget.scrollToTop('nav-settings-row');
+        } else {
+          TourTarget.scrollAbove(s.target!, card);
+        }
+      }
     }
-    final r = _local(s.target);
-    if (r != _target) setState(() => _target = r);
+    final sh = _localShape(s.target);
+    if (sh?.$1 != _target || (sh?.$2 ?? 16) != _targetRadius) {
+      setState(() {
+        _target = sh?.$1;
+        _targetRadius = sh?.$2 ?? 16;
+      });
+    }
   }
 
   void _go(int i) {
@@ -336,7 +597,17 @@ class GuideHostState extends State<GuideHost>
       _formSeen = false;
       _formGone = null;
     });
+    GuideHost.ringTarget.value = _cur.target;
     widget.onStep?.call(i, widget.steps.length);
+    _remember(i);
+  }
+
+  /// Запам'ятати стан на початку кроку [i] (коли екран кроку вже відкрито).
+  void _remember(int i) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _step != i) return;
+      _at[i] = (routes: _routes.n, drawer: _scaffold()?.isDrawerOpen ?? false, scale: AppTextScale.value.value);
+    });
   }
 
   void _done() {
@@ -354,16 +625,57 @@ class GuideHostState extends State<GuideHost>
   /// «Назад» в уроці: закриває відкритий екран і повертає на попередній крок
   /// (той, чия ціль знову на екрані); на першому екрані - крок назад, а з
   /// першого кроку - вихід із уроку.
-  void _back() {
-    if (_finished) return;
+  void _next() {
+    if (!_cur.popOnNext) return _go(_step + 1);
+    final from = _step;
+    _nav.currentState?.maybePop();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _step == from) _go(from + 1);
+    });
+  }
+
+  bool _backing = false;
+
+  Future<void> _back() async {
+    if (_finished || _backing) return;
+    if (_step == 0) return _exit();
+    final p = _step - 1;
+    _backing = true;
+    var reopened = false;
+    try {
+      final key = GuideHost.backKey(widget.steps[p]);
+      for (final h in GuideHost.backHandlers.reversed.toList()) {
+        if (await h(key)) {
+          reopened = true;
+          break;
+        }
+      }
+    } finally {
+      _backing = false;
+    }
+    if (!mounted || _finished || _step != p + 1) return;
+    if (reopened) return _go(p);
+    final was = _at[p];
     final nav = _nav.currentState;
-    final popped = nav != null && nav.canPop();
-    if (popped) {
-      nav.pop();
-    } else if (_step == 0) {
-      _exit();
+    // «Назад» повертає попередній крок повністю: ті самі екрани, меню, шрифт
+    // (а не «закрити, що відкрито, і шукати крок, чия ціль видна»)
+    if (was != null && nav != null && _routes.n >= was.routes) {
+      final sc = _scaffold();
+      if (sc != null && sc.isDrawerOpen && !was.drawer) sc.closeDrawer();
+      while (_routes.n > was.routes && nav.canPop()) {
+        nav.pop();
+      }
+      if (AppTextScale.value.value != was.scale) unawaited(AppTextScale.restore(was.scale));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _finished) return;
+        if (was.drawer && !(_scaffold()?.isDrawerOpen ?? true)) _scaffold()?.openDrawer();
+        _go(p);
+      });
       return;
     }
+    // екрана кроку вже немає (напр., його закрило «Зберегти») - як раніше
+    final popped = nav != null && nav.canPop();
+    if (popped) nav.pop();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_finished) _go(_prevStep());
     });
@@ -381,11 +693,16 @@ class GuideHostState extends State<GuideHost>
   bool _allows(Offset p) {
     final s = _cur;
     if (s.free) return true;
-    return s.tap && (_target?.contains(p) ?? false);
+    if (s.tapToFinish) return false; // дотик ловить [_onUp]: урок пройдено
+    return (s.tap || s.tryIt) && (_target?.contains(p) ?? false);
   }
 
   void _onUp(PointerUpEvent e) {
     final s = _cur;
+    if (s.tapToFinish) {
+      if (_target?.contains(e.localPosition) ?? false) _done();
+      return;
+    }
     if (!s.tap || !(_target?.contains(e.localPosition) ?? false)) return;
     final from = _step;
     // спершу відпрацює сама кнопка, потім - наступний крок
@@ -399,10 +716,11 @@ class GuideHostState extends State<GuideHost>
     final s = _cur;
     final cue = LessonCue(
       screen: '',
-      text: guideSpans(s.text),
+      text: guideSpans(s.bigFontText != null && finBigFont(context) ? s.bigFontText! : s.text),
       pic: s.pic,
-      onContinue: !s.tap && !s.free && !s.done ? () => _go(_step + 1) : null,
-      onDone: s.done ? _done : null,
+      onContinue: !s.tap && !s.free && !s.done ? _next : null,
+      // крок «торкнись, щоб завершити» - без кнопки: завершує дотик по цілі
+      onDone: s.done && !s.tapToFinish ? _done : null,
     );
     final pad = MediaQuery.paddingOf(context);
     // на весь екран: картка росте вгору від свого місця й ловить дотики цілком
@@ -410,7 +728,10 @@ class GuideHostState extends State<GuideHost>
       clipBehavior: Clip.none,
       // є нижня панель - картка й «Завершити» одразу над нею
       children: lessonPicScene(cue,
-          onFinish: _exit, finishHint: _exitHint && _step == 0, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
+          onFinish: _exit,
+          finishHint: _exitHint && _step == 0,
+          // «Назад» - з другого кроку: повертає крок разом із тим, що він відкрив
+          onBack: _step > 0 ? _back : null, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
     );
     return PopScope(
       canPop: false,
@@ -426,6 +747,7 @@ class GuideHostState extends State<GuideHost>
               Positioned.fill(
                 child: Navigator(
                   key: _nav,
+                  observers: [_routes],
                   onGenerateRoute: (_) =>
                       MaterialPageRoute<void>(builder: (_) => widget.first),
                 ),
@@ -437,10 +759,19 @@ class GuideHostState extends State<GuideHost>
                 ),
               ),
               Positioned.fill(child: LessonGate(allow: _allows)),
+              // «торкнись, щоб завершити»: ворота дотик не пропускають, тож його ловимо
+              // над ними (сама ціль, напр. «Навчання» в меню, не спрацьовує)
+              if (s.tapToFinish)
+                Positioned.fill(
+                  child: Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerUp: _onUp,
+                  ),
+                ),
               if (!s.free)
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: CustomPaint(painter: _ScrimPainter(_target)),
+                    child: CustomPaint(painter: _ScrimPainter(_target, _targetRadius)),
                   ),
                 ),
               // картка уроку - завжди внизу (не стрибає нагору)
@@ -459,7 +790,8 @@ class GuideHostState extends State<GuideHost>
 /// Затемнення з «вікном» навколо цілі й медовим ободком.
 class _ScrimPainter extends CustomPainter {
   final Rect? hole;
-  _ScrimPainter(this.hole);
+  final double radius;
+  _ScrimPainter(this.hole, this.radius);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -472,7 +804,10 @@ class _ScrimPainter extends CustomPainter {
       );
       return;
     }
-    final rr = RRect.fromRectAndRadius(h.inflate(6), const Radius.circular(16));
+    // ободок - по обрису цілі, на 5 від неї (як [HoneyRing])
+    final rr = RRect.fromRectAndRadius(
+        // ціль на весь екран - ободок усередині екрана, а не за його краями
+        h.width >= size.width - 1 ? h.deflate(3) : h.inflate(5), Radius.circular(radius + 5));
     canvas.drawPath(
       Path.combine(PathOperation.difference, all, Path()..addRRect(rr)),
       Paint()..color = Colors.black.withValues(alpha: 0.55),
@@ -495,7 +830,7 @@ class _ScrimPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ScrimPainter old) => old.hole != hole;
+  bool shouldRepaint(_ScrimPainter old) => old.hole != hole || old.radius != radius;
 }
 
 /// Пісочниця для уроків-екскурсій: пасіка з вуликами (двоє чекають огляду).
@@ -512,4 +847,15 @@ Future<Apiary> seedGuideApiary(Repository repo) async {
     }
   }
   return (await repo.getApiary(aid))!;
+}
+
+/// Лічильник відкритих екранів навігатора уроку.
+class _RouteCount extends NavigatorObserver {
+  int n = 0;
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => n++;
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => n--;
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => n--;
 }

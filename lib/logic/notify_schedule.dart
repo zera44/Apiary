@@ -108,7 +108,8 @@ class NotifySchedule {
     }
     final start = await repo.getMeta(_kStart);
     return NotifySchedule(
-      enabled: (await repo.getMeta(_kEnabled)) != '0',
+      // поки ніхто не налаштовував - вимкнено; вмикає людина в «Сповіщеннях»
+      enabled: (await repo.getMeta(_kEnabled)) == '1',
       morning: int.tryParse(await repo.getMeta(_kMorning) ?? '') ?? d.morning,
       repeat: int.tryParse(await repo.getMeta(_kRepeat) ?? '') ?? d.repeat,
       mode: NotifyMode.values.firstWhere((m) => m.name == mode, orElse: () => NotifyMode.daily),

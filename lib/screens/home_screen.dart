@@ -44,6 +44,7 @@ import '../tutorial/auto_lessons.dart';
 import '../ui/app_intro.dart';
 import 'tutorial_screen.dart';
 import 'whats_new_screen.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Головний екран (після «Почати» на заставці): назва застосунку й кнопки
 /// «Почати» (мої пасіки), «Сканувати QR-код» (відкрити вулик за наліпкою),
@@ -61,7 +62,9 @@ Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = fals
     // Позначку повтору (intro_replay) знімає кінець уроку: за нею пасіка з уроку
     // вдруге не переноситься
     await repo.setMeta('intro_done', '1');
-    // знайомство йде з найбільшим шрифтом (див. AppTextScale.intro)
+    // знайомство (після встановлення чи «Скинути навчання») ставить найбільший шрифт
+    // насовсім: він лишається й після уроку, менший людина обирає сама в налаштуваннях
+    await AppTextScale.set(repo, AppTextScale.levels.last);
     AppTextScale.startIntro();
     // спершу - що це за застосунок (один екран, «Далі»), потім вибір;
     // «назад» на виборі - знову екран про застосунок, а не вихід зі знайомства
@@ -77,7 +80,7 @@ Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = fals
         return;
       }
     }
-    // режим «навчання по розділах»: синя - ввімкнено, червона - вимкнено
+    // вибір пігулки запам'ятовується (синя - on, червона - off; див. migrateBasicsMarks)
     await setTutorialMode(repo, learn);
     if (!learn) {
       AppTextScale.endIntro();
@@ -600,14 +603,27 @@ class _Banner extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
         ),
         // текст - по центру, шестірня налаштувань - праворуч у стрічці
-        child: Row(children: [
-          const SizedBox(width: 48),
-          Expanded(
-              child: Text(text,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      color: Color(0xFF3A2410), fontSize: 15, fontWeight: FontWeight.w800))),
-          GearButton(size: 40, bg: AppColors.darkBtn, onPressed: onSettings),
+        // ліворуч - пасічник на всю висоту стрічки (від низу до верху)
+        child: Stack(children: [
+          Row(children: [
+            const SizedBox(width: 56),
+            Expanded(
+                child: Text(text,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        color: Color(0xFF3A2410), fontSize: 15, fontWeight: FontWeight.w800))),
+            GearButton(size: 40, bg: AppColors.darkBtn, onPressed: onSettings),
+          ]),
+          Positioned(
+              left: 0,
+              top: 2,
+              bottom: 0,
+              width: 52,
+              child: ExcludeSemantics(
+                  child: Image.asset('assets/guide/beekeeper.webp',
+                      key: const Key('home-banner-keeper'),
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter))),
         ]),
       );
 }
@@ -851,7 +867,7 @@ class _AdvisorState extends State<_Advisor> {
   Future<void> _showDueList() async {
     final apiaries = {for (final d in _due) d.t.apiaryName};
     if (apiaries.length == 1) return _openRound(_due.first.t);
-    final pick = await showDialog<VisitTarget?>(
+    final pick = await showAppDialog<VisitTarget?>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr.dueToday),
@@ -949,24 +965,7 @@ class _AdvisorState extends State<_Advisor> {
     final action = m.action;
     final bare = widget.bare;
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      if (!bare) ...[
-      // пасічник - він же помічник: торкнутися - поговорити
-      Semantics(
-        button: AssistantQueue.current != null,
-        label: tr.assistantOpen,
-        child: GestureDetector(
-          key: const ValueKey('home-assistant'),
-          behavior: HitTestBehavior.opaque,
-          onTap: AssistantQueue.current == null || !Modules.has(AppModule.ai) ? null : _openAssistant,
-          child: Image.asset('assets/guide/beekeeper.webp',
-              height: widget.compact ? 76 : 100,
-              width: widget.compact ? 54 : 72,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium),
-        ),
-      ),
-      const SizedBox(width: 4),
-      ],
+      // пасічника біля поради немає: смуга повідомлень - на всю ширину
       Expanded(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -983,13 +982,7 @@ class _AdvisorState extends State<_Advisor> {
             padding: const EdgeInsets.fromLTRB(12, 9, 10, 7),
             decoration: BoxDecoration(
               color: AppColors.card,
-              // гострий кут — до пасічника (говорить він)
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
-                bottomLeft: Radius.circular(3),
-                bottomRight: Radius.circular(16),
-              ),
+                borderRadius: BorderRadius.circular(16),
               border: Border.all(
                   color: action != null ? AppColors.danger : AppColors.create, width: 1.5),
             ),

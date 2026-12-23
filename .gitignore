@@ -21,3 +21,7 @@ build/
 
 # ключі для локальної збірки (tool/build_local.sh) - не в git
 /tool/local.env
+
+# модель голосового вводу - її скачує збірка (tool/get_vosk_model.sh)
+/packages/vosk_flutter/android/src/main/assets/
+/*_shots.jpg

@@ -25,7 +25,6 @@ import '../ui/common.dart';
 import '../ui/icons.dart';
 import '../ui/security_controls.dart';
 import '../ui/sync_status.dart';
-import '../ui/text_scale.dart';
 import '../ui/orientation.dart';
 import '../ui/start_screen.dart';
 import '../ui/settings_part.dart';
@@ -37,6 +36,7 @@ import 'home_screen.dart';
 import 'splash_screen.dart';
 import 'telegram_login_screen.dart';
 import '../tutorial/guided.dart';
+import '../ui/keyboard_dialog.dart';
 
 /// Налаштування → «Головне»: мова, розмір шрифту, орієнтація екрана, помічник «Пасічник» (і далі -
 /// інше про сам застосунок). Синхронізація, копії й акаунт - на вкладці
@@ -54,13 +54,13 @@ class MainSettingsTab extends StatelessWidget {
         children: [
           if (part == null || part == SettingsPart.look) ...[
             TourTarget('settings-language', child: _LanguageSection(repo: repo)),
-            TourTarget('settings-textsize', child: _TextSizeSection(repo: repo)),
             SettingsSection(title: tr.moreSection, children: [
               _OrientationSection(repo: repo),
               const SizedBox(height: 6),
-              _StartScreenSection(repo: repo),
+              TourTarget('settings-start-screen', child: _StartScreenSection(repo: repo)),
             ]),
-            TourTarget('settings-notifications', child: _NotificationsSection(repo: repo)),
+            // вільний крок уроку («Торкнись «Сповіщення»») - ободок малює сама плитка
+            TourRing('settings-notifications', radius: 16, child: _NotificationsSection(repo: repo)),
           ],
           // в уроці - запас знизу: останній рядок прокручується над картку уроку
           const LessonSlack(),
@@ -145,7 +145,36 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
   @override
   void initState() {
     super.initState();
+    _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     _load();
+  }
+
+  @override
+  void dispose() {
+    GuideHost.backHandlers.remove(_lessonBack);
+    super.dispose();
+  }
+
+  bool _inLesson = false;
+  Future<Map<String, List<Map<String, Object?>>>>? _before;
+
+  Future<void> _open({NotifySchedule? draft}) async {
+    if (_inLesson && draft == null) _before = widget.repo.dumpAll();
+    await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => NotifySettingsScreen(repo: widget.repo, draft: draft)));
+    if (mounted) await _load();
+  }
+
+  /// Урок, «Назад» після «Зберегти»: «Сповіщення» знову відкриті, налаштоване - ще не збережене.
+  Future<bool> _lessonBack(String key) async {
+    final before = _before;
+    if (!mounted || key != 'free:notif-save' || before == null) return false;
+    final saved = await NotifySchedule.load(widget.repo);
+    await widget.repo.restoreAll(await before);
+    if (!mounted) return false;
+    unawaited(_open(draft: saved));
+    return true;
   }
 
   Future<void> _load() async {
@@ -182,11 +211,7 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
             leading: Icon(TablerIcons.bell, color: AppColors.create),
             title: tr.notifTitle,
             value: _mode ?? tr.notifSummary,
-            onTap: () async {
-              await Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => NotifySettingsScreen(repo: widget.repo)));
-              if (mounted) await _load();
-            },
+            onTap: _open,
           ),
         ],
       );
@@ -198,7 +223,7 @@ class _LanguageSection extends StatelessWidget {
   const _LanguageSection({required this.repo});
 
   Future<void> _choose(BuildContext context) async {
-    final code = await showDialog<String>(
+    final code = await showAppDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(tr.languageChange),
@@ -278,7 +303,7 @@ class _StartScreenSectionState extends State<_StartScreenSection> {
 
   Future<void> _choose(BuildContext context) async {
     final current = AppStartScreen.value.value;
-    final picked = await showDialog<StartScreen>(
+    final picked = await showAppDialog<StartScreen>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(tr.startScreenSection),
@@ -831,7 +856,7 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
         confirmText: tr.accountDeleteContinue,
         cancelText: tr.cancel);
     if (!first || !mounted) return;
-    final second = await showDialog<bool>(
+    final second = await showAppDialog<bool>(
       context: context,
       builder: (_) => const _TypeToConfirm(),
     );
@@ -861,66 +886,6 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
   }
 }
 
-/// «Розмір шрифту»: п'ять кнопок «А» зростаючого розміру, назва рівня й
-/// зразок тексту (одразу в новому розмірі).
-class _TextSizeSection extends StatelessWidget {
-  final Repository repo;
-  const _TextSizeSection({required this.repo});
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<double>(
-        valueListenable: AppTextScale.value,
-        builder: (context, current, _) {
-          final levels = AppTextScale.levels;
-          final i = levels.indexOf(current);
-          return SettingsSection(
-            title: tr.textSizeSection,
-            children: [
-              Text(tr.textSizeHint, style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
-              const SizedBox(height: 10),
-              Row(children: [
-                for (var j = 0; j < levels.length; j++) ...[
-                  if (j > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: j == i,
-                      label: tr.textSizeLevels[j],
-                      child: InkWell(
-                        key: ValueKey('text-size-$j'),
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => AppTextScale.set(repo, levels[j]),
-                        child: Container(
-                          height: 60,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: j == i ? AppColors.create : AppColors.darkBtn,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          // «А» - завжди однаковий крок, незалежно від обраного
-                          child: Text(tr.textSizeLetter,
-                              textScaler: TextScaler.noScaling,
-                              style: TextStyle(
-                                color: j == i ? AppColors.bg : AppColors.text,
-                                fontSize: 16 + j * 5.0,
-                                fontWeight: FontWeight.w700,
-                              )),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ]),
-              const SizedBox(height: 10),
-              Text(tr.textSizeLevels[i < 0 ? 0 : i],
-                  style: TextStyle(color: AppColors.create, fontSize: 13.5, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(tr.textSizePreview, style: TextStyle(color: AppColors.text, fontSize: 15)),
-            ],
-          );
-        },
-      );
-}
 
 /// «Орієнтація екрана»: авто, вертикальна, горизонтальна.
 class _OrientationSection extends StatelessWidget {

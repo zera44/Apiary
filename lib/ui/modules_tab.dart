@@ -11,6 +11,7 @@ import '../tutorial/auto_lessons.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'theme.dart';
+import 'keyboard_dialog.dart';
 
 String moduleDesc(AppModule m) => switch (m) {
       AppModule.stock => tr.moduleDescStock,
@@ -52,6 +53,9 @@ class _ModulesTabState extends State<ModulesTab> {
   Repository get repo => widget.repo;
 
   bool _voiceOnPhone = false;
+
+  /// Модель голосу вкладена в застосунок або вже скачана раніше - про завантаження мовчимо.
+  bool _voiceBuiltIn = false;
   bool _voiceLoading = false;
   double _voiceProgress = 0;
   bool _voiceFailed = false;
@@ -69,7 +73,12 @@ class _ModulesTabState extends State<ModulesTab> {
     } catch (_) {
       on = false;
     }
-    if (mounted) setState(() => _voiceOnPhone = on);
+    if (mounted) {
+      setState(() {
+        _voiceOnPhone = on;
+        _voiceBuiltIn = on;
+      });
+    }
   }
 
   Future<void> _downloadVoice() async {
@@ -97,7 +106,7 @@ class _ModulesTabState extends State<ModulesTab> {
     await Modules.add(repo, m);
     if (!mounted) return;
     final nav = Navigator.of(context);
-    final show = await showDialog<bool>(
+    final show = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr.modulesAddedTitle(moduleName(m))),
@@ -118,7 +127,7 @@ class _ModulesTabState extends State<ModulesTab> {
   }
 
   Future<void> _remove(AppModule m) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr.modulesRemoveTitle(moduleName(m))),
@@ -137,6 +146,7 @@ class _ModulesTabState extends State<ModulesTab> {
   }
 
   Widget _voiceBox() {
+    if (_voiceBuiltIn) return const SizedBox.shrink();
     final mb = (kVoskModelMb * _voiceProgress).round();
     return Container(
       margin: const EdgeInsets.only(top: 12),
@@ -219,10 +229,14 @@ class _ModulesTabState extends State<ModulesTab> {
               width: double.infinity,
               onPressed: () => _add(m))
         else
-          Row(children: [
-            Expanded(
-                child: Text('✓ ${tr.modulesInstalled}',
-                    style: TextStyle(color: AppColors.grass, fontSize: 15, fontWeight: FontWeight.w800))),
+          // великий шрифт: «Встановлено» над кнопкою, а не розірване поруч з нею
+          Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 8,
+              children: [
+            Text('✓ ${tr.modulesInstalled}',
+                style: TextStyle(color: AppColors.grass, fontSize: 15, fontWeight: FontWeight.w800)),
             PillButton(
                 key: ValueKey('module-remove-${m.id}'),
                 text: tr.modulesRemoveBtn,

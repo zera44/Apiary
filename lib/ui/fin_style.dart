@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -6,6 +8,7 @@ import '../logic/stock_format.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'theme.dart';
+import 'whole_words.dart';
 import '../l10n/l10n.dart';
 
 /// Значки категорій фінансів (ключ зберігається в базі). Значення: [IconData]
@@ -602,18 +605,31 @@ class FinSegment extends StatelessWidget {
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onChanged;
+
+  /// Найдовше слово не вміщується у свою частку (великий шрифт, вузьке вікно) -
+  /// варіанти один під одним, а не розірване слово. Фінансові підписи короткі й
+  /// вміщуються - там вимкнено, щоб висота екранів не мінялась.
+  final bool stackIfTight;
   const FinSegment(
-      {super.key, required this.labels, required this.selected, required this.onChanged});
+      {super.key,
+      required this.labels,
+      required this.selected,
+      required this.onChanged,
+      this.stackIfTight = false});
+
+  TextStyle _style(bool on) => TextStyle(
+        color: on ? AppColors.bg : AppColors.textMuted,
+        fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+        fontSize: 14.5,
+      );
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
             color: AppColors.darkBtn, borderRadius: BorderRadius.circular(24)),
-        child: Row(children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
+        child: LayoutBuilder(builder: (context, box) {
+          Widget seg(int i) => GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged(i),
                 // 44 - зона дотику перемикача (була 38); великий шрифт - росте
@@ -625,16 +641,20 @@ class FinSegment extends StatelessWidget {
                     color: i == selected ? AppColors.create : Colors.transparent,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text(labels[i],
-                      style: TextStyle(
-                        color: i == selected ? AppColors.bg : AppColors.textMuted,
-                        fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
-                        fontSize: 14.5,
-                      )),
+                  child: Text(labels[i], textAlign: TextAlign.center, style: _style(i == selected)),
                 ),
-              ),
-            ),
-        ]),
+              );
+          final cell = box.maxWidth / labels.length - 8;
+          final widest = labels.map((l) => widestWordOf(context, l, _style(true))).fold(0.0, math.max);
+          if (stackIfTight && box.maxWidth.isFinite && widest > cell) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = 0; i < labels.length; i++) seg(i),
+            ]);
+          }
+          return Row(children: [
+            for (var i = 0; i < labels.length; i++) Expanded(child: seg(i)),
+          ]);
+        }),
       );
 }
 

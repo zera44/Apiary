@@ -191,3 +191,31 @@ double widestWordOf(BuildContext context, String text, TextStyle style) => Whole
 /// Адреса пошти, яку можна переносити після «@» і крапок (а не посеред слова
 /// «exam|ple»): невидимий пробіл нульової ширини після них.
 String breakableEmail(String email) => email.replaceAllMapped(RegExp(r'[@.]'), (m) => '${m[0]}\u200B');
+
+/// Поле вводу з підписом, що не обрізається. Підпис вміщується в поле одним рядком
+/// (разом із [suffix] і відступами) - він у полі, як звичайно (`labelText`); ні
+/// (великий шрифт, вузька колонка) - окремим текстом над полем, а поле без підпису.
+/// [field] отримує підпис для `labelText` або null.
+class LabeledField extends StatelessWidget {
+  final String label;
+  final String? suffix;
+  final Widget Function(String? labelText) field;
+
+  /// Підпис завжди над полем (напр. поле в медовому ободку уроку: підпис усередині ободок закрив би).
+  final bool above;
+  const LabeledField({super.key, required this.label, this.suffix, required this.field, this.above = false});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final theme = Theme.of(context);
+        final base = theme.textTheme.bodyLarge ?? const TextStyle(fontSize: 16);
+        var need = textWidthOf(context, label, base.merge(theme.inputDecorationTheme.labelStyle)) + 28;
+        if (suffix != null && suffix!.isNotEmpty) need += textWidthOf(context, suffix!, base) + 8;
+        if (!above && (!box.maxWidth.isFinite || need <= box.maxWidth)) return field(label);
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(label, style: TextStyle(color: theme.inputDecorationTheme.labelStyle?.color, fontSize: 13)),
+          const SizedBox(height: 4),
+          field(null),
+        ]);
+      });
+}

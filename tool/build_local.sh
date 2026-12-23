@@ -66,6 +66,8 @@ EOF2
 echo "== Збірка APK (10-20 хвилин уперше)"
 export APIARY_KEYSTORE_PATH="$PWD/tool/debug.keystore" APIARY_KEY_ALIAS=androiddebugkey
 export APIARY_KEYSTORE_PASSWORD=android APIARY_KEY_PASSWORD=android
+# модель голосового вводу - у APK
+bash tool/get_vosk_model.sh
 flutter build apk --release --target-platform android-arm,android-arm64 \
   --obfuscate --split-debug-info=build/symbols \
   --dart-define=APIARY_FEEDBACK_URL="$FEEDBACK_URL" \

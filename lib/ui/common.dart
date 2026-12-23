@@ -10,6 +10,7 @@ import 'icons.dart';
 import 'theme.dart';
 import 'whole_words.dart';
 import '../l10n/l10n.dart';
+import 'keyboard_dialog.dart';
 
 /// Кругла кнопка з іконкою, намальованою лініями.
 class CircleIconButton extends StatelessWidget {
@@ -590,20 +591,32 @@ class TopBar extends StatelessWidget {
 
   /// Якщо задано - зліва плашка «≡ назва ⌄» відкриває меню (замість стрілки «назад»).
   final VoidCallback? onTitleTap;
+
+  /// Обгортка плашки меню (урок: ціль - сама плашка, а не вся шапка).
+  final Widget Function(Widget pill)? decorateTitle;
+
+  /// Ширина [trailing], коли там кілька кнопок: слово назви, що не вміщується між ними й «назад»,
+  /// не рветься - назва стає рядком під кнопками.
+  final double? trailingWidth;
   const TopBar(
       {super.key,
+      this.trailingWidth,
       required this.title,
       this.onBack,
       this.trailing,
       this.onMenu,
       this.decorateBack,
-      this.onTitleTap});
+      this.onTitleTap,
+      this.decorateTitle});
 
   @override
   Widget build(BuildContext context) =>
-      AssistantSlotSpace(builder: (context, reserve) => _bar(reserve));
+      AssistantSlotSpace(
+          builder: (context, reserve) => trailingWidth == null
+              ? _bar(context, reserve, 0)
+              : LayoutBuilder(builder: (context, box) => _bar(context, reserve, box.maxWidth)));
 
-  Widget _bar(double reserve) {
+  Widget _bar(BuildContext context, double reserve, double width) {
     // під помічника: шапка вища, праворуч - відступ до кнопки
     var height = reserve > 0 ? AssistantSlot.headerHeight : 52.0;
     // плашка меню вища за 52: без місця під помічника її не можна обрізати
@@ -644,6 +657,24 @@ class TopBar extends StatelessWidget {
         ),
       ]);
     }
+    final titleStyle = TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold);
+    final below = trailingWidth != null &&
+        onTitleTap == null &&
+        widestWordOf(context, title, titleStyle) >
+            width - 14 - right - 48 - trailingWidth!;
+    if (below) {
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        _row(height, right, titled: false),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle),
+        ),
+      ]);
+    }
+    return _row(height, right);
+  }
+
+  Widget _row(double height, double right, {bool titled = true}) {
     // висота шапки - мінімум: на великому шрифті плашка вища й росте, а не обрізається
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: height),
@@ -677,7 +708,7 @@ class TopBar extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Semantics(
+                child: (decorateTitle ?? (w) => w)(Semantics(
                   button: true,
                   label: tr.menu,
                   child: InkWell(
@@ -694,8 +725,9 @@ class TopBar extends StatelessWidget {
                         Icon(TablerIcons.menu_2, size: 20, color: AppColors.create),
                         const SizedBox(width: 8),
                         Flexible(
+                          // великий шрифт: назва розділу в два рядки, а не «Зворотний зв'яз…»
                           child: Text(title,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold)),
@@ -705,18 +737,20 @@ class TopBar extends StatelessWidget {
                       ]),
                     ),
                   ),
-                ),
+                )),
               ),
             )
           else
             Expanded(
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+              child: !titled
+                  ? const SizedBox.shrink()
+                  : Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
             ),
           // без дії праворуч - назва по центру між «назад» і помічником
           trailing ?? SizedBox(width: (48 - right).clamp(0, 34).toDouble()),
@@ -881,16 +915,18 @@ class _SwatchPainter extends CustomPainter {
 
 /// Кнопки діалогу в один ряд, порівну: однаково в усіх вікнах додатка. На
 /// великому шрифті, коли підпис не вміщується, - одна під одною ([ButtonRow]).
-Widget dialogButtons(List<Widget> buttons) => buttons.every((b) => b is PillButton)
-    ? ButtonRow(buttons: buttons.cast<PillButton>(), gap: 8)
-    : Row(
-        children: [
-          for (var i = 0; i < buttons.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: buttons[i]),
-          ]
-        ],
-      );
+/// Кнопки вікна; з відкритою клавіатурою - або видно цілими, або сховані під нею ([KeyboardTuck]).
+Widget dialogButtons(List<Widget> buttons) => KeyboardTuck(
+    child: buttons.every((b) => b is PillButton)
+        ? ButtonRow(buttons: buttons.cast<PillButton>(), gap: 8)
+        : Row(
+            children: [
+              for (var i = 0; i < buttons.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: buttons[i]),
+              ]
+            ],
+          ));
 
 /// Підтвердження дії з третім станом: null - вікно закрили повз кнопки.
 Future<bool?> showConfirmOrDismiss(
@@ -900,7 +936,7 @@ String? title, String? confirmText,
   bool danger = true,
 String? cancelText,
 }) async {
-  final res = await showDialog<bool>(
+  final res = await showAppDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title ?? tr.confirmTitle),
@@ -938,7 +974,7 @@ Future<bool> showConfirm(
 
 /// Повідомлення з кнопкою "Гаразд".
 Future<void> showInfo(BuildContext context, String text, {String title = '', String? okText}) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: title.isEmpty ? null : Text(title),
@@ -963,12 +999,15 @@ Future<String?> showTextPrompt(BuildContext context,
     String? Function(String text)? validate,
     Widget Function(Widget dialog)? wrap,
     Widget Function(String which, Widget button)? decorate,
+    void Function(String text)? onChanged,
+    bool autofocus = true,
     bool dismissible = true}) {
   // початкова назва виділена: перше ж натискання клавіші замінює її
   final ctrl = TextEditingController(text: initial)
     ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
+  var touched = false;
   String? error;
-  return showDialog<String>(
+  return showAppDialog<String>(
     context: context,
     barrierDismissible: dismissible,
     builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
@@ -987,15 +1026,27 @@ Future<String?> showTextPrompt(BuildContext context,
       final dialog = AlertDialog(
         title: Text(title),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-            controller: ctrl,
-            autofocus: true,
-            style: TextStyle(color: AppColors.text),
-            onChanged: (_) {
-              if (error != null) setD(() => error = null);
-            },
-            onSubmitted: (_) => save(),
-          ),
+          // [decorate] 'field' - напр. ободок уроку навколо поля
+          deco(
+              'field',
+              TextField(
+                controller: ctrl,
+                autofocus: autofocus,
+                // без автофокусу: перший дотик виділяє запропоновану назву - нову пишуть одразу
+                onTap: autofocus
+                    ? null
+                    : () {
+                        if (ctrl.text != initial || touched) return;
+                        touched = true;
+                        ctrl.selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
+                      },
+                style: TextStyle(color: AppColors.text),
+                onChanged: (v) {
+                  if (error != null) setD(() => error = null);
+                  onChanged?.call(v.trim());
+                },
+                onSubmitted: (_) => save(),
+              )),
           if (error != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -1059,7 +1110,7 @@ Future<(String?,)?> pickIcon(BuildContext context, {bool withReset = false, Stri
       );
   final hives = AppIcons.pickableIn('objects');
   final obstacles = AppIcons.pickableIn('obstacles');
-  return showDialog<(String?,)>(
+  return showAppDialog<(String?,)>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(switch (elType) {
@@ -1101,7 +1152,7 @@ Future<(String?,)?> pickIcon(BuildContext context, {bool withReset = false, Stri
 
 /// Діалог вибору кольору об'єкта. Результат як у [pickIcon].
 Future<(String?,)?> pickObjectColor(BuildContext context, {bool withReset = false}) {
-  return showDialog<(String?,)>(
+  return showAppDialog<(String?,)>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(tr.colorChoose),
@@ -1210,7 +1261,10 @@ class HoneyRing extends StatefulWidget {
   final bool on;
   final Widget child;
   final double radius;
-  const HoneyRing({super.key, required this.on, required this.child, this.radius = 999});
+
+  /// Без медової заливки всередині - лише ободок і сяйво назовні (вміст читається як завжди).
+  final bool clear;
+  const HoneyRing({super.key, required this.on, required this.child, this.radius = 999, this.clear = false});
   @override
   State<HoneyRing> createState() => _HoneyRingState();
 }
@@ -1240,6 +1294,19 @@ class _HoneyRingState extends State<HoneyRing> {
     // ободок малюється ПОЗА кнопкою й нічого не зсуває (розмір той самий);
     // увімкнений ободок - ще й «вікно» в затемненні уроку (див. LessonScrim)
     return Stack(clipBehavior: Clip.none, children: [
+      // без заливки: сяйво - під вмістом (він його закриває), ободок - поверх
+      if (widget.clear)
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.radius),
+              boxShadow: [
+                if (widget.on)
+                  BoxShadow(color: AppColors.create.withValues(alpha: 0.5), blurRadius: 12, spreadRadius: 5)
+              ],
+            ),
+          ),
+        ),
       SpotlightHole(on: widget.on, radius: widget.radius, child: widget.child),
       if (widget.on)
         Positioned(
@@ -1253,7 +1320,7 @@ class _HoneyRingState extends State<HoneyRing> {
                 borderRadius: BorderRadius.circular(widget.radius + 5),
                 border: Border.all(color: AppColors.create, width: 3),
                 boxShadow: [
-                  BoxShadow(color: AppColors.create.withValues(alpha: 0.5), blurRadius: 12)
+                  if (!widget.clear) BoxShadow(color: AppColors.create.withValues(alpha: 0.5), blurRadius: 12)
                 ],
               ),
             ),

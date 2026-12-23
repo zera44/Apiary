@@ -9,6 +9,7 @@ import '../services/server.dart';
 import '../services/telegram_login.dart';
 import 'common.dart';
 import 'theme.dart';
+import 'keyboard_dialog.dart';
 
 /// «Захист входу» у налаштуваннях акаунта: Telegram, PIN, вихід на всіх
 /// пристроях. Показується лише тому, хто ввійшов на сервер.
@@ -74,7 +75,7 @@ class _SecurityControlsState extends State<SecurityControls> {
   /// Вікно з полями PIN. Повертає введене або null.
   Future<List<String>?> _ask(String title, String? hint, List<String> labels) {
     final ctrls = [for (final _ in labels) TextEditingController()];
-    return showDialog<List<String>>(
+    return showAppDialog<List<String>>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(title),

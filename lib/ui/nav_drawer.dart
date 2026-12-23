@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -14,8 +15,11 @@ import '../screens/history_hub_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/stock_screen.dart';
 import '../screens/tutorial_screen.dart';
+import '../tutorial/guided.dart';
+import '../tutorial/lesson.dart' show kLessonReserve;
 import 'common.dart';
 import 'fin_drawer.dart';
+import 'guide_bubble.dart' show lessonBubbleTop;
 import 'qr_actions.dart';
 import 'settings_part.dart';
 import 'icons.dart';
@@ -50,6 +54,13 @@ class NavDrawer extends StatefulWidget {
   final SettingsPart? settingsPart;
   final ValueChanged<SettingsPart>? onSettingsPart;
 
+  /// Урок: меню показано поверх карти (не справжня шухляда) - «Налаштування» розкриті,
+  /// дотик по підрозділу лише кличе [onSettingsPart] (нічого не закриває).
+  final bool lessonOverlay;
+
+  /// Урок: обгортка підрозділу «Налаштувань» (ободок цілі).
+  final Widget Function(SettingsPart p, Widget tile)? decorateSettingsSub;
+
   const NavDrawer({
     super.key,
     required this.repo,
@@ -57,6 +68,8 @@ class NavDrawer extends StatefulWidget {
     this.finSection,
     this.settingsPart,
     this.onSettingsPart,
+    this.lessonOverlay = false,
+    this.decorateSettingsSub,
   });
 
   @override
@@ -71,11 +84,54 @@ class _NavDrawerState extends State<NavDrawer> {
   /// «Інші функції».
   late NavSection? _open = widget.finSection != null
       ? NavSection.finances
-      : widget.settingsPart != null
+      : widget.settingsPart != null || widget.lessonOverlay
       ? NavSection.settings
       : widget.current == NavSection.qr
       ? NavSection.qr
       : null;
+
+  @override
+  void initState() {
+    super.initState();
+    GuideHost.ringTarget.addListener(_lessonStep);
+    // урок: меню щойно відкрилось знову («Назад») - розділ одразу розкритий, якщо крок про його пункт
+    if (GuideHost.ringTarget.value == 'nav-set-look' &&
+        context.findAncestorStateOfType<GuideHostState>() != null) {
+      _open = NavSection.settings;
+    }
+    if (widget.lessonOverlay) _keepSettingsTop(20);
+  }
+
+  @override
+  void dispose() {
+    GuideHost.ringTarget.removeListener(_lessonStep);
+    super.dispose();
+  }
+
+  /// Урок «Шаблони»: «Налаштування» - угорі списку, підрозділи під ним, над карткою
+  /// пасічника (кілька кадрів, поки картка й запас доходять до розміру).
+  void _keepSettingsTop(int frames) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      TourTarget.scrollToTop('nav-settings-row');
+      if (frames > 0) {
+        _keepSettingsTop(frames - 1);
+        WidgetsBinding.instance.scheduleFrame();
+      }
+    });
+  }
+
+  /// Урок «Налаштування», «Назад»: меню - рівно як на тому кроці (розділ згорнутий чи
+  /// розкритий).
+  void _lessonStep() {
+    if (!mounted || context.findAncestorStateOfType<GuideHostState>() == null) return;
+    final t = GuideHost.ringTarget.value;
+    if (t == 'nav-settings-row' && _open == NavSection.settings) {
+      setState(() => _open = null);
+    } else if (t == 'nav-set-look' && _open != NavSection.settings) {
+      setState(() => _open = NavSection.settings);
+    }
+  }
 
   void _go(BuildContext context, NavSection target) {
     if (target == NavSection.finances ||
@@ -191,7 +247,9 @@ class _NavDrawerState extends State<NavDrawer> {
     Widget setSub(SettingsPart p) {
       final on = p == widget.settingsPart;
       final color = on ? AppColors.text : AppColors.textMuted;
-      return Padding(
+      // ціль уроку «Налаштування»: розділ меню (nav-set-look - «Загальне»)
+      final deco = widget.decorateSettingsSub ?? (_, w) => w;
+      return deco(p, TourTarget('nav-set-${p.name}', child: Padding(
         padding: const EdgeInsets.fromLTRB(40, 2, 12, 2),
         child: Material(
           color: on ? AppColors.accent : Colors.transparent,
@@ -211,6 +269,10 @@ class _NavDrawerState extends State<NavDrawer> {
               ),
             ),
             onTap: () {
+              if (widget.lessonOverlay) {
+                widget.onSettingsPart?.call(p);
+                return;
+              }
               final nav = Navigator.of(context);
               nav.pop(); // закрити меню
               if (widget.onSettingsPart != null) {
@@ -224,7 +286,7 @@ class _NavDrawerState extends State<NavDrawer> {
             },
           ),
         ),
-      );
+      )));
     }
 
     Widget item(NavSection s, String label, {String? icon, IconData? data}) {
@@ -329,8 +391,8 @@ class _NavDrawerState extends State<NavDrawer> {
                       (key: 'qr', label: tr.qrCode, widget: item(NavSection.qr, tr.qrCode, icon: 'qr')),
                       if (Modules.has(AppModule.ai))
                       (key: 'ai', label: tr.aiAssistant, widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
-                      (key: 'tutorial', label: tr.tutorial, widget: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school)),
-                      (key: 'set', label: tr.settingsTitle, widget: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings)),
+                      (key: 'tutorial', label: tr.tutorial, widget: TourTarget('nav-tutorial', child: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school))),
+                      (key: 'set', label: tr.settingsTitle, widget: TourTarget('nav-settings-row', child: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings))),
                       (key: 'feedback', label: tr.feedbackTitle, widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
                     ],
                     subs: switch (open) {
@@ -347,6 +409,15 @@ class _NavDrawerState extends State<NavDrawer> {
                     },
                     onOther: () => setState(() => _open = null),
                   ),
+                  // урок: запас на висоту картки - «Навчання» прокручується над нею
+                  if (widget.lessonOverlay)
+                    ValueListenableBuilder<double>(
+                      valueListenable: lessonBubbleTop,
+                      builder: (context, top, _) => SizedBox(
+                          height: math.max(kLessonReserve, MediaQuery.sizeOf(context).height - top + 12)),
+                    )
+                  else
+                    const LessonSlack(),
                 ],
               ),
             ),
@@ -431,12 +502,16 @@ List<Widget> navWithOther({
 class NavTopBar extends StatelessWidget {
   final String title;
   final Widget? trailing;
-  const NavTopBar({super.key, required this.title, this.trailing});
+
+  /// Обгортка плашки меню (урок: ціль - сама плашка; дотик по порожній шапці меню не відкриває).
+  final Widget Function(Widget pill)? decorateTitle;
+  const NavTopBar({super.key, required this.title, this.trailing, this.decorateTitle});
 
   @override
   Widget build(BuildContext context) => TopBar(
     title: title,
     trailing: trailing,
     onTitleTap: () => Scaffold.of(context).openDrawer(),
+    decorateTitle: decorateTitle,
   );
 }

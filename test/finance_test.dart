@@ -738,7 +738,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Додати'));
       await settle(tester);
-      expect(find.textContaining('Оберіть категорію'), findsOneWidget);
+      expect(find.textContaining('Обери категорію'), findsOneWidget);
       expect((await tester.runAsync(() => repo.listStockItems()))!, isEmpty);
     });
 

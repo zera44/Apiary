@@ -9,6 +9,7 @@ import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
@@ -81,6 +82,44 @@ void main() {
   Rect? rectOf(WidgetTester tester, Finder f) =>
       f.evaluate().isEmpty ? null : tester.getRect(f.last);
 
+  /// Вільні кроки (форми): заповнити, як людина, щоб аудит дійшов до кінця уроку.
+  Future<bool> fill(WidgetTester tester, String title, int step) async {
+    Future<void> tapText(String t, {Type? type}) async {
+      var f = type == null ? find.text(t) : find.widgetWithText(type, t);
+      // є вікно - шукати в ньому (за вікном той самий напис може бути й на екрані)
+      final inDialog = find.descendant(of: find.byType(AlertDialog), matching: f);
+      if (inDialog.evaluate().isNotEmpty) f = inDialog;
+      await tester.ensureVisible(f.last);
+      await settle(tester, 2);
+      await tester.tap(f.last, warnIfMissed: false);
+      await settle(tester, 4);
+    }
+
+    switch ((title, step)) {
+      case ('Склад', 3):
+        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first, 'Вощина');
+        // поле в фокусі прокручує вікно до курсора - спершу прибрати фокус
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester, 4);
+        await tapText('кг');
+        await tapText('Зберегти');
+        return true;
+      case ('Склад', 6):
+        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first, '2');
+        await tapText('Списати', type: PillButton);
+        return true;
+      case ('Фінанси', 8):
+        await tapText('Дорога');
+        await tester.enterText(find.byKey(const ValueKey('fin-sum')), '250');
+        await tester.pump(const Duration(seconds: 1));
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester, 2);
+        await tapText('Додати');
+        return true;
+    }
+    return false;
+  }
+
   final scale = double.tryParse(Platform.environment['SCALE'] ?? '') ?? 1.0;
   for (final title in ['Мої пасіки', 'QR-код', 'Склад', 'Фінанси', 'ШІ-помічник', 'Налаштування', 'Зворотний зв\'язок']) {
     testWidgets('аудит: $title', (tester) async {
@@ -92,7 +131,11 @@ void main() {
           child: MaterialApp(
               debugShowCheckedModeBanner: false,
               builder: (_, child) => AppTextScale.apply(child!),
-              theme: buildAppTheme().copyWith(textTheme: buildAppTheme().textTheme.apply(fontFamily: 'Roboto')),
+              theme: buildAppTheme().copyWith(
+                  textTheme: buildAppTheme().textTheme.apply(fontFamily: 'Roboto'),
+                  dialogTheme: buildAppTheme().dialogTheme.copyWith(
+                      titleTextStyle: (buildAppTheme().dialogTheme.titleTextStyle ?? const TextStyle())
+                          .copyWith(fontFamily: 'Roboto'))),
               home: TutorialScreen(realRepo: repo, openSandbox: sandbox))));
       await settle(tester, 5);
       final secOf = {'Мої пасіки': 'rounds', 'Налаштування': 'settings', 'Зворотний зв\'язок': 'settings'};
@@ -130,6 +173,9 @@ void main() {
           await tester.tap(next.last, warnIfMissed: false);
         } else if (s.tap && target != null) {
           await tester.tapAt(target.center);
+        } else if (s.free && await fill(tester, title, i)) {
+          // форму заповнено, як зробила б людина - урок іде далі сам
+          await shoot(tester, '${scale}_${slug}_${i.toString().padLeft(2, '0')}b');
         } else {
           break;
         }

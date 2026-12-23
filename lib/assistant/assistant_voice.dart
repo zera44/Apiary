@@ -86,8 +86,8 @@ abstract class ChatVoice {
   Future<void> cancel();
 }
 
-/// Розпізнавання на телефоні: модель Vosk (офлайн), якщо вже скачана;
-/// інакше - розпізнавач Android (зазвичай потребує інтернету).
+/// Розпізнавання на телефоні: модель Vosk (офлайн), якщо вже розпакована чи немає
+/// інтернету; інакше - розпізнавач Android (потребує інтернету).
 class PhoneVoice implements ChatVoice {
   PhoneVoice({Future<bool> Function()? isOnline}) : isOnline = isOnline ?? AssistantQueue.deviceOnline;
   final Future<bool> Function() isOnline;
@@ -106,7 +106,18 @@ class PhoneVoice implements ChatVoice {
     if (kIsWeb || !Platform.isAndroid) return VoiceStart.unavailable;
     _onText = onText;
     try {
-      if (await VoiceInput.instance.modelOnPhone()) {
+      // модель вкладена в застосунок у всіх, але розпаковується лише при першому голосовому
+      // вводі: поки не розпакована і є інтернет - розпізнавач Android, як і раніше
+      final voice = VoiceInput.instance;
+      final online = await isOnline();
+      _systemReady = _systemReady ||
+          ((await voice.modelUnpacked() || !online)
+              ? false
+              : await _system.initialize(
+                  // тиша, немає зв'язку тощо - кінець без тексту («не розчув»)
+                  onError: (_) => _onText?.call(const VoiceText('', isFinal: true)),
+                ));
+      if (await voice.modelUnpacked() || ((!online || !_systemReady) && await voice.modelOnPhone())) {
         await VoiceInput.instance.ensureReady();
         if (!await Vosk.permission()) return VoiceStart.noPermission;
         _vosk ??= Vosk.events.listen((e) {
@@ -124,13 +135,8 @@ class PhoneVoice implements ChatVoice {
         return VoiceStart.ok;
       }
       _usingVosk = false;
-      _systemReady = _systemReady ||
-          await _system.initialize(
-            // тиша, немає зв'язку тощо - кінець без тексту («не розчув»)
-            onError: (_) => _onText?.call(const VoiceText('', isFinal: true)),
-          );
+      if (!online) return VoiceStart.offlineUnavailable;
       if (!_systemReady) return VoiceStart.needModel;
-      if (!await isOnline()) return VoiceStart.offlineUnavailable;
       if (!await _system.hasPermission) return VoiceStart.noPermission;
       final locales = await _system.locales();
       final uk = locales.where((l) => l.localeId.toLowerCase().startsWith('uk')).firstOrNull;

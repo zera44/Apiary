@@ -6,8 +6,9 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:vosk_flutter/vosk_flutter.dart';
 
-/// Українська модель Vosk. У APK її немає (~133 МБ): скачується один раз
-/// при першому голосовому вводі, далі все працює без інтернету.
+/// Українська модель Vosk. Збірка вкладає її в APK (`tool/get_vosk_model.sh`), при
+/// першому голосовому вводі вона розпаковується (кілька секунд) і працює без
+/// інтернету. Скачування нижче - запасний шлях для збірки без моделі.
 const kVoskModelName = 'vosk-model-small-uk-v3-small';
 const kVoskModelUrl = 'https://alphacephei.com/vosk/models/$kVoskModelName.zip';
 
@@ -25,13 +26,19 @@ class VoiceInput {
 
   bool get platformOk => !kIsWeb && Platform.isAndroid;
 
-  Future<bool> available() async => platformOk;
+  /// Для знімків перевірки вигляду: смужка є й не на Android.
+  bool? debugAvailable;
+
+  Future<bool> available() async => debugAvailable ?? platformOk;
 
   bool _loaded = false;
   Future<void>? _loading;
 
-  /// Чи модель уже є на телефоні (розпакована).
+  /// Чи модель уже є (розпакована або вкладена в APK) - скачувати нічого не треба.
   Future<bool> modelOnPhone() async => _loaded || await Vosk.ready(kVoskModelVersion);
+
+  /// Чи голос уже готовий без розпакування (ним уже користувались).
+  Future<bool> modelUnpacked() async => _loaded || await Vosk.unpacked(kVoskModelVersion);
 
   /// Завантажити розпаковану модель у пам'ять (одночасні виклики чекають
   /// той самий). Моделі немає або вона пошкоджена - помилка (тоді
@@ -44,6 +51,20 @@ class VoiceInput {
   Future<void> _init(String? zip) async {
     await Vosk.init(version: kVoskModelVersion, zip: zip);
     _loaded = true;
+    unawaited(_dropLeftovers());
+  }
+
+  /// Недокачані архіви з часів, коли модель скачувалась, - більше не потрібні.
+  Future<void> _dropLeftovers() async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      for (final n in ['$kVoskModelName.zip.part', '$kVoskModelName.zip']) {
+        final f = File('${dir.path}/$n');
+        if (await f.exists()) await f.delete();
+      }
+    } catch (_) {
+      // не вийшло - приберемо наступного разу
+    }
   }
 
   bool _downloading = false;

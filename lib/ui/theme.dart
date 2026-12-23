@@ -121,6 +121,10 @@ ThemeData buildAppTheme() {
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: AppColors.accent),
     inputDecorationTheme: InputDecorationTheme(
+      // великий шрифт: пояснення під полем і підказка в ньому - у кілька рядків, не обрізані
+      helperMaxLines: 3,
+      hintMaxLines: 3,
+      errorMaxLines: 3,
       filled: true,
       fillColor: AppColors.input,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

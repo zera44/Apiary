@@ -4,8 +4,10 @@ import 'whole_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'common.dart';
+import 'keyboard_dialog.dart' show KeyboardAvoid, KeyboardLiftTarget;
 import 'mode_toggle.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
@@ -74,15 +76,20 @@ class GuideBubble extends StatelessWidget {
   /// Відступ пасічника від лівого краю.
   final double imageLeft;
 
+  /// Знак (до 2 символів без літер і цифр: «+», «≡», «−») не відривається від
+  /// наступного слова: «Додати карту» не рветься на «+» і «Карта» (нерозривний пробіл).
+  static String keepShort(String s) => s.replaceAllMapped(
+      RegExp(r'(^|\s)([^\p{L}\p{N}\s]{1,2}) ', unicode: true), (m) => '${m[1]}${m[2]}\u00A0');
+
   /// Назва кнопки в тексті підказки: іншим кольором і жирним.
   static TextSpan highlight(String s) => TextSpan(
-        text: s,
+        text: keepShort(s),
         style: TextStyle(color: AppColors.create, fontWeight: FontWeight.w800),
       );
 
   /// Те саме, але напівжирним — для завдання, а не назви кнопки.
   static TextSpan task(String s) => TextSpan(
-        text: s,
+        text: keepShort(s),
         style: TextStyle(color: AppColors.create, fontWeight: FontWeight.w600),
       );
 
@@ -238,7 +245,12 @@ List<Widget> lessonScene({
       ),
     if (text != null || buttons.isNotEmpty)
       Builder(
-        builder: (context) => Positioned(
+        builder: (context) => ValueListenableBuilder<int>(
+          valueListenable: lessonDialogOpen,
+          // поверх цього екрана відкрите вікно уроку зі своєю карткою - тут картки немає (одна на екрані)
+          builder: (context, _, __) => lessonDialogShowing() && !(ModalRoute.of(context)?.isCurrent ?? true)
+              ? const SizedBox.shrink()
+              : Positioned(
           left: 8,
           right: 8,
           top: MediaQuery.paddingOf(context).top + 60,
@@ -253,7 +265,9 @@ List<Widget> lessonScene({
                 child: Material(
                   type: MaterialType.transparency,
                   child: LessonBubbleTop(
-                    child: LessonCard(
+                    // відкрита клавіатура - картка одразу над нею
+                    child: KeyboardAvoid(
+                      child: LessonCard(
                       avatar: avatar,
                       text: text,
                       below: below,
@@ -264,12 +278,14 @@ List<Widget> lessonScene({
                       onBack: onBack,
                       onFinish: cardFinish,
                       finishHint: finishHint ? tr.lessonExitHint : null,
-                    ),
+                      steady: false,
+                    )),
                   ),
                 ),
               ),
             ),
           ),
+        ),
         ),
       ),
   ];
@@ -306,21 +322,89 @@ class MascotBust extends StatelessWidget {
     'assets/guide/bear_on_toggle.webp': (500, 676, 452),
   };
 
+  /// Малюнки, обрізані знизу самим художником (тулуб упирається в край): у картці
+  /// вони не вищі за звичайного пасічника, а низ плавно зникає - не «зрізаний» краєм картки.
+  static const _cutBottom = {
+    'assets/guide/beekeeper_scheming.webp',
+    'assets/guide/beekeeper_thinking.webp',
+    'assets/guide/beekeeper_surprised.webp',
+    'assets/guide/beekeeper_professor.webp',
+    'assets/guide/beekeeper_laptop.webp',
+    'assets/guide/beekeeper_mailbox_bee.webp',
+    'assets/guide/robot.webp',
+  };
+
   @override
   Widget build(BuildContext context) {
     final (w, h, brim) = _geo[asset] ?? (500.0, 709.0, 452.0);
     final k = _brim / brim;
-    return Image.asset(asset,
+    final image = Image.asset(asset,
         key: const ValueKey('lesson-mascot'),
         width: w * k,
         height: h * k,
         fit: BoxFit.fill,
         filterQuality: FilterQuality.medium);
+    if (!_cutBottom.contains(asset)) return image;
+    // висота - як у звичайного пасічника (709 px на криси 452)
+    final shown = math.min(h, brim * 709 / 452) * k;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.white, Colors.white, Colors.transparent],
+        stops: [0, 0.8, 1],
+      ).createShader(r),
+      child: SizedBox(
+        width: w * k,
+        height: shown,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            minHeight: h * k,
+            maxHeight: h * k,
+            child: image,
+          ),
+        ),
+      ),
+    );
   }
 }
 
-/// Нижній край хмарки уроку: над перемикачем режимів (і над «+ Карта»).
+/// Нижній край хмарки уроку: над перемикачем режимів (і над «Додати карту»).
 const kLessonBubbleBottom = kToggleLessonBottom + kToggleH + 10;
+
+/// Запам'ятовує найвищу картку уроку ([LessonLevel.cardHeight]) і віддає її
+/// висоту як мінімальну - усі кроки уроку мають картку однакової висоти.
+class _CardHeightMemo extends StatefulWidget {
+  final bool steady;
+  final Widget Function(BuildContext context, double memo) builder;
+  const _CardHeightMemo({required this.steady, required this.builder});
+
+  @override
+  State<_CardHeightMemo> createState() => _CardHeightMemoState();
+}
+
+class _CardHeightMemoState extends State<_CardHeightMemo> {
+  void _measure() {
+    if (!mounted || !widget.steady) return;
+    final b = context.findRenderObject();
+    if (b is RenderBox && b.attached && b.hasSize) {
+      // клавіатура стискає місце, а не картку; міряємо лише справжню висоту
+      // запобіжник: поле не вище за пів екрана (інакше - зайва висота, не текст)
+      final cap = MediaQuery.sizeOf(context).height / 2;
+      if (b.size.height > LessonLevel.cardHeight + 0.5 && b.size.height <= cap) {
+        setState(() => LessonLevel.cardHeight = b.size.height);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return widget.builder(context, widget.steady ? LessonLevel.cardHeight : 0.0);
+  }
+}
 
 /// Хмарка уроку на всю ширину: персонаж кружечком ліворуч, текст, кнопки знизу праворуч.
 class LessonCard extends StatelessWidget {
@@ -342,6 +426,9 @@ class LessonCard extends StatelessWidget {
 
   /// Підпис ліворуч від кнопки виходу (пояснення, що ним можна вийти).
   final String? finishHint;
+
+  /// Картка уроку: однакової висоти на всіх кроках ([LessonLevel.cardHeight]).
+  final bool steady;
   const LessonCard(
       {required this.avatar,
       this.text,
@@ -352,11 +439,45 @@ class LessonCard extends StatelessWidget {
       this.mascot = false,
       this.onBack,
       this.onFinish,
-      this.finishHint});
+      this.finishHint,
+      this.steady = false});
 
-  /// Кнопка виходу - у правому верхньому куті поруч із текстом (рядка
-  /// «Назад» / підпис над пасічником немає).
-  bool get _exitInCorner => onFinish != null && onBack == null && finishHint == null;
+  /// Кнопки «Назад» (ліворуч) і виходу (праворуч) - у кутах хмарки, текст іде
+  /// поруч із ними, а не під окремим рядком (хмарка нижча). Лише коли є підпис біля
+  /// виходу (перший крок) чи самотня «Назад» - окремий рядок угорі.
+  /// На фінальному кроці кнопки виходу немає, «Назад» - у тому ж куті, що й на інших кроках.
+  bool get _exitInCorner => finishHint == null || onFinish == null;
+
+  /// Місце під «Назад» над пасічником (кутова «Назад» лежить над ним).
+  double get _backRoom => _exitInCorner && onBack != null ? 46.0 : 0.0;
+
+  /// Мінімальна висота поля тексту: вся висота картки праворуч від пасічника.
+  /// [memo] - найвище поле тексту в цьому уроці (поле не нижче за нього: картка не скаче).
+  double _fieldMin(double memo) => math.max(MascotBust.height + _backRoom, memo);
+
+  /// Висота репліки за ширини [width] (для вибору: по центру чи над «Далі»).
+  double _textHeight(BuildContext context, double width) {
+    final tp = TextPainter(
+      text: TextSpan(children: text, style: TextStyle(fontSize: 15, height: 1.35)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width);
+    final h = tp.height;
+    tp.dispose();
+    return h;
+  }
+
+  /// Кнопка виходу: спершу «Вийти з уроку?» («Лишитися» - головна). Фінальна
+  /// «Завершити ✓» не питає.
+  Future<void> _confirmExit(BuildContext context) async {
+    final stay = await showConfirmOrDismiss(context,
+        title: tr.lessonExitAsk,
+        text: tr.lessonExitAskText,
+        cancelText: tr.lessonLeave,
+        confirmText: tr.lessonStay,
+        danger: false);
+    if (stay == false) onFinish?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -379,13 +500,13 @@ class LessonCard extends StatelessWidget {
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-          constraints: const BoxConstraints(minHeight: MascotBust.height + 20),
+          constraints: BoxConstraints(minHeight: MascotBust.height + 20 + _backRoom),
           // угорі: «Назад» ліворуч, «Завершити» праворуч; пасічник завжди внизу
           // хмарки, не стрибає від довжини тексту
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           // без «Назад» і підпису кнопка виходу - у куті поруч із текстом, без
           // порожньої смуги над пасічником
-          if (onBack != null || (onFinish != null && finishHint != null)) ...[
+          if (!_exitInCorner && (onBack != null || (onFinish != null && finishHint != null))) ...[
             Row(children: [
               if (onBack != null)
                 CircleIconButton(
@@ -397,16 +518,26 @@ class LessonCard extends StatelessWidget {
                   tooltip: tr.back,
                   onPressed: onBack,
                 ),
-              const Spacer(),
-              // підпис біля кнопки виходу - на першому кроці «Базових понять»
+              // підпис біля кнопки виходу - на першому кроці «Базових понять»: уся ширина
+              // рядка йому (одним рядком), а не половина
               if (onFinish != null && finishHint != null) ...[
-                Flexible(
-                  child: Text(finishHint!,
-                      textAlign: TextAlign.right,
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                Expanded(
+                  // одним рядком (так просив власник): не вміщується - підпис дрібніший
+                  child: LayoutBuilder(builder: (context, box) {
+                    final style = TextStyle(color: AppColors.textMuted, fontSize: 13);
+                    final w = textWidthOf(context, finishHint!, style);
+                    final fit = w <= box.maxWidth ? style : style.copyWith(fontSize: 13 * box.maxWidth / w * 0.98);
+                    return Text(finishHint!,
+                        key: const ValueKey('lesson-exit-hint'),
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.right,
+                        style: fit);
+                  }),
                 ),
                 const SizedBox(width: 6),
-              ],
+              ] else
+                const Spacer(),
               if (onFinish != null)
                 CircleIconButton(
                   key: const ValueKey('lesson-finish'),
@@ -415,7 +546,7 @@ class LessonCard extends StatelessWidget {
                   iconColor: AppColors.text,
                   size: 40,
                   tooltip: tr.lessonExit,
-                  onPressed: onFinish,
+                  onPressed: () => _confirmExit(context),
                 ),
             ]),
             const SizedBox(height: 6),
@@ -427,40 +558,72 @@ class LessonCard extends StatelessWidget {
             ]),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: Stack(children: [
                 if (text != null)
-                  // репліка - по середині висоти поруч із пасічником (над кнопками),
-                  // рядки від лівого краю
-                  ConstrainedBox(
+                  // поле тексту - на всю висоту картки праворуч від пасічника, текст по
+                  // центру; «Далі» лежить у нижньому правому куті цього ж поля
+                  _CardHeightMemo(steady: steady, builder: (context, memo) => ConstrainedBox(
                     constraints: BoxConstraints(
-                        minHeight: below != null || buttons.isNotEmpty
-                            ? math.max(0.0, MascotBust.height - 10 - PillButton.snapHeight(15))
-                            : MascotBust.height),
+                        minHeight: _fieldMin(memo)),
                     child: Align(
                       alignment: Alignment.centerLeft,
                       heightFactor: 1,
-                      child: Padding(
-                        // місце під кнопку виходу в куті
-                        padding: EdgeInsets.only(right: _exitInCorner ? 40 : 0),
-                        child: IgnorePointer(
-                        child: WholeWordsText(TextSpan(children: text),
-                            textAlign: TextAlign.left,
-                            style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
-                      ),
-                      ),
+                      child: LayoutBuilder(builder: (context, box) {
+                        // поле тексту - уся площа праворуч від пасічника, крім двох виїмок:
+                        // кнопки виходу (вгорі праворуч) й «Далі» (внизу праворуч). Текст
+                        // вміщається в середню смугу між ними - по центру на всю ширину;
+                        // забагато - звужується й іде над «Далі», праворуч від виходу вільно
+                        final btn = buttons.isNotEmpty ? PillButton.snapHeight(15) + 8 : 0.0;
+                        final exit = _exitInCorner && onFinish != null;
+                        final top = exit ? 46.0 : 0.0;
+                        final band = _fieldMin(memo) - 2 * math.max(top, btn);
+                        final fits = below == null && _textHeight(context, box.maxWidth) <= band;
+                        return Padding(
+                          padding: fits
+                              ? EdgeInsets.zero
+                              : EdgeInsets.only(right: exit ? 40 : 0, bottom: btn),
+                          child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                IgnorePointer(
+                                  child: WholeWordsText(TextSpan(children: text),
+                                      textAlign: TextAlign.left,
+                                      style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
+                                ),
+                                if (below != null) ...[const SizedBox(height: 10), below!],
+                              ]),
+                        );
+                      }),
                     ),
+                  )),
+                if (text == null && below != null) below!,
+                if (buttons.isNotEmpty)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
                   ),
-                if (below != null) ...[const SizedBox(height: 10), below!],
-                if (buttons.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
-                ],
               ]),
             ),
           ]),
           ]),
         ),
-        if (_exitInCorner)
+        if (_exitInCorner && onBack != null)
+          Positioned(
+            top: 2,
+            left: 2,
+            child: CircleIconButton(
+              key: const ValueKey('lesson-back'),
+              icon: 'back_arrow',
+              bg: AppColors.roundBtn,
+              iconColor: AppColors.text,
+              size: 40,
+              tooltip: tr.back,
+              onPressed: onBack,
+            ),
+          ),
+        if (_exitInCorner && onFinish != null)
           Positioned(
             top: 2,
             right: 2,
@@ -471,7 +634,7 @@ class LessonCard extends StatelessWidget {
               iconColor: AppColors.text,
               size: 40,
               tooltip: tr.lessonExit,
-              onPressed: onFinish,
+              onPressed: () => _confirmExit(context),
             ),
           ),
       ]);
@@ -869,10 +1032,19 @@ const kEditorLessonInset = 96.0;
 abstract final class LessonLevel {
   static double floor = 0;
 
+  /// Коли востаннє була відкрита клавіатура (її підйом - не рівень уроку).
+  static Duration? keyboardAt;
+
+  /// Найвище поле тексту картки уроку (з маскотом): усі кроки уроку - тієї ж висоти,
+  /// щоб картка не «скакала» від довжини тексту; лише росте, поки йде урок.
+  static double cardHeight = 0;
+
   /// Новий урок [lesson]: рівень - над перемикачем режимів (з системною
   /// панеллю) або, якщо урок далі піде вище (редактор шаблону з нижньою
   /// панеллю), - одразу там, щоб перші кроки не були нижчими.
   static void reset([String? lesson]) {
+    cardHeight = 0;
+    keyboardAt = null;
     final views = WidgetsBinding.instance.platformDispatcher.views;
     final pad = views.isEmpty ? 0.0 : views.first.padding.bottom / views.first.devicePixelRatio;
     final seed = switch (lesson) {
@@ -895,6 +1067,15 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
   /// На скільки картку піднято над її власним місцем (до рівня уроку).
   double _lift = 0;
 
+  /// Картки, що зараз є (урок наново з кроку: нова вже стоїть, а стара ще закривається).
+  static final _alive = <_LessonBubbleTopState>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _alive.add(this);
+  }
+
   void _report() {
     if (!mounted) return;
     final b = context.findRenderObject();
@@ -907,7 +1088,20 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
       }
       final screen = root is RenderView ? root.size.height : MediaQuery.sizeOf(context).height;
       final natural = screen - b.localToGlobal(Offset(0, b.size.height)).dy;
-      if (natural > LessonLevel.floor) LessonLevel.floor = natural;
+      // клавіатура підіймає картку - це не рівень уроку: інакше на кроках після неї
+      // (напр. назва групи) картка так і лишалась би посеред екрана
+      final views = WidgetsBinding.instance.platformDispatcher.views;
+      // час кадру (у тестах іде разом із pump)
+      final now = SchedulerBinding.instance.currentFrameTimeStamp;
+      if ((views.isNotEmpty && views.first.viewInsets.bottom > 0) ||
+          MediaQuery.viewInsetsOf(context).bottom > 0) {
+        LessonLevel.keyboardAt = now;
+      }
+      // клавіатура щойно сховалась - екран ще не повернувся на місце (кадр-два з
+      // піднятим низом): такий підйом теж не рівень уроку
+      final since = LessonLevel.keyboardAt == null ? null : now - LessonLevel.keyboardAt!;
+      final keyboard = since != null && since >= Duration.zero && since < const Duration(milliseconds: 700);
+      if (!keyboard && natural > LessonLevel.floor) LessonLevel.floor = natural;
       final lift = (LessonLevel.floor - natural).clamp(0.0, screen / 2);
       if ((lift - _lift).abs() > 0.5) {
         setState(() => _lift = lift);
@@ -922,9 +1116,18 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
   void dispose() {
     // не під час розбирання дерева - на наступному кадрі (якщо нова хмарка
     // за цей час не повідомила свого місця)
+    _alive.remove(this);
     final was = lessonBubbleTop.value;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (lessonBubbleTop.value == was) lessonBubbleTop.value = 0;
+      if (lessonBubbleTop.value != was) return;
+      // є інша картка, можливо, на тому самому місці - місце її, а не «немає картки»
+      if (_alive.isEmpty) {
+        lessonBubbleTop.value = 0;
+      } else {
+        for (final s in [..._alive]) {
+          s._report();
+        }
+      }
     });
     super.dispose();
   }
@@ -941,6 +1144,190 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
         padding: EdgeInsets.only(bottom: _lift),
         child: SizeChangedLayoutNotifier(child: widget.child),
       ),
+    );
+  }
+}
+
+/// Відкриті вікна (форми) уроку, де треба щось вписати: поки таке вікно є,
+/// репліка уроку - хмаринкою без пасічника вгорі екрана ([LessonHint]), а вікно -
+/// під нею, тож клавіатура знизу нічого з уроку не ховає.
+final lessonDialogOpen = ValueNotifier<int>(0);
+
+/// Нижній край хмаринки [LessonHint] на екрані (0 - її немає): вікно уроку - під ним.
+final lessonHintBottom = ValueNotifier<double>(0);
+
+/// Чи відкрите зараз вікно уроку з полями (живий стан: вікно, яке вже закривають, -
+/// ні, навіть поки його анімація ще йде).
+bool lessonDialogShowing() => _LessonDialogScopeState._open
+    .any((s) => s.mounted && (s._route?.isActive ?? true));
+
+/// Вікно уроку з полями: поки воно на екрані, репліка - хмаринкою вгорі.
+class LessonDialogScope extends StatefulWidget {
+  final Widget child;
+  const LessonDialogScope({super.key, required this.child});
+
+  @override
+  State<LessonDialogScope> createState() => _LessonDialogScopeState();
+}
+
+class _LessonDialogScopeState extends State<LessonDialogScope> {
+  /// Відкриті зараз вікна уроку з полями (лічильник [lessonDialogOpen] - з них, а не
+  /// «+1 / −1»: так він не збивається, коли вікно перебудовується чи закривається).
+  static final _open = <_LessonDialogScopeState>{};
+
+  /// Маршрут вікна (запам'ятовується заздалегідь: шукати його в закритого вікна не можна).
+  ModalRoute<Object?>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  static void _sync() {
+    // вікно, яке вже закривають (маршрут неактивний), - не рахується
+    final n = _open.where((s) => s.mounted && (s._route?.isActive ?? true)).length;
+    if (lessonDialogOpen.value != n) lessonDialogOpen.value = n;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _open.add(this);
+    // не під час побудови: слухачі перебудуються на наступному кадрі
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  @override
+  void dispose() {
+    _open.remove(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+    super.dispose();
+  }
+
+  /// Низ цього вікна на екрані (вікно може лежати вище за системну смугу).
+  double? _bottom;
+
+  /// Запас знизу під картку пасічника: вікно - над нею. З відкритою клавіатурою
+  /// запас не міняється (вікно не стискається; поле - над карткою, кнопки - під нею).
+  double _pad = 0;
+
+  void _measure() {
+    if (!mounted) return;
+    final b = context.findRenderObject();
+    if (b is! RenderBox || !b.attached || !b.hasSize) return;
+    final bottom = b.localToGlobal(Offset(0, b.size.height)).dy;
+    if (_bottom == null || (bottom - _bottom!).abs() > 0.5) setState(() => _bottom = bottom);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measure();
+      _sync();
+    });
+    return ValueListenableBuilder<double>(
+      valueListenable: lessonBubbleTop,
+      builder: (context, top, child) {
+        final view = View.of(context);
+        final keyboard = view.viewInsets.bottom > 0;
+        final bottom = _bottom;
+        if (!keyboard && top > 0 && bottom != null) _pad = math.max(0.0, bottom - top + 8);
+        return Padding(padding: EdgeInsets.only(bottom: _pad), child: child);
+      },
+      // з клавіатурою піднімається лише вікно, картка уроку поруч - на своєму місці
+      child: KeyboardLiftTarget(child: widget.child),
+    );
+  }
+}
+
+/// Репліка уроку над вікном із полями: хмаринка без пасічника вгорі екрана -
+/// «Назад» ліворуч, текст, вихід праворуч, «Далі» під текстом.
+class LessonHint extends StatefulWidget {
+  final List<InlineSpan>? text;
+  final List<Widget> buttons;
+  final VoidCallback? onBack;
+  final VoidCallback? onFinish;
+  const LessonHint({super.key, this.text, this.buttons = const [], this.onBack, this.onFinish});
+
+  @override
+  State<LessonHint> createState() => _LessonHintState();
+}
+
+class _LessonHintState extends State<LessonHint> {
+  void _report() {
+    if (!mounted) return;
+    final b = context.findRenderObject();
+    if (b is! RenderBox || !b.attached || !b.hasSize) return;
+    final y = b.localToGlobal(Offset(0, b.size.height)).dy + 8;
+    if ((lessonHintBottom.value - y).abs() > 0.5) lessonHintBottom.value = y;
+  }
+
+  @override
+  void dispose() {
+    final was = lessonHintBottom.value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (lessonHintBottom.value == was) lessonHintBottom.value = 0;
+    });
+    super.dispose();
+  }
+
+  Future<void> _confirmExit() async {
+    final stay = await showConfirmOrDismiss(context,
+        title: tr.lessonExitAsk,
+        text: tr.lessonExitAskText,
+        cancelText: tr.lessonLeave,
+        confirmText: tr.lessonStay,
+        danger: false);
+    if (stay == false) widget.onFinish?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _report());
+    Widget round(String key, String icon, String tip, VoidCallback onTap) => CircleIconButton(
+          key: ValueKey(key),
+          icon: icon,
+          bg: AppColors.roundBtn,
+          iconColor: AppColors.text,
+          size: 40,
+          tooltip: tip,
+          onPressed: onTap,
+        );
+    return Container(
+      key: const ValueKey('lesson-hint'),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: AppColors.popupBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.create, width: 2),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          if (widget.onBack != null) round('lesson-back', 'back_arrow', tr.back, widget.onBack!),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                heightFactor: 1,
+                child: IgnorePointer(
+                  child: WholeWordsText(TextSpan(children: widget.text ?? const []),
+                      textAlign: TextAlign.left,
+                      style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.35)),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (widget.onFinish != null) round('lesson-finish', 'exit', tr.lessonExit, _confirmExit),
+        ]),
+        if (widget.buttons.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: widget.buttons),
+        ],
+      ]),
     );
   }
 }

@@ -153,7 +153,7 @@ class _HistoryHubScreenState extends State<HistoryHubScreen> {
         final it = list[i];
         return TourTarget('history-item-$i', child: _card(
           title: it.name,
-          subtitle: it.quantity == null ? tr.noArrivalYet : tr.balance('${formatAmount(it.quantity!)} ${it.unit}'),
+          subtitle: it.quantity == null ? tr.noArrivalYet : tr.balance('${formatAmount(it.quantity!)} ${stockUnit(it.unit)}'),
           leading: ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: SizedBox(width: 44, height: 44, child: StockPhoto(photo: it.photo, thumb: true)),
@@ -260,7 +260,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen> {
   }
 
   Widget _row(Map<String, Object?> r) {
-    final unit = widget.item.unit;
+    final unit = stockUnit(widget.item.unit);
     final kind = r['kind'] as String;
     final amount = (r['amount'] as num).toDouble();
     final cancelled = (r['cancelled'] as int? ?? 0) == 1;

@@ -13,6 +13,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
+import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/map_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
@@ -200,7 +201,7 @@ void main() {
     await tester.tap(find.text('Базові поняття'));
     await settle(tester);
     await settle(tester);
-    await tester.tap(find.text('+ Карта'));
+    await tester.tap(find.text('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -235,8 +236,6 @@ void main() {
     expect(find.byKey(const ValueKey('tile-date')), findsOneWidget);
     // періодичності у формі немає (як і в справжньому огляді)
     expect(find.text('Періодичність обходу (днів)'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('tile-queen')));
-    await settle(tester);
     await tester.tap(find.byKey(const ValueKey('queen-color-Білий')));
     await settle(tester);
     final frames = find.byKey(const ValueKey('tile-frames'));
@@ -468,7 +467,7 @@ void main() {
     await settle(tester, 8);
 
     // 2. панель вулика, «Параметри» в ободку й не притемнені
-    expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('кіт наплакав'), findsOneWidget, reason: said(tester));
     final paramsBtn = find.widgetWithText(PillButton, 'Додати параметри');
     expect(ringOn(tester, paramsBtn), isTrue);
     expectLit(tester, paramsBtn);
@@ -478,7 +477,7 @@ void main() {
     // 3. «Створити параметр»
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Параметри вулика'), findsOneWidget);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     final create = find.byTooltip('Створити параметр');
     expectLit(tester, create);
     // перемикач «Застосувати до» з'являється лише на своєму кроці
@@ -486,21 +485,29 @@ void main() {
     await tester.tap(create);
     await settle(tester);
 
-    // 4. форма - пояснення з «Продовжити»
-    expect(find.textContaining('Дай параметру назву'), findsOneWidget, reason: said(tester));
+    // 4. етап «назва»: «Далі» без назви - форма каже, чого бракує
+    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    // 5. заповнити; «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
-    expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
+    expect(find.text(tr.paramNeedName), findsOneWidget, reason: said(tester));
+    // «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     await tester.tap(create);
     await settle(tester);
+    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
+    await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
+    await settle(tester);
+    // назву вписано, але крок той самий, доки не «Далі» (картка не стрибає після першої літери)
+    expect(find.textContaining('Спершу - назва'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    expect(find.textContaining('Створи свій параметр'), findsOneWidget, reason: said(tester));
-    await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
+    // 5. етап «тип даних»
+    expect(find.textContaining('Тепер обери'), findsOneWidget, reason: said(tester));
+    await tester.ensureVisible(find.text('Текст'));
+    await tester.tap(find.text('Текст'));
     await settle(tester);
     // 6. «Не забудь зберегти»
     expect(find.textContaining('Не забудь'), findsOneWidget, reason: said(tester));
@@ -605,7 +612,7 @@ void main() {
     // системне «назад» у формі - знову крок «Створити параметр», а не глухий кут
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     // «назад» на екрані - вихід з уроку
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
@@ -622,7 +629,7 @@ void main() {
     await settle(tester, 15);
     // одразу «Таблиця параметрів» вулика уроку
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
 
@@ -644,7 +651,7 @@ void main() {
     await openTutorial(tester);
     await startLesson(tester, 'Шаблони');
 
-    expect(find.textContaining('вчимося робити шаблони'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('вчимось робити шаблони'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
     // налаштування - у меню ☰ (в уроці меню немає): пасічник відкриває їх сам
@@ -658,7 +665,7 @@ void main() {
     expect(find.textContaining('загальні налаштування застосунку'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    expect(find.textContaining('Те, що треба'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Натисни «Створити шаблон»'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Створити шаблон'));
     await settle(tester, 8);
 
@@ -746,6 +753,8 @@ void main() {
     expect(find.textContaining('«Скеля»'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
+    await tester.tap(find.widgetWithText(PillButton, 'Так'));
+    await settle(tester, 8);
     expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
     final real = (await tester.runAsync(() => repo.listTemplates()))!;
     final t = real.where((t) => t.name == 'Скеля').single;
@@ -762,7 +771,7 @@ void main() {
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('lesson-pick-glow-'));
     await tester.tapAt(tester.getCenter(glow.first));
     await settle(tester, 8);
-    expect(find.textContaining('геть не густо'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('кіт наплакав'), findsOneWidget, reason: said(tester));
     // картка прокручується з-під хмарки (як і людина, прокручуємо вміст угору)
     final list = find.descendant(of: find.byType(CharacteristicsPanel), matching: find.byType(Scrollable)).first;
     await tester.dragFrom(tester.getTopLeft(list) + const Offset(180, 60), const Offset(0, -240));
@@ -779,6 +788,7 @@ void main() {
     final save = find.widgetWithText(PillButton, 'Зберегти').last;
     expect(tester.getRect(save).bottom, lessThan(640 - 200));
     await tester.enterText(find.byType(TextField).first, 'Сила');
+    await tester.tap(find.text('Текст'));
     await settle(tester);
     await tester.tap(save);
     await settle(tester, 8);
