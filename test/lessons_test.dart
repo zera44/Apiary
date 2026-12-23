@@ -837,6 +837,14 @@ void main() {
         expect(null, one('після «Назад» з кроку $n - картка пасічника на екрані'), reason: said(tester));
         // перший крок уроку - без «Назад»
         if (to == 1) expect(back, findsNothing);
+        // ціль кроку в ободку - не під карткою пасічника
+        final card = tester.getRect(find.byType(LessonCard).last);
+        for (final e in find.byWidgetPredicate((w) => w is HoneyRing && w.on).evaluate()) {
+          if (!(ModalRoute.of(e)?.isCurrent ?? true)) continue;
+          final r = tester.getRect(find.byElementPredicate((x) => identical(x, e)));
+          expect(r.top < card.bottom - 1 && r.bottom > card.top + 1, isFalse,
+              reason: 'після «Назад» з кроку $n ціль $r під карткою $card');
+        }
         expect(tester.takeException(), isNull);
       });
     }
