@@ -1271,7 +1271,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get workModeQuoted => '«Робочий режим»';
   @override
-  String get mapNoRest => 'Не час відпочивати - торкнись ';
+  String get mapNoRest => 'Не час відпочивати - ';
+  @override
+  String get mapNoRestTap => 'торкнись вулика';
   @override
   String quoted(String s) => '«$s»';
   @override

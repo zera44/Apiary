@@ -583,7 +583,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         return (
           [
             TextSpan(text: tr.mapNoRest),
-            GuideBubble.highlight(tr.quoted(_lessonHive)),
+            GuideBubble.highlight(tr.mapNoRestTap),
           ],
           null
         );

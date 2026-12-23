@@ -985,8 +985,7 @@ void main() {
     await tester.tap(find.byTooltip('Робочий режим'));
     await settle(tester);
     expect(find.textContaining('З легким стартом'), findsNothing);
-    expect(find.textContaining('Не час відпочивати'), findsOneWidget);
-    expect(find.textContaining('«Вулик 1»'), findsOneWidget);
+    expect(find.textContaining('Не час відпочивати - торкнись вулика'), findsOneWidget);
     // натиснули на свій вулик — панель і завдання «Проведи огляд»
     await tester.tapAt(target);
     for (var i = 0; i < 3; i++) {
@@ -1345,7 +1344,7 @@ void main() {
     }
     // вулик уже стоїть: одразу «відкрий свій вулик»
     expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.textContaining('«Вулик 1»'), findsOneWidget);
+    expect(find.textContaining('торкнись вулика'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

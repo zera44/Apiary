@@ -596,6 +596,7 @@ abstract class AppStrings {
   String get mapConfirmB;
   String get workModeQuoted;
   String get mapNoRest;
+  String get mapNoRestTap;
   String quoted(String s);
   String get settingsQuoted;
   String get mapShortNotes;

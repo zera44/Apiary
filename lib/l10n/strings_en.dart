@@ -1267,7 +1267,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get workModeQuoted => '"Work mode"';
   @override
-  String get mapNoRest => 'No time to rest - tap ';
+  String get mapNoRest => 'No time to rest - ';
+  @override
+  String get mapNoRestTap => 'tap the hive';
   @override
   String quoted(String s) => '"$s"';
   @override
