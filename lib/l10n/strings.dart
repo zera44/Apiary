@@ -581,7 +581,7 @@ abstract class AppStrings {
   String get lessonKeepApiaryAsk;
   String get lessonKeepApiaryText;
   String get lessonKeepApiaryYes;
-  String lessonKeepTemplateAsk(String name);
+  String get lessonKeepTemplateAsk;
   String get lessonKeepTemplateText;
   String get answerYes;
   String get answerNo;
@@ -596,8 +596,8 @@ abstract class AppStrings {
   String get mapConfirmB;
   String get workModeQuoted;
   String get mapNoRest;
+  String get mapNoRestTap;
   String quoted(String s);
-  String get settingsQuoted;
   String get mapShortNotes;
   String get mapScrollDown;
   String get mapDoInspect;
@@ -1258,13 +1258,13 @@ abstract class AppStrings {
   String get lp13a;
   String get lp13b;
   String get lp14;
-  String get lessonTemplateFallback;
   String get lt1;
   String get lt2a;
   String get lt2b;
   String get lt2c;
   String get lt3a;
   String get lt3b;
+  String get lt3c;
   String get lt4a;
   String get templateCreateQuoted;
   String get lt5;
@@ -1290,7 +1290,6 @@ abstract class AppStrings {
   String get lt14a;
   String get lt14b;
   String get lt15a;
-  String get lt15b;
   String get lessonParamsTitle;
 
   // ---- Типи даних і дані ----

@@ -1131,7 +1131,7 @@ class AppStringsUk extends AppStrings {
         'Під картою: [олівець] - змінити назву, кошик - видалити.',
         'Нова пасіка - [«Додати карту»].',
         'Працюєш не сам? [значок помічника] вгорі праворуч - дасть доступ іншій людині.',
-        'Меню [«≡ Мої пасіки»] - усі розділи й налаштування. {Натисни на меню}.',
+        'Усі розділи в меню. {Зазирни туди}.',
         'Хочеш дізнатись більше про кожну функцію? Пройди [«Навчання»].',
       ];
   @override
@@ -1243,9 +1243,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonKeepApiaryYes => 'Так, зберегти';
   @override
-  String lessonKeepTemplateAsk(String name) => 'Залишити шаблон «$name» собі?';
+  String get lessonKeepTemplateAsk => 'Зберегти цей шаблон?';
   @override
-  String get lessonKeepTemplateText => 'Він з\'явиться в «Шаблонах».';
+  String get lessonKeepTemplateText => 'Знайдеш його в «Шаблонах».';
   @override
   String get answerYes => 'Так';
   @override
@@ -1271,11 +1271,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get workModeQuoted => '«Робочий режим»';
   @override
-  String get mapNoRest => 'Не час відпочивати - торкнись ';
+  String get mapNoRest => 'Не час відпочивати - ';
+  @override
+  String get mapNoRestTap => 'торкнись вулика';
   @override
   String quoted(String s) => '«$s»';
-  @override
-  String get settingsQuoted => '«Налаштуваннях»';
   @override
   String get mapShortNotes => 'Це картка вулика: усе, що тобі потрібно для огляду. Натисни «Оглянути».';
   @override
@@ -2544,9 +2544,9 @@ class AppStringsUk extends AppStrings {
   String get lp2b => 'Додай нові';
   @override
   String get lp3a =>
-      'Тут створюють параметри. Натисни ';
+      'Це редактор параметрів. ';
   @override
-  String get lp3b => '«Створити параметр»';
+  String get lp3b => 'Натисни створити параметри';
   @override
   String get lp4a => 'Спершу - ';
   @override
@@ -2611,20 +2611,20 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp14 => 'Ого! Глянь на картку вулика — вона ідеальна!';
   @override
-  String get lessonTemplateFallback => 'шаблон';
-  @override
   String get lt1 =>
-      'Друже, сьогодні вчимося робити шаблони - заготовки вуликів і перешкод для карти.';
+      'Друже, сьогодні вчимось робити шаблони вуликів та перешкод для карти.';
   @override
-  String get lt2a => 'Шаблони живуть у ';
+  String get lt2a => 'Шаблони - у налаштуваннях. ';
   @override
-  String get lt2b => ' (меню ☰). Торкнись плашки меню.';
+  String get lt2b => 'Відкрий меню';
   @override
   String get lt2c => 'Обери ';
   @override
-  String get lt3a => 'Це розділ ';
+  String get lt3a => 'Ось ';
   @override
-  String get lt3b => ' у «Налаштуваннях» - тут усі твої шаблони.';
+  String get lt3b => 'твої шаблони';
+  @override
+  String get lt3c => ': вулики й перешкоди.';
   @override
   String get lt4a => 'Натисни ';
   @override
@@ -2674,9 +2674,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt14b => ' його';
   @override
-  String get lt15a => 'Вау, швидко вчишся! Шаблон ';
-  @override
-  String get lt15b => ' готовий! Натисни «Завершити».';
+  String get lt15a => 'Вау, швидко вчишся! Шаблон готовий! Натисни «Завершити».';
   @override
   String get lessonParamsTitle => 'Групи показників';
 

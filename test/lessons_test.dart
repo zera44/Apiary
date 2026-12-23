@@ -234,11 +234,11 @@ void main() {
     await phone(tester);
     await openTutorial(tester);
     await startGuided(tester, 'Мої пасіки');
-    // кроки 0-3 - «Далі»; 4 - «Натисни на меню»; 5 - дотик по «Навчанню»
+    // кроки 0-3 - «Далі»; 4 - «Зазирни туди»; 5 - дотик по «Навчанню»
     for (var i = 0; i < 4; i++) {
       await next(tester);
     }
-    expect(find.textContaining('Натисни на меню'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Зазирни туди'), findsOneWidget, reason: said(tester));
     final menu = TourTarget.rectOf('apiaries-menu');
     expect(menu, isNotNull, reason: 'плашка меню - ціль кроку');
     await tester.tapAt(menu!.center);
@@ -644,7 +644,7 @@ void main() {
     // 3. «Створити параметр»
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Параметри вулика'), findsOneWidget);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     final create = find.byTooltip('Створити параметр');
     expectLit(tester, create);
     // перемикач «Застосувати до» з'являється лише на своєму кроці
@@ -670,7 +670,7 @@ void main() {
     // «Скасувати» закриває форму - урок на крок назад («Створити параметр»)
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     await tester.tap(create);
     await settle(tester);
     expect(find.textContaining('Введи «Медові рамки»'), findsOneWidget, reason: said(tester));
@@ -781,8 +781,14 @@ void main() {
     // 16. картка вулика - з групою «Загальне» і новим параметром, без вимкненого; «Завершити»
     expect(find.byType(ParametersScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('вона ідеальна'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Загальне'), findsWidgets);
-    expect(find.textContaining('Медові рамки'), findsOneWidget, reason: said(tester));
+    // новий параметр - плитка на всю ширину серед головних, в ободку й цілою над карткою; рядка групи немає
+    expect(find.textContaining('Загальне'), findsNothing);
+    final own = find.textContaining('Медові рамки');
+    expect(own, findsOneWidget, reason: said(tester));
+    expect(ringOn(tester, own), isTrue);
+    final ownRing = tester.getRect(find.ancestor(of: own, matching: find.byType(HoneyRing)).first);
+    expect(ownRing.width, greaterThan(tester.getSize(find.byKey(const ValueKey('panel-tile-queen_mark'))).width * 1.8));
+    expect(ownRing.bottom, lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top));
     expect(find.textContaining('відкритого розплоду'), findsNothing);
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
@@ -831,6 +837,14 @@ void main() {
         expect(null, one('після «Назад» з кроку $n - картка пасічника на екрані'), reason: said(tester));
         // перший крок уроку - без «Назад»
         if (to == 1) expect(back, findsNothing);
+        // ціль кроку в ободку - не під карткою пасічника
+        final card = tester.getRect(find.byType(LessonCard).last);
+        for (final e in find.byWidgetPredicate((w) => w is HoneyRing && w.on).evaluate()) {
+          if (!(ModalRoute.of(e)?.isCurrent ?? true)) continue;
+          final r = tester.getRect(find.byElementPredicate((x) => identical(x, e)));
+          expect(r.top < card.bottom - 1 && r.bottom > card.top + 1, isFalse,
+              reason: 'після «Назад» з кроку $n ціль $r під карткою $card');
+        }
         expect(tester.takeException(), isNull);
       });
     }
@@ -1120,7 +1134,7 @@ void main() {
     // системне «назад» у формі - знову крок «Створити параметр», а не глухий кут
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     // «назад» на екрані - вихід з уроку
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
@@ -1137,7 +1151,7 @@ void main() {
     await settle(tester, 15);
     // одразу «Параметри вулика» уроку
     expect(find.byType(ParametersScreen), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('Тут створюють параметри'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Це редактор параметрів'), findsOneWidget, reason: said(tester));
     await tester.binding.handlePopRoute();
     await settle(tester, 8);
 
@@ -1162,11 +1176,11 @@ void main() {
     await openTutorial(tester);
     await startLesson(tester, 'Шаблони');
 
-    expect(find.textContaining('вчимося робити шаблони'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('вчимось робити шаблони'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
     // налаштування - у меню ☰: без «Далі», людина сама торкається плашки меню
-    expect(find.textContaining('(меню ☰)'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Відкрий меню'), findsOneWidget, reason: said(tester));
     expect(find.text('Далі'), findsNothing, reason: said(tester));
     await tester.tap(find.byIcon(TablerIcons.menu_2).first);
     await settle(tester, 8);
@@ -1181,7 +1195,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('lesson-back')).last);
     await settle(tester);
     expect(find.byType(NavDrawer), findsNothing);
-    expect(find.textContaining('(меню ☰)'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Відкрий меню'), findsOneWidget, reason: said(tester));
     await tester.tap(find.byIcon(TablerIcons.menu_2).first);
     await settle(tester, 8);
     await tester.tap(menuTpl);
@@ -1189,7 +1203,7 @@ void main() {
 
     expect(find.byType(SettingsScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Характеристики'), findsNothing);
-    expect(find.textContaining('тут усі твої шаблони'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Ось твої шаблони'), findsOneWidget, reason: said(tester));
     // справжній розділ «Шаблони», без старих вкладок «Головне / Шаблони»
     expect(find.text('Головне'), findsNothing);
     expect(find.text('Створити шаблон'), findsOneWidget);
@@ -1280,12 +1294,12 @@ void main() {
 
     expect(find.byType(TemplateEditorScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('швидко вчишся'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('«Скеля»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Шаблон готовий!'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     // шаблон з уроку - собі лише за згодою
-    expect(find.text('Залишити шаблон «Скеля» собі?'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.widgetWithText(PillButton, 'Так'));
+    expect(find.text('Зберегти цей шаблон?'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
     await settle(tester, 8);
     expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
     final real = (await tester.runAsync(() => repo.listTemplates()))!;
@@ -1311,7 +1325,7 @@ void main() {
     expect(find.textContaining('швидко вчишся'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
-    expect(find.text('Залишити шаблон «Скеля» собі?'), findsOneWidget, reason: said(tester));
+    expect(find.text('Зберегти цей шаблон?'), findsOneWidget, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Ні'));
     await settle(tester, 8);
     expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));

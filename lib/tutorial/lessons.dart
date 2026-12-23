@@ -175,7 +175,9 @@ LessonCue? paramsLessonScript(LessonController c) {
       return LessonCue(
         screen: 'map',
         pic: LessonPic.surprised,
-        allow: const ['panel'],
+        // новий параметр - великою плиткою в ободку; картку видно всю, без затемнення
+        allowAll: true,
+        highlight: const ['panel-own'],
         onDone: c.complete,
         text: [_t(tr.lp14)],
       );
@@ -261,7 +263,6 @@ Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
 // ---------------------------------------------------------------------------
 
 LessonCue? templatesLessonScript(LessonController c) {
-  final tpl = c.data['template'] ?? tr.lessonTemplateFallback;
   switch (c.step) {
     case 1:
       return LessonCue(screen: 'map', onContinue: () => c.go(2), text: [
@@ -279,14 +280,14 @@ LessonCue? templatesLessonScript(LessonController c) {
       // налаштування - у меню ☰: людина сама торкається плашки меню
       return LessonCue(screen: 'map', highlight: const ['map-menu'], allow: const ['map-menu'], text: [
         _t(tr.lt2a),
-        _h(tr.settingsQuoted),
-        _t(tr.lt2b),
+        _h(tr.lt2b),
+        _t('.'),
       ]);
     case 3:
       return LessonCue(screen: 'settings', onContinue: () => c.go(4), text: [
         _t(tr.lt3a),
-        _h(tr.quoted(tr.templates)),
-        _t(tr.lt3b),
+        _h(tr.lt3b),
+        _t(tr.lt3c),
       ]);
     case 4:
       return LessonCue(screen: 'settings', pic: LessonPic.blueprint, highlight: const ['template-create'], text: [
@@ -363,8 +364,6 @@ LessonCue? templatesLessonScript(LessonController c) {
     case 15:
       return LessonCue(screen: 'settings', onDone: c.complete, text: [
         _t(tr.lt15a),
-        _h(tr.quoted(tpl)),
-        _t(tr.lt15b),
       ]);
   }
   return null;

@@ -1067,6 +1067,15 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
   /// На скільки картку піднято над її власним місцем (до рівня уроку).
   double _lift = 0;
 
+  /// Картки, що зараз є (урок наново з кроку: нова вже стоїть, а стара ще закривається).
+  static final _alive = <_LessonBubbleTopState>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _alive.add(this);
+  }
+
   void _report() {
     if (!mounted) return;
     final b = context.findRenderObject();
@@ -1107,9 +1116,18 @@ class _LessonBubbleTopState extends State<LessonBubbleTop> {
   void dispose() {
     // не під час розбирання дерева - на наступному кадрі (якщо нова хмарка
     // за цей час не повідомила свого місця)
+    _alive.remove(this);
     final was = lessonBubbleTop.value;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (lessonBubbleTop.value == was) lessonBubbleTop.value = 0;
+      if (lessonBubbleTop.value != was) return;
+      // є інша картка, можливо, на тому самому місці - місце її, а не «немає картки»
+      if (_alive.isEmpty) {
+        lessonBubbleTop.value = 0;
+      } else {
+        for (final s in [..._alive]) {
+          s._report();
+        }
+      }
     });
     super.dispose();
   }

@@ -1127,7 +1127,7 @@ class AppStringsEn extends AppStrings {
         'Under a map: [pencil] - rename, trash - delete.',
         'A new apiary - [“Add map”].',
         'Not working alone? [the helper icon] at the top right gives access to someone else.',
-        'The [“≡ My apiaries”] menu - all sections and settings. {Tap the menu}.',
+        'All sections are in the menu. {Take a look there}.',
         'Want to learn more about each feature? Take [“Tutorial”].',
       ];
   @override
@@ -1239,9 +1239,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonKeepApiaryYes => 'Yes, keep it';
   @override
-  String lessonKeepTemplateAsk(String name) => 'Keep the template “$name”?';
+  String get lessonKeepTemplateAsk => 'Save this template?';
   @override
-  String get lessonKeepTemplateText => 'It will appear in “Templates”.';
+  String get lessonKeepTemplateText => 'You will find it in “Templates”.';
   @override
   String get answerYes => 'Yes';
   @override
@@ -1267,11 +1267,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get workModeQuoted => '"Work mode"';
   @override
-  String get mapNoRest => 'No time to rest - tap ';
+  String get mapNoRest => 'No time to rest - ';
+  @override
+  String get mapNoRestTap => 'tap the hive';
   @override
   String quoted(String s) => '"$s"';
-  @override
-  String get settingsQuoted => '"Settings"';
   @override
   String get mapShortNotes => 'This is the hive card: everything you need for an inspection. Tap «Inspect».';
   @override
@@ -2542,9 +2542,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp2b => 'Add new ones';
   @override
-  String get lp3a => 'Parameters are created here. Tap ';
+  String get lp3a => 'This is the parameter editor. ';
   @override
-  String get lp3b => '"Create a parameter"';
+  String get lp3b => 'Tap create parameters';
   @override
   String get lp4a => 'First, the ';
   @override
@@ -2608,20 +2608,20 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp14 => 'Wow! Look at the hive card - it is perfect!';
   @override
-  String get lessonTemplateFallback => 'template';
-  @override
   String get lt1 =>
-      'Friend, today we learn to make templates - ready-made hives and obstacles for the map.';
+      'Friend, today we learn to make templates of hives and obstacles for the map.';
   @override
-  String get lt2a => 'Templates live in ';
+  String get lt2a => 'Templates are in the settings. ';
   @override
-  String get lt2b => ' (☰ menu). Tap the menu pill.';
+  String get lt2b => 'Open the menu';
   @override
   String get lt2c => 'Choose ';
   @override
-  String get lt3a => 'This is the ';
+  String get lt3a => 'Here are ';
   @override
-  String get lt3b => ' section of Settings - all your templates are here.';
+  String get lt3b => 'your templates';
+  @override
+  String get lt3c => ': hives and obstacles.';
   @override
   String get lt4a => 'Tap ';
   @override
@@ -2671,9 +2671,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt14b => ' it';
   @override
-  String get lt15a => 'Wow, you learn fast! The template ';
-  @override
-  String get lt15b => ' is ready! Tap “Finish”.';
+  String get lt15a => 'Wow, you learn fast! The template is ready! Tap “Finish”.';
   @override
   String get lessonParamsTitle => 'Indicator groups';
 

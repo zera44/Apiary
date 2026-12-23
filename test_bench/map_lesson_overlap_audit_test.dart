@@ -163,11 +163,13 @@ void main() {
     await snap(tester, l, 'параметри вулика');
     await tap(tester, find.byTooltip('Створити параметр'));
     await snap(tester, l, 'форма: пояснення');
-    await tap(tester, find.text('Далі'));
-    await snap(tester, l, 'форма: заповнити');
-    await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
-    await settle(tester);
-    await tap(tester, find.text('Текст'));
+    await tester.enterText(find.byType(TextField).first, 'Медові рамки');
+    await settle(tester, 8);
+    await snap(tester, l, 'форма: тип');
+    await tap(tester, find.text('Ціле число'));
+    await snap(tester, l, 'форма: одиниця');
+    await tester.enterText(find.byType(TextField).last, 'шт');
+    await settle(tester, 8);
     await snap(tester, l, 'форма: зберегти');
     await tap(tester, find.widgetWithText(PillButton, 'Зберегти'), 10);
     await snap(tester, l, 'вже в картці');
@@ -177,7 +179,7 @@ void main() {
     await snap(tester, l, 'взяти за ручку');
     // перетягування за ручку: папки, відпустити на «Загальне»
     final drag = await tester.startGesture(tester.getCenter(find.descendant(
-        of: find.widgetWithText(ParamRow, 'Сила сім\'ї'), matching: find.byIcon(TablerIcons.grip_vertical))));
+        of: find.widgetWithText(ParamRow, 'Медові рамки'), matching: find.byIcon(TablerIcons.grip_vertical))));
     await tester.pump();
     await drag.moveBy(const Offset(0, 12));
     await tester.pump(const Duration(milliseconds: 300));
@@ -204,7 +206,9 @@ void main() {
     await snap(tester, l, 'старт');
     await tap(tester, find.text('Далі'));
     await snap(tester, l, 'меню');
-    await tap(tester, find.text('Далі'), 10);
+    await tap(tester, find.byIcon(TablerIcons.menu_2), 10);
+    await snap(tester, l, 'обери «Шаблони»');
+    await tap(tester, find.text('Шаблони'), 12);
     await snap(tester, l, 'усі шаблони');
     await tap(tester, find.text('Далі'));
     await snap(tester, l, 'створити');

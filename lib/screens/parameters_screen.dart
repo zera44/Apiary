@@ -1023,6 +1023,7 @@ class _ParametersScreenState extends State<ParametersScreen> {
                   decorateBack: l == null
                       ? null
                       : (b) => LessonTarget(lesson: l, name: 'params-back', child: b),
+                  trailingWidth: 48 + 6 + 48,
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     // «Без групи» - папка в куті: число параметрів, що ще ніде не лежать
                     LessonTarget(
