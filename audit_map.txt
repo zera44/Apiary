@@ -1,0 +1,115 @@
+Resolving dependencies...
+Downloading packages...
+  android_file_picker 2.0.0 (2.4.1 available)
+  app_links_linux 1.0.4 (1.0.5 available)
+  archive 3.6.1 (4.8.0 available)
+  bidi 2.0.13 (3.0.1 available)
+  code_assets 2.1.0 (2.2.0 available)
+  connectivity_plus 7.3.1 (7.3.2 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  crypto 3.0.7 (3.0.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  equatable 2.1.0 (3.0.0 available)
+  file_picker 13.1.0 (13.6.3 available)
+  file_picker_darwin 2.1.2 (2.7.1 available)
+  file_picker_linux 2.0.0 (2.1.0 available)
+  file_picker_platform_interface 4.0.0 (4.5.0 available)
+  file_picker_web 4.0.0 (4.4.0 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  flutter_local_notifications 22.3.1 (23.2.0 available)
+  flutter_local_notifications_linux 8.0.1 (9.0.0 available)
+  flutter_local_notifications_platform_interface 12.2.0 (13.0.0 available)
+  flutter_local_notifications_web 1.0.0 (2.1.1 available)
+  flutter_local_notifications_windows 3.1.1 (4.1.0 available)
+  flutter_secure_storage 10.3.4 (11.2.0 available)
+  flutter_secure_storage_darwin 0.3.2 (0.4.3 available)
+  google_sign_in_android 7.2.17 (7.2.20 available)
+  google_sign_in_ios 6.3.6 (6.4.1 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.3.0 (4.14.0 available)
+  image_picker 1.2.3 (1.2.4 available)
+  image_picker_android 0.8.13+23 (0.8.13+25 available)
+  image_picker_ios 0.8.13+9 (0.8.13+16 available)
+  image_picker_platform_interface 2.11.1 (2.11.2 available)
+  jni 1.0.3 (1.3.0 available)
+  jni_flutter 1.0.3 (1.1.1 available)
+  jni_util 1.0.0 (1.0.1 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  mobile_scanner 7.4.2 (7.5.1 available)
+  native_toolchain_c 0.19.5 (0.19.7 available)
+  nm 0.5.0 (0.6.0 available)
+  objective_c 9.6.0 (9.6.4 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.12.0 (3.14.0 available)
+  pdf_widget_wrapper 1.0.4 (1.0.5 available)
+  petitparser 7.1.0 (7.3.0 available)
+  printing 5.14.3 (6.0.0 available)
+  qr 3.0.2 (4.0.1 available)
+  share_plus 13.3.0 (13.3.1 available)
+  sqflite 2.4.4 (2.4.8 available)
+  sqflite_android 2.4.4 (2.4.8 available)
+  sqflite_common 2.5.13 (2.5.19 available)
+  sqflite_common_ffi 2.4.3 (2.4.8 available)
+  sqflite_darwin 2.4.4 (2.4.6 available)
+  sqflite_platform_interface 2.4.2 (2.4.4+1 available)
+  sqlite3 3.6.0 (3.9.3 available)
+  synchronized 3.4.2 (3.6.1+3 available)
+  test_api 0.7.12 (0.7.16 available)
+  timezone 0.11.1 (0.11.2 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.3 (2.4.4 available)
+  vm_service 15.3.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  windows_file_picker 2.0.0 (2.2.0 available)
+  xml 6.6.1 (7.2.0 available)
+Got dependencies!
+69 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/Apiary/Apiary/test_bench/map_lesson_overlap_audit_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Групи показників - шрифт 1.725
+OVERLAP	1.725	params	00	вулик	card 702-827	lit 	ok
+OVERLAP	1.725	params	01	картка вулика	card 667-827	lit 449-497	ok
+OVERLAP	1.725	params	02	параметри вулика	card 673-827	lit 19-67	ok
+OVERLAP	1.725	params	03	форма: пояснення	card 673-827	lit 109-174	ok
+OVERLAP	1.725	params	04	форма: тип	card 673-827	lit 226-320	ok
+OVERLAP	1.725	params	05	форма: одиниця	card 673-827	lit 522-587	ok
+OVERLAP	1.725	params	06	форма: зберегти	card 673-827	lit 855-903	ok
+OVERLAP	1.725	params	07	вже в картці	card 646-827	lit 	ok
+OVERLAP	1.725	params	08	папка «Без групи»	card 673-827	lit 19-67	ok
+OVERLAP	1.725	params	09	взяти за ручку	card 673-827	lit 448-496	ok
+OVERLAP	1.725	params	10	папки	card 673-827	lit 143-199	ok
+OVERLAP	1.725	params	11	Застосувати до	card 576-827	lit 88-224	ok
+OVERLAP	1.725	params	12	вимкнути зайве	card 673-827	lit 548-596	ok
+OVERLAP	1.725	params	13	назад до вулика	card 673-827	lit 19-67	ok
+OVERLAP	1.725	params	14	фінал	card 673-827	lit 548-596	ok
+00:06 +1: Шаблони - шрифт 1.725
+OVERLAP	1.725	templates	15	старт	card 581-797	lit 	ok
+OVERLAP	1.725	templates	16	меню	card 643-797	lit 8-59	ok
+OVERLAP	1.725	templates	17	обери «Шаблони»	card 643-797	lit 385-446	ok
+OVERLAP	1.725	templates	18	усі шаблони	card 643-797	lit 	ok
+OVERLAP	1.725	templates	19	створити	card 643-797	lit 855-903	ok
+OVERLAP	1.725	templates	20	редактор	card 643-797	lit 856-904	ok
+OVERLAP	1.725	templates	21	свайпни картку	card 602-797	lit 301-405	ok
+OVERLAP	1.725	templates	22	обери перешкоду	card 643-797	lit 301-405	ok
+OVERLAP	1.725	templates	23	постав плитку	card 643-797	lit 	ok
+00:10 +2: Базові поняття (матка) - шрифт 1.725
+OVERLAP	1.725	basics	24	старт	card 64-292	lit 	ok
+OVERLAP	1.725	basics	25	карта	card 624-784	lit 837-893	ok
+OVERLAP	1.725	basics	26	редагування	card 624-784	lit 230-424	ok
+OVERLAP	1.725	basics	27	вулик поставлено	card 630-784	lit 	ok
+OVERLAP	1.725	basics	28	перетягнуто	card 624-784	lit 837-893	ok
+OVERLAP	1.725	basics	29	робочий режим	card 630-784	lit 	ok
+OVERLAP	1.725	basics	30	картка вулика	card 624-784	lit 855-903	ok
+OVERLAP	1.725	basics	31	форма огляду	card 630-784	lit 855-903,221-474	ok
+OVERLAP	1.725	basics	32	матку обрано	card 624-784	lit 855-903,422-610	ok
+OVERLAP	1.725	basics	33	вулички	card 630-784	lit 855-903,855-903	ok
+00:14 +3: (tearDownAll)
+00:14 +3: All tests passed!

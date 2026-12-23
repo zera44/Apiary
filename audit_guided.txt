@@ -1,0 +1,129 @@
+Resolving dependencies...
+Downloading packages...
+  android_file_picker 2.0.0 (2.4.1 available)
+  app_links_linux 1.0.4 (1.0.5 available)
+  archive 3.6.1 (4.8.0 available)
+  bidi 2.0.13 (3.0.1 available)
+  code_assets 2.1.0 (2.2.0 available)
+  connectivity_plus 7.3.1 (7.3.2 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  crypto 3.0.7 (3.0.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  equatable 2.1.0 (3.0.0 available)
+  file_picker 13.1.0 (13.6.3 available)
+  file_picker_darwin 2.1.2 (2.7.1 available)
+  file_picker_linux 2.0.0 (2.1.0 available)
+  file_picker_platform_interface 4.0.0 (4.5.0 available)
+  file_picker_web 4.0.0 (4.4.0 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  flutter_local_notifications 22.3.1 (23.2.0 available)
+  flutter_local_notifications_linux 8.0.1 (9.0.0 available)
+  flutter_local_notifications_platform_interface 12.2.0 (13.0.0 available)
+  flutter_local_notifications_web 1.0.0 (2.1.1 available)
+  flutter_local_notifications_windows 3.1.1 (4.1.0 available)
+  flutter_secure_storage 10.3.4 (11.2.0 available)
+  flutter_secure_storage_darwin 0.3.2 (0.4.3 available)
+  google_sign_in_android 7.2.17 (7.2.20 available)
+  google_sign_in_ios 6.3.6 (6.4.1 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.3.0 (4.14.0 available)
+  image_picker 1.2.3 (1.2.4 available)
+  image_picker_android 0.8.13+23 (0.8.13+25 available)
+  image_picker_ios 0.8.13+9 (0.8.13+16 available)
+  image_picker_platform_interface 2.11.1 (2.11.2 available)
+  jni 1.0.3 (1.3.0 available)
+  jni_flutter 1.0.3 (1.1.1 available)
+  jni_util 1.0.0 (1.0.1 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  mobile_scanner 7.4.2 (7.5.1 available)
+  native_toolchain_c 0.19.5 (0.19.7 available)
+  nm 0.5.0 (0.6.0 available)
+  objective_c 9.6.0 (9.6.4 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.12.0 (3.14.0 available)
+  pdf_widget_wrapper 1.0.4 (1.0.5 available)
+  petitparser 7.1.0 (7.3.0 available)
+  printing 5.14.3 (6.0.0 available)
+  qr 3.0.2 (4.0.1 available)
+  share_plus 13.3.0 (13.3.1 available)
+  sqflite 2.4.4 (2.4.8 available)
+  sqflite_android 2.4.4 (2.4.8 available)
+  sqflite_common 2.5.13 (2.5.19 available)
+  sqflite_common_ffi 2.4.3 (2.4.8 available)
+  sqflite_darwin 2.4.4 (2.4.6 available)
+  sqflite_platform_interface 2.4.2 (2.4.4+1 available)
+  sqlite3 3.6.0 (3.9.3 available)
+  synchronized 3.4.2 (3.6.1+3 available)
+  test_api 0.7.12 (0.7.16 available)
+  timezone 0.11.1 (0.11.2 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.3 (2.4.4 available)
+  vm_service 15.3.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  windows_file_picker 2.0.0 (2.2.0 available)
+  xml 6.6.1 (7.2.0 available)
+Got dependencies!
+69 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/Apiary/Apiary/test_bench/lesson_overlap_audit_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: аудит: Мої пасіки
+AUDIT	Мої пасіки	0	apiaries-card-0	look		target 86-389	card 716-827	Тут усі твої пасіки.
+AUDIT	Мої пасіки	1	apiaries-card-0	look		target 86-389	card 646-827	Під картою: [олівець] - змінити назву, кошик - видалити.
+AUDIT	Мої пасіки	2	apiaries-new	look		target 855-903	card 673-827	Нова пасіка - [«Додати карту»].
+AUDIT	Мої пасіки	3	apiaries-helper	look		target 15-63	card 576-827	Працюєш не сам? [значок помічника] вгорі праворуч - дасть доступ іншій
+AUDIT	Мої пасіки	4	apiaries-menu	tap		target 10-68	card 673-827	Усі розділи в меню. {Зазирни туди}.
+AUDIT	Мої пасіки	5	nav-tutorial	look		target 406-466	card 667-827	Хочеш дізнатись більше про кожну функцію? Пройди [«Навчання»].
+00:03 +1: аудит: QR-код
+AUDIT	QR-код	0	null	look		-	card 646-827	Наліпка з QR-кодом відкриває огляд вулика за секунду.
+AUDIT	QR-код	1	qr-legend	look		target 66-138	card 646-827	[Червоний] ободок - коду ще немає, зелений - є.
+AUDIT	QR-код	2	qr-generate	tap		target 849-897	card 673-827	Натисни [«Згенерувати»].
+AUDIT	QR-код	3	qr-print	look		target 855-903	card 646-827	Наліпки готові! [«Друк»] або «Зберегти PDF».
+AUDIT	QR-код	4	null	look		-	card 673-827	Наклей наліпки на вулики.
+AUDIT	QR-код	5	null	look		-	card 646-827	Тоді «QR-код» → [«Прив'язати»]: скан і тап по вулику.
+AUDIT	QR-код	6	null	look		-	card 646-827	На обході - [«Сканувати»] і камера на наліпку.
+00:05 +2: аудит: Склад
+AUDIT	Склад	0	stock-screen	look	CARD FINISH	target 0-915	card 646-827	Тут усі твої матеріали та інвентар.
+AUDIT	Склад	1	stock-tile-0	look		target 154-457	card 646-827	[«Час докупити»] - запас дійшов до мінімуму.
+AUDIT	Склад	2	stock-add	tap		target 855-903	card 673-827	Купив щось нове? Натисни [«+ Номенклатура»].
+AUDIT	Склад	3	stock-name	free		target 172-237	card 673-827	Вкажи [«Корпус 300-й»].
+AUDIT	Склад	3	STUCK
+00:08 +3: аудит: Фінанси
+AUDIT	Фінанси	0	null	look		-	card 708-819	Це фінанси пасіки.
+AUDIT	Фінанси	1	fin-segment	look		target 74-130	card 665-819	Перемикай [«Витрати» і «Дохід»].
+AUDIT	Фінанси	2	fin-period	look		target 138-258	card 638-819	[Період] - день, тиждень, місяць, рік або свій період.
+AUDIT	Фінанси	3	fin-donut	look		target 432-462	card 665-819	Кільце - куди пішли гроші.
+AUDIT	Фінанси	4	fin-cat-0	tap		target 490-629	card 665-819	Нижче - суми за категоріями. Торкнись [категорії].
+AUDIT	Фінанси	5	fin-history-list	look		target 74-240	card 638-819	Тут усі операції цієї категорії. «Далі» - назад до фінансів.
+AUDIT	Фінанси	6	fin-add	tap		target 827-891	card 665-819	Нова витрата чи дохід - жовтий [«+»].
+AUDIT	Фінанси	7	fin-add-scan	look		target 4-52	card 603-819	Є чек? [Камера] вгорі - суму й позиції розпізнаю сам.
+AUDIT	Фінанси	8	null	free		-	card 665-819	Введи {суму}, обери {категорію} - і [«Додати»].
+AUDIT	Фінанси	9	fin-receipt	look		target 15-63	card 638-819	[Камера] тут - одразу зйомка чека.
+AUDIT	Фінанси	10	fin-menu	look		target 10-68	card 638-819	Рахунки, перекази й статистика - у меню [«≡ Фінанси»].
+00:13 +4: аудит: ШІ-помічник
+AUDIT	ШІ-помічник	0	assistant-input	look		target 732-860	card 508-724	Пиши як людині: «відкрий карту», «запиши огляд вулика 5».
+AUDIT	ШІ-помічник	1	assistant-mic	look		target 796-860	card 570-724	Утримуй [мікрофон] і говори.
+AUDIT	ШІ-помічник	2	assistant-chooser	look		target 866-909	card 570-724	Тут обираєш, [хто допомагає].
+AUDIT	ШІ-помічник	3	assistant-convs	look		target 9-57	card 570-724	[«Розмови»] - історія розмов.
+AUDIT	ШІ-помічник	4	assistant-new-chat	look		target 9-57	card 570-724	[Цей значок] - нова розмова.
+AUDIT	ШІ-помічник	5	null	look		-	card 570-724	Записую лише після твоєї згоди - «Так / Ні».
+00:16 +5: аудит: Налаштування
+AUDIT	Налаштування	0	apiaries-menu	tap		target 10-68	card 667-827	Сьогодні поговоримо про налаштування. [Перейди у меню]!
+AUDIT	Налаштування	1	nav-settings-row	tap		target 466-526	card 673-827	Обери [«Налаштування»].
+AUDIT	Налаштування	2	nav-set-look	tap		target 263-324	card 673-827	Тепер [«Загальне»].
+AUDIT	Налаштування	3	settings-language	look		target 86-202	card 673-827	Тут [мова] застосунку.
+AUDIT	Налаштування	4	settings-start-screen	look		target 483-565	card 646-827	[Початковий екран]: що відкривається першим.
+AUDIT	Налаштування	5	settings-notifications	free		target 469-591	card 673-827	[Сповіщення] вимкнені. Торкнись їх.
+00:18 +6: аудит: Зворотний зв'язок
+AUDIT	Зворотний зв'язок	0	feedback-input	look		target 846-907	card 611-827	Пиши розробникові: що не так, чого бракує.
+AUDIT	Зворотний зв'язок	1	feedback-send	look		target 859-907	card 576-827	[Літачок] надсилає повідомлення, а відповідь прийде в чат.
+AUDIT	Зворотний зв'язок	2	null	look		-	card 611-827	Напиши відгук - зроби наш застосунок кращим.
+00:20 +7: (tearDownAll)
+00:20 +7: All tests passed!

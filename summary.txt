@@ -1,0 +1,122 @@
+412x915_param_name.png: картка закриває поле
+412x915_param_name_kb.png: ок
+412x915_param_name_wrong_kb.png: картка закриває поле; поле під клавіатурою
+412x915_param_type.png: картка закриває поле
+412x915_param_unit.png: картка закриває поле
+412x915_param_unit_kb.png: ок
+412x915_param_unit_wrong_kb.png: картка закриває поле; поле під клавіатурою
+412x915_param_save.png: картка закриває поле
+412x915_loose_14.png: картка закриває поле
+412x915_templates_menu.png: картка закриває поле
+412x915_templates_done.png: картка закриває поле
+412x915_feedback_0.png: картка закриває поле
+412x915_feedback_1.png: картка закриває поле
+412x915_feedback_2.png: картка закриває поле
+412x915_stock_first_0.png: картка закриває поле
+412x915_stock_first_1.png: картка закриває поле
+412x915_fill_queen.png: картка закриває поле
+412x915_fill_frames.png: картка закриває поле
+412x915_tutorial_offer.png: картка закриває поле
+412x915_tutorial_offer_params.png: картка закриває поле
+412x915_drag_10_grab.png: картка закриває поле
+412x915_drag_11_folders.png: картка закриває поле
+412x915_drag_11_hold.png: картка закриває поле
+412x915_drag_13_done.png: картка закриває поле
+412x915_drag_14_off.png: картка закриває поле
+412x915_drag_15_back.png: картка закриває поле
+412x915_drag_16_card.png: картка закриває поле
+412x915_set_0_menu.png: картка закриває поле
+412x915_set_1_settings.png: картка закриває поле
+412x915_set_2_general.png: картка закриває поле
+412x915_set_3_language.png: картка закриває поле
+412x915_set_4_start.png: картка закриває поле
+412x915_set_5_notif.png: картка закриває поле
+412x915_set_6_enable.png: картка закриває поле
+412x915_set_7_morning.png: картка закриває поле
+412x915_set_8_repeat.png: картка закриває поле
+412x915_set_9_days.png: картка закриває поле
+412x915_set_10_cal.png: картка закриває поле
+412x915_set_10_cal_w52.png: картка закриває поле
+412x915_set_10_cal_w22.png: картка закриває поле
+412x915_set_10_cal_custom.png: картка закриває поле
+412x915_set_11_own.png: картка закриває поле
+412x915_set_12_save.png: картка закриває поле
+412x915_fin_period.png: картка закриває поле
+412x915_fin_last.png: картка закриває поле
+412x915_stock_name.png: ок
+412x915_stock_name_kb.png: ок
+412x915_stock_name_listen_long.png: ок
+412x915_stock_unit.png: картка закриває поле
+412x915_stock_save.png: картка закриває поле
+412x915_stock_writeoff.png: картка закриває поле
+412x915_stock_writeoff_kb.png: ок
+412x915_stock_writeoff_wrong.png: картка закриває поле
+412x915_stock_writeoff_done.png: картка закриває поле
+412x915_stock_receive.png: картка закриває поле
+412x915_round_days.png: картка закриває поле
+412x915_round_days_kb.png: ок
+412x915_round_days_listen.png: ок
+412x915_round_days_listen_text.png: ок
+412x915_round_days_typed_kb.png: ок
+412x915_round_save.png: картка закриває поле
+360x780_param_name.png: картка закриває поле
+360x780_param_name_kb.png: ок
+360x780_param_name_wrong_kb.png: картка закриває поле; поле під клавіатурою
+360x780_param_type.png: картка закриває поле
+360x780_param_unit.png: картка закриває поле
+360x780_param_unit_kb.png: ок
+360x780_param_unit_wrong_kb.png: картка закриває поле; поле під клавіатурою
+360x780_param_save.png: картка закриває поле
+360x780_loose_14.png: картка закриває поле
+360x780_templates_menu.png: картка закриває поле
+360x780_templates_done.png: картка закриває поле
+360x780_feedback_0.png: картка закриває поле
+360x780_feedback_1.png: картка закриває поле
+360x780_feedback_2.png: картка закриває поле
+360x780_stock_first_0.png: картка закриває поле
+360x780_stock_first_1.png: картка закриває поле
+360x780_fill_queen.png: картка закриває поле
+360x780_fill_frames.png: картка закриває поле
+360x780_tutorial_offer.png: картка закриває поле
+360x780_tutorial_offer_params.png: картка закриває поле
+360x780_drag_10_grab.png: картка закриває поле
+360x780_drag_11_folders.png: картка закриває поле
+360x780_drag_11_hold.png: картка закриває поле
+360x780_drag_13_done.png: картка закриває поле
+360x780_drag_14_off.png: картка закриває поле
+360x780_drag_15_back.png: картка закриває поле
+360x780_drag_16_card.png: картка закриває поле
+360x780_set_0_menu.png: картка закриває поле
+360x780_set_1_settings.png: картка закриває поле
+360x780_set_2_general.png: картка закриває поле
+360x780_set_3_language.png: картка закриває поле
+360x780_set_4_start.png: картка закриває поле
+360x780_set_5_notif.png: картка закриває поле
+360x780_set_6_enable.png: картка закриває поле
+360x780_set_7_morning.png: картка закриває поле
+360x780_set_8_repeat.png: картка закриває поле
+360x780_set_9_days.png: картка закриває поле
+360x780_set_10_cal.png: картка закриває поле
+360x780_set_10_cal_w52.png: картка закриває поле
+360x780_set_10_cal_w22.png: картка закриває поле
+360x780_set_10_cal_custom.png: картка закриває поле
+360x780_set_11_own.png: картка закриває поле
+360x780_set_12_save.png: картка закриває поле
+360x780_fin_period.png: картка закриває поле
+360x780_fin_last.png: картка закриває поле
+360x780_stock_name.png: ок
+360x780_stock_name_kb.png: ок
+360x780_stock_name_listen_long.png: ок
+360x780_stock_unit.png: картка закриває поле
+360x780_stock_save.png: картка закриває поле
+360x780_stock_writeoff.png: картка закриває поле
+360x780_stock_writeoff_kb.png: ок
+360x780_stock_writeoff_wrong.png: картка закриває поле
+360x780_stock_writeoff_done.png: картка закриває поле
+360x780_stock_receive.png: картка закриває поле
+360x780_round_days.png: картка закриває поле
+360x780_round_days_kb.png: ок
+360x780_round_days_listen.png: ок
+360x780_round_days_listen_text.png: ок
+360x780_round_days_typed_kb.png: ок
+360x780_round_save.png: картка закриває поле
