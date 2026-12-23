@@ -234,11 +234,11 @@ void main() {
     await phone(tester);
     await openTutorial(tester);
     await startGuided(tester, 'Мої пасіки');
-    // кроки 0-3 - «Далі»; 4 - «Натисни на меню»; 5 - дотик по «Навчанню»
+    // кроки 0-3 - «Далі»; 4 - «Зазирни туди»; 5 - дотик по «Навчанню»
     for (var i = 0; i < 4; i++) {
       await next(tester);
     }
-    expect(find.textContaining('Натисни на меню'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Зазирни туди'), findsOneWidget, reason: said(tester));
     final menu = TourTarget.rectOf('apiaries-menu');
     expect(menu, isNotNull, reason: 'плашка меню - ціль кроку');
     await tester.tapAt(menu!.center);

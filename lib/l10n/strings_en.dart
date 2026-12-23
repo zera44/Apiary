@@ -1127,7 +1127,7 @@ class AppStringsEn extends AppStrings {
         'Under a map: [pencil] - rename, trash - delete.',
         'A new apiary - [“Add map”].',
         'Not working alone? [the helper icon] at the top right gives access to someone else.',
-        'The [“≡ My apiaries”] menu - all sections and settings. {Tap the menu}.',
+        'All sections are in the menu. {Take a look there}.',
         'Want to learn more about each feature? Take [“Tutorial”].',
       ];
   @override
