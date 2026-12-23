@@ -450,10 +450,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
                 real != null &&
                 nav.mounted &&
                 await showConfirm(nav.context,
-                    title: tr.lessonKeepTemplateAsk(t.name),
+                    title: tr.lessonKeepTemplateAsk,
                     text: tr.lessonKeepTemplateText,
                     cancelText: tr.answerNo,
-                    confirmText: tr.answerYes,
+                    confirmText: tr.save,
                     danger: false)) {
               // така назва вже є у своїх шаблонах - додаємо номер
               final taken = {for (final x in await real.listTemplates()) x.name};

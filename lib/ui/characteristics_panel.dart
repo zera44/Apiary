@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -7,6 +8,7 @@ import '../logic/merge_layout.dart';
 import 'cell_style.dart';
 import 'common.dart';
 import '../icons/app_icons.dart';
+import 'guide_bubble.dart' show lessonBubbleTop;
 import 'icons.dart';
 import '../screens/parameters_screen.dart' show kGeneralGroupId;
 import '../tutorial/lesson.dart';
@@ -419,7 +421,16 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
         top.add(id == widget.lesson?.data['param_id']
             ? _TileBox(
                 need: tile.need,
-                child: LessonTarget(lesson: widget.lesson, name: 'panel-own', radius: 16, child: tile.child))
+                child: _AboveCard(
+                  lesson: widget.lesson!,
+                  child: LessonTarget(
+                    lesson: widget.lesson,
+                    name: 'panel-own',
+                    radius: 16,
+                    clear: true,
+                    child: SizedBox(width: double.infinity, child: tile.child),
+                  ),
+                ))
             : tile);
       }
     }
@@ -888,4 +899,50 @@ class _TileBox extends StatelessWidget {
   const _TileBox({required this.need, required this.child});
   @override
   Widget build(BuildContext context) => child;
+}
+
+/// Урок: ціль кроку в прокрутці картки вулика - цілою над карткою пасічника (і коли та щойно
+/// з'явилась чи стала вищою).
+class _AboveCard extends StatefulWidget {
+  final LessonController lesson;
+  final Widget child;
+  const _AboveCard({required this.lesson, required this.child});
+  @override
+  State<_AboveCard> createState() => _AboveCardState();
+}
+
+class _AboveCardState extends State<_AboveCard> {
+  Timer? _later;
+
+  @override
+  void initState() {
+    super.initState();
+    lessonBubbleTop.addListener(_keep);
+    widget.lesson.addListener(_keep);
+    _keep();
+  }
+
+  @override
+  void dispose() {
+    _later?.cancel();
+    lessonBubbleTop.removeListener(_keep);
+    widget.lesson.removeListener(_keep);
+    super.dispose();
+  }
+
+  void _keep() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scroll());
+    // ще раз - коли запас під карткою вже на місці й прокрутка ободка скінчилась
+    _later?.cancel();
+    _later = Timer(const Duration(milliseconds: 350), _scroll);
+  }
+
+  void _scroll() {
+    if (mounted && widget.lesson.highlights('panel-own')) {
+      widget.lesson.scrollHighlightedAbove(lessonBubbleTop.value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

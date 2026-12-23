@@ -308,9 +308,15 @@ class LessonTarget extends StatelessWidget {
   final LessonController? lesson;
   final String name;
   final double radius;
+  final bool clear;
   final Widget child;
   const LessonTarget(
-      {super.key, required this.lesson, required this.name, this.radius = 999, required this.child});
+      {super.key,
+      required this.lesson,
+      required this.name,
+      this.radius = 999,
+      this.clear = false,
+      required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -322,6 +328,7 @@ class LessonTarget extends StatelessWidget {
         key: l.key(name),
         on: l.highlights(name),
         radius: radius,
+        clear: clear,
         child: child,
       ),
     );

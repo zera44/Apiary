@@ -1233,7 +1233,10 @@ class HoneyRing extends StatefulWidget {
   final bool on;
   final Widget child;
   final double radius;
-  const HoneyRing({super.key, required this.on, required this.child, this.radius = 999});
+
+  /// Без медової заливки всередині - лише ободок і сяйво назовні (вміст читається як завжди).
+  final bool clear;
+  const HoneyRing({super.key, required this.on, required this.child, this.radius = 999, this.clear = false});
   @override
   State<HoneyRing> createState() => _HoneyRingState();
 }
@@ -1276,7 +1279,10 @@ class _HoneyRingState extends State<HoneyRing> {
                 borderRadius: BorderRadius.circular(widget.radius + 5),
                 border: Border.all(color: AppColors.create, width: 3),
                 boxShadow: [
-                  BoxShadow(color: AppColors.create.withValues(alpha: 0.5), blurRadius: 12)
+                  BoxShadow(
+                      color: AppColors.create.withValues(alpha: 0.5),
+                      blurRadius: 12,
+                      blurStyle: widget.clear ? BlurStyle.outer : BlurStyle.normal)
                 ],
               ),
             ),

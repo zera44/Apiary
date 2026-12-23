@@ -651,7 +651,7 @@ void main() {
     await openTutorial(tester);
     await startLesson(tester, 'Шаблони');
 
-    expect(find.textContaining('вчимося робити шаблони'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('вчимось робити шаблони'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
     // налаштування - у меню ☰ (в уроці меню немає): пасічник відкриває їх сам

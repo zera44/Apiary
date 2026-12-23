@@ -1168,7 +1168,7 @@ void main() {
     await openTutorial(tester);
     await startLesson(tester, 'Шаблони');
 
-    expect(find.textContaining('вчимося робити шаблони'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('вчимось робити шаблони'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
     // налаштування - у меню ☰: без «Далі», людина сама торкається плашки меню
@@ -1195,7 +1195,7 @@ void main() {
 
     expect(find.byType(SettingsScreen), findsOneWidget, reason: said(tester));
     expect(find.text('Характеристики'), findsNothing);
-    expect(find.textContaining('тут усі твої шаблони'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Ось твої шаблони'), findsOneWidget, reason: said(tester));
     // справжній розділ «Шаблони», без старих вкладок «Головне / Шаблони»
     expect(find.text('Головне'), findsNothing);
     expect(find.text('Створити шаблон'), findsOneWidget);
@@ -1286,12 +1286,12 @@ void main() {
 
     expect(find.byType(TemplateEditorScreen), findsNothing, reason: said(tester));
     expect(find.textContaining('швидко вчишся'), findsOneWidget, reason: said(tester));
-    expect(find.textContaining('«Скеля»'), findsOneWidget, reason: said(tester));
+    expect(find.textContaining('Шаблон готовий!'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     // шаблон з уроку - собі лише за згодою
-    expect(find.text('Залишити шаблон «Скеля» собі?'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.widgetWithText(PillButton, 'Так'));
+    expect(find.text('Зберегти цей шаблон?'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
     await settle(tester, 8);
     expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
     final real = (await tester.runAsync(() => repo.listTemplates()))!;
@@ -1317,7 +1317,7 @@ void main() {
     expect(find.textContaining('швидко вчишся'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
-    expect(find.text('Залишити шаблон «Скеля» собі?'), findsOneWidget, reason: said(tester));
+    expect(find.text('Зберегти цей шаблон?'), findsOneWidget, reason: said(tester));
     await tester.tap(find.widgetWithText(PillButton, 'Ні'));
     await settle(tester, 8);
     expect(find.byType(SettingsScreen), findsNothing, reason: said(tester));
