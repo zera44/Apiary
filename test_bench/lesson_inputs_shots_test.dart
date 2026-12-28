@@ -1,4 +1,5 @@
 // ignore_for_file: avoid_print
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -7,8 +8,11 @@ import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
+import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
+import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
+import 'package:apiary/services/receipt_ocr.dart';
 import 'package:apiary/screens/parameters_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
@@ -16,7 +20,7 @@ import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/services/voice_input.dart';
 import 'package:apiary/ui/apiary_settings.dart';
 import 'package:apiary/ui/voice_input_bar.dart';
-import 'package:apiary/ui/common.dart' show CircleIconButton, HoneyRing;
+import 'package:apiary/ui/common.dart' show AssistantSlot, CircleIconButton, HoneyRing;
 import 'package:apiary/ui/fill_values_dialog.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/guide_bubble.dart';
@@ -29,11 +33,24 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../test/widget_test.dart' show FakeAuth;
+
 /// ЗНІМКИ ЕКРАНІВ УРОКІВ ІЗ ПОЛЯМИ: найбільший шрифт, без клавіатури й з нею
 /// (клавіатуру дорисовує tool/lesson_inputs_shots.py сірим прямокутником знизу).
 /// Перевірка правила: картка пасічника внизу (з клавіатурою - над нею), вікно/форма
 /// над карткою, поле видно, кнопки або цілі, або сховані повністю.
 /// Запуск: SHOTS_OUT=/tmp/shots flutter test test_bench/lesson_inputs_shots_test.dart
+/// Розпізнавач чека, що чекає на відповідь.
+class _SlowOcr implements ReceiptOcr {
+  final done = Completer<String>();
+  @override
+  bool get supported => true;
+  @override
+  Future<String> read(String imagePath) => done.future;
+  @override
+  Future<MarkedReceipt?> mark(String imagePath) async => null;
+}
+
 void main() {
   final out = Platform.environment['SHOTS_OUT'] ?? '${Directory.systemTemp.path}/lesson_inputs_shots';
   Directory(out).createSync(recursive: true);
@@ -376,6 +393,71 @@ void main() {
       await tester.tap(find.byWidgetPredicate((w) => w is CircleIconButton && w.icon == 'back_arrow').first);
       await settle(tester, 12);
       await snap(tester, 'drag_16_card');
+    });
+
+    testWidgets('$tag чек: розпізнається, готово, не вийшло', (tester) async {
+      size = s;
+      await phone(tester);
+      for (final bad in [false, true]) {
+        final ocr = _SlowOcr();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: ocr)));
+        await settle(tester, 6);
+        final line = tester.getTopLeft(find.byType(Divider).first).dy;
+        if (!bad) await snap(tester, 'chek_1_wait');
+        if (bad) {
+          ocr.done.completeError(StateError('boom'));
+        } else {
+          ocr.done.complete('Цукор білий 1кг\n2.000 х 45.50  91.00 А\nСироп 1л  3 x 80.00\nСУМА 331.00\n');
+        }
+        await settle(tester, 8);
+        await snap(tester, bad ? 'chek_3_failed' : 'chek_2_done');
+        // екран не стрибає: лінія під сумою - на тому ж місці в усіх трьох станах
+        expect(tester.getTopLeft(find.byType(Divider).first).dy, closeTo(line, 1), reason: 'bad=$bad');
+      }
+    });
+
+    testWidgets('$tag головний і меню, системний шрифт 1,4', (tester) async {
+      size = s;
+      await phone(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      AssistantSlot.shown.value = false;
+      await tester.pumpWidget(wrap(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
+      await settle(tester, 8);
+      AssistantSlot.shown.value = true;
+      await settle(tester, 4);
+      await snap(tester, 'home_sys14');
+      // усі вітання (uk і en) - не більше двох рядків; ширина - як у панелі головного
+      final greets = [
+        for (final lang in ['uk', 'en'])
+          ...() {
+            L10n.use(lang);
+            return [tr.greetNight, tr.greetMorning, tr.greetDay, tr.greetEvening];
+          }(),
+      ];
+      L10n.use('uk');
+      await tester.pumpWidget(wrap(Scaffold(
+          body: Padding(
+              padding: const EdgeInsets.fromLTRB(32, 40, 32, 0),
+              child: Column(children: [
+                for (final g in greets) ...[HomeBanner(text: g, onSettings: () {}), const SizedBox(height: 10)],
+              ])))));
+      await settle(tester, 3);
+      await snap(tester, 'home_greets');
+      for (final e in find.descendant(of: find.byType(HomeBanner), matching: find.byType(RichText)).evaluate()) {
+        final r = e.renderObject;
+        if (r is! RenderParagraph || r.text.toPlainText().length < 5) continue;
+        final n = r.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: r.text.toPlainText().length))
+            .map((b) => b.top.round()).toSet().length;
+        expect(n, lessThanOrEqualTo(2), reason: r.text.toPlainText());
+      }
+      AssistantSlot.shown.value = false;
+      await tester.pumpWidget(wrap(FinanceScreen(repo: repo)));
+      await settle(tester, 8);
+      await tester.tap(find.byIcon(TablerIcons.menu_2).first);
+      await settle(tester, 8);
+      await snap(tester, 'menu_sys14');
     });
 
     testWidgets('$tag урок «Налаштування»: ободок по обрису, календар', (tester) async {

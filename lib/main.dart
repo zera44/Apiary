@@ -287,6 +287,7 @@ class _StartupErrorAppState extends State<StartupErrorApp> {
       title: 'Vulyk',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      builder: (context, child) => AppTextScale.apply(child!), // шрифт телефона не діє й тут
       home: Scaffold(
         body: SafeArea(
           child: Center(

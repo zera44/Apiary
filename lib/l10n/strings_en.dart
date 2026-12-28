@@ -1810,6 +1810,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get receiptFailed => 'Could not recognize the receipt. Fill in the table by hand.';
   @override
+  String get receiptFailedSum => 'Could not read the receipt. Enter the amount by hand.';
+  @override
   String get finChooseCategory =>
       'Choose a category from the list or create a new one ("+ New").';
   @override

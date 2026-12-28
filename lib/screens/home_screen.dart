@@ -456,7 +456,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (compact)
         // без пасічника й поштомата (пошта - у пораді); плитки нижчі
         hivePanel([
-          _Banner(text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
+          HomeBanner(text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
           const SizedBox(height: 10),
           _Advisor(repo: repo, bare: true),
           const SizedBox(height: 12),
@@ -466,7 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ])
       else
       hivePanel([
-        _Banner(
+        HomeBanner(
             text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
         const SizedBox(height: 10),
         _Advisor(repo: repo),
@@ -490,7 +490,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const SizedBox(width: 20),
       Expanded(
           child: hivePanel([
-        _Banner(
+        HomeBanner(
             text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
         const SizedBox(height: 6),
         _Advisor(repo: repo, compact: true),
@@ -517,7 +517,15 @@ class _HomeScreenState extends State<HomeScreen> {
             Positioned.fill(child: ColoredBox(color: Colors.black.withValues(alpha: 0.5))),
           ],
           // логотип і меню - поверх шапки пасіки під ними (нічого не ховається під неї)
-          Positioned.fill(
+          ValueListenableBuilder<bool>(
+            // помічник з'являється згодом і зсуває рядок логотипа вниз - вміст їде разом із ним
+            valueListenable: AssistantSlot.shown,
+            builder: (context, asst, child) => Positioned.fill(
+              // компактно: рядок логотипа й «Сканувати» - вгорі, вміст - під ним (і коли на малому
+              // екрані прокручується: інакше «Vulyk» лягав би на вітання)
+              top: compact ? ScanHiveButton.topFor(asst) + 52 + 14 : 0,
+              child: child!,
+            ),
             child: Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -528,10 +536,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       : ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 420),
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            if (compact)
-                              // місце під рядок логотипа (він угорі, на рівні «Сканувати»)
-                              SizedBox(height: ScanHiveButton.topFor(AssistantSlot.shown.value) + 52 + 14)
-                            else ...[
+                            if (!compact) ...[
                               logo,
                               const SizedBox(height: 16),
                             ],
@@ -589,10 +594,10 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 /// Стрічка-заголовок панелі (як табличка на вулику).
-class _Banner extends StatelessWidget {
+class HomeBanner extends StatelessWidget {
   final String text;
   final VoidCallback onSettings;
-  const _Banner({required this.text, required this.onSettings});
+  const HomeBanner({super.key, required this.text, required this.onSettings});
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
@@ -602,29 +607,20 @@ class _Banner extends StatelessWidget {
           color: AppColors.hive,
           borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
         ),
-        // текст - по центру, шестірня налаштувань - праворуч у стрічці
-        // ліворуч - пасічник на всю висоту стрічки (від низу до верху)
-        child: Stack(children: [
-          Row(children: [
-            const SizedBox(width: 56),
-            Expanded(
-                child: Text(text,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        color: Color(0xFF3A2410), fontSize: 15, fontWeight: FontWeight.w800))),
+        // вітання - по центру, шестірня налаштувань - праворуч. Не вміщується одним рядком -
+        // два: «Доброго ранку,» і «пасічнику!» (а не три); тісно - по центру вільного місця
+        // до шестірні, а не всієї стрічки
+        child: LayoutBuilder(builder: (context, box) {
+          const style = TextStyle(color: Color(0xFF3A2410), fontSize: 15, fontWeight: FontWeight.w800);
+          final one = textWidthOf(context, text, style) <= box.maxWidth - 2 * 48;
+          final lines = one ? text : text.replaceFirst(', ', ',\n');
+          final w = lines.split('\n').map((l) => textWidthOf(context, l, style)).reduce(math.max);
+          return Row(children: [
+            SizedBox(width: box.maxWidth - 2 * 48 - w >= 16 ? 48 : 0),
+            Expanded(child: Text(lines, textAlign: TextAlign.center, style: style)),
             GearButton(size: 40, bg: AppColors.darkBtn, onPressed: onSettings),
-          ]),
-          Positioned(
-              left: 0,
-              top: 2,
-              bottom: 0,
-              width: 52,
-              child: ExcludeSemantics(
-                  child: Image.asset('assets/guide/beekeeper.webp',
-                      key: const Key('home-banner-keeper'),
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomCenter))),
-        ]),
+          ]);
+        }),
       );
 }
 
@@ -643,8 +639,9 @@ class _Tile extends StatelessWidget {
 
   /// Значок поруч із назвою вміщується в половину рядка (інакше - значок над назвою).
   bool _fitsRow(BuildContext context) {
-    final half = (MediaQuery.sizeOf(context).width - 2 * 16 - 2 * 14 - 8) / 2 - 8;
-    return 10 + 24 + 8 + textWidthOf(context, label, labelStyle) + 10 <= half;
+    // значок 30, ободки плитки (1+1) й панелі (2+2)
+    final half = (MediaQuery.sizeOf(context).width - 2 * 16 - 2 * 14 - 2 * 2 - 8) / 2 - 8;
+    return 1 + 10 + 30 + 8 + textWidthOf(context, label, labelStyle) + 10 + 1 <= half;
   }
 
   @override

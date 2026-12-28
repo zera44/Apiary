@@ -1361,8 +1361,8 @@ void main() {
     for (final t in ['Історія', 'ШІ-помічник', 'Навчання', 'Налаштування', 'Зворотний зв\'язок']) {
       expect(find.text(t), findsNothing, reason: t); // «Історія» сховано зовсім
     }
-    // під «Іншими функціями» - що там сховано
-    expect(find.text('ШІ-помічник · Навчання · Налаштування · Зворотний зв\'язок'), findsOneWidget);
+    // під «Іншими функціями» переліку схованого немає
+    expect(find.textContaining('Навчання'), findsNothing);
     await tester.tap(find.text('Інші функції'));
     await settle(tester);
     expect(find.text('Навчання'), findsOneWidget);
@@ -1374,7 +1374,7 @@ void main() {
     for (final t in ['Мої пасіки', 'Склад', 'Фінанси', 'QR-код', 'ШІ-помічник', 'Навчання']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.text('Зворотний зв\'язок'), findsOneWidget); // лише в підписі «Інших функцій»
+    expect(find.textContaining('Зворотний зв'), findsNothing); // сховано в «Інших функціях»
     expect(find.text('Інші функції'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -2613,8 +2613,7 @@ void main() {
     expect(find.text(tr.privacyPolicy), findsOneWidget);
     expect(find.text('Синхронізація'), findsNothing); // деталі - на підсторінці
     // «Налаштування» - передостанні: вищі розділи лишаються, нижчий сховано в «Інших функціях»
-    // «Зворотний зв'язок» лишився лише в підписі «Інших функцій»
-    expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Зворотний зв\'язок')), findsOneWidget);
+    expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Зворотний зв\'язок')), findsNothing);
     expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Інші функції')), findsOneWidget);
     await tester.pump(const Duration(seconds: 1)); // меню закрилося
     await tester.tap(find.byKey(const ValueKey('account-hub-sync')));

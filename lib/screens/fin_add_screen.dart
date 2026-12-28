@@ -139,7 +139,15 @@ class _FinAddScreenState extends State<FinAddScreen> {
   Map<String, double> _prices = {};
 
   // чек
-  bool _reading = false;
+  /// Чек розпізнається: замість суми - кружечок, суму й товари не вписати, «Додати» не натискається.
+  /// Відкрили одразу з фото - так із першого кадру.
+  late bool _reading = widget.imagePath != null;
+
+  /// Довше не чекаємо: розпізнавання зависло - далі як «не вдалося», форма не лишається заблокованою.
+  static const _scanLimit = Duration(seconds: 90);
+
+  /// Чек прочитати не вдалося - підказка під порожньою сумою, доки її не впишуть.
+  bool _scanFailed = false;
   String? _receiptNote;
   bool _receiptOk = false;
 
@@ -438,14 +446,17 @@ class _FinAddScreenState extends State<FinAddScreen> {
   Future<void> _recognize(String path) async {
     if (!_ocr.supported) {
       setState(() {
+        _reading = false;
         _hasReceipt = true;
         _receiptOk = false;
         _receiptNote = tr.receiptOnPhoneOnly;
       });
       return;
     }
+    FocusScope.of(context).unfocus(); // поле суми на цей час зникає - клавіатура теж
     setState(() {
       _reading = true;
+      _scanFailed = false;
       _marked = null;
       _markFail = null;
       _markSkip = null;
@@ -458,7 +469,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
       String? markFail;
       String? markSkip;
       try {
-        marked = await _ocr.mark(path);
+        marked = await _ocr.mark(path).timeout(_scanLimit);
         if (marked != null && marked.skipped.isNotEmpty) markSkip = marked.skipped.join('; ');
       } catch (e) {
         markFail = '$e';
@@ -469,7 +480,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
         // розмітка основна; текст зі вже прочитаних фрагментів рятує, коли сума розмітки не зійшлась із чеком
         reading = pickReading(marked.fz, marked.texts);
       } else {
-        final text = await readReceiptText(_ocr, path);
+        final text = await readReceiptText(_ocr, path).timeout(_scanLimit);
         reading = pickReading(null, [text]);
       }
       final rows = reading.rows;
@@ -488,6 +499,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
         if (rows.isEmpty && _declared == null) {
           _receiptOk = false;
           _receiptNote = tr.receiptNoRows;
+          _scanFailed = true;
           return;
         }
         // порожні рядки й старе «Корегування» замінюються розпізнаним
@@ -522,6 +534,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
         _reading = false;
         _receiptOk = false;
         _receiptNote = tr.receiptFailed;
+        _scanFailed = true;
       });
     }
   }
@@ -537,7 +550,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
   bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saving || _reading) return;
     final cat = _cat;
     if (_accounts.length > 1 && _account == null) {
       await showInfo(context, tr.finChooseAccountHint);
@@ -674,24 +687,45 @@ class _FinAddScreenState extends State<FinAddScreen> {
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       child: Column(children: [
         Text(tr.sum, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-        TextField(
-          key: const ValueKey('fin-sum'),
-          controller: _sum,
-          // клавіатура - лише коли торкнулись суми: екран одразу видно цілим
-          enabled: !_locked,
-          textAlign: TextAlign.center,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: thousandsInput,
-          style: TextStyle(color: AppColors.text, fontSize: 34, fontWeight: FontWeight.w700),
-          decoration: InputDecoration(
-            hintText: '0',
-            suffixText: '₴',
-            suffixStyle: TextStyle(color: AppColors.create, fontSize: 28),
-            filled: false,
-          ),
-          onChanged: (_) => setState(() => _sumManual = true),
+        // з чеком місце суми однакове, поки крутиться, коли є цифра й коли не вийшло: екран не стрибає
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: _reading || _hasReceipt || _scanFailed ? _scanSumHeight : 0),
+          child: _reading
+              ? _sumWait()
+              : Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                  TextField(
+                    key: const ValueKey('fin-sum'),
+                    controller: _sum,
+                    // клавіатура - лише коли торкнулись суми: екран одразу видно цілим
+                    enabled: !_locked,
+                    textAlign: TextAlign.center,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: thousandsInput,
+                    style: TextStyle(color: AppColors.text, fontSize: 34, fontWeight: FontWeight.w700),
+                    decoration: InputDecoration(
+                      hintText: '0',
+                      suffixText: '₴',
+                      suffixStyle: TextStyle(color: AppColors.create, fontSize: 28),
+                      filled: false,
+                      // підказка «не вдалося» займає місце відступів поля - висота та сама
+                      contentPadding: _scanFailed ? const EdgeInsets.symmetric(vertical: 2) : null,
+                    ),
+                    onChanged: (_) => setState(() {
+                      _sumManual = true;
+                      _scanFailed = false;
+                    }),
+                  ),
+                  if (_scanFailed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(tr.receiptFailedSum,
+                          key: const Key('fin-sum-failed'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.caution, fontSize: 12, height: 1.25)),
+                    ),
+                ]),
         ),
-        if (note != null)
+        if (note != null && !_reading)
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Flexible(
               child: Text(note,
@@ -709,6 +743,32 @@ class _FinAddScreenState extends State<FinAddScreen> {
       ]),
     );
   }
+
+  /// Висота місця суми, коли є чек: поле й два рядки підказки.
+  double get _scanSumHeight {
+    final s = MediaQuery.textScalerOf(context);
+    return s.scale(34) * 1.2 + 32 + s.scale(12) * 1.25 * 2;
+  }
+
+  /// Замість суми, поки чек розпізнається.
+  Widget _sumWait() => Semantics(
+        key: const Key('fin-sum-wait'),
+        liveRegion: true,
+        child: SizedBox(
+          width: double.infinity,
+          height: _scanSumHeight,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            SizedBox.square(
+              dimension: 52,
+              child: CircularProgressIndicator(
+                  strokeWidth: 5, color: AppColors.create, backgroundColor: AppColors.darkBtn),
+            ),
+            const SizedBox(height: 12),
+            Text(tr.receiptReading,
+                textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
+          ]),
+        ),
+      );
 
   /// Категорій на екрані: 3 колонки у два ряди - п'ять і кнопка «Більше» (чи «+»).
   static const _shownCount = 5;
@@ -1002,24 +1062,14 @@ class _FinAddScreenState extends State<FinAddScreen> {
             ),
           ),
         );
-    return TourTarget('fin-add-scan', child: Row(mainAxisSize: MainAxisSize.min, children: [
+    return TourTarget('fin-add-scan', child: Opacity(opacity: _reading ? 0.35 : 1, child: Row(mainAxisSize: MainAxisSize.min, children: [
       btn(const Key('fin-scan-receipt'), TablerIcons.camera, tr.receiptPhoto, () => _pickReceipt(camera: true)),
       const SizedBox(width: 2),
       btn(const Key('fin-scan-gallery'), TablerIcons.photo, tr.fromGallery, () => _pickReceipt(camera: false)),
-    ]));
+    ])));
   }
 
   Widget _receiptPanel() {
-    if (_reading) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
-          const SizedBox(width: 12),
-          Text(tr.receiptReading, style: TextStyle(color: AppColors.textMuted)),
-        ]),
-      );
-    }
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
@@ -1423,14 +1473,18 @@ class _FinAddScreenState extends State<FinAddScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                     child: _editing
                         ? const SizedBox.shrink()
-                        : FinSegment(
-                            labels: [tr.expenses, tr.income],
-                            selected: _expense ? 0 : 1,
-                            onChanged: (i) => _setKind(i == 0 ? kFinExpense : kFinIncome),
+                        // чек розпізнається - вид не міняється (інакше він потрапив би не туди)
+                        : IgnorePointer(
+                            ignoring: _reading,
+                            child: FinSegment(
+                              labels: [tr.expenses, tr.income],
+                              selected: _expense ? 0 : 1,
+                              onChanged: (i) => _setKind(i == 0 ? kFinExpense : kFinIncome),
+                            ),
                           ),
                   ),
                   _sumBlock(),
-                  _foreignAmount(),
+                  if (!_reading) _foreignAmount(),
                   // тонка лінія відділяє суму від рахунку й категорії
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
@@ -1441,7 +1495,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
                     _dateRow(),
                     _noteRow(),
                     // розпізнаний чек - між коментарем і таблицею товарів
-                    _receiptPanel(),
+                    if (!_reading) _receiptPanel(),
                   ] else ...[
                     if (_accounts.length > 1) _accountTile(margin: const EdgeInsets.fromLTRB(16, 10, 16, 0)),
                     _categories(),
@@ -1449,7 +1503,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
                     _noteRow(),
                   ],
                   // таблиця товарів: з розпізнаного чека, за кнопкою біля коментаря чи коли в ній уже щось є
-                  if (!_editing && (_hasReceipt || _reading || _showTable || _lines.any((l) => !l.empty)))
+                  // (поки чек розпізнається, її немає: з'являється разом із сумою)
+                  if (!_editing && !_reading && (_hasReceipt || _showTable || _lines.any((l) => !l.empty)))
                     _table()
                   else if (_editing && _locked)
                     _lockedTable(),
@@ -1466,7 +1521,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
                 radius: 26,
                 fontSize: 17,
                 width: double.infinity,
-                onPressed: _saving ? null : _save,
+                onPressed: _saving || _reading ? null : _save,
               ),
             ),
           ]),

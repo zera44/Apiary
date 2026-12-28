@@ -158,36 +158,36 @@ class _AppDrawerState extends State<AppDrawer> {
           ...navWithOther(
             open: _openRow,
             items: [
-              (key: 'apiaries', label: tr.myApiaries, widget: _item(context, 'apiaries', tr.myApiaries, () {
+              (key: 'apiaries', widget: _item(context, 'apiaries', tr.myApiaries, () {
                 nav.pop(); // закрити меню
                 nav.popUntil((r) => r.isFirst);
                 nav.push(MaterialPageRoute(builder: (_) => ApiaryListScreen(repo: repo)));
               })),
               if (Modules.has(AppModule.stock))
-              (key: 'stock', label: tr.stock, widget: _item(context, 'box', tr.stock,
+              (key: 'stock', widget: _item(context, 'box', tr.stock,
                   () => _open(nav, StockScreen(repo: repo)))),
               if (Modules.has(AppModule.fin))
-              (key: 'fin', label: tr.finances, widget: _item(context, '', tr.finances,
+              (key: 'fin', widget: _item(context, '', tr.finances,
                   () => _toggle('fin'),
                   iconData: TablerIcons.wallet, trailing: _chev('fin'))),
               // QR-код: тап розкриває Сканувати, Генерувати, Прив'язати
               if (Modules.has(AppModule.qr))
-              (key: 'qr', label: tr.qrCode, widget: _item(context, 'qr', tr.qrCode,
+              (key: 'qr', widget: _item(context, 'qr', tr.qrCode,
                   () => _toggle('qr'),
                   trailing: _chev('qr'))),
               // ШІ-помічник: відкрити розмову (в огляді меню - лише показати)
               if (Modules.has(AppModule.ai))
-              (key: 'ai', label: tr.aiAssistant, widget: _item(context, '', tr.aiAssistant, () {
+              (key: 'ai', widget: _item(context, '', tr.aiAssistant, () {
                 nav.pop(); // закрити меню
                 unawaited(AssistantChatScreen.open(nav, repo));
               }, iconData: TablerIcons.robot)),
-              (key: 'tutorial', label: tr.tutorial, widget: _item(context, '', tr.tutorial,
+              (key: 'tutorial', widget: _item(context, '', tr.tutorial,
                   () => _open(nav, TutorialScreen(realRepo: repo)),
                   iconData: TablerIcons.school)),
-              (key: 'set', label: tr.settingsTitle, widget: _item(context, '', tr.settingsTitle,
+              (key: 'set', widget: _item(context, '', tr.settingsTitle,
                   () => _toggle('set'),
                   iconData: TablerIcons.settings, trailing: _chev('set'))),
-              (key: 'feedback', label: tr.feedbackTitle, widget: _item(context, 'feedback', tr.feedbackTitle, () {
+              (key: 'feedback', widget: _item(context, 'feedback', tr.feedbackTitle, () {
                 nav.pop(); // закрити меню
                 openFeedback(nav, repo);
               })),

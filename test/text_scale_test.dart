@@ -205,6 +205,52 @@ void main() {
     AppTextScale.value.value = 1.0;
   });
 
+  testWidgets('налаштування шрифту телефона (розмір і «Жирний текст») не діють', (tester) async {
+    AppTextScale.value.value = AppTextScale.levels.last;
+    late MediaQueryData seen;
+    await tester.pumpWidget(MediaQuery(
+      data: const MediaQueryData(textScaler: TextScaler.linear(2), boldText: true),
+      child: AppTextScale.apply(Builder(builder: (context) {
+        seen = MediaQuery.of(context);
+        return const SizedBox();
+      })),
+    ));
+    expect(seen.boldText, isFalse);
+    expect(seen.textScaler.scale(10), closeTo(17.25, 0.001));
+  });
+
+  testWidgets('системний шрифт телефона не домножується; «Vulyk» не лягає на вітання', (tester) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    AppTextScale.value.value = AppTextScale.levels.last;
+    for (final size in const [Size(393, 851), Size(360, 640)]) {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final heights = <double>[];
+      for (final system in [1.0, 1.4, 2.0]) {
+        AssistantSlot.shown.value = false;
+        tester.platformDispatcher.textScaleFactorTestValue = system;
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
+        await settle(tester);
+        // помічник з'явився вже після малювання головного
+        AssistantSlot.shown.value = true;
+        await settle(tester);
+        heights.add(tester.getSize(find.text('Vulyk')).height);
+        final logo = tester.getRect(find.byKey(const ValueKey('home-logo-row')));
+        // прокрутити до кінця: вміст іде під край свого поля, а не під логотип
+        await tester.drag(find.text('Почати'), const Offset(0, -400));
+        await settle(tester);
+        final view = find.ancestor(of: find.text('Почати'), matching: find.byType(SingleChildScrollView)).first;
+        expect(tester.getRect(view).top, greaterThanOrEqualTo(logo.bottom), reason: '$size ×$system');
+        expect(tester.takeException(), isNull);
+      }
+      AssistantSlot.shown.value = false;
+      expect(heights.toSet(), hasLength(1), reason: '$heights');
+    }
+    AppTextScale.value.value = 1.0;
+  });
+
   // дисплеї: вузький телефон з найбільшим шрифтом, найменший телефон,
   // планшет вертикально й горизонтально; ще й англійською
   final displays = {

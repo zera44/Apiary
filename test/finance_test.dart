@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/fin_accounts.dart';
 import 'package:apiary/data/finance.dart';
@@ -29,6 +31,17 @@ class _FakeOcr implements ReceiptOcr {
   bool get supported => true;
   @override
   Future<String> read(String imagePath) async => text;
+  @override
+  Future<MarkedReceipt?> mark(String imagePath) async => null;
+}
+
+/// Розпізнавач, що чекає: відповідь - коли скаже тест.
+class _SlowOcr implements ReceiptOcr {
+  final done = Completer<String>();
+  @override
+  bool get supported => true;
+  @override
+  Future<String> read(String imagePath) => done.future;
   @override
   Future<MarkedReceipt?> mark(String imagePath) async => null;
 }
@@ -453,6 +466,70 @@ void main() {
       expect(find.byKey(const ValueKey('fin-icon-honey')), findsOneWidget);
     });
 
+    testWidgets('поки чек розпізнається - кружечок замість суми, вписати й додати не можна; далі - сума', (tester) async {
+      Future<void> frames(WidgetTester t) async {
+        for (var i = 0; i < 12; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await t.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      final sum = find.byKey(const ValueKey('fin-sum'));
+      final wait = find.byKey(const Key('fin-sum-wait'));
+      double divider() => tester.getTopLeft(find.byType(Divider).first).dy;
+      bool canAdd() => tester.widget<PillButton>(find.widgetWithText(PillButton, 'Додати')).onPressed != null;
+
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final slow = _SlowOcr();
+      await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(), home: FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: slow)));
+      expect(sum, findsNothing); // з першого ж кадру
+      await frames(tester);
+      expect(wait, findsOneWidget);
+      expect(find.text('Розпізнаю чек…'), findsOneWidget);
+      expect(sum, findsNothing);
+      expect(find.text('Товар'), findsNothing); // таблиці ще немає
+      expect(canAdd(), isFalse);
+      final at = divider();
+      await tester.tap(find.text('Корми')); // категорію обрати вже можна
+      await tester.pump();
+      slow.done.complete(_receipt);
+      await frames(tester);
+      expect(wait, findsNothing);
+      expect(tester.widget<TextField>(sum).controller!.text, '331');
+      expect(canAdd(), isTrue);
+      expect(divider(), closeTo(at, 1)); // екран не стрибає
+
+      // не прочитався - порожня сума з підказкою, доки не впишуть
+      final bad = _SlowOcr();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(), home: FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: bad)));
+      await frames(tester);
+      bad.done.completeError(StateError('boom'));
+      await frames(tester);
+      expect(wait, findsNothing);
+      expect(find.byKey(const Key('fin-sum-failed')), findsOneWidget);
+      expect(canAdd(), isTrue);
+      await tester.enterText(sum, '50');
+      await tester.pump();
+      expect(find.byKey(const Key('fin-sum-failed')), findsNothing);
+
+      // розпізнавання зависло - форма не лишається заблокованою
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(), home: FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _SlowOcr())));
+      await frames(tester);
+      expect(wait, findsOneWidget);
+      await tester.pump(const Duration(seconds: 91));
+      await frames(tester);
+      expect(wait, findsNothing);
+      expect(find.byKey(const Key('fin-sum-failed')), findsOneWidget);
+      expect(canAdd(), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('чек заповнює таблицю, сума з таблиці, запис іде на склад', (tester) async {
       await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _FakeOcr(_receipt)));
       expect(find.textContaining('сума збігається'), findsOneWidget);
@@ -549,6 +626,8 @@ void main() {
           FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _MarkOcr(_marked('0'), text: _receipt, fails: true)));
       expect(find.textContaining('Розмітка не вийшла'), findsOneWidget);
       expect(find.textContaining('boom'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -200)); // таблиця - нижче
+      await tester.pump();
       expect(find.widgetWithText(TextField, 'Цукор білий 1кг'), findsOneWidget);
       expect(find.byKey(const Key('receipt-markup')), findsNothing);
     });

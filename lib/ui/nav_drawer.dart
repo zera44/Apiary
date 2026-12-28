@@ -382,18 +382,18 @@ class _NavDrawerState extends State<NavDrawer> {
                       _ => null,
                     },
                     items: [
-                      (key: 'apiaries', label: tr.myApiaries, widget: item(NavSection.apiaries, tr.myApiaries, icon: 'apiaries')),
+                      (key: 'apiaries', widget: item(NavSection.apiaries, tr.myApiaries, icon: 'apiaries')),
                       if (Modules.has(AppModule.stock))
-                      (key: 'stock', label: tr.stock, widget: item(NavSection.stock, tr.stock, icon: 'box')),
+                      (key: 'stock', widget: item(NavSection.stock, tr.stock, icon: 'box')),
                       if (Modules.has(AppModule.fin))
-                      (key: 'fin', label: tr.finances, widget: item(NavSection.finances, tr.finances, data: TablerIcons.wallet)),
+                      (key: 'fin', widget: item(NavSection.finances, tr.finances, data: TablerIcons.wallet)),
                       if (Modules.has(AppModule.qr))
-                      (key: 'qr', label: tr.qrCode, widget: item(NavSection.qr, tr.qrCode, icon: 'qr')),
+                      (key: 'qr', widget: item(NavSection.qr, tr.qrCode, icon: 'qr')),
                       if (Modules.has(AppModule.ai))
-                      (key: 'ai', label: tr.aiAssistant, widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
-                      (key: 'tutorial', label: tr.tutorial, widget: TourTarget('nav-tutorial', child: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school))),
-                      (key: 'set', label: tr.settingsTitle, widget: TourTarget('nav-settings-row', child: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings))),
-                      (key: 'feedback', label: tr.feedbackTitle, widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
+                      (key: 'ai', widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
+                      (key: 'tutorial', widget: TourTarget('nav-tutorial', child: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school))),
+                      (key: 'set', widget: TourTarget('nav-settings-row', child: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings))),
+                      (key: 'feedback', widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
                     ],
                     subs: switch (open) {
                       NavSection.finances => [
@@ -448,13 +448,12 @@ double navDrawerWidth(BuildContext context) {
   return want <= 304 ? 304 : (want > screen - 16 ? screen - 16 : want);
 }
 
-/// Пункт меню навігації для [navWithOther]: ключ, назва (для списку
-/// схованих) і сам рядок.
-typedef NavRow = ({String key, String label, Widget widget});
+/// Пункт меню навігації для [navWithOther]: ключ і сам рядок.
+typedef NavRow = ({String key, Widget widget});
 
 /// Правило меню навігації: коли розділ розкрито ([open]), розділи ВИЩЕ нього
 /// лишаються на своїх місцях, під ним - його підрозділи [subs], а розділи
-/// НИЖЧЕ ховаються в «Інші функції» (під рядком - сірим, що саме там).
+/// НИЖЧЕ ховаються в «Інші функції» (лише цей рядок, без переліку схованого).
 /// Тап по «Інших функціях» ([onOther]) згортає розділ - знову видно все меню.
 List<Widget> navWithOther({
   required String? open,
@@ -484,13 +483,6 @@ List<Widget> navWithOther({
           ),
           trailing: Icon(TablerIcons.chevron_down, color: AppColors.textMuted),
           onTap: onOther,
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(72, 0, 20, 12),
-        child: Text(
-          [for (final r in hidden) r.label].join(' · '),
-          style: TextStyle(color: AppColors.textMuted, fontSize: 12.5, height: 1.35),
         ),
       ),
     ],

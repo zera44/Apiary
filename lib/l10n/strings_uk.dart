@@ -1813,6 +1813,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get receiptFailed => 'Не вдалося розпізнати чек. Заповни таблицю вручну.';
   @override
+  String get receiptFailedSum => 'Не вдалося прочитати чек. Впиши суму вручну.';
+  @override
   String get finChooseCategory => 'Обери категорію зі списку або створи нову («+ Нова»).';
   @override
   String finBadRows(int n) =>

@@ -858,6 +858,7 @@ abstract class AppStrings {
   String receiptMarkupSum(String rows, String total);
   String receiptCheck(String rows);
   String get receiptFailed;
+  String get receiptFailedSum;
   String get finChooseCategory;
   String finBadRows(int n);
   String get notRecorded;

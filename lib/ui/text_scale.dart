@@ -62,51 +62,28 @@ abstract final class AppTextScale {
   /// не перебудовувався під час переходу).
   static Widget pinned(Widget child) => Builder(
     builder: (context) {
-      final mq = MediaQuery.of(context);
-      final t = mq.textScaler;
-      if (!forced || t is! _Times) return child;
-      final k = value.value;
+      if (!forced) return child;
       return MediaQuery(
-        data: mq.copyWith(textScaler: k == 1.0 ? t.base : _Times(t.base, k)),
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(value.value)),
         child: child,
       );
     },
   );
 
-  /// Обгортка над усім застосунком (MaterialApp.builder).
+  /// Обгортка над усім застосунком (MaterialApp.builder). Розмір шрифту - лише наш: системний
+  /// масштаб телефона НЕ домножується (наш і так найбільший; 1,4 × 1,725 ламало всі екрани).
+  /// «Жирний текст» телефона теж не діє: ширші літери не вміщались би там, де вміщаються наші.
   static Widget apply(Widget child) => ListenableBuilder(
     listenable: Listenable.merge([value, intro, lessons]),
     // MediaQuery - завжди (і для звичайного рівня): інакше зміна рівня
     // перебудувала б застосунок з нуля й закрила відкриті екрани
     builder: (context, _) {
-      final k = effective;
-      final mq = MediaQuery.of(context);
       return MediaQuery(
-        data: k == 1.0 ? mq : mq.copyWith(textScaler: _Times(mq.textScaler, k)),
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(effective), boldText: false),
         child: child,
       );
     },
   );
-}
-
-/// Системний масштаб × обраний рівень.
-class _Times extends TextScaler {
-  final TextScaler base;
-  final double k;
-  const _Times(this.base, this.k);
-
-  @override
-  double scale(double fontSize) => base.scale(fontSize) * k;
-
-  @override
-  // ignore: deprecated_member_use
-  double get textScaleFactor => base.textScaleFactor * k;
-
-  @override
-  bool operator ==(Object other) => other is _Times && other.base == base && other.k == k;
-
-  @override
-  int get hashCode => Object.hash(base, k);
 }
 
 /// Урок: поки цей віджет на екрані, шрифт застосунку найбільший (усі уроки -
