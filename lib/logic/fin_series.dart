@@ -21,7 +21,7 @@ class FinWindow {
   final List<FinBucket> buckets;
   final int? selected;
 
-  /// Номер першої видимої точки серед усіх (для тижнів і років); для місяця й
+  /// Номер першої видимої точки серед усіх (для місяців, тижнів і років); для
   /// власного періоду - 0.
   final int start;
 
@@ -48,13 +48,14 @@ int finWindowStart(int? start, int sel, int n, int total) {
 String _dm(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
 
-/// Скільки видимих точок: тижні й роки.
+/// Скільки видимих точок: місяці, тижні й роки.
+const kFinMonthPoints = 12;
 const kFinWeekPoints = 12;
 const kFinYearPoints = 5;
 
 /// Точки лінії для періоду [sel]: тиждень - 12 тижнів, рік - 5 років, місяць -
-/// місяці року, власний період - його тижні (чи місяці, чи роки, коли період
-/// довгий). Майбутнє не показуємо. Для тижнів і років [earliest] - найраніша
+/// 12 місяців (не від січня: на початку року стовпчик був би один), власний період - його тижні (чи місяці, чи роки, коли період
+/// довгий). Майбутнє не показуємо. Для місяців, тижнів і років [earliest] - найраніша
 /// дата з даними, [start] - де зараз стоїть вікно (див. [finWindowStart]).
 FinWindow finWindow(FinPeriodSel sel, {DateTime? now, DateTime? earliest, int? start}) {
   final today = now == null ? FinPeriodSel.today() : DateTime(now.year, now.month, now.day);
@@ -79,13 +80,20 @@ FinWindow finWindow(FinPeriodSel sel, {DateTime? now, DateTime? earliest, int? s
       return FinWindow(all.sublist(st, st + kFinWeekPoints), idx - st,
           start: st, total: all.length);
     case FinPeriod.month:
-      final lastM = a.year == today.year ? today.month : (a.year < today.year ? 12 : 0);
-      final n = lastM < 1 ? a.month : lastM;
-      final out = [
-        for (var m = 1; m <= n; m++)
-          FinBucket(tr.monthNames[m].substring(0, 3), DateTime(a.year, m), DateTime(a.year, m + 1))
+      // останні 12 місяців (і в січні графік повний); далі назад - вікно їде за вибором, як у тижнів
+      final last = DateTime(today.year, today.month);
+      var first = earliest == null ? last : DateTime(earliest.year, earliest.month);
+      final minFirst = DateTime(last.year, last.month - (kFinMonthPoints - 1));
+      if (first.isAfter(minFirst)) first = minFirst;
+      final all = [
+        for (var m = first; !m.isAfter(last); m = DateTime(m.year, m.month + 1))
+          FinBucket(tr.monthNames[m.month].substring(0, 3), m, DateTime(m.year, m.month + 1))
       ];
-      return FinWindow(out, (a.month - 1).clamp(0, out.length - 1), total: out.length);
+      var idx = all.indexWhere((b) => b.contains(a));
+      if (idx < 0) idx = a.isBefore(first) ? 0 : all.length - 1;
+      final st = finWindowStart(start, idx, kFinMonthPoints, all.length);
+      return FinWindow(all.sublist(st, st + kFinMonthPoints), idx - st,
+          start: st, total: all.length);
     case FinPeriod.year:
       var first = earliest == null ? today.year : earliest.year;
       if (first > today.year - (kFinYearPoints - 1)) first = today.year - (kFinYearPoints - 1);

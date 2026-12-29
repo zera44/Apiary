@@ -93,7 +93,7 @@ void main() {
 
     test('уроки модулів у «Навчанні» - у порядку меню', () {
       expect([for (final l in kGuidedLessons) if (lessonModule(l.id) != null) l.id],
-          ['stock', 'finance', 'qr', 'assistant']);
+          ['stock', 'finance', 'stats', 'qr', 'assistant']);
     });
 
     test('тексти кожного уроку є українською й англійською, останній крок - «Завершити»', () {
@@ -436,7 +436,7 @@ void main() {
       }
     }
 
-    for (final def in ['apiaries', 'stock', 'finance', 'assistant', 'settings', 'feedback', 'qr']) {
+    for (final def in ['apiaries', 'stock', 'finance', 'stats', 'assistant', 'settings', 'feedback', 'qr']) {
       for (final code in ['uk', 'en']) {
         testWidgets('урок «$def»: найбільший шрифт, 360 dp, $code - кроки-пояснення без переповнення', (tester) async {
           await tester.binding.setSurfaceSize(const Size(360, 640));

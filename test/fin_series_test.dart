@@ -18,12 +18,26 @@ FinEntry _e(String kind, double amount, DateTime d, {String? cat, bool cancelled
 void main() {
   final now = DateTime(2026, 11, 22);
 
-  test('місяць: точки від січня до поточного місяця, вибрано місяць якоря', () {
+  test('місяць: останні 12 місяців, вибрано місяць якоря', () {
     final w = finWindow(FinPeriodSel(period: FinPeriod.month, anchor: DateTime(2026, 3, 1)), now: now);
-    expect(w.buckets.length, 11);
-    expect(w.selected, 2);
-    final past = finWindow(FinPeriodSel(period: FinPeriod.month, anchor: DateTime(2025, 5, 1)), now: now);
+    expect(w.buckets.length, 12);
+    expect(w.buckets.first.from, DateTime(2025, 12));
+    expect(w.buckets.last.from, DateTime(2026, 11));
+    expect(w.buckets[w.selected!].from, DateTime(2026, 3));
+    // давніший місяць: вікно їде за вибором, до найранішої дати з даними
+    final past = finWindow(FinPeriodSel(period: FinPeriod.month, anchor: DateTime(2025, 5, 1)),
+        now: now, earliest: DateTime(2025, 2, 10));
     expect(past.buckets.length, 12);
+    expect(past.buckets[past.selected!].from, DateTime(2025, 5));
+    expect(past.buckets.first.from, DateTime(2025, 4));
+  });
+
+  test('місяць: 1 січня графік повний, а не з одного стовпчика', () {
+    final w = finWindow(FinPeriodSel(period: FinPeriod.month, anchor: DateTime(2027, 1, 1)), now: DateTime(2027, 1, 1));
+    expect(w.buckets.length, 12);
+    expect(w.selected, 11);
+    expect(w.buckets.first.from, DateTime(2026, 2));
+    expect(w.buckets.last.to, DateTime(2027, 2));
   });
 
   test('тиждень: 12 тижнів, останній - вибраний; рік - 5 років', () {
@@ -90,15 +104,16 @@ void main() {
       _e(kFinExpense, 999, DateTime(2026, 3, 7), cancelled: true),
     ];
     final r = finSeries(entries, w.buckets, FinStatKind.result);
-    expect(r[0], 600);
-    expect(r[2], -600);
-    expect(finSeries(entries, w.buckets, FinStatKind.expense)[2], 700);
-    expect(finSeries(entries, w.buckets, FinStatKind.income)[2], 100);
+    // перший стовпчик - грудень 2025
+    expect(r[1], 600);
+    expect(r[3], -600);
+    expect(finSeries(entries, w.buckets, FinStatKind.expense)[3], 700);
+    expect(finSeries(entries, w.buckets, FinStatKind.income)[3], 100);
     final cat = finSeries([_e(kFinExpense, 5, DateTime(2026, 1, 1), cat: 'a'), ...entries], w.buckets,
         FinStatKind.expense,
         where: (e) => e.categoryId == 'a');
-    expect(cat[0], 5);
-    expect(cat[2], 0);
+    expect(cat[1], 5);
+    expect(cat[3], 0);
   });
 
   test('межі ряду зі знаком можуть бути нижчими за нуль', () {

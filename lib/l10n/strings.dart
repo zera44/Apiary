@@ -1494,6 +1494,9 @@ abstract class AppStrings {
   String get basicsRoundField;
   String get basicsRoundFieldVoice;
   String get basicsParamsA;
+  List<String> get guideStats;
+  String get lessonStatsCategory;
+  String get offerStatsA;
   String get offerApiariesA;
   String get notifUnsavedTitle;
   String get notifUnsavedText;

@@ -1498,7 +1498,15 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
                           child: Text(tr.finNoOperations, style: TextStyle(color: AppColors.textMuted)))
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          children: _grouped(shown, summary: false)),
+                          children: _scoped
+                              ? [
+                                  TourTarget('stat-ops',
+                                      child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                                          children: _grouped(shown, summary: false))),
+                                  const LessonSlack(),
+                                ]
+                              : _grouped(shown, summary: false)),
             ),
           ]),
           const Positioned.fill(child: ScreenFrame()),

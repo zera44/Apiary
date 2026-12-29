@@ -18,6 +18,7 @@ import 'fin_style.dart';
 import 'fin_summary_card.dart';
 import 'common.dart';
 import 'theme.dart';
+import '../tutorial/guided.dart';
 
 /// Скільки гривень становлять усі перекази за період (кожен у валюті рахунку-джерела).
 double finTransfersTotal(
@@ -64,7 +65,7 @@ class _FinStatsViewState extends State<FinStatsView> {
   bool _loaded = false;
   int _seq = 0;
 
-  /// Де стоїть вікно точок (тижні, роки); null - біля найновішого.
+  /// Де стоїть вікно точок (місяці, тижні, роки); null - біля найновішого.
   int? _start;
 
   /// Найраніша дата з даними (межа гортання назад).
@@ -79,10 +80,27 @@ class _FinStatsViewState extends State<FinStatsView> {
     return w;
   }
 
+  /// Урок «Статистика»: «Назад» скасовує рівно те, що зробив дотик цього кроку.
+  late final bool _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+
+  Future<bool> _lessonBack(String key) async {
+    if (!mounted) return false;
+    if (key == 'stat-expense') _setKind(FinStatKind.result);
+    if (key == 'stat-top') setState(() => _picked = null);
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     _reload();
+  }
+
+  @override
+  void dispose() {
+    GuideHost.backHandlers.remove(_lessonBack);
+    super.dispose();
   }
 
   Future<void> _reload() async {
@@ -205,7 +223,7 @@ class _FinStatsViewState extends State<FinStatsView> {
     final stats = finControlStats(values, allowNegative: _kind == FinStatKind.result);
     final hasData = _entries.any((e) => !e.cancelled && !e.noStats);
     final blk = _loaded ? _block(inPeriod, sum, _verdict(w, values, stats, _kind)) : (head: <Widget>[], tail: <Widget>[]);
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+    return LessonCalmScroll(child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
       FinPeriodCard(
           sel: _sel,
           periods: const [FinPeriod.week, FinPeriod.month, FinPeriod.year, FinPeriod.custom],
@@ -230,8 +248,9 @@ class _FinStatsViewState extends State<FinStatsView> {
         const SizedBox(height: 8),
         ...blk.tail,
         if (widget.byAccount && _transfers.isNotEmpty) _transfersRow(),
+        const LessonSlack(),
       ],
-    ]);
+    ]));
   }
 
   /// Шкала «звичайного діапазону»: від найменшого до найбільшого звичайного
@@ -320,28 +339,30 @@ class _FinStatsViewState extends State<FinStatsView> {
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
       decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (_picked != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-            child: Text(_pickedName(),
-                key: const ValueKey('stat-picked'),
-                style: TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700)),
+        TourTarget('stat-chart', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (_picked != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+              child: Text(_pickedName(),
+                  key: const ValueKey('stat-picked'),
+                  style: TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700)),
+            ),
+          FinControlChart(
+            values: values,
+            labels: [for (final b in w.buckets) b.label],
+            stats: stats,
+            color: _lineColor,
+            signed: _kind == FinStatKind.result,
+            height: 150,
+            selected: w.selected == null ? const {} : {w.selected!},
+            onTap: (i) => _tapPoint(w, i),
           ),
-        FinControlChart(
-          values: values,
-          labels: [for (final b in w.buckets) b.label],
-          stats: stats,
-          color: _lineColor,
-          signed: _kind == FinStatKind.result,
-          height: 150,
-          selected: w.selected == null ? const {} : {w.selected!},
-          onTap: (i) => _tapPoint(w, i),
-        ),
+        ])),
         const SizedBox(height: 8),
-        Padding(
+        TourTarget('stat-gauge', child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: _typicalGauge(w, values, stats),
-        ),
+        )),
       ]),
     );
   }
@@ -354,17 +375,17 @@ class _FinStatsViewState extends State<FinStatsView> {
       // а під графіком - рядки категорій чи рахунків періоду
       return (
         head: [
-          FinSummaryCard(
+          TourTarget('stat-result', child: FinSummaryCard(
               income: sum.income,
               expense: sum.expense,
               showTotals: false,
               verdict: verdict,
               expanded: _summaryOpen,
-              onTap: () => setState(() => _summaryOpen = !_summaryOpen)),
+              onTap: () => setState(() => _summaryOpen = !_summaryOpen))),
           if (_summaryOpen) ...[
             const SizedBox(height: 8),
             _kindRow(FinStatKind.income, sum.income),
-            _kindRow(FinStatKind.expense, sum.expense),
+            TourTarget('stat-expense', child: _kindRow(FinStatKind.expense, sum.expense)),
           ],
         ],
         tail: widget.byAccount ? _accountResultRows(inPeriod) : _categoryResultRows(inPeriod),
@@ -471,17 +492,21 @@ class _FinStatsViewState extends State<FinStatsView> {
         ] else
           Opacity(
             opacity: _picked != null && _picked!.id != s.key ? 0.45 : 1,
-            child: FinSliceRow(
+            child: _topRow(s == slices.first, FinSliceRow(
                 key: ValueKey('cats-row-${s.key}'),
                 slice: s,
                 total: total,
                 cats: _cats,
                 expense: expense,
-                onTap: () => _tapCategory(s)),
+                onTap: () => _tapCategory(s))),
           ),
     ];
     return (head: [back, all.first], tail: all.sublist(1));
   }
+
+  /// Найбільша категорія - ціль уроку: перший дотик (стовпчики) і другий (операції) - різні кроки.
+  Widget _topRow(bool top, Widget row) =>
+      top ? TourTarget('stat-top', child: TourTarget('stat-top-again', child: row)) : row;
 
   bool _dimRest(Map<String?, double> by, List<FinSlice> slices) =>
       _picked != null && !finRestMembers(by, slices).any((m) => m.key == _picked!.id);

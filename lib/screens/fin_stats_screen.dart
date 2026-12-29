@@ -7,7 +7,9 @@ import '../ui/common.dart';
 import '../ui/fin_drawer.dart';
 import '../ui/fin_stats_view.dart';
 import '../ui/fin_style.dart';
+import '../ui/lesson_help_button.dart';
 import '../ui/nav_drawer.dart';
+import '../tutorial/guided.dart' show GuideHostState;
 
 /// Статистика фінансів: дві вкладки, «Категорії» й «Рахунки», з однією логікою -
 /// період, лінія результату (витрат, доходу) із середнім і межами нормальності,
@@ -23,7 +25,10 @@ class FinStatsScreen extends StatefulWidget {
 class _FinStatsScreenState extends State<FinStatsScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   // період спільний з «Фінансами» й «Операціями» на весь сеанс
-  final _sel = finSessionSelNoDay();
+  // (в уроці - свій, на цьому місяці: справжнього вибору не чіпаємо)
+  late final _sel = context.findAncestorStateOfType<GuideHostState>() == null
+      ? finSessionSelNoDay()
+      : FinPeriodSel(period: FinPeriod.month);
 
   /// Вкладка: 0 категорії, 1 рахунки.
   int _tab = 0;
@@ -38,6 +43,7 @@ class _FinStatsScreenState extends State<FinStatsScreen> {
           ScreenColumn(children: [
             TopBar(
                 title: tr.finStats,
+                help: LessonHelpButton(repo: widget.repo, lessonId: 'stats'),
                 onBack: () => Navigator.pop(context),
                 onTitleTap: () => _scaffoldKey.currentState?.openDrawer()),
             Padding(

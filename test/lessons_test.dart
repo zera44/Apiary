@@ -651,6 +651,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('урок «Статистика»: збиток, найбільша категорія, її покупки - і 100%', (tester) async {
+    await phone(tester);
+    await openTutorial(tester);
+    await startGuided(tester, 'Статистика');
+    Finder tour(String n) => find.byWidgetPredicate((w) => w is TourTarget && w.name == n);
+    Future<void> tap(String t) async {
+      await tester.tap(tour(t).last);
+      await settle(tester, 10);
+    }
+
+    await tap('fin-menu');
+    await tap('nav-fin-stats');
+    // репліка - про те, що на екрані: збиток, нижче за звичайне
+    expect(find.text('Збиток'), findsOneWidget);
+    expect(find.descendant(of: tour('stat-result'), matching: find.textContaining('Нижче за звичайне')), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await next(tester);
+    }
+    await tap('stat-expense');
+    expect(find.descendant(of: tour('stat-top'), matching: find.text('Ліки')), findsOneWidget);
+    await tap('stat-top');
+    expect(find.byKey(const ValueKey('stat-picked')), findsOneWidget);
+    await next(tester);
+    await tap('stat-top-again');
+    expect(find.descendant(of: tour('stat-ops'), matching: find.textContaining('Ліки')), findsNWidgets(2));
+    await next(tester);
+    await tester.tap(find.textContaining('Завершити').last);
+    await settle(tester, 10);
+    expect(await tester.runAsync(() => repo.getMeta('lesson_stats_done')), '1');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('урок «Фінанси»: форма не стрибає - ціль ціла між шапкою й карткою, без зайвої прокрутки', (tester) async {
     await phone(tester, const Size(360, 800));
     final ratio = tester.view.devicePixelRatio;
@@ -1013,6 +1045,7 @@ void main() {
       20: (t) => t.enterText(find.byKey(const ValueKey('fin-sum')), '500'),
       24: (t) => save(t, 'fin-op-save'),
     },
+    'Статистика': {},
     'ШІ-помічник': {},
     'Налаштування': {
       5: (t) => t.tap(tour('settings-notifications')),

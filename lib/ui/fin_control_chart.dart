@@ -73,6 +73,7 @@ class FinControlChart extends StatelessWidget {
       }
       final scroll = width > box.maxWidth;
       final painter = _ChartPainter(
+          font: DefaultTextStyle.of(context).style.fontFamily,
           labelScale: scroll ? scale : 1,
           values: values,
           labels: labels,
@@ -131,7 +132,11 @@ class _ChartPainter extends CustomPainter {
 
   /// Множник розміру підписів (великий шрифт - як текст застосунку).
   final double labelScale;
+
+  /// Шрифт підписів - як у решти тексту.
+  final String? font;
   _ChartPainter({
+    this.font,
     this.labelScale = 1,
     required this.values,
     required this.labels,
@@ -162,7 +167,8 @@ class _ChartPainter extends CustomPainter {
   }
 
   void _text(Canvas c, String s, Offset at, TextStyle st, {bool centered = true, bool right = false}) {
-    final tp = TextPainter(text: TextSpan(text: s, style: st), textDirection: TextDirection.ltr)
+    final tp = TextPainter(
+        text: TextSpan(text: s, style: st.copyWith(fontFamily: font)), textDirection: TextDirection.ltr)
       ..layout();
     final double dx = centered ? -tp.width / 2 : (right ? -tp.width : 0.0);
     tp.paint(c, at + Offset(dx, -tp.height / 2));
@@ -276,7 +282,7 @@ class _ChartPainter extends CustomPainter {
       final tp = TextPainter(
           text: TextSpan(
               text: uah(values[i]),
-              style: TextStyle(color: bg, fontSize: 12, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: bg, fontFamily: font, fontSize: 12, fontWeight: FontWeight.w700)),
           textDirection: TextDirection.ltr)
         ..layout();
       final bw = tp.width + 16, bh = tp.height + 8;

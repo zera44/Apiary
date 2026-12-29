@@ -62,7 +62,7 @@ class TutorialScreen extends StatefulWidget {
   /// («Пізніше»; урок відкриває плитка в ободку), поки його не пройдено; після «Моїх пасік» - «Групи показників».
   final bool offerApiaries;
 
-  /// Одразу ця пропозиція ('apiaries' / 'params') - для знімків перевірки вигляду.
+  /// Одразу ця пропозиція ('apiaries' / 'params' / 'stats') - для знімків перевірки вигляду.
   final String? offer;
   const TutorialScreen(
       {super.key,
@@ -142,7 +142,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
   }
 
   /// Розгорнутий розділ «Навчання» (rounds / settings / modules); null - усі згорнуті.
-  String? _openSection = 'rounds';
+  late String? _openSection = widget.offer == 'stats' ? 'modules' : 'rounds';
 
   /// Відсотки проходження уроків (id -> 0..100).
   final Map<String, int> _progress = {};
@@ -529,6 +529,13 @@ class _TutorialScreenState extends State<TutorialScreen> {
       if (mounted && def.id == 'apiaries' && (_progress['apiaries'] ?? 0) >= 100 && (_progress['params'] ?? 0) < 100) {
         setState(() => _offer = 'params');
       }
+      // «Фінанси» пройдено - далі «Статистика»: куди йдуть записані гроші
+      if (mounted && def.id == 'finance' && (_progress['finance'] ?? 0) >= 100 && (_progress['stats'] ?? 0) < 100) {
+        setState(() {
+          _openSection = 'modules';
+          _offer = 'stats';
+        });
+      }
     }
   }
 
@@ -709,7 +716,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         ])),
                     section('modules', tr.tutorialGroupModules, [for (final g in mods) g.id], () => Column(children: [
                           grid([
-                            for (final g in mods) guided(g),
+                            for (final g in mods) guided(g, ring: _offer == g.id),
                             if (widget.realRepo != null) _AddModuleTile(repo: widget.realRepo!),
                           ]),
                           Padding(
@@ -756,6 +763,12 @@ class _TutorialScreenState extends State<TutorialScreen> {
                       ? [
                           TextSpan(text: tr.offerApiariesA),
                           GuideBubble.highlight(tr.quoted(tr.myApiaries)),
+                          const TextSpan(text: '.'),
+                        ]
+                      : _offer == 'stats'
+                      ? [
+                          TextSpan(text: tr.offerStatsA),
+                          GuideBubble.highlight(tr.quoted(tr.finStats)),
                           const TextSpan(text: '.'),
                         ]
                       : [

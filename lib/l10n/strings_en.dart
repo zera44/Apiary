@@ -3128,6 +3128,24 @@ class AppStringsEn extends AppStrings {
   @override
   String get offerApiariesA => 'Did you know you can add more apiaries? No? Take ';
   @override
+  List<String> get guideStats => const [
+        'There is less money. Let\'s find out why! Open the [“≡ Finances”] menu.',
+        'Choose [“Statistics”].',
+        '[A loss]: more went out this month than came in.',
+        'One [bar] is one month. The last one went down.',
+        'The line is your average month. [The dot] is this one: it is at the very edge, so it is unusual.',
+        'What was the money spent on? Tap [“Expenses”].',
+        'Most went on [“Medicine”]. Tap it.',
+        'Now the bars show only [“Medicine”]. See the jump?',
+        'Tap [“Medicine”] again to see every purchase.',
+        'Here is the reason: [two big purchases]!',
+        'Now you know where the money goes. Look in here every month!',
+      ];
+  @override
+  String get lessonStatsCategory => 'Medicine';
+  @override
+  String get offerStatsA => 'The money is recorded. But where does it go? Take ';
+  @override
   String get basicsParamsA => 'Missing some parameters? You can add them. Take the lesson ';
   @override
   String get openLesson => 'Start';

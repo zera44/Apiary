@@ -150,6 +150,11 @@ const kModuleLesson = <AppModule, String>{
   AppModule.qr: 'qr',
 };
 
+/// Ще уроки модулів (крім головного з [kModuleLesson]): id уроку -> модуль.
+const kExtraModuleLessons = <String, AppModule>{
+  'stats': AppModule.fin,
+};
+
 /// Розділ меню ([kSectionLessons]-ключ) -> модуль, якому він належить.
 const kSectionModule = <String, AppModule>{
   'stock': AppModule.stock,
@@ -169,7 +174,7 @@ AppModule? lessonModule(String lessonId) {
   for (final e in kModuleLesson.entries) {
     if (e.value == lessonId) return e.key;
   }
-  return null;
+  return kExtraModuleLessons[lessonId];
 }
 
 /// Урок показується: це урок ядра або його модуль встановлено.

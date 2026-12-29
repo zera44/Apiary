@@ -11,6 +11,7 @@ import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
+import 'package:apiary/screens/fin_stats_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/services/receipt_ocr.dart';
@@ -447,6 +448,7 @@ void main() {
       AssistantSlot.shown.value = false;
       for (final (name, w) in <(String, Widget)>[
         ('help_7_finance_wide', FinanceScreen(repo: repo)),
+        ('help_9_stats', FinStatsScreen(repo: repo)),
         ('help_8_fin_add', FinAddScreen(repo: repo)),
       ]) {
         await tester.pumpWidget(const SizedBox());
@@ -593,6 +595,33 @@ void main() {
       await snap(tester, 'set_11_own');
       await nextGuided(tester);
       await snap(tester, 'set_12_save');
+    });
+
+    testWidgets('$tag урок «Статистика»: усі кроки й пропозиція', (tester) async {
+      size = s;
+      await phone(tester);
+      await tester.pumpWidget(wrap(TutorialScreen(realRepo: repo, offer: 'stats')));
+      await settle(tester, 12);
+      await snap(tester, 'stats_offer');
+      await openTutorial(tester);
+      await openSectionWith(tester, 'Статистика');
+      await tester.ensureVisible(find.text('Статистика').last);
+      await tester.tap(find.text('Статистика').last);
+      await settle(tester, 12);
+      for (var i = 0; i < 11; i++) {
+        final host = tester.state<GuideHostState>(find.byType(GuideHost));
+        expect(host.step, i);
+        final step = host.current;
+        await snap(tester, 'stats_${i.toString().padLeft(2, '0')}');
+        if (step.done) break;
+        if (step.tap) {
+          await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == step.target).last);
+        } else {
+          await nextGuided(tester);
+        }
+        await settle(tester, 12);
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('$tag урок «Фінанси»: усі кроки', (tester) async {

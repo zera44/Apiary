@@ -130,7 +130,7 @@ void main() {
   }
 
   final scale = double.tryParse(Platform.environment['SCALE'] ?? '') ?? 1.0;
-  for (final title in ['Мої пасіки', 'QR-код', 'Склад', 'Фінанси', 'ШІ-помічник', 'Налаштування', 'Зворотний зв\'язок']) {
+  for (final title in ['Мої пасіки', 'QR-код', 'Склад', 'Фінанси', 'Статистика', 'ШІ-помічник', 'Налаштування', 'Зворотний зв\'язок']) {
     testWidgets('аудит: $title', (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       AppTextScale.value.value = scale;

@@ -217,6 +217,50 @@ List<GuideStep> _feedbackSteps() {
   ];
 }
 
+/// «Куди поділися гроші?»: місяць у мінусі - людина сама доходить до причини (дві великі закупівлі
+/// ліків), а екран статистики вивчає по дорозі. Лише дотики, вписувати нічого.
+List<GuideStep> _statsSteps() {
+  final t = tr.guideStats;
+  return [
+    GuideStep.tap('fin-menu', _t(t, 0), pic: LessonPic.thinking),
+    GuideStep.tap('nav-fin-stats', _t(t, 1), pic: LessonPic.thinking),
+    GuideStep.look(_t(t, 2), target: 'stat-result', pic: LessonPic.surprised),
+    GuideStep.look(_t(t, 3), target: 'stat-chart', pic: LessonPic.professor),
+    GuideStep.look(_t(t, 4), target: 'stat-gauge', pic: LessonPic.professor),
+    GuideStep.tap('stat-expense', _t(t, 5), pic: LessonPic.scheming),
+    GuideStep.tap('stat-top', _t(t, 6), pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 7), target: 'stat-chart', pic: LessonPic.surprised),
+    GuideStep.tap('stat-top-again', _t(t, 8), pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 9), target: 'stat-ops', pic: LessonPic.professor),
+    GuideStep.done(_t(t, 10), pic: LessonPic.smile),
+  ];
+}
+
+/// Рік роботи: щомісяця прибуток, а цього місяця - дві великі закупівлі ліків, тож збиток.
+Future<void> _seedStats(Repository repo) async {
+  final now = DateTime.now();
+  final account = await repo.defaultFinAccountId();
+  final exp = await repo.listFinCategories(kind: kFinExpense);
+  final inc = await repo.listFinCategories(kind: kFinIncome);
+  String cat(String name, int i) => exp.where((c) => c.name == name).firstOrNull?.id ?? exp[i].id;
+  final feed = cat('Корми', 0), meds = cat('Ліки', 1), road = cat('Дорога', 3);
+  // готові категорії названі українською: в англійському уроці - так, як у репліці
+  await repo.updateFinCategory(meds, name: tr.lessonStatsCategory);
+  if (inc.isNotEmpty) await repo.updateFinCategory(inc.first.id, name: tr.lessonFinIncome);
+  // [ago] місяців тому; цього місяця - не пізніше за сьогодні
+  DateTime day(int ago, int d) => DateTime(now.year, now.month - ago, ago == 0 && d > now.day ? now.day : d);
+  Future<void> op(String kind, String? c, double sum, DateTime at) =>
+      repo.addFinOp(kind: kind, categoryId: c, amount: sum, date: at, accountId: account);
+  for (var i = 11; i >= 0; i--) {
+    await op(kFinIncome, inc.firstOrNull?.id, i == 0 ? 3200 : 2600 + (i * 7 % 5) * 150, day(i, 3));
+    await op(kFinExpense, feed, 500 + (i * 3 % 4) * 60, day(i, 5));
+    await op(kFinExpense, road, 250 + (i * 5 % 3) * 40, day(i, 8));
+    if (i > 0) await op(kFinExpense, meds, 200 + (i * 2 % 3) * 50, day(i, 10));
+  }
+  await op(kFinExpense, meds, 1600, day(0, 10));
+  await op(kFinExpense, meds, 2100, day(0, 10));
+}
+
 /// Чисті фінанси: «Готівка» й готові категорії. Витрат - чотири (без останньої): створена в уроці
 /// стає п'ятою, і її видно на екрані операції одразу, а не за «Більше».
 Future<void> _seedFinance(Repository repo) async {
@@ -263,6 +307,16 @@ List<GuidedLesson> get kGuidedLessons => [
         steps: _financeSteps,
         start: (repo) async {
           await _seedFinance(repo);
+          return FinanceScreen(repo: repo);
+        },
+      ),
+      GuidedLesson(
+        id: 'stats',
+        title: () => tr.finStats,
+        image: 'assets/guide/beekeeper_thinking.webp',
+        steps: _statsSteps,
+        start: (repo) async {
+          await _seedStats(repo);
           return FinanceScreen(repo: repo);
         },
       ),
