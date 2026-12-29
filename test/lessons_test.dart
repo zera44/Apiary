@@ -384,7 +384,7 @@ void main() {
     expect(find.text('Далі'), findsNothing);
     await tester.tap(find.text('Переоблік'));
     await settle(tester);
-    await tester.tap(find.text('Списком'));
+    await tester.tap(find.byKey(const ValueKey('stock-view-list')));
     await settle(tester);
     expect(find.text('Зберегти переоблік'), findsOneWidget);
     expect(find.textContaining('Впиши, скільки є'), findsOneWidget, reason: said(tester));
@@ -648,6 +648,69 @@ void main() {
     // справжніх фінансів урок не зачепив
     expect(await tester.runAsync(() => repo.listFinEntries(from: DateTime(2000), to: DateTime(2100))), isEmpty);
     expect((await tester.runAsync(() => repo.listFinAccounts()))!.where((a) => a.name == 'Картка'), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('урок «Фінанси»: форма не стрибає - ціль ціла між шапкою й карткою, без зайвої прокрутки', (tester) async {
+    await phone(tester, const Size(360, 800));
+    final ratio = tester.view.devicePixelRatio;
+    // панель навігації телефона
+    tester.view.padding = FakeViewPadding(bottom: 44 * ratio);
+    tester.view.viewPadding = FakeViewPadding(bottom: 44 * ratio);
+    addTearDown(tester.view.reset);
+    await openTutorial(tester);
+    await startGuided(tester, 'Фінанси');
+    Finder tour(String n) => find.byWidgetPredicate((w) => w is TourTarget && w.name == n);
+    Rect card() => tester.getRect(find.byType(LessonCard).last);
+    double scrolled(String form) => tester
+        .state<ScrollableState>(find.descendant(of: tour(form), matching: find.byType(Scrollable)).first)
+        .position
+        .pixels;
+    Future<void> tap(String t) async {
+      await tester.tap(tour(t).last);
+      await settle(tester, 10);
+    }
+
+    Future<void> keyboard(bool on) async {
+      tester.view.viewInsets = FakeViewPadding(bottom: on ? 280 * ratio : 0);
+      await settle(tester, 10);
+    }
+
+    await tap('fin-menu');
+    // картка - одразу над «+», відступ панелі навігації не рахується двічі
+    await tap('nav-fin-accounts');
+    expect(card().bottom, closeTo(tester.getRect(tour('fin-acc-add')).top - 8, 2));
+    await tap('fin-acc-add');
+    await keyboard(true);
+    await tester.enterText(find.byKey(const ValueKey('fin-account-name')), 'Картка');
+    await settle(tester, 10);
+    // курсор уже в сумі, поле - цілим над карткою
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('fin-account-sum'))).focusNode!.hasFocus, isTrue);
+    expect(tester.getRect(tour('fin-acc-sum')).bottom, lessThanOrEqualTo(card().top));
+    await keyboard(false);
+    expect(scrolled('fin-acc-form'), 0, reason: 'клавіатури немає - форма знову з початку');
+    await tester.enterText(find.byKey(const ValueKey('fin-account-sum')), '1000');
+    await settle(tester, 10);
+    await tester.tap(find.descendant(of: tour('fin-acc-save'), matching: find.byType(PillButton)).last);
+    await settle(tester, 10);
+    await tap('fin-accounts-menu');
+    await tap('nav-fin-categories');
+    await tap('fin-cat-add');
+    await tester.enterText(find.byKey(const ValueKey('fin-category-name')), 'Вощина');
+    await settle(tester, 10);
+    await tester.tap(find.descendant(of: tour('fin-cat-save'), matching: find.byType(PillButton)).last);
+    await settle(tester, 10);
+    await next(tester);
+    await tap('fin-add');
+    await tap('fin-seg-income');
+    await keyboard(true);
+    await tester.enterText(find.byKey(const ValueKey('fin-sum')), '2000');
+    await keyboard(false);
+    // «Рахунок»: ободок (5) не заходить на шапку
+    expect(step(tester), 15, reason: said(tester));
+    final head = tester.getRect(find.descendant(of: tour('fin-op-form'), matching: find.byType(TopBar)));
+    expect(TourTarget.shapeOf('fin-account')!.$1.top - 5, greaterThanOrEqualTo(head.bottom));
+    expect(scrolled('fin-op-form'), 0);
     expect(tester.takeException(), isNull);
   });
 

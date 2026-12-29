@@ -369,7 +369,7 @@ void main() {
     await next(tester);
     await tester.tap(find.text('Переоблік'));
     await settle(tester);
-    await tester.tap(find.text('Списком'));
+    await tester.tap(find.byKey(const ValueKey('stock-view-list')));
     await settle(tester);
     expect(find.text('Зберегти переоблік'), findsOneWidget);
     expect(find.textContaining('Впиши, скільки є'), findsOneWidget, reason: said(tester));

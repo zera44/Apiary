@@ -6,6 +6,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../icons/app_icons.dart';
+import '../tutorial/guided.dart' show LessonCalmScroll;
 import 'lesson_help_button.dart';
 import 'icons.dart';
 import 'theme.dart';
@@ -725,7 +726,7 @@ class TopBar extends StatelessWidget {
     }
     if (help != null && onTitleTap != null && free < 0) {
       return Column(mainAxisSize: MainAxisSize.min, children: [
-        _row(height, right, null),
+        _row(height, right, null, chevron: free + LessonHelpButton.width >= 24),
         Align(
           alignment: Alignment.centerRight,
           child: Padding(padding: const EdgeInsets.only(right: 14), child: help),
@@ -1347,7 +1348,8 @@ class _HoneyRingState extends State<HoneyRing> {
   }
 
   void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
+        // у формі уроку список на місце ставить сам урок - одним рухом
+        if (mounted && !LessonCalmScroll.of(context)) {
           Scrollable.ensureVisible(context,
               alignment: 0.5, duration: const Duration(milliseconds: 250));
         }

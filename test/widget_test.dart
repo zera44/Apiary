@@ -810,7 +810,7 @@ void main() {
     }))!;
     await tester.pumpWidget(wrap(StockScreen(repo: repo, initialTab: StockOp.inventory)));
     await settle(tester);
-    await tester.tap(find.text('Списком'));
+    await tester.tap(find.byKey(const ValueKey('stock-view-list')));
     await settle(tester);
     expect(find.text('За обліком: 5 кг'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '5'), '4');

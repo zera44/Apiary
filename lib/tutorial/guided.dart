@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -298,6 +299,36 @@ class TourTarget extends StatefulWidget {
     }
   }
 
+  /// Ціль [name] - у формі зі спокійною прокруткою ([LessonCalmScroll]).
+  static bool isCalm(String name) => _currentOf(name) != null && LessonCalmScroll.of(_currentOf(name)!);
+
+  static BuildContext? _currentOf(String name) {
+    for (final t in _all) {
+      if (t.widget.name != name || !t.mounted) continue;
+      if (ModalRoute.of(t.context)?.isCurrent ?? true) return t.context;
+    }
+    return null;
+  }
+
+  /// Форма: одним плавним рухом стати так, щоб ціль [name] була цілою між шапкою й карткою
+  /// ([limit]), а прокручено було якнайменше (вміщується без прокрутки - форма знову з початку).
+  static void settle(String name, double limit) {
+    final context = _currentOf(name);
+    final sc = context == null ? null : _scroller(context);
+    final box = context?.findRenderObject();
+    final view = sc?.context.findRenderObject();
+    if (sc == null || box is! RenderBox || view is! RenderBox || !box.hasSize || !view.hasSize) return;
+    final pos = sc.position;
+    final r = box.localToGlobal(Offset.zero) & box.size;
+    final viewTop = view.localToGlobal(Offset.zero).dy;
+    final need = pos.pixels + r.bottom + 8 - limit;
+    // ободок не заходить на шапку
+    final most = pos.pixels + r.top - viewTop - 8;
+    final to = (need < most ? need : most).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    if ((to - pos.pixels).abs() < 1) return;
+    unawaited(pos.animateTo(to, duration: const Duration(milliseconds: 260), curve: Curves.easeInOutCubic));
+  }
+
   /// Ціль [name] у прокрутці - прокрутити якнайвище: її верх - на [above] під верхом
   /// списку (розкритий розділ меню: пункт розділу й усі його підрозділи видно одразу).
   static void scrollToTop(String name, {double above = 0}) {
@@ -368,6 +399,18 @@ class TourRing extends StatelessWidget {
           valueListenable: GuideHost.ringTarget,
           builder: (_, t, c) => HoneyRing(on: t == name, radius: radius, child: c!),
           child: child));
+}
+
+/// Форма уроку, що не смикається: поки їде клавіатура чи відкривається екран, список стоїть, а тоді
+/// один раз плавно стає на місце ([TourTarget.settle]). Ставити навколо списку форми.
+class LessonCalmScroll extends StatelessWidget {
+  final Widget child;
+  const LessonCalmScroll({super.key, required this.child});
+
+  static bool of(BuildContext context) => context.findAncestorWidgetOfExactType<LessonCalmScroll>() != null;
+
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 /// Урок-екскурсія, вільний крок (форма): торкатися можна лише [name] - того, про що репліка;
@@ -488,6 +531,11 @@ class GuideHostState extends State<GuideHost>
   /// Для якого кроку й висоти картки ціль уже виводили; скільки кадрів ще стежити.
   String? _scrollKey;
   int _scrollFrames = 0;
+
+  /// Форма ([LessonCalmScroll]): ще не поставлена на місце; відколи картка й ціль стоять нерухомо.
+  bool _calmPending = false;
+  String? _calmKey;
+  Duration _calmSince = Duration.zero;
 
   /// Стан на початку кожного кроку: скільки екранів, чи відкрито меню, шрифт.
   final _at = <int, ({int routes, bool drawer, double scale})>{};
@@ -623,8 +671,18 @@ class GuideHostState extends State<GuideHost>
       if (key != _scrollKey) {
         _scrollKey = key;
         _scrollFrames = 20;
+        _calmPending = true;
       }
-      if (s.target != null && card > 0 && _scrollFrames > 0) {
+      if (s.target != null && card > 0 && TourTarget.isCalm(s.target!)) {
+        final at = '$key:${TourTarget.rectOf(s.target!)?.top.round()}';
+        if (at != _calmKey) {
+          _calmKey = at;
+          _calmSince = now;
+        } else if (_calmPending && now - _calmSince > const Duration(milliseconds: 90)) {
+          _calmPending = false;
+          TourTarget.settle(s.target!, card);
+        }
+      } else if (s.target != null && card > 0 && _scrollFrames > 0) {
         _scrollFrames--;
         // підрозділ меню («Загальне»): рядок «Налаштування» - угорі списку, підрозділи під ним
         if (s.target!.startsWith('nav-set-')) {
@@ -786,7 +844,7 @@ class GuideHostState extends State<GuideHost>
           onFinish: _exit,
           finishHint: _exitHint && _step == 0,
           // «Назад» - з другого кроку: повертає крок разом із тим, що він відкрив
-          onBack: _step > 0 ? _back : null, bottomInset: _bar > 0 ? _bar - kToggleLessonBottom + 8 : 0),
+          onBack: _step > 0 ? _back : null, bottomInset: math.max(0, _bar - pad.bottom - kToggleLessonBottom + 8)),
     );
     return PopScope(
       canPop: false,

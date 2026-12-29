@@ -675,6 +675,27 @@ class _FinanceScreenState extends State<FinanceScreen> {
     }
   }
 
+  /// Кнопка чека в шапці: кружечок 44, зона дотику 48.
+  /// Кружечок 44, зона дотику 48.
+  Widget _receiptButton() => Tooltip(
+        message: tr.scanReceipt,
+        child: TapZone(
+          label: tr.scanReceipt,
+          onTap: _scanReceipt,
+          child: Material(
+            color: AppColors.roundBtn,
+            shape: const CircleBorder(),
+            child: InkWell(
+              key: const ValueKey('fin-receipt-camera'),
+              customBorder: const CircleBorder(),
+              onTap: _scanReceipt,
+              child: SizedBox.square(
+                  dimension: 44, child: Icon(TablerIcons.camera, size: 24, color: AppColors.create)),
+            ),
+          ),
+        ),
+      );
+
   /// Фото чека з шапки: камера, а далі - «Нова операція» з уже розпізнаним чеком.
   Future<void> _scanReceipt() async {
     final path = await shootReceipt(context, camera: true);
@@ -914,27 +935,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               help: LessonHelpButton(repo: repo, lessonId: 'finance'),
               trailingWidth: 48,
-              trailing: TourTarget('fin-receipt', child: Tooltip(
-                message: tr.scanReceipt,
-                // кружечок 44, зона дотику 48
-                child: TapZone(
-                  label: tr.scanReceipt,
-                  onTap: _scanReceipt,
-                  child: Material(
-                    color: AppColors.roundBtn,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _scanReceipt,
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Icon(TablerIcons.camera, size: 24, color: AppColors.create),
-                      ),
-                    ),
-                  ),
-                ),
-              )),
+              // чек - лише камерою: галереї у «Фінансах» немає
+              trailing: TourTarget('fin-receipt', child: _receiptButton()),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

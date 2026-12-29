@@ -782,7 +782,7 @@ class AppStringsEn extends AppStrings {
         'Tap [“Save”].',
         'Arrival recorded! The balance went up.',
         'Once a season check the balances. Tap [“Stocktaking”].',
-        'Tap [“As a list”] - all items at once.',
+        'Tap the [list] icon on top - all items at once.',
         'Enter what you actually have and tap “Save stocktaking”.',
         'An expense in “Finances” with the “Items” tile records the stock arrival by itself.',
       ];
@@ -1417,15 +1417,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get stockInOut => 'Arrivals and write-offs';
   @override
-  String get oneByOne => 'One by one';
-  @override
   String get stockViewTiles => 'Tiles';
   @override
   String get stockViewList => 'List';
   @override
   String get stockNothingFound => 'Nothing found';
-  @override
-  String get asList => 'As a list';
   @override
   String get stockNoItems => 'No stock items yet.';
   @override
@@ -1876,10 +1872,6 @@ class AppStringsEn extends AppStrings {
       'Photograph the receipt straight, in good light. All items will go into the table below.';
   @override
   String get receiptPhoto => 'Photograph a receipt';
-  @override
-  String get photoFromGallery => 'Choose a photo from the gallery';
-  @override
-  String get orFromGallery => 'or choose from the gallery';
   @override
   String get transferFromAccount => 'Transfer from account';
   @override

@@ -52,7 +52,7 @@ List<GuideStep> _stockSteps() {
     GuideStep.free(_t(t, 13), target: 'stock-move-save', waitFor: 'stock-received', form: 'stock-move-form'),
     GuideStep.look(_t(t, 14), target: 'stock-tile-0', pic: LessonPic.smile),
     GuideStep.tap('stock-tab-inventory', _t(t, 15), pic: LessonPic.thinking),
-    GuideStep.tap('stock-mode-list', _t(t, 16), pic: LessonPic.thinking),
+    GuideStep.tap('stock-view-list', _t(t, 16), pic: LessonPic.thinking),
     // без виділення: просто пояснення й «Далі»
     GuideStep.look(_t(t, 17), pic: LessonPic.thinking),
     GuideStep.done(_t(t, 18), pic: LessonPic.laptop),

@@ -234,7 +234,7 @@ void main() {
     });
     testWidgets('Склад: ревізія списком - шрифт $scale', (tester) async {
       await open(tester, StockScreen(repo: repo, initialTab: StockOp.inventory), scale);
-      await tapTarget(tester, 'stock-mode-list');
+      await tapTarget(tester, 'stock-view-list');
       check(tester, 'Ревізія списком', scale);
       tester.takeException();
     });

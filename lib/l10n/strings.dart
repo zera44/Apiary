@@ -660,8 +660,6 @@ abstract class AppStrings {
   String byRecords(String amount);
   String get actually;
   String get stockInOut;
-  String get oneByOne;
-  String get asList;
   String get stockViewTiles;
   String get stockViewList;
   String get stockNothingFound;
@@ -880,8 +878,6 @@ abstract class AppStrings {
   String get receiptReading;
   String get receiptPhotoHint;
   String get receiptPhoto;
-  String get photoFromGallery;
-  String get orFromGallery;
   String get transferFromAccount;
   String get transferToAccount;
   String get aiAssistant;

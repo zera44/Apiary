@@ -127,7 +127,7 @@ class _FinCategoryScreenState extends State<FinCategoryScreen> {
                 title: _editing ? tr.category : tr.categoryNew,
                 onBack: () => Navigator.pop(context)),
             Expanded(
-              child: ListView(padding: const EdgeInsets.only(bottom: 12), children: [
+              child: LessonCalmScroll(child: ListView(padding: const EdgeInsets.only(bottom: 12), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(children: [
@@ -210,7 +210,7 @@ class _FinCategoryScreenState extends State<FinCategoryScreen> {
                     ),
                   ),
                 const LessonSlack(),
-              ]),
+              ])),
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(16, _inLesson ? kLessonButtonGap : 4, 16, 16),

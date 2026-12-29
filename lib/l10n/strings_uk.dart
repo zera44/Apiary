@@ -785,7 +785,7 @@ class AppStringsUk extends AppStrings {
         'Натисни [«Зберегти»].',
         'Прихід записано! Залишок зріс.',
         'Раз на сезон звір залишки. Натисни [«Переоблік»].',
-        'Натисни [«Списком»] - усі позиції одразу.',
+        'Натисни значок [списку] вгорі - усі позиції одразу.',
         'Впиши, скільки є насправді, і натисни «Зберегти переоблік».',
         'Витрата у «Фінансах» з плиткою «Товари» сама робить прихід на склад.',
       ];
@@ -1421,15 +1421,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get stockInOut => 'Прихід і списання';
   @override
-  String get oneByOne => 'По одному';
-  @override
   String get stockViewTiles => 'Плитки';
   @override
   String get stockViewList => 'Список';
   @override
   String get stockNothingFound => 'Нічого не знайдено';
-  @override
-  String get asList => 'Списком';
   @override
   String get stockNoItems => 'Ще немає жодної номенклатури.';
   @override
@@ -1878,10 +1874,6 @@ class AppStringsUk extends AppStrings {
       'Сфотографуй чек рівно, при гарному світлі. Усі позиції потраплять у таблицю нижче.';
   @override
   String get receiptPhoto => 'Сфотографувати чек';
-  @override
-  String get photoFromGallery => 'Обрати фото з галереї';
-  @override
-  String get orFromGallery => 'або обрати з галереї';
   @override
   String get transferFromAccount => 'Переказати з рахунку';
   @override

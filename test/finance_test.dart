@@ -892,14 +892,22 @@ void main() {
       expect(f.focusNode.hasFocus, isFalse);
     });
 
-    testWidgets('камера й галерея - вгорі праворуч, великої кнопки чека немає', (tester) async {
+    testWidgets('головна фінансів: угорі праворуч лише камера, галереї немає', (tester) async {
+      await open(tester, FinanceScreen(repo: repo));
+      final cam = tester.getCenter(find.byKey(const ValueKey('fin-receipt-camera')));
+      expect(find.byIcon(TablerIcons.photo), findsNothing);
+      expect(cam.dy, lessThan(80));
+      expect(cam.dx, greaterThan(tester.getSize(find.byType(Scaffold).last).width - 80));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('нова операція: лише камера вгорі праворуч, галереї й великої кнопки чека немає', (tester) async {
       await open(tester, FinAddScreen(repo: repo));
       final cam = tester.getCenter(find.byKey(const Key('fin-scan-receipt')));
-      final gal = tester.getCenter(find.byKey(const Key('fin-scan-gallery')));
+      expect(find.byTooltip('З галереї'), findsNothing);
       final size = tester.getSize(find.byType(Scaffold).last);
       expect(cam.dy, lessThan(80), reason: 'у шапці');
-      expect(gal.dx, greaterThan(size.width - 80), reason: 'галерея - скраю праворуч');
-      expect(cam.dx, lessThan(gal.dx));
+      expect(cam.dx, greaterThan(size.width - 80), reason: 'скраю праворуч');
       expect(find.text('Сфотографувати чек'), findsNothing);
       expect(find.text('або обрати з галереї'), findsNothing);
       expect(find.text('Вчора'), findsOneWidget);
@@ -932,7 +940,6 @@ void main() {
           expect(find.text('Додати'), findsOneWidget);
           expect(tester.getBottomLeft(find.text('Додати')).dy, lessThanOrEqualTo(e.value.height));
           expect(find.byKey(const Key('fin-scan-receipt')), findsOneWidget);
-          expect(find.byKey(const Key('fin-scan-gallery')), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
       }

@@ -473,6 +473,8 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
   bool _inLesson = false, _nameWrong = false, _sumWrong = false;
   bool get _nameDone => FinLesson.same(_name.text, tr.lessonFinAccount);
   bool get _sumDone => parseAmount(_sum.text) == FinLesson.start;
+  final _nameFocus = FocusNode();
+  final _sumFocus = FocusNode();
 
   @override
   void initState() {
@@ -500,6 +502,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
         _name.clear();
         _nameWrong = false;
       });
+      _nameFocus.requestFocus();
     }
     return false;
   }
@@ -507,7 +510,8 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
   void _nameTyped(String v) {
     if (!_inLesson) return;
     setState(() => _nameWrong = !FinLesson.begins(v, tr.lessonFinAccount));
-    if (_nameDone) FocusScope.of(context).unfocus(); // далі - сума
+    // далі - сума: клавіатура не ховається й не вискакує знову, лише міняється на цифри
+    if (_nameDone) _sumFocus.requestFocus();
   }
 
   void _sumTyped(String v) {
@@ -531,6 +535,8 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
   @override
   void dispose() {
     GuideHost.backHandlers.remove(_lessonBack);
+    _nameFocus.dispose();
+    _sumFocus.dispose();
     _name.dispose();
     _sum.dispose();
     super.dispose();
@@ -614,7 +620,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                   title: _editing ? tr.finAccount : tr.finAccountNew,
                   onBack: () => Navigator.pop(context)),
               Expanded(
-                child: ListView(
+                child: LessonCalmScroll(child: ListView(
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.only(bottom: 12),
                     children: [
@@ -632,6 +638,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                               field: (label) => TextField(
                                 key: const ValueKey('fin-account-name'),
                                 controller: _name,
+                                focusNode: _nameFocus,
                                 autofocus: _inLesson && widget.lessonSum == null,
                                 style: TextStyle(color: AppColors.text, fontSize: 16),
                                 textCapitalization: TextCapitalization.sentences,
@@ -660,6 +667,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                         child: LessonLock('fin-acc-sum', child: TourRing('fin-acc-sum', radius: 12, child: TextField(
                           key: const ValueKey('fin-account-sum'),
                           controller: _sum,
+                          focusNode: _sumFocus,
                           onChanged: _sumTyped,
                           onSubmitted: (_) {
                             if (_inLesson) setState(() => _sumWrong = !_sumDone);
@@ -767,7 +775,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                           ),
                         ),
                       const LessonSlack(),
-                    ]),
+                    ])),
               ),
               Padding(
                 padding: EdgeInsets.fromLTRB(16, _inLesson ? kLessonButtonGap : 4, 16, 16),

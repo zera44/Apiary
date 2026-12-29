@@ -443,6 +443,18 @@ void main() {
         await snap(tester, name);
         expect(tester.takeException(), isNull, reason: name);
       }
+      // без ШІ-помічника в куті (модуль не доданий)
+      AssistantSlot.shown.value = false;
+      for (final (name, w) in <(String, Widget)>[
+        ('help_7_finance_wide', FinanceScreen(repo: repo)),
+        ('help_8_fin_add', FinAddScreen(repo: repo)),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(w));
+        await settle(tester, 8);
+        await snap(tester, name);
+        expect(tester.takeException(), isNull, reason: name);
+      }
     });
 
     testWidgets('$tag жовтий «+»: порожні й повні списки', (tester) async {
@@ -474,6 +486,17 @@ void main() {
       });
       await shot('plus_4_apiaries_end', ApiaryListScreen(repo: repo));
       await shot('plus_5_stock_end', StockScreen(repo: repo));
+      // переоблік: ті самі значки вигляду в шапці, окремого ряду кнопок немає
+      for (final list in [false, true]) {
+        await tester.runAsync(() => repo.setMeta('stock_view', list ? 'list' : 'tiles'));
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(StockScreen(repo: repo)));
+        await settle(tester, 8);
+        await tester.tap(find.text('Переоблік'));
+        await settle(tester, 6);
+        await snap(tester, 'inv_${list ? 'list' : 'tiles'}');
+        expect(tester.takeException(), isNull);
+      }
       await shot('plus_6_templates_end', SettingsScreen(repo: repo, part: SettingsPart.templates));
     });
 
@@ -599,7 +622,7 @@ void main() {
           final field = find.byKey(ValueKey(f.$1));
           await tester.tap(field);
           tester.view.viewInsets = FakeViewPadding(bottom: kbHeight * tester.view.devicePixelRatio);
-          await settle(tester, 6);
+          await settle(tester, 8); // форма плавно стала на місце
           await snap(tester, 'fin_${i.toString().padLeft(2, '0')}_kb', kb: true);
           await tester.enterText(field, f.$2);
           tester.view.resetViewInsets();

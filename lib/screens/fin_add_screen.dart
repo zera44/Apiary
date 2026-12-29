@@ -481,8 +481,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   // ------------------------------------------------------------------- чек
 
-  Future<void> _pickReceipt({required bool camera}) async {
-    final path = await shootReceipt(context, camera: camera);
+  Future<void> _pickReceipt() async {
+    final path = await shootReceipt(context, camera: true);
     if (path == null || !mounted) return;
     await _recognize(path);
   }
@@ -1105,7 +1105,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   // ------------------------------------------------------------ сканування
 
-  /// Камера й галерея - у верхньому правому куті (і для нового запису, і щоб перезняти чек).
+  /// Камера - у верхньому правому куті (і для нового запису, і щоб перезняти чек).
+  /// Галереї у «Фінансах» немає.
   Widget _headerActions() {
     // кружечок 44, зона дотику 48 (невидимо)
     Widget btn(Key key, IconData icon, String tip, VoidCallback onTap) => Tooltip(
@@ -1126,9 +1127,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
           ),
         );
     return TourTarget('fin-add-scan', child: Opacity(opacity: _reading ? 0.35 : 1, child: Row(mainAxisSize: MainAxisSize.min, children: [
-      btn(const Key('fin-scan-receipt'), TablerIcons.camera, tr.receiptPhoto, () => _pickReceipt(camera: true)),
-      const SizedBox(width: 2),
-      btn(const Key('fin-scan-gallery'), TablerIcons.photo, tr.fromGallery, () => _pickReceipt(camera: false)),
+      btn(const Key('fin-scan-receipt'), TablerIcons.camera, tr.receiptPhoto, _pickReceipt),
     ])));
   }
 
@@ -1167,7 +1166,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
             ),
           TextButton(
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-            onPressed: () => _pickReceipt(camera: true),
+            onPressed: _pickReceipt,
             child: Text(tr.reshoot, style: TextStyle(color: AppColors.create, fontSize: 12.5)),
           ),
         ]),
@@ -1527,10 +1526,10 @@ class _FinAddScreenState extends State<FinAddScreen> {
             TopBar(
                 title: _editing ? tr.finEditRecord : (_expense ? tr.newExpense : tr.newIncome),
                 onBack: _leave,
-                // камера й галерея - вгорі праворуч (для чека; у редагуванні їх немає)
+                // камера - вгорі праворуч (для чека; у редагуванні її немає)
                 trailing: _editing ? null : LessonLock(null, child: _headerActions())),
             Expanded(
-              child: ListView(
+              child: LessonCalmScroll(child: ListView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.only(bottom: 12),
                 children: [
@@ -1579,7 +1578,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
                     _lockedTable(),
                   const LessonSlack(),
                 ],
-              ),
+              )),
             ),
             // «Додати» прикріплена до низу: видно завжди, у тому числі над клавіатурою
             Padding(

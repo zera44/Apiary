@@ -137,8 +137,8 @@ class _StockScreenState extends State<StockScreen> {
       case 'stock-tab-inventory':
         setState(() => _op = StockOp.receive);
         return false;
-      case 'stock-mode-list':
-        setState(() => _invList = false);
+      case 'stock-view-list':
+        setState(() => _stockList = false);
         return false;
     }
     return false;
@@ -245,9 +245,8 @@ class _StockScreenState extends State<StockScreen> {
     await _reload(); // залишок міг змінитись (скасування запису)
   }
 
-  /// Переоблік списком (усі позиції на одному екрані) чи по одній.
-  bool _invList = false;
-  // вигляд складу: плитки чи список (пам'ять цього телефона) і пошук за назвою
+  // вигляд складу - плитки чи список - один для обох вкладок (пам'ять цього телефона): у переобліку
+  // плитки - по одній позиції, список - усі одразу; і пошук за назвою
   bool _stockList = false;
   String _query = '';
   final TextEditingController _search = TextEditingController();
@@ -468,15 +467,6 @@ class _StockScreenState extends State<StockScreen> {
           ),
       ]);
 
-  Widget _modeChip(String text, bool list) => TourTarget(
-        list ? 'stock-mode-list' : 'stock-mode-one',
-        child: ChoiceButton(
-          text: text,
-          selected: _invList == list,
-          onTap: () => setState(() => _invList = list),
-        ),
-      );
-
   Widget _tab(String text, StockOp op) => Expanded(
         child: TourTarget('stock-tab-${op.name}', child: PillButton(
           text: text,
@@ -505,8 +495,8 @@ class _StockScreenState extends State<StockScreen> {
             NavTopBar(
                 title: tr.stock,
                 help: LessonHelpButton(repo: repo, lessonId: 'stock'),
-                trailingWidth: _op == StockOp.receive && (all?.isNotEmpty ?? false) ? 104 : 0,
-                trailing: _op == StockOp.receive && (all?.isNotEmpty ?? false) ? _viewToggle() : null),
+                trailingWidth: (all?.isNotEmpty ?? false) ? 104 : 0,
+                trailing: (all?.isNotEmpty ?? false) ? _viewToggle() : null),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
               child: Row(children: [
@@ -517,15 +507,6 @@ class _StockScreenState extends State<StockScreen> {
               ]),
             ),
             if (_op == StockOp.receive && (all?.length ?? 0) > 5) _searchBar(),
-            // переоблік: по одній позиції чи всім списком
-            if (_op == StockOp.inventory)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-                child: Wrap(spacing: 8, children: [
-                  _modeChip(tr.oneByOne, false),
-                  _modeChip(tr.asList, true),
-                ]),
-              ),
             Expanded(
               child: TabSwipe(
               index: _op == StockOp.inventory ? 1 : 0,
@@ -546,7 +527,7 @@ class _StockScreenState extends State<StockScreen> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppColors.textMuted)),
                           ))
-                      : (_op == StockOp.inventory && _invList)
+                      : (_op == StockOp.inventory && _stockList)
                           ? _inventoryList(list)
                           : (_op == StockOp.receive && _stockList)
                           ? ListView.separated(
@@ -584,7 +565,7 @@ class _StockScreenState extends State<StockScreen> {
                         )))),
               ),
             ),
-            if (_op == StockOp.inventory && _invList && (list?.isNotEmpty ?? false))
+            if (_op == StockOp.inventory && _stockList && (list?.isNotEmpty ?? false))
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: TourTarget('stock-take-save', child: PillButton(
