@@ -53,7 +53,8 @@ class LessonHelpButton extends StatelessWidget {
           label: tr.lessonHelp,
           onTap: () => unawaited(_open(context)),
           child: Material(
-            color: AppColors.roundBtn,
+            // залита медом: видно, що це підказка, а не ще одна сіра кнопка шапки
+            color: AppColors.create,
             shape: const CircleBorder(),
             child: InkWell(
               key: const ValueKey('lesson-help'),
@@ -65,7 +66,7 @@ class LessonHelpButton extends StatelessWidget {
                   // знак у кружечку - як значок: від розміру шрифту не залежить
                   child: Text('?',
                       textScaler: TextScaler.noScaling,
-                      style: TextStyle(color: AppColors.create, fontSize: 26, height: 1, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: AppColors.bg, fontSize: 28, height: 1, fontWeight: FontWeight.w800)),
                 ),
               ),
             ),
