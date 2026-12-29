@@ -1,0 +1,185 @@
+Resolving dependencies...
+Downloading packages...
+  android_file_picker 2.0.0 (2.4.1 available)
+  app_links_linux 1.0.4 (1.0.5 available)
+  archive 3.6.1 (4.8.3 available)
+  bidi 2.0.13 (3.0.1 available)
+  code_assets 2.1.0 (2.2.0 available)
+  connectivity_plus 7.3.1 (7.3.2 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  crypto 3.0.7 (3.0.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  equatable 2.1.0 (3.0.0 available)
+  file_picker 13.1.0 (13.6.3 available)
+  file_picker_darwin 2.1.2 (2.7.1 available)
+  file_picker_linux 2.0.0 (2.1.0 available)
+  file_picker_platform_interface 4.0.0 (4.5.0 available)
+  file_picker_web 4.0.0 (4.4.0 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  flutter_image_compress 2.5.1 (2.5.2 available)
+  flutter_image_compress_common 1.1.1 (1.2.0 available)
+  flutter_image_compress_macos 1.1.0 (1.2.0 available)
+  flutter_local_notifications 22.3.1 (23.2.0 available)
+  flutter_local_notifications_linux 8.0.1 (9.0.0 available)
+  flutter_local_notifications_platform_interface 12.2.0 (13.0.0 available)
+  flutter_local_notifications_web 1.0.0 (2.1.1 available)
+  flutter_local_notifications_windows 3.1.1 (4.1.0 available)
+  flutter_secure_storage 10.3.4 (11.2.0 available)
+  flutter_secure_storage_darwin 0.3.2 (0.4.3 available)
+  google_sign_in_android 7.2.17 (7.2.20 available)
+  google_sign_in_ios 6.3.6 (6.4.1 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.3.0 (4.15.1 available)
+  image_picker 1.2.3 (1.2.4 available)
+  image_picker_android 0.8.13+23 (0.8.13+26 available)
+  image_picker_ios 0.8.13+9 (0.8.13+16 available)
+  image_picker_platform_interface 2.11.1 (2.11.2 available)
+  jni 1.0.3 (1.3.0 available)
+  jni_flutter 1.0.3 (1.1.1 available)
+  jni_util 1.0.0 (1.0.1 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  mobile_scanner 7.4.2 (7.5.1 available)
+  native_toolchain_c 0.19.5 (0.19.7 available)
+  nm 0.5.0 (0.6.0 available)
+  objective_c 9.6.0 (9.6.4 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  pdf 3.12.0 (3.14.0 available)
+  pdf_widget_wrapper 1.0.4 (1.0.5 available)
+  petitparser 7.1.0 (7.4.0 available)
+  printing 5.14.3 (6.0.0 available)
+  qr 3.0.2 (4.0.1 available)
+  share_plus 13.3.0 (13.3.1 available)
+  sqflite 2.4.4 (2.4.8 available)
+  sqflite_android 2.4.4 (2.4.8 available)
+  sqflite_common 2.5.13 (2.5.19 available)
+  sqflite_common_ffi 2.4.3 (2.4.8 available)
+  sqflite_darwin 2.4.4 (2.4.6 available)
+  sqflite_platform_interface 2.4.2 (2.4.4+1 available)
+  sqlite3 3.6.0 (3.9.4 available)
+  synchronized 3.4.2 (3.6.1+3 available)
+  test_api 0.7.12 (0.7.16 available)
+  timezone 0.11.1 (0.11.2 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.3 (2.4.4 available)
+  vm_service 15.3.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  windows_file_picker 2.0.0 (2.2.0 available)
+  workmanager 0.10.10 (0.10.11 available)
+  workmanager_android 0.10.9 (0.10.10 available)
+  workmanager_apple 0.9.11 (0.9.12 available)
+  xml 6.6.1 (7.4.0 available)
+Got dependencies!
+75 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/Apiary/Apiary/test_bench/lesson_overlap_audit_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: аудит: Мої пасіки
+AUDIT	Мої пасіки	0	apiaries-card-0	look		target 86-389	card 708-819	Тут усі твої пасіки.
+AUDIT	Мої пасіки	1	apiaries-card-0	look		target 86-389	card 638-819	Під картою: [олівець] - змінити назву, кошик - видалити.
+AUDIT	Мої пасіки	2	apiaries-new	look		target 827-891	card 665-819	Нова пасіка - жовтий [«+»].
+AUDIT	Мої пасіки	3	apiaries-helper	look		target 15-63	card 568-819	Працюєш не сам? [значок помічника] вгорі праворуч - дасть доступ іншій
+AUDIT	Мої пасіки	4	apiaries-menu	tap		target 10-68	card 665-819	Усі розділи в меню. {Зазирни туди}.
+AUDIT	Мої пасіки	5	nav-tutorial	look		target 406-466	card 659-819	Хочеш дізнатись більше про кожну функцію? Пройди [«Навчання»].
+00:03 +1: аудит: QR-код
+AUDIT	QR-код	0	null	look		-	card 646-827	Наліпка з QR-кодом відкриває огляд вулика за секунду.
+AUDIT	QR-код	1	qr-legend	look		target 66-138	card 646-827	[Червоний] ободок - коду ще немає, зелений - є.
+AUDIT	QR-код	2	qr-generate	tap		target 849-897	card 673-827	Натисни [«Згенерувати»].
+AUDIT	QR-код	3	qr-print	look		target 855-903	card 646-827	Наліпки готові! [«Друк»] або «Зберегти PDF».
+AUDIT	QR-код	4	null	look		-	card 673-827	Наклей наліпки на вулики.
+AUDIT	QR-код	5	null	look		-	card 646-827	Тоді «QR-код» → [«Прив'язати»]: скан і тап по вулику.
+AUDIT	QR-код	6	null	look		-	card 646-827	На обході - [«Сканувати»] і камера на наліпку.
+00:06 +2: аудит: Склад
+AUDIT	Склад	0	stock-screen	look	CARD FINISH	target 0-915	card 638-819	Тут усі твої матеріали та інвентар.
+AUDIT	Склад	1	stock-tile-0	look		target 154-457	card 638-819	[«Час докупити»] - запас дійшов до мінімуму.
+AUDIT	Склад	2	stock-add	tap		target 827-891	card 665-819	Купив щось нове? Натисни [«+»].
+AUDIT	Склад	3	stock-name	free		target 168-233	card 665-819	Вкажи [«Корпус 300-й»].
+AUDIT	Склад	4	stock-unit-pcs	free		target 288-336	card 665-819	Обери [«шт»].
+AUDIT	Склад	5	stock-item-save	free		target 527-575	card 665-819	Натисни [«Зберегти»].
+AUDIT	Склад	6	stock-tile-1	look		target 154-457	card 665-819	Позиція на складі!
+AUDIT	Склад	7	stock-out-0	tap		target 409-457	card 665-819	Пішли ліки на обробку? Виконай [списання].
+AUDIT	Склад	8	stock-move-qty	free		target 291-365	card 665-819	Вкажи [5 шт].
+AUDIT	Склад	9	stock-move-save	free		target 504-552	card 665-819	Натисни [«Списати»].
+AUDIT	Склад	10	stock-tile-0	look		target 154-457	card 665-819	Списано! Залишок зменшився.
+AUDIT	Склад	11	stock-in-0	tap		target 355-403	card 665-819	Докупив? Натисни [«Прихід»].
+AUDIT	Склад	12	stock-move-qty	free		target 226-300	card 665-819	Вкажи [10 шт].
+AUDIT	Склад	13	stock-move-save	free		target 569-617	card 665-819	Натисни [«Зберегти»].
+AUDIT	Склад	14	stock-tile-0	look		target 154-457	card 665-819	Прихід записано! Залишок зріс.
+AUDIT	Склад	15	stock-tab-inventory	tap		target 84-132	card 665-819	Раз на сезон звір залишки. Натисни [«Переоблік»].
+AUDIT	Склад	16	stock-view-list	tap		target 15-63	card 665-819	Натисни значок [списку] вгорі - усі позиції одразу.
+AUDIT	Склад	17	null	look		-	card 603-819	Впиши, скільки є насправді, і натисни «Зберегти переоблік».
+AUDIT	Склад	18	null	look		-	card 603-819	Витрата у «Фінансах» з плиткою «Товари» сама робить прихід на склад.
+00:15 +3: аудит: Фінанси
+AUDIT	Фінанси	0	fin-menu	tap		target 10-68	card 694-819	Наведемо лад у грошах. Відкрий меню [«≡ Фінанси»].
+AUDIT	Фінанси	1	nav-fin-accounts	tap		target 347-408	card 665-819	Обери [«Рахунки»].
+AUDIT	Фінанси	2	fin-acc-add	tap		target 827-891	card 665-819	Рахунок - це де лежать гроші. Натисни [«+»].
+AUDIT	Фінанси	3	fin-acc-name	free		target 104-169	card 665-819	Введи [«Картка»].
+AUDIT	Фінанси	4	fin-acc-sum	free		target 225-337	card 665-819	Скільки там зараз? Впиши [1000].
+AUDIT	Фінанси	5	fin-acc-save	free		target 851-899	card 665-819	Натисни [«Створити»].
+AUDIT	Фінанси	6	fin-accounts-menu	tap		target 10-68	card 665-819	Рахунок є! Тепер категорія. Відкрий меню [«≡ Рахунки»].
+AUDIT	Фінанси	7	nav-fin-categories	tap		target 469-530	card 665-819	Обери [«Категорії»].
+AUDIT	Фінанси	8	fin-cat-add	tap		target 315-475	card 665-819	Основні вже є. Додай свою: натисни [«Створити»].
+AUDIT	Фінанси	9	fin-cat-name	free		target 104-169	card 665-819	Введи [«Вощина»].
+AUDIT	Фінанси	10	fin-cat-save	free		target 851-899	card 665-819	Натисни [«Створити»].
+AUDIT	Фінанси	11	fin-cat-new	look		target 315-475	card 638-819	[«Вощина»] у списку. Тепер можна записувати гроші.
+AUDIT	Фінанси	12	fin-add	tap		target 827-891	card 665-819	Мед продано! Натисни [«+»].
+AUDIT	Фінанси	13	fin-seg-income	tap		target 64-112	card 665-819	Гроші прийшли - обери [«Дохід»].
+AUDIT	Фінанси	14	fin-sum	free		target 152-264	card 665-819	Впиши [2000].
+AUDIT	Фінанси	15	fin-account	tap		target 267-360	card 665-819	Куди прийшли? Торкнись [рахунку].
+AUDIT	Фінанси	16	fin-acc-pick	tap	 CUT	target 543-603	card 665-819	Обери [«Картка»].
+AUDIT	Фінанси	17	fin-op-cat	tap		target 408-532	card 665-819	За що? Обери [«Продаж меду»].
+AUDIT	Фінанси	18	fin-op-save	free		target 855-903	card 665-819	Натисни [«Додати»].
+AUDIT	Фінанси	19	fin-add	tap		target 827-891	card 665-819	Тепер витрата: куплено вощину. Натисни [«+»].
+AUDIT	Фінанси	20	fin-sum	free		target 152-264	card 665-819	Впиши [500].
+AUDIT	Фінанси	21	fin-account	tap		target 267-360	card 665-819	Звідки платимо? Торкнись [рахунку].
+AUDIT	Фінанси	22	fin-acc-pick	tap	 CUT	target 543-603	card 665-819	Обери [«Картка»].
+AUDIT	Фінанси	23	fin-op-cat	tap		target 514-612	card 665-819	На що? Обери [«Вощина»].
+AUDIT	Фінанси	24	fin-op-save	free		target 855-903	card 665-819	Натисни [«Додати»].
+AUDIT	Фінанси	25	fin-receipt	look		target 15-63	card 638-819	Є чек? [Камера] вгорі сама впише суму.
+AUDIT	Фінанси	26	fin-acc-card	look		target 501-626	card 638-819	Було 1000, прийшло 2000, пішло 500. Лишилось [2500]!
+00:27 +4: аудит: Статистика
+AUDIT	Статистика	0	fin-menu	tap		target 10-68	card 624-819	Грошей поменшало. З'ясуймо чому! Відкрий меню [«≡ Фінанси»].
+AUDIT	Статистика	1	nav-fin-stats	tap		target 408-469	card 665-819	Обери [«Статистика»].
+AUDIT	Статистика	2	stat-result	look		target 337-561	card 638-819	[Збиток]: за місяць пішло більше, ніж прийшло.
+AUDIT	Статистика	3	stat-chart	look		target 480-630	card 638-819	Один [стовпчик] - один місяць. Останній пішов униз.
+AUDIT	Статистика	4	stat-gauge	look		target 453-595	card 603-819	Риска - твій середній місяць. [Кружечок] - цей: він аж скраю, тож незв
+AUDIT	Статистика	5	stat-expense	tap		target 578-657	card 665-819	На що пішли гроші? Торкнись [«Витрати»].
+AUDIT	Статистика	6	stat-top	tap		target 528-657	card 665-819	Найбільше - на [«Ліки»]. Торкнись їх.
+AUDIT	Статистика	7	stat-chart	look		target 441-630	card 638-819	Тепер стовпчики лише про [«Ліки»]. Бачиш стрибок?
+AUDIT	Статистика	8	stat-top-again	tap		target 528-657	card 665-819	Торкнись [«Ліки»] ще раз - побачиш кожну покупку.
+AUDIT	Статистика	9	stat-ops	look		target 249-497	card 665-819	Ось і причина: [дві великі закупівлі]!
+AUDIT	Статистика	10	null	look		-	card 638-819	Тепер ти знаєш, куди йдуть гроші. Зазирай сюди щомісяця!
+00:32 +5: аудит: ШІ-помічник
+AUDIT	ШІ-помічник	0	assistant-input	look		target 732-860	card 508-724	Пиши як людині: «відкрий карту», «запиши огляд вулика 5».
+AUDIT	ШІ-помічник	1	assistant-mic	look		target 796-860	card 570-724	Утримуй [мікрофон] і говори.
+AUDIT	ШІ-помічник	2	assistant-chooser	look		target 866-909	card 570-724	Тут обираєш, [хто допомагає].
+AUDIT	ШІ-помічник	3	assistant-convs	look		target 8-56	card 570-724	[«Розмови»] - історія розмов.
+AUDIT	ШІ-помічник	4	assistant-new-chat	look		target 8-56	card 570-724	[Цей значок] - нова розмова.
+AUDIT	ШІ-помічник	5	null	look		-	card 570-724	Записую лише після твоєї згоди - «Так / Ні».
+00:34 +6: аудит: Налаштування
+AUDIT	Налаштування	0	apiaries-menu	tap		target 10-68	card 659-819	Сьогодні поговоримо про налаштування. [Перейди у меню]!
+AUDIT	Налаштування	1	nav-settings-row	tap		target 466-526	card 665-819	Обери [«Налаштування»].
+AUDIT	Налаштування	2	nav-set-look	tap		target 304-365	card 665-819	Тепер [«Загальне»].
+AUDIT	Налаштування	3	settings-language	look		target 86-202	card 665-819	Тут [мова] застосунку.
+AUDIT	Налаштування	4	settings-start-screen	look		target 483-565	card 638-819	[Початковий екран]: що відкривається першим.
+AUDIT	Налаштування	5	settings-notifications	free		target 469-591	card 665-819	[Сповіщення] вимкнені. Торкнись їх.
+AUDIT	Налаштування	6	notif-enabled	tap		target 76-124	card 665-819	{Увімкни} [«Сповіщення про обхід»].
+AUDIT	Налаштування	7	notif-morning-row	look		target 162-304	card 665-819	[Зранку]: нагадування про обхід.
+AUDIT	Налаштування	8	notif-repeat-row	look		target 304-446	card 665-819	[Удень]: ще раз, якщо обхід не відмічено.
+AUDIT	Налаштування	9	notif-days	look		target 378-653	card 665-819	[У які дні] нагадувати.
+AUDIT	Налаштування	10	notif-cal	look		target 308-653	card 665-819	У [календарі] видно ці дні.
+AUDIT	Налаштування	11	notif-cal	look		target 281-626	card 638-819	Все можна [налаштувати під себе].
+AUDIT	Налаштування	12	notif-save	free		target 851-899	card 665-819	Натисни [«Зберегти»].
+AUDIT	Налаштування	13	null	look		-	card 665-819	Решта налаштувань - у тому ж меню.
+00:40 +7: аудит: Зворотний зв'язок
+AUDIT	Зворотний зв'язок	0	feedback-input	look		target 846-907	card 611-827	Пиши розробникові: що не так, чого бракує.
+AUDIT	Зворотний зв'язок	1	feedback-send	look		target 859-907	card 576-827	[Літачок] надсилає повідомлення, а відповідь прийде в чат.
+AUDIT	Зворотний зв'язок	2	null	look		-	card 611-827	Напиши відгук - зроби наш застосунок кращим.
+00:41 +8: (tearDownAll)
+00:41 +8: All tests passed!
