@@ -226,7 +226,7 @@ class TourTarget extends StatefulWidget {
   }
 
   /// Верх нижньої панелі екрана (глобально): цілі поза прокруткою, що стоять
-  /// унизу одна над одною («Додати карту», «Згенерувати», поле вводу помічника…).
+  /// унизу одна над одною (жовтий «+», «Згенерувати», поле вводу помічника…).
   /// Картка уроку стоїть над нею. Немає панелі - [screenBottom].
   /// [inset] - системний відступ знизу (панель навігації телефона): кнопка
   /// над ним усе одно «внизу».
@@ -255,6 +255,18 @@ class TourTarget extends StatefulWidget {
     return top;
   }
 
+  /// Список, який справді гортається: вкладені без своєї прокрутки (напр. рахунки, що
+  /// перетягуються, всередині екрана) пропускаються.
+  static ScrollableState? _scroller(BuildContext context) {
+    var sc = Scrollable.maybeOf(context);
+    while (sc != null && !sc.position.physics.shouldAcceptUserOffset(sc.position)) {
+      final outer = Scrollable.maybeOf(sc.context);
+      if (outer == null) return sc;
+      sc = outer;
+    }
+    return sc;
+  }
+
   /// Ціль [name] у прокрутці й нижча за [limit] (глобально) - прокрутити так,
   /// щоб стала над карткою уроку.
   static void scrollAbove(String name, double limit) {
@@ -262,7 +274,8 @@ class TourTarget extends StatefulWidget {
       if (t.widget.name != name || !t.mounted) continue;
       final route = ModalRoute.of(t.context);
       if (route != null && !route.isCurrent) continue;
-      final pos = Scrollable.maybeOf(t.context)?.position;
+      final sc = _scroller(t.context);
+      final pos = sc?.position;
       final box = t.context.findRenderObject();
       if (pos == null || box is! RenderBox || !box.attached || !box.hasSize) continue;
       final r = box.localToGlobal(Offset.zero) & box.size;
@@ -271,7 +284,7 @@ class TourTarget extends StatefulWidget {
       var up = false;
       // «Назад»: екран лишився прокрученим нижче - ціль вище за верх прокрутки,
       // її не видно; прокрутити вгору, щоб верх цілі став у верху списку
-      final view = Scrollable.maybeOf(t.context)?.context.findRenderObject();
+      final view = sc?.context.findRenderObject();
       if (view is RenderBox && view.attached) {
         final viewTop = view.localToGlobal(Offset.zero).dy;
         if (r.bottom < viewTop + 24) {
@@ -355,6 +368,47 @@ class TourRing extends StatelessWidget {
           valueListenable: GuideHost.ringTarget,
           builder: (_, t, c) => HoneyRing(on: t == name, radius: radius, child: c!),
           child: child));
+}
+
+/// Урок-екскурсія, вільний крок (форма): торкатися можна лише [name] - того, про що репліка;
+/// решта форми чекає свого кроку. null - на вільних кроках не чіпати зовсім. Поза уроком і на
+/// інших кроках (там дотики пускає сам урок) нічого не змінює.
+class LessonLock extends StatelessWidget {
+  final String? name;
+  final Widget child;
+  const LessonLock(this.name, {super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final host = context.findAncestorStateOfType<GuideHostState>();
+    if (host == null) return child;
+    return ValueListenableBuilder<String?>(
+      valueListenable: GuideHost.ringTarget,
+      builder: (_, t, c) => IgnorePointer(ignoring: host.current.free && t != name, child: c),
+      child: child,
+    );
+  }
+}
+
+/// Поле форми, що буває ціллю уроку-екскурсії: в уроці підпис - над полем (ободок закрив би його),
+/// вписано не те - на місці підпису червона підказка [wrong]. Поза уроком - звичайне поле.
+class LessonField extends StatelessWidget {
+  final String name;
+  final String label;
+  final String? wrong;
+  final Widget Function(String? label) field;
+  const LessonField({super.key, required this.name, required this.label, this.wrong, required this.field});
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.findAncestorStateOfType<GuideHostState>() == null) return field(label);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(wrong ?? label,
+          style: TextStyle(color: wrong != null ? AppColors.danger : AppColors.textMuted, fontSize: 13)),
+      const SizedBox(height: 8),
+      LessonLock(name, child: TourRing(name, radius: 12, child: field(null))),
+    ]);
+  }
 }
 
 /// Урок-екскурсія з плиток «Навчання».
@@ -480,6 +534,7 @@ class GuideHostState extends State<GuideHost>
   static int _active = 0;
 
   int get step => _step;
+  GuideStep get current => _cur;
   GuideStep get _cur => widget.steps[_step];
 
   @override

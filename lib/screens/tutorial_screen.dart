@@ -52,6 +52,9 @@ class TutorialScreen extends StatefulWidget {
   /// Одразу почати урок «Базові поняття» (після червоної пігулки).
   final bool autoStart;
 
+  /// Разом з [autoStart]: урок відкрили з головного - розпочатий питає «Продовжити?», а не йде спочатку.
+  final bool askResume;
+
   /// Одразу відкрити урок з [kLessons] з таким id (напр., з кроку знайомства).
   final String? startLessonId;
 
@@ -66,6 +69,7 @@ class TutorialScreen extends StatefulWidget {
       this.openSandbox = openSandboxRepository,
       this.realRepo,
       this.autoStart = false,
+      this.askResume = false,
       this.startLessonId,
       this.offerApiaries = false,
       this.offer});
@@ -195,7 +199,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
     final real0 = widget.realRepo;
     // урок уже проходили: наприкінці спитати, чи зберегти пасіку з уроку
     final wasDone = real0 != null && await real0.getMeta(lessonDoneKey('basics')) == '1';
-    if (real0 != null && !widget.autoStart) {
+    if (real0 != null && (!widget.autoStart || widget.askResume)) {
       final pct = await lessonProgress(real0, 'basics');
       if (basicsResumeStage(pct) != null) {
         if (!mounted) return;
@@ -205,7 +209,11 @@ class _TutorialScreenState extends State<TutorialScreen> {
             cancelText: tr.fromStart,
             confirmText: tr.continueAction,
             danger: false);
-        if (cont == null) return;
+        if (cont == null) {
+          // передумали: під вікном лише порожній екран - назад на головний
+          if (widget.autoStart && mounted) Navigator.of(context).pop();
+          return;
+        }
         if (cont) {
           stage = basicsResumeStage(pct);
         } else {

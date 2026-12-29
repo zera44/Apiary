@@ -77,7 +77,7 @@ class GuideBubble extends StatelessWidget {
   final double imageLeft;
 
   /// Знак (до 2 символів без літер і цифр: «+», «≡», «−») не відривається від
-  /// наступного слова: «Додати карту» не рветься на «+» і «Карта» (нерозривний пробіл).
+  /// наступного слова: «+ Група» не рветься на «+» і «Група» (нерозривний пробіл).
   static String keepShort(String s) => s.replaceAllMapped(
       RegExp(r'(^|\s)([^\p{L}\p{N}\s]{1,2}) ', unicode: true), (m) => '${m[1]}${m[2]}\u00A0');
 
@@ -371,7 +371,7 @@ class MascotBust extends StatelessWidget {
   }
 }
 
-/// Нижній край хмарки уроку: над перемикачем режимів (і над «Додати карту»).
+/// Нижній край хмарки уроку: над перемикачем режимів (і над «+»).
 const kLessonBubbleBottom = kToggleLessonBottom + kToggleH + 10;
 
 /// Запам'ятовує найвищу картку уроку ([LessonLevel.cardHeight]) і віддає її

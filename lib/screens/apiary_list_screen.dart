@@ -6,6 +6,7 @@ import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../logic/merge_layout.dart';
 import '../ui/common.dart';
+import '../ui/lesson_help_button.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/grid_view.dart';
 import '../ui/guide_bubble.dart';
@@ -28,7 +29,7 @@ class ApiaryListScreen extends StatefulWidget {
   final Future<void> Function(String apiaryId)? onLessonDone;
   final void Function(int percent)? onLessonProgress;
 
-  /// Назва пасіки, яку створює «Додати карту» (урок: як стане справжньою); без
+  /// Назва пасіки, яку створює «+» (урок: як стане справжньою); без
   /// неї - «Пасіка N» за пасіками [repo].
   final String? newApiaryName;
   const ApiaryListScreen(
@@ -165,6 +166,8 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
               decorateTitle: (w) => TourTarget('apiaries-menu', child: w),
               onBack: widget.tutorial ? () => Navigator.of(context).pop() : null,
               onTitleTap: widget.tutorial ? null : () => Scaffold.of(bc).openDrawer(),
+              help: widget.tutorial ? null : LessonHelpButton(repo: widget.repo, lessonId: 'apiaries'),
+              trailingWidth: widget.tutorial ? null : 48,
               // помічники: запросити, хто вже має доступ (в уроці - ні)
               trailing: widget.tutorial
                   ? null
@@ -192,11 +195,11 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                   ? const Center(child: CircularProgressIndicator())
                   : list.isEmpty && widget.tutorial
                       // привітання: репліка згори, пасічник (beekeeper.webp; «укуси мене
-                      // бджола») на зріст займає решту екрана над «Додати карту»
+                      // бджола») на зріст займає решту екрана над низом екрана
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
                           child: LayoutBuilder(builder: (context, box) => Column(
-                              // репліка згори, пасічник - прямо над «Додати карту»
+                              // репліка згори, пасічник - до низу екрана, «+» - праворуч
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             // тісний екран і найбільший шрифт: репліка зменшується, а не
@@ -240,25 +243,26 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                             Image.asset('assets/guide/bear_surprised_mess.webp',
                                 width: 200, filterQuality: FilterQuality.medium),
                             const SizedBox(height: 12),
-                            Text(tr.noApiariesYet,
+                            Text('${tr.noApiariesYet}\n${tr.tapPlusToAdd}',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppColors.textMuted)),
                           ]),
                         )
                       : MapTileGrid(
                           itemCount: list.length,
+                          bottom: AddFab.space,
                           itemBuilder: (_, i) =>
                               i == 0 ? TourTarget('apiaries-card-0', child: _tile(list[i])) : _tile(list[i]),
                         ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: TourTarget('apiaries-new', child: AddButton(
-                text: tr.createMapButton,
-                onPressed: _create,
-              )),
-            ),
           ]),
+          AddFab(
+            label: tr.createMapButton,
+            onPressed: _create,
+            // «Базові поняття»: репліка каже натиснути «+» - він в ободку
+            wrap: (w) => TourTarget('apiaries-new',
+                child: HoneyRing(on: widget.tutorial && (list?.isEmpty ?? false), clear: true, child: w)),
+          ),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),

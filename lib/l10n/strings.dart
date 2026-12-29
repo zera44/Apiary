@@ -389,9 +389,6 @@ abstract class AppStrings {
   List<String> get guideStock;
   List<String> get guideQr;
   List<String> get guideFinance;
-
-  /// Кроки 3-4 «Фінансів» на великому шрифті (від 1.3): там смуга, а не кільце.
-  List<String> get guideFinanceBar;
   String get gotIt;
   String get queenPresent;
   String get queenAbsent;
@@ -859,6 +856,10 @@ abstract class AppStrings {
   String receiptCheck(String rows);
   String get receiptFailed;
   String get receiptFailedSum;
+  String get lessonHelp;
+  String get tapPlusToAdd;
+  String get learnOffer;
+  String get learnOfferShow;
   String get finChooseCategory;
   String finBadRows(int n);
   String get notRecorded;
@@ -926,7 +927,6 @@ abstract class AppStrings {
   String get dayBeforeYesterday;
   String get moreCategories;
   String get searchHint;
-  String get newCategoryBtn;
   String get chooseAccount;
   String get reshoot;
   String get toStock;
@@ -1234,6 +1234,11 @@ abstract class AppStrings {
   String get lp4d;
   /// Назва нової номенклатури в уроці «Склад».
   String get lessonStockItem;
+
+  /// Урок «Фінанси»: рахунок і категорія, які створює людина, і готова категорія доходу.
+  String get lessonFinAccount;
+  String get lessonFinCategory;
+  String get lessonFinIncome;
   String get lessonFramesParam;
   String get lp5a2;
   String get lp5unitA;

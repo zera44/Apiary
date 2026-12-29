@@ -9,22 +9,27 @@ import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/l10n/l10n.dart';
+import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/services/receipt_ocr.dart';
 import 'package:apiary/screens/parameters_screen.dart';
+import 'package:apiary/screens/qr_generate_screen.dart';
+import 'package:apiary/screens/settings_screen.dart';
+import 'package:apiary/screens/stock_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/services/voice_input.dart';
 import 'package:apiary/ui/apiary_settings.dart';
 import 'package:apiary/ui/voice_input_bar.dart';
-import 'package:apiary/ui/common.dart' show AssistantSlot, CircleIconButton, HoneyRing;
+import 'package:apiary/ui/common.dart' show AddFab, AssistantSlot, CircleIconButton, HoneyRing, PillButton;
 import 'package:apiary/ui/fill_values_dialog.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/text_scale.dart';
+import 'package:apiary/ui/settings_part.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -417,6 +422,61 @@ void main() {
       }
     });
 
+    testWidgets('$tag допомога: картка на головному й «?» у шапках', (tester) async {
+      size = s;
+      await phone(tester);
+      AssistantSlot.shown.value = true; // найтісніше: у куті ще й помічник
+      addTearDown(() => AssistantSlot.shown.value = false);
+      await tester.runAsync(() => repo.setMeta('intro_done', '1'));
+      final apiary = await tester.runAsync(() async => repo.getApiary(await repo.addApiary('Біля хати')));
+      for (final (name, w) in <(String, Widget)>[
+        ('help_1_home', HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))),
+        ('help_2_apiaries', ApiaryListScreen(repo: repo)),
+        ('help_3_stock', StockScreen(repo: repo)),
+        ('help_4_finance', FinanceScreen(repo: repo)),
+        ('help_5_settings', SettingsScreen(repo: repo)),
+        ('help_6_qr', QrGenerateScreen(repo: repo, apiary: apiary!)),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(w));
+        await settle(tester, 8);
+        await snap(tester, name);
+        expect(tester.takeException(), isNull, reason: name);
+      }
+    });
+
+    testWidgets('$tag жовтий «+»: порожні й повні списки', (tester) async {
+      size = s;
+      await phone(tester);
+      Future<void> shot(String name, Widget w) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(w));
+        await settle(tester, 8);
+        final list = find.byType(Scrollable);
+        if (name.endsWith('_end') && list.evaluate().isNotEmpty) {
+          await tester.drag(list.first, const Offset(0, -3000));
+          await settle(tester, 4);
+        }
+        await snap(tester, name);
+        expect(find.byType(AddFab), findsOneWidget, reason: name);
+        expect(tester.takeException(), isNull, reason: name);
+      }
+
+      await shot('plus_1_apiaries_empty', ApiaryListScreen(repo: repo));
+      await shot('plus_2_stock_empty', StockScreen(repo: repo));
+      await shot('plus_3_basics', ApiaryListScreen(repo: repo, tutorial: true));
+      await tester.runAsync(() async {
+        for (var i = 1; i <= 6; i++) {
+          await repo.addApiary('Пасіка $i');
+          await repo.addStockItem('Позиція $i', 'шт');
+          await repo.addTemplate('Шаблон $i', 2, 2, {for (var x = 0; x < 2; x++) '$x,0': 'Вулик'});
+        }
+      });
+      await shot('plus_4_apiaries_end', ApiaryListScreen(repo: repo));
+      await shot('plus_5_stock_end', StockScreen(repo: repo));
+      await shot('plus_6_templates_end', SettingsScreen(repo: repo, part: SettingsPart.templates));
+    });
+
     testWidgets('$tag головний і меню, системний шрифт 1,4', (tester) async {
       size = s;
       await phone(tester);
@@ -512,7 +572,7 @@ void main() {
       await snap(tester, 'set_12_save');
     });
 
-    testWidgets('$tag урок «Фінанси»: період і останній крок', (tester) async {
+    testWidgets('$tag урок «Фінанси»: усі кроки', (tester) async {
       size = s;
       await phone(tester);
       await openTutorial(tester);
@@ -521,28 +581,38 @@ void main() {
       await tester.tap(find.text('Фінанси').last);
       await settle(tester, 12);
       Finder target(String n) => find.byWidgetPredicate((w) => w is TourTarget && w.name == n);
-      await nextGuided(tester);
-      await nextGuided(tester);
-      await snap(tester, 'fin_period');
-      await nextGuided(tester);
-      await nextGuided(tester);
-      await tester.tap(target('fin-cat-0'));
-      await settle(tester, 8);
-      await nextGuided(tester);
-      await tester.tap(find.byTooltip('Нова операція'));
-      await settle(tester, 8);
-      await nextGuided(tester);
-      await tester.tap(find.descendant(
-          of: find.byType(FinAddScreen),
-          matching: find.byWidgetPredicate((w) => w is CircleIconButton && w.icon == 'back_arrow')));
-      await settle(tester, 8);
-      final leave = find.text('Вийти');
-      if (leave.evaluate().isNotEmpty) {
-        await tester.tap(leave);
-        await settle(tester, 8);
+      const fields = {
+        3: ('fin-account-name', 'Картка'),
+        4: ('fin-account-sum', '1000'),
+        9: ('fin-category-name', 'Вощина'),
+        14: ('fin-sum', '2000'),
+        20: ('fin-sum', '500'),
+      };
+      for (var i = 0; i < 27; i++) {
+        final host = tester.state<GuideHostState>(find.byType(GuideHost));
+        expect(host.step, i);
+        final step = host.current;
+        await snap(tester, 'fin_${i.toString().padLeft(2, '0')}');
+        if (step.done) break;
+        final f = fields[i];
+        if (f != null) {
+          final field = find.byKey(ValueKey(f.$1));
+          await tester.tap(field);
+          tester.view.viewInsets = FakeViewPadding(bottom: kbHeight * tester.view.devicePixelRatio);
+          await settle(tester, 6);
+          await snap(tester, 'fin_${i.toString().padLeft(2, '0')}_kb', kb: true);
+          await tester.enterText(field, f.$2);
+          tester.view.resetViewInsets();
+          await settle(tester, 6);
+        } else if (step.free) {
+          await tester.tap(find.descendant(of: target(step.target!), matching: find.byType(PillButton)).last);
+        } else if (step.tap) {
+          await tester.tap(target(step.target!).last);
+        } else {
+          await nextGuided(tester);
+        }
+        await settle(tester, 10);
       }
-      await nextGuided(tester);
-      await snap(tester, 'fin_last');
     });
 
     testWidgets('$tag «Склад»: нова номенклатура і списання', (tester) async {
@@ -556,7 +626,7 @@ void main() {
       for (var i = 0; i < 6 && find.textContaining('Купив щось нове').evaluate().isEmpty; i++) {
         await nextGuided(tester);
       }
-      await tester.tap(find.text('+ Номенклатура'));
+      await tester.tap(find.byTooltip('Додати номенклатуру'));
       await settle(tester, 8);
       await snap(tester, 'stock_name');
       await keyboard(tester, true, field: find.byType(TextField).first);

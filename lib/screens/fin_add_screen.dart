@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -20,6 +22,7 @@ import 'fin_category_screen.dart';
 import 'fin_pick_category_screen.dart';
 import '../ui/thousands_input.dart';
 import '../l10n/l10n.dart';
+import '../tutorial/fin_lesson.dart';
 import '../tutorial/guided.dart';
 
 /// Нова витрата / дохід. Одна таблиця «Товар / К-сть / Ціна» і для ручного
@@ -225,9 +228,48 @@ class _FinAddScreenState extends State<FinAddScreen> {
     return null;
   }
 
+  /// Урок «Фінанси»: сума - лише з репліки (спершу дохід, потім витрата), інакше підсумок не зійшовся б.
+  bool _inLesson = false, _sumWrong = false;
+  double get _lessonSum => _expense ? FinLesson.expense : FinLesson.income;
+  bool get _sumDone => parseAmount(_sum.text) == _lessonSum;
+
+  void _sumTyped(String v) {
+    setState(() {
+      _sumManual = true;
+      _scanFailed = false;
+      _sumWrong = _inLesson && !FinLesson.begins(v.replaceAll(RegExp(r'\s'), ''), formatAmount(_lessonSum));
+    });
+    if (_inLesson && _sumDone) FocusScope.of(context).unfocus(); // далі - рахунок
+  }
+
+  /// «Назад» у формі: скасовується лише останнє - категорія, рахунок (список знову відкрито), сума, «Дохід».
+  Future<bool> _lessonBack(String key) async {
+    if (!mounted) return false;
+    switch (key) {
+      case 'fin-op-cat':
+        setState(() => _catId = null);
+      case 'fin-acc-pick':
+        setState(() => _accountId = null);
+        unawaited(_pickAccount());
+        return true;
+      case 'free:fin-sum':
+        setState(() {
+          _sum.clear();
+          _sumWrong = false;
+        });
+      case 'fin-seg-income':
+        _sum.clear();
+        _sumWrong = false;
+        _setKind(kFinExpense);
+    }
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
+    _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     final e = widget.edit;
     if (e != null) {
       _catId = e.categoryId;
@@ -256,6 +298,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   @override
   void dispose() {
+    GuideHost.backHandlers.remove(_lessonBack);
     widget.draft
       ?..kind = _kind
       ..categoryId = _catId
@@ -266,6 +309,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
     for (final l in _lines) {
       l.dispose();
     }
+    _noField.dispose();
     _sum.dispose();
     _note.dispose();
     _accAmt.dispose();
@@ -686,14 +730,17 @@ class _FinAddScreenState extends State<FinAddScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       child: Column(children: [
-        Text(tr.sum, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+        Text(_sumWrong ? tr.lessonSetIt(formatAmount(_lessonSum)) : tr.sum,
+            style: TextStyle(color: _sumWrong ? AppColors.danger : AppColors.textMuted, fontSize: 12)),
+        // позначка для уроку: суму вписано - крок іде далі
+        if (_inLesson && _sumDone) const TourTarget('fin-sum-done', child: SizedBox.shrink()),
         // з чеком місце суми однакове, поки крутиться, коли є цифра й коли не вийшло: екран не стрибає
         ConstrainedBox(
           constraints: BoxConstraints(minHeight: _reading || _hasReceipt || _scanFailed ? _scanSumHeight : 0),
           child: _reading
               ? _sumWait()
               : Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-                  TextField(
+                  TourRing('fin-sum', radius: 12, child: TextField(
                     key: const ValueKey('fin-sum'),
                     controller: _sum,
                     // клавіатура - лише коли торкнулись суми: екран одразу видно цілим
@@ -710,11 +757,11 @@ class _FinAddScreenState extends State<FinAddScreen> {
                       // підказка «не вдалося» займає місце відступів поля - висота та сама
                       contentPadding: _scanFailed ? const EdgeInsets.symmetric(vertical: 2) : null,
                     ),
-                    onChanged: (_) => setState(() {
-                      _sumManual = true;
-                      _scanFailed = false;
-                    }),
-                  ),
+                    onChanged: _sumTyped,
+                    onSubmitted: (_) {
+                      if (_inLesson) setState(() => _sumWrong = !_sumDone);
+                    },
+                  )),
                   if (_scanFailed)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
@@ -824,6 +871,12 @@ class _FinAddScreenState extends State<FinAddScreen> {
     );
   }
 
+  /// Урок: категорія з репліки - ціль кроку («Продаж меду» для доходу, створена людиною - для витрати).
+  Widget _lessonCat(FinCategory c, Widget child) =>
+      _inLesson && FinLesson.same(c.name, _expense ? tr.lessonFinCategory : tr.lessonFinIncome)
+          ? TourTarget('fin-op-cat', child: child)
+          : child;
+
   Widget _categories() {
     final more = _cats.length > _shownCount;
     return Padding(
@@ -835,7 +888,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
           final w = (box.maxWidth - 2 * 6) / 3;
           return Wrap(spacing: 6, runSpacing: 8, children: [
             for (final c in _shownCats)
-              SizedBox(
+              _lessonCat(c, SizedBox(
                 width: w,
                 child: _catCircle(
                   width: w,
@@ -849,7 +902,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
                     await _load();
                   },
                 ),
-              ),
+              )),
             SizedBox(
               width: w,
               child: _catCircle(
@@ -930,7 +983,16 @@ class _FinAddScreenState extends State<FinAddScreen> {
     );
   }
 
+  /// Урок: рахунок, створений у ньому, - ціль кроку «Обери «Картка»».
+  Widget _lessonAccount(FinAccount a, Widget child) =>
+      _inLesson && FinLesson.same(a.name, tr.lessonFinAccount) ? TourTarget('fin-acc-pick', child: child) : child;
+
+  /// Куди йде фокус перед вікном рахунків: інакше після вибору він повертався б у суму, і клавіатура
+  /// відкривалась знову.
+  final _noField = FocusNode(skipTraversal: true);
+
   Future<void> _pickAccount() async {
+    FocusScope.of(context).requestFocus(_noField);
     final id = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -959,7 +1021,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 children: [
                   for (final a in _accounts)
-                    InkWell(
+                    _lessonAccount(a, InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: () => Navigator.pop(ctx, a.id),
                       child: Container(
@@ -986,7 +1048,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
                                   fontSize: 15)),
                         ]),
                       ),
-                    ),
+                    )),
+                  const LessonSlack(), // урок: рахунки - над карткою пасічника
                 ],
               ),
             ),
@@ -1436,7 +1499,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
   /// Вихід без збереження: якщо щось введено — спершу перепитати.
   Future<void> _leave() async {
     if (_saving) return;
-    if (_dirty) {
+    // урок: форму закрили - крок назад, без питання (це пісочниця)
+    if (_dirty && !_inLesson) {
       final ok = await showConfirm(context,
           title: tr.leaveUnsavedTitle,
           text: tr.leaveUnsavedText,
@@ -1455,7 +1519,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _leave();
       },
-      child: Scaffold(
+      // ціль уроку «Фінанси»: форму закрили - урок на крок назад
+      child: TourTarget('fin-op-form', child: Scaffold(
       body: SafeArea(
         child: Stack(children: [
           ScreenColumn(children: [
@@ -1463,7 +1528,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
                 title: _editing ? tr.finEditRecord : (_expense ? tr.newExpense : tr.newIncome),
                 onBack: _leave,
                 // камера й галерея - вгорі праворуч (для чека; у редагуванні їх немає)
-                trailing: _editing ? null : _headerActions()),
+                trailing: _editing ? null : LessonLock(null, child: _headerActions())),
             Expanded(
               child: ListView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1474,16 +1539,17 @@ class _FinAddScreenState extends State<FinAddScreen> {
                     child: _editing
                         ? const SizedBox.shrink()
                         // чек розпізнається - вид не міняється (інакше він потрапив би не туди)
-                        : IgnorePointer(
+                        : LessonLock(null, child: IgnorePointer(
                             ignoring: _reading,
                             child: FinSegment(
+                              decorate: (i, w) => i == 1 ? TourTarget('fin-seg-income', child: w) : w,
                               labels: [tr.expenses, tr.income],
                               selected: _expense ? 0 : 1,
                               onChanged: (i) => _setKind(i == 0 ? kFinExpense : kFinIncome),
                             ),
-                          ),
+                          )),
                   ),
-                  _sumBlock(),
+                  LessonLock('fin-sum', child: _sumBlock()),
                   if (!_reading) _foreignAmount(),
                   // тонка лінія відділяє суму від рахунку й категорії
                   Padding(
@@ -1497,10 +1563,13 @@ class _FinAddScreenState extends State<FinAddScreen> {
                     // розпізнаний чек - між коментарем і таблицею товарів
                     if (!_reading) _receiptPanel(),
                   ] else ...[
-                    if (_accounts.length > 1) _accountTile(margin: const EdgeInsets.fromLTRB(16, 10, 16, 0)),
-                    _categories(),
-                    _dateRow(),
-                    _noteRow(),
+                    if (_accounts.length > 1)
+                      LessonLock(null,
+                          child: TourTarget('fin-account',
+                              child: _accountTile(margin: const EdgeInsets.fromLTRB(16, 10, 16, 0)))),
+                    LessonLock(null, child: _categories()),
+                    LessonLock(null, child: _dateRow()),
+                    LessonLock(null, child: _noteRow()),
                   ],
                   // таблиця товарів: з розпізнаного чека, за кнопкою біля коментаря чи коли в ній уже щось є
                   // (поки чек розпізнається, її немає: з'являється разом із сумою)
@@ -1508,13 +1577,15 @@ class _FinAddScreenState extends State<FinAddScreen> {
                     _table()
                   else if (_editing && _locked)
                     _lockedTable(),
+                  const LessonSlack(),
                 ],
               ),
             ),
             // «Додати» прикріплена до низу: видно завжди, у тому числі над клавіатурою
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: PillButton(
+              // урок: картка стоїть вище за кнопку - між ними нічого не визирає
+              padding: EdgeInsets.fromLTRB(16, _inLesson ? kLessonButtonGap : 8, 16, 12),
+              child: LessonLock('fin-op-save', child: TourRing('fin-op-save', radius: 14, child: PillButton(
                 text: _editing ? tr.save : tr.add,
                 bg: AppColors.accent,
                 height: 52,
@@ -1522,13 +1593,13 @@ class _FinAddScreenState extends State<FinAddScreen> {
                 fontSize: 17,
                 width: double.infinity,
                 onPressed: _saving || _reading ? null : _save,
-              ),
+              ))),
             ),
           ]),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),
-      ),
+      )),
     );
   }
 }

@@ -771,7 +771,7 @@ class AppStringsUk extends AppStrings {
   List<String> get guideStock => const [
         'Тут усі твої матеріали та інвентар.',
         '[«Час докупити»] - запас дійшов до мінімуму.',
-        'Купив щось нове? Натисни [«+ Номенклатура»].',
+        'Купив щось нове? Натисни [«+»].',
         'Вкажи [«Корпус 300-й»].',
         'Обери [«шт»].',
         'Натисни [«Зберегти»].',
@@ -801,21 +801,33 @@ class AppStringsUk extends AppStrings {
       ];
   @override
   List<String> get guideFinance => const [
-        'Це фінанси пасіки.',
-        'Перемикай [«Витрати» і «Дохід»].',
-        '[Період] - день, тиждень, місяць, рік або свій період.',
-        'Кільце - куди пішли гроші.',
-        'Нижче - суми за категоріями. Торкнись [категорії].',
-        'Тут усі операції цієї категорії. «Далі» - назад до фінансів.',
-        'Нова витрата чи дохід - жовтий [«+»].',
-        'Є чек? [Камера] вгорі - суму й позиції розпізнаю сам.',
-        'Введи {суму}, обери {категорію} - і [«Додати»].',
-        '[Камера] тут - одразу зйомка чека.',
-        'Рахунки, перекази й статистика - у меню [«≡ Фінанси»].',
-      ];
-  @override
-  List<String> get guideFinanceBar => const [
-        'Смуга - куди пішли гроші.',
+        'Наведемо лад у грошах. Відкрий меню [«≡ Фінанси»].',
+        'Обери [«Рахунки»].',
+        'Рахунок - це де лежать гроші. Натисни [«+»].',
+        'Введи [«Картка»].',
+        'Скільки там зараз? Впиши [1000].',
+        'Натисни [«Створити»].',
+        'Рахунок є! Тепер категорія. Відкрий меню [«≡ Рахунки»].',
+        'Обери [«Категорії»].',
+        'Основні вже є. Додай свою: натисни [«Створити»].',
+        'Введи [«Вощина»].',
+        'Натисни [«Створити»].',
+        '[«Вощина»] у списку. Тепер можна записувати гроші.',
+        'Мед продано! Натисни [«+»].',
+        'Гроші прийшли - обери [«Дохід»].',
+        'Впиши [2000].',
+        'Куди прийшли? Торкнись [рахунку].',
+        'Обери [«Картка»].',
+        'За що? Обери [«Продаж меду»].',
+        'Натисни [«Додати»].',
+        'Тепер витрата: куплено вощину. Натисни [«+»].',
+        'Впиши [500].',
+        'Звідки платимо? Торкнись [рахунку].',
+        'Обери [«Картка»].',
+        'На що? Обери [«Вощина»].',
+        'Натисни [«Додати»].',
+        'Є чек? [Камера] вгорі сама впише суму.',
+        'Було 1000, прийшло 2000, пішло 500. Лишилось [2500]!',
       ];
   @override
   String get gotIt => 'Зрозуміло';
@@ -919,7 +931,7 @@ class AppStringsUk extends AppStrings {
   String get apiaryListHello =>
       'Здоров був, новачок, укуси мене бджола! А де твоя пасіка? Непорядок... Натисни ';
   @override
-  String get createMapQuoted => '«Додати карту»';
+  String get createMapQuoted => '«+»';
   @override
   String get deleteApiaryTitle => 'Видалити пасіку?';
   @override
@@ -928,7 +940,7 @@ class AppStringsUk extends AppStrings {
   @override
   String apiaryDeleted(String name) => 'Пасіку «$name» видалено';
   @override
-  String get noApiariesYet => 'Ще немає жодної пасіки.\nСтвори її кнопкою нижче.';
+  String get noApiariesYet => 'Ще немає жодної пасіки.';
   @override
   String get createMapButton => 'Додати карту';
   @override
@@ -946,7 +958,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get templates => 'Шаблони';
   @override
-  String get noTemplatesYet => 'Ще немає жодного шаблону';
+  String get noTemplatesYet => 'Ще немає жодного шаблону.';
   @override
   String get templateCreate => 'Створити шаблон';
   @override
@@ -1129,7 +1141,7 @@ class AppStringsUk extends AppStrings {
   List<String> get guideApiaries => const [
         'Тут усі твої пасіки.',
         'Під картою: [олівець] - змінити назву, кошик - видалити.',
-        'Нова пасіка - [«Додати карту»].',
+        'Нова пасіка - жовтий [«+»].',
         'Працюєш не сам? [значок помічника] вгорі праворуч - дасть доступ іншій людині.',
         'Усі розділи в меню. {Зазирни туди}.',
         'Хочеш дізнатись більше про кожну функцію? Пройди [«Навчання»].',
@@ -1419,11 +1431,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get asList => 'Списком';
   @override
-  String get stockNoItems => 'Ще немає жодної номенклатури';
+  String get stockNoItems => 'Ще немає жодної номенклатури.';
   @override
   String get stockTakeSave => 'Зберегти переоблік';
   @override
-  String get stockItemAdd => '+ Номенклатура';
+  String get stockItemAdd => 'Додати номенклатуру';
   @override
   String get writeOff => 'Списати';
   @override
@@ -1813,6 +1825,14 @@ class AppStringsUk extends AppStrings {
   @override
   String get receiptFailed => 'Не вдалося розпізнати чек. Заповни таблицю вручну.';
   @override
+  String get tapPlusToAdd => 'Натисни «+», щоб додати.';
+  @override
+  String get lessonHelp => 'Показати, як це працює';
+  @override
+  String get learnOffer => 'Не знаєш, з чого почати? Покажу за кілька хвилин.';
+  @override
+  String get learnOfferShow => 'Показати';
+  @override
   String get receiptFailedSum => 'Не вдалося прочитати чек. Впиши суму вручну.';
   @override
   String get finChooseCategory => 'Обери категорію зі списку або створи нову («+ Нова»).';
@@ -1953,8 +1973,6 @@ class AppStringsUk extends AppStrings {
   String get moreCategories => 'Більше';
   @override
   String get searchHint => 'Пошук';
-  @override
-  String get newCategoryBtn => '+ Категорія';
   @override
   String get chooseAccount => 'Рахунок';
   @override
@@ -2560,6 +2578,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonStockItem => 'Корпус 300-й';
   @override
+  String get lessonFinAccount => 'Картка';
+  @override
+  String get lessonFinCategory => 'Вощина';
+  @override
+  String get lessonFinIncome => 'Продаж меду';
+  @override
   String get lessonFramesParam => 'Медові рамки';
   @override
   String get lp5a => 'Тепер обери тип значення. ';
@@ -2628,9 +2652,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get lt3c => ': вулики й перешкоди.';
   @override
-  String get lt4a => 'Натисни ';
+  String get lt4a => 'Новий шаблон - натисни ';
   @override
-  String get templateCreateQuoted => '«Створити шаблон»';
+  String get templateCreateQuoted => '«+»';
   @override
   String get lt5 => 'Час малювати! Натисни ';
   @override

@@ -7,6 +7,7 @@ import '../screens/fin_accounts_screen.dart';
 import '../screens/fin_categories_screen.dart';
 import '../screens/fin_stats_screen.dart';
 import '../screens/finance_screen.dart';
+import '../tutorial/guided.dart' show GuideHostState;
 import 'theme.dart';
 
 /// Розділи блоку «Фінанси» (пункти бокового меню).
@@ -44,6 +45,8 @@ class FinDrawer extends StatelessWidget {
   static void goSection(
       BuildContext context, Repository repo, FinSection current, FinSection target) {
     final nav = Navigator.of(context);
+    // урок: розділ лягає поверх попереднього - «Назад» повертає той самий екран
+    final inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
     nav.pop(); // закрити меню
     if (target == current) return;
     if (target == FinSection.home) {
@@ -56,7 +59,7 @@ class FinDrawer extends StatelessWidget {
           FinSection.categories => FinCategoriesScreen(repo: repo),
           _ => FinHistoryScreen.thisMonth(repo: repo),
         });
-    if (current == FinSection.home) {
+    if (current == FinSection.home || inLesson) {
       nav.push(route);
     } else {
       nav.pushReplacement(route);

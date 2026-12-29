@@ -4,6 +4,7 @@ import '../assistant/assistant_chat_screen.dart';
 import '../assistant/assistant_model.dart';
 import '../assistant/assistant_queue.dart';
 import '../assistant/assistant_store.dart';
+import '../data/fin_accounts.dart';
 import '../data/finance.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
@@ -13,6 +14,7 @@ import '../screens/finance_screen.dart';
 import '../screens/qr_generate_screen.dart';
 import '../screens/stock_screen.dart';
 import '../services/feedback_chat.dart';
+import 'fin_lesson.dart';
 import 'guided.dart';
 import 'lesson.dart';
 
@@ -88,25 +90,54 @@ List<GuideStep> _qrSteps() {
 // Фінанси
 // ---------------------------------------------------------------------------
 
+/// Спершу рахунок і категорія, тоді дохід і витрата, наприкінці - що лишилось на рахунку.
+/// Форми - по дії на крок, приймають лише те, що в репліці ([FinLesson]).
 List<GuideStep> _financeSteps() {
   final t = tr.guideFinance;
   return [
-    GuideStep.look(_t(t, 0), pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 1), target: 'fin-segment', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 2), target: 'fin-period', pic: LessonPic.scheming),
-    // на великому шрифті замість кільця - смуга
-    GuideStep.look(_t(t, 3), target: 'fin-donut', pic: LessonPic.surprised,
-        bigFontText: _t(tr.guideFinanceBar, 0)),
-    // категорія справжня: торкнись - її операції, «Далі» - назад до фінансів
-    GuideStep.tap('fin-cat-0', _t(t, 4), pic: LessonPic.surprised),
-    GuideStep.look(_t(t, 5), target: 'fin-history-list', pic: LessonPic.surprised, popOnNext: true),
-    GuideStep.tap('fin-add', _t(t, 6), pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 7), target: 'fin-add-scan', pic: LessonPic.laptop),
-    GuideStep.free(_t(t, 8), waitFor: 'fin-donut', pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 9), target: 'fin-receipt', pic: LessonPic.laptop),
-    GuideStep.done(_t(t, 10), target: 'fin-menu', pic: LessonPic.thinking),
+    // рахунок
+    GuideStep.tap('fin-menu', _t(t, 0), pic: LessonPic.scheming),
+    GuideStep.tap('nav-fin-accounts', _t(t, 1), pic: LessonPic.scheming),
+    GuideStep.tap('fin-acc-add', _t(t, 2), pic: LessonPic.professor),
+    GuideStep.free(_t(t, 3), target: 'fin-acc-name', waitFor: 'fin-acc-name-done', form: 'fin-acc-form',
+        pic: LessonPic.laptop),
+    GuideStep.free(_t(t, 4), target: 'fin-acc-sum', waitFor: 'fin-acc-sum-done', form: 'fin-acc-form',
+        pic: LessonPic.scheming),
+    GuideStep.free(_t(t, 5), target: 'fin-acc-save', waitFor: 'fin-acc-card', form: 'fin-acc-form',
+        pic: LessonPic.scheming),
+    // категорія
+    GuideStep.tap('fin-accounts-menu', _t(t, 6), pic: LessonPic.professor),
+    GuideStep.tap('nav-fin-categories', _t(t, 7), pic: LessonPic.scheming),
+    GuideStep.tap('fin-cat-add', _t(t, 8), pic: LessonPic.blueprint),
+    GuideStep.free(_t(t, 9), target: 'fin-cat-name', waitFor: 'fin-cat-name-done', form: 'fin-cat-form',
+        pic: LessonPic.smile),
+    GuideStep.free(_t(t, 10), target: 'fin-cat-save', waitFor: 'fin-cat-new', form: 'fin-cat-form',
+        pic: LessonPic.scheming),
+    // «Далі» - на головну фінансів (екран «Категорій» закривається сам)
+    GuideStep.look(_t(t, 11), target: 'fin-cat-new', pic: LessonPic.smile),
+    // дохід
+    GuideStep.tap('fin-add', _t(t, 12), pic: LessonPic.smile),
+    GuideStep.tap('fin-seg-income', _t(t, 13), pic: LessonPic.scheming),
+    ..._financeOp(t, 14),
+    // витрата
+    GuideStep.tap('fin-add', _t(t, 19), pic: LessonPic.scheming),
+    ..._financeOp(t, 20),
+    GuideStep.look(_t(t, 25), target: 'fin-receipt', pic: LessonPic.laptop),
+    // «Рахунки» відкриває сам екран фінансів
+    GuideStep.done(_t(t, 26), target: 'fin-acc-card', pic: LessonPic.professor),
   ];
 }
+
+/// Нова операція (дохід чи витрата): сума → рахунок → «Картка» → категорія → «Додати»; тексти з [i].
+List<GuideStep> _financeOp(List<String> t, int i) => [
+      GuideStep.free(_t(t, i), target: 'fin-sum', waitFor: 'fin-sum-done', form: 'fin-op-form',
+          pic: LessonPic.scheming),
+      GuideStep.tap('fin-account', _t(t, i + 1), pic: LessonPic.scheming),
+      GuideStep.tap('fin-acc-pick', _t(t, i + 2), pic: LessonPic.scheming),
+      GuideStep.tap('fin-op-cat', _t(t, i + 3), pic: LessonPic.smile),
+      GuideStep.free(_t(t, i + 4), target: 'fin-op-save', waitFor: 'fin-op-saved', form: 'fin-op-form',
+          pic: LessonPic.scheming),
+    ];
 
 // ---------------------------------------------------------------------------
 // Мої пасіки
@@ -186,18 +217,18 @@ List<GuideStep> _feedbackSteps() {
   ];
 }
 
-/// Кілька витрат і дохід цього місяця - щоб кільце не було порожнім.
+/// Чисті фінанси: «Готівка» й готові категорії. Витрат - чотири (без останньої): створена в уроці
+/// стає п'ятою, і її видно на екрані операції одразу, а не за «Більше».
 Future<void> _seedFinance(Repository repo) async {
-  final now = DateTime.now();
+  FinLesson.reset();
+  await repo.defaultFinAccountId();
   final exp = await repo.listFinCategories(kind: kFinExpense);
+  for (final c in exp.skip(4)) {
+    await repo.deleteFinCategory(c.id);
+  }
   final inc = await repo.listFinCategories(kind: kFinIncome);
-  final amounts = [4350.0, 1200.0, 900.0];
-  for (var i = 0; i < amounts.length && i < exp.length; i++) {
-    await repo.addFinOp(kind: kFinExpense, categoryId: exp[i].id, amount: amounts[i], date: now);
-  }
-  if (inc.isNotEmpty) {
-    await repo.addFinOp(kind: kFinIncome, categoryId: inc.first.id, amount: 14000, date: now);
-  }
+  // готові категорії названі українською: в англійському уроці - так, як у репліці
+  if (inc.isNotEmpty) await repo.updateFinCategory(inc.first.id, name: tr.lessonFinIncome);
 }
 
 // ---------------------------------------------------------------------------

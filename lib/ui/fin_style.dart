@@ -610,12 +610,16 @@ class FinSegment extends StatelessWidget {
   /// варіанти один під одним, а не розірване слово. Фінансові підписи короткі й
   /// вміщуються - там вимкнено, щоб висота екранів не мінялась.
   final bool stackIfTight;
+
+  /// Обгортка частки [i] (урок: ціль - сама частка).
+  final Widget Function(int i, Widget part)? decorate;
   const FinSegment(
       {super.key,
       required this.labels,
       required this.selected,
       required this.onChanged,
-      this.stackIfTight = false});
+      this.stackIfTight = false,
+      this.decorate});
 
   TextStyle _style(bool on) => TextStyle(
         color: on ? AppColors.bg : AppColors.textMuted,
@@ -629,7 +633,7 @@ class FinSegment extends StatelessWidget {
         decoration: BoxDecoration(
             color: AppColors.darkBtn, borderRadius: BorderRadius.circular(24)),
         child: LayoutBuilder(builder: (context, box) {
-          Widget seg(int i) => GestureDetector(
+          Widget seg(int i) => (decorate ?? (_, w) => w)(i, GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged(i),
                 // 44 - зона дотику перемикача (була 38); великий шрифт - росте
@@ -643,7 +647,7 @@ class FinSegment extends StatelessWidget {
                   ),
                   child: Text(labels[i], textAlign: TextAlign.center, style: _style(i == selected)),
                 ),
-              );
+              ));
           final cell = box.maxWidth / labels.length - 8;
           final widest = labels.map((l) => widestWordOf(context, l, _style(true))).fold(0.0, math.max);
           if (stackIfTight && box.maxWidth.isFinite && widest > cell) {

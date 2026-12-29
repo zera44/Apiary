@@ -13,8 +13,10 @@ import '../services/voice_input.dart';
 import '../ui/common.dart';
 import '../ui/guide_bubble.dart';
 import '../ui/icons.dart' show queenTagChoices;
+import '../ui/lesson_help_button.dart';
 import '../ui/theme.dart';
 import '../ui/voice_input_bar.dart';
+import '../ui/whole_words.dart';
 import 'assistant_context.dart';
 import 'assistant_links.dart';
 import 'assistant_nav.dart';
@@ -718,53 +720,65 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
     );
   }
 
-  Widget _header() => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 8, 4, 4),
-    child: Row(
-      children: [
-        if (widget.docked)
-          IconButton(
-            key: const ValueKey('assistant-dock-close'),
-            tooltip: tr.assistantClose,
-            onPressed: widget.onClose,
-            icon: Icon(TablerIcons.x, color: AppColors.text, size: 26),
-          )
-        else
-          CircleIconButton(
-            icon: 'back_arrow',
-            bg: AppColors.roundBtn,
-            iconColor: AppColors.text,
-            size: 44,
-            tooltip: tr.back,
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: ValueListenableBuilder<AssistantPersona>(
-            valueListenable: AssistantPrefs.active,
-            builder: (_, p, _) => Text(
-              p.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
-        TourTarget('assistant-convs', child: IconButton(
-          key: const ValueKey('assistant-conversations'),
-          tooltip: tr.assistantConversations,
-          onPressed: _conversations,
-          icon: Icon(TablerIcons.messages, color: AppColors.create, size: 26),
-        )),
-        TourTarget('assistant-new-chat', child: IconButton(
-          key: const ValueKey('assistant-new-chat'),
-          tooltip: tr.assistantNewChat,
-          onPressed: _newChat,
-          icon: Icon(TablerIcons.message_plus, color: AppColors.create, size: 28),
-        )),
-      ],
-    ),
-  );
+  Widget _header() {
+    final help = !widget.docked && LessonHelpButton.visibleIn(context);
+    return ValueListenableBuilder<AssistantPersona>(
+      valueListenable: AssistantPrefs.active,
+      builder: (context, p, _) => LayoutBuilder(builder: (context, box) {
+        // той самий розмір, що й назви інших екранів
+        final style = TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800);
+        // поля (12), «назад» з відступом (58) і кнопки по 48; ім'я не вміщується - рядком під ними, а не обрізане
+        final free = box.maxWidth - 12 - 58 - 48 * (help ? 3 : 2);
+        final below = textWidthOf(context, p.name, style) > free;
+        final name = Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+        final row = Row(
+          children: [
+            if (widget.docked)
+              IconButton(
+                key: const ValueKey('assistant-dock-close'),
+                tooltip: tr.assistantClose,
+                onPressed: widget.onClose,
+                icon: Icon(TablerIcons.x, color: AppColors.text, size: 26),
+              )
+            else
+              CircleIconButton(
+                icon: 'back_arrow',
+                bg: AppColors.roundBtn,
+                iconColor: AppColors.text,
+                size: 44,
+                tooltip: tr.back,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            const SizedBox(width: 10),
+            Expanded(child: below ? const SizedBox.shrink() : name),
+            if (help)
+              LessonHelpButton(repo: widget.repo, lessonId: 'assistant'),
+            TourTarget('assistant-convs', child: IconButton(
+              key: const ValueKey('assistant-conversations'),
+              tooltip: tr.assistantConversations,
+              onPressed: _conversations,
+              icon: Icon(TablerIcons.messages, color: AppColors.create, size: 26),
+            )),
+            TourTarget('assistant-new-chat', child: IconButton(
+              key: const ValueKey('assistant-new-chat'),
+              tooltip: tr.assistantNewChat,
+              onPressed: _newChat,
+              icon: Icon(TablerIcons.message_plus, color: AppColors.create, size: 28),
+            )),
+          ],
+        );
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 4, 4),
+          child: !below
+              ? row
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  row,
+                  Padding(padding: const EdgeInsets.fromLTRB(8, 2, 8, 2), child: name),
+                ]),
+        );
+      }),
+    );
+  }
 
   Widget _avatar(AssistantPersona p) => Container(
     width: 44,

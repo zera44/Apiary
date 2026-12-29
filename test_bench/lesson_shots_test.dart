@@ -201,7 +201,7 @@ void main() {
     await tester.tap(find.text('Базові поняття'));
     await settle(tester);
     await settle(tester);
-    await tester.tap(find.text('Додати карту'));
+    await tester.tap(find.byTooltip('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -336,7 +336,7 @@ void main() {
     expect(find.textContaining('дійшов до мінімуму'), findsOneWidget, reason: said(tester));
     await next(tester);
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('+ Номенклатура'));
+    await tester.tap(find.byTooltip('Додати номенклатуру'));
     await settle(tester, 8);
     expect(find.textContaining('одиницю'), findsOneWidget, reason: said(tester));
     // «Скасувати» - не глухий кут: урок повертається на «+ Номенклатура»
@@ -345,7 +345,7 @@ void main() {
       await settle(tester, 8);
     }
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('+ Номенклатура'));
+    await tester.tap(find.byTooltip('Додати номенклатуру'));
     await settle(tester, 8);
     expect(find.textContaining('одиницю'), findsOneWidget, reason: said(tester));
     await tester.enterText(find.byType(TextField).first, 'Вощина');
@@ -665,8 +665,8 @@ void main() {
     expect(find.textContaining('загальні налаштування застосунку'), findsOneWidget, reason: said(tester));
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    expect(find.textContaining('Натисни «Створити шаблон»'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Створити шаблон'));
+    expect(find.textContaining('Новий шаблон - натисни «+»'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byTooltip('Створити шаблон'));
     await settle(tester, 8);
 
     expect(find.byType(TemplateEditorScreen), findsOneWidget, reason: said(tester));
@@ -837,7 +837,7 @@ void main() {
     await settle(tester, 8);
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    await tester.tap(find.text('Створити шаблон'));
+    await tester.tap(find.byTooltip('Створити шаблон'));
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Додати'));
     await settle(tester);

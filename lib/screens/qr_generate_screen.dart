@@ -10,6 +10,7 @@ import '../logic/merge_layout.dart';
 import '../services/qr_labels.dart';
 import '../tutorial/guided.dart';
 import '../ui/common.dart';
+import '../ui/lesson_help_button.dart';
 import '../ui/grid_view.dart';
 import '../ui/theme.dart';
 import '../l10n/l10n.dart';
@@ -234,7 +235,10 @@ class _QrGenerateScreenState extends State<QrGenerateScreen> {
     return Scaffold(
       body: SafeArea(
         child: ScreenColumn(children: [
-          TopBar(title: tr.qrCodesOf(widget.apiary.name), onBack: () => Navigator.pop(context)),
+          TopBar(
+              title: tr.qrCodesOf(widget.apiary.name),
+              onBack: () => Navigator.pop(context),
+              help: LessonHelpButton(repo: widget.repo, lessonId: 'qr')),
           Expanded(
             child: Stack(children: [
               Positioned.fill(

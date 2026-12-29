@@ -158,9 +158,9 @@ void main() {
     await tester.pumpWidget(wrap(StockScreen(repo: repo)));
     await settle(tester);
     expect(find.text('Прихід і списання'), findsWidgets);
-    expect(find.text('Ще немає жодної номенклатури'), findsOneWidget);
+    expect(find.textContaining('Ще немає жодної номенклатури'), findsOneWidget);
 
-    await tester.tap(find.text('+ Номенклатура'));
+    await tester.tap(find.byTooltip('Додати номенклатуру'));
     await settle(tester);
     // без назви не зберігається
     await tester.tap(find.text('Зберегти'));
@@ -826,7 +826,7 @@ void main() {
   testWidgets('нова номенклатура: одиниця перемикачем і з «⋯», мінімум кнопками', (tester) async {
     await tester.pumpWidget(wrap(StockScreen(repo: repo)));
     await settle(tester);
-    await tester.tap(find.text('+ Номенклатура'));
+    await tester.tap(find.byTooltip('Додати номенклатуру'));
     await settle(tester);
     // у новій формі немає «Одразу прихід» і фото
     expect(find.textContaining('Одразу прихід'), findsNothing);
@@ -838,8 +838,9 @@ void main() {
     await tester.tap(find.text('рамка'));
     await settle(tester);
     expect(find.text('⋯'), findsNothing, reason: 'обрана одиниця - на місці «⋯»');
-    await tester.tap(find.byIcon(TablerIcons.plus));
-    await tester.tap(find.byIcon(TablerIcons.plus));
+    // «+» форми (на екрані під нею - ще й жовтий «+»)
+    await tester.tap(find.byIcon(TablerIcons.plus).last);
+    await tester.tap(find.byIcon(TablerIcons.plus).last);
     await tester.tap(find.byIcon(TablerIcons.minus));
     await settle(tester);
     await tester.tap(find.text('Зберегти'));
@@ -906,8 +907,8 @@ void main() {
     // пісочниця: справжніх пасік не видно, замість порожнього тексту — підказка
     expect(find.text('Тестова пасіка'), findsNothing);
     expect(find.textContaining('Здоров був, новачок'), findsOneWidget);
-    expect(find.textContaining('«Додати карту»'), findsOneWidget);
-    expect(find.text('Ще немає жодної пасіки.\nСтвори її кнопкою нижче.'), findsNothing);
+    expect(find.textContaining('Натисни «+»'), findsOneWidget);
+    expect(find.textContaining('Ще немає жодної пасіки'), findsNothing);
     // «назад» — до плиток уроків, а не на заставку
     await tester.tap(find
         .descendant(of: find.byType(ApiaryListScreen), matching: find.byType(CircleIconButton))
@@ -928,7 +929,7 @@ void main() {
     await tester.tap(find.text('Базові поняття'));
     await settle(tester);
     await settle(tester);
-    await tester.tap(find.text('Додати карту'));
+    await tester.tap(find.byTooltip('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -1041,7 +1042,7 @@ void main() {
     }
 
     expect(back, findsNothing, reason: 'перший крок - без «Назад»');
-    await tester.tap(find.text('Додати карту'));
+    await tester.tap(find.byTooltip('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -1110,7 +1111,7 @@ void main() {
     await tester.tap(find.text('Базові поняття'));
     await settle(tester);
     await settle(tester);
-    await tester.tap(find.text('Додати карту'));
+    await tester.tap(find.byTooltip('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
@@ -1442,7 +1443,7 @@ void main() {
     // плитка — мініатюра шматка карти з шаблоном
     expect(find.byType(SceneThumbnail), findsOneWidget);
     expect(find.text('2×2'), findsOneWidget);
-    expect(find.text('Створити шаблон'), findsOneWidget);
+    expect(find.byTooltip('Створити шаблон'), findsOneWidget);
     // кнопки «Змінити» й «Видалити» - під плиткою, а не на ній (стандарт плиток)
     final thumb = tester.getRect(find.byType(SceneThumbnail));
     for (final tip in ['Перейменувати', 'Видалити']) {
@@ -1527,7 +1528,7 @@ void main() {
     await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth()));
     await settle(tester);
     await toApiaries(tester);
-    await tester.tap(find.text('Додати карту'));
+    await tester.tap(find.byTooltip('Додати карту'));
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }

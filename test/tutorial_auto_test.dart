@@ -6,6 +6,7 @@ import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
+import 'package:apiary/screens/stock_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/services/backups.dart';
 import 'package:apiary/tutorial/auto_lessons.dart';
@@ -117,7 +118,7 @@ void main() {
         if (f.path.endsWith('.dart')) src.writeln(f.readAsStringSync());
       }
       final text = src.toString();
-      final literal = {for (final m in RegExp(r"(?:TourTarget|TourRing)\(\s*'([^'$]+)'").allMatches(text)) m[1]!};
+      final literal = {for (final m in RegExp(r"(?:(?:TourTarget|TourRing)\(|LessonField\(\s*name:)\s*'([^'$]+)'").allMatches(text)) m[1]!};
       final templates = [for (final m in RegExp(r"TourTarget\(\s*'([^'$]*)\$").allMatches(text)) m[1]!];
       // цілі, що ставляться умовно ('a' чи 'b' залежно від стану) - теж літерали рядків поруч з TourTarget
       final cond = {for (final m in RegExp(r"TourTarget\([^)]*?\?\s*'([^']+)'\s*:\s*'([^']+)'").allMatches(text)) ...[m[1]!, m[2]!]};
@@ -175,32 +176,6 @@ void main() {
       expect(def.steps().any((s) => s.target == 'fin-receipt'), isTrue);
       expect(TourTarget.rectOf('fin-receipt'), isNotNull);
     });
-
-    for (final big in [false, true]) {
-      testWidgets('урок «Фінанси»: ${big ? 'великий шрифт' : 'обрано звичайний шрифт'} - урок на найбільшому, «смуга»',
-          (tester) async {
-        await tester.binding.setSurfaceSize(const Size(412, 915));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        if (big) AppTextScale.startIntro();
-        final def = guidedLessonById('finance')!;
-        final sb = await sandbox();
-        addTearDown(() async => sb.db.close());
-        final first = await def.start(sb);
-        await tester.pumpWidget(wrap(
-            GuideHost(steps: def.steps(), first: first, onExit: () {}, onDone: () {}),
-            scaled: true));
-        await settle(tester, 8);
-        for (var i = 0; i < 3; i++) {
-          await tester.tap(find.descendant(of: find.byType(GuideHost), matching: find.text('Далі')).last);
-          await settle(tester, 4);
-        }
-        // урок - завжди на найбільшому шрифті (і коли людина обрала звичайний): «смуга»
-        expect(find.byKey(const ValueKey('fin-bar')), findsOneWidget);
-        expect(find.textContaining('Смуга - куди', findRichText: true), findsOneWidget);
-        expect(find.textContaining('Кільце', findRichText: true), findsNothing);
-        expect(TourTarget.rectOf('fin-donut'), isNotNull);
-      });
-    }
   });
 
   // ---------------------------------------------------------------------
@@ -298,6 +273,63 @@ void main() {
       await tester.pumpWidget(wrap(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
       await settle(tester, 8);
       expect(find.byKey(const ValueKey('pill-word-blue')), findsNothing);
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  group('допомога тим, хто пропустив навчання', () {
+    final card = find.byKey(const ValueKey('learn-offer'));
+
+    Future<void> home(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(wrap(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
+      await settle(tester);
+    }
+
+    testWidgets('головний: пропозиція, доки урок не пройдено чи не закрито хрестиком', (tester) async {
+      await home(tester);
+      expect(card, findsNothing, reason: 'знайомства ще не було');
+
+      await tester.runAsync(() => repo.setMeta('intro_done', '1'));
+      await home(tester);
+      expect(card, findsOneWidget);
+      expect(find.byKey(const ValueKey('learn-offer-show')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('learn-offer-close')));
+      await settle(tester);
+      expect(card, findsNothing);
+      await home(tester);
+      expect(card, findsNothing, reason: 'закрито назавжди');
+
+      // «Скинути навчання» повертає; пройдений урок - прибирає
+      await tester.runAsync(() => resetTutorial(repo));
+      await tester.runAsync(() => repo.setMeta('intro_done', '1'));
+      await home(tester);
+      expect(card, findsOneWidget);
+      await tester.runAsync(() => repo.setMeta(lessonDoneKey('basics'), '1'));
+      await home(tester);
+      expect(card, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('«?» у шапці відкриває урок розділу; в уроці її немає', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(wrap(StockScreen(repo: repo)));
+      await settle(tester);
+      final help = find.byKey(const ValueKey('lesson-help'));
+      expect(help, findsOneWidget);
+      await tester.tap(help);
+      await settle(tester, 10);
+      final host = tester.widget<GuideHost>(find.byType(GuideHost));
+      expect(host.steps.length, guidedLessonById('stock')!.steps().length);
+      expect(find.descendant(of: find.byType(GuideHost), matching: help), findsNothing);
+      host.onExit();
+      await settle(tester, 10);
+      expect(find.byType(GuideHost), findsNothing);
+      expect(help, findsOneWidget); // знову свій екран
     });
   });
 

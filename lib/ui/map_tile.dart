@@ -113,7 +113,11 @@ class MapTileGrid extends StatelessWidget {
 
   /// Під останнім рядом, у прокрутці (урок: запас на висоту картки).
   final Widget? footer;
-  const MapTileGrid({super.key, required this.itemCount, required this.itemBuilder, this.footer});
+
+  /// Відступ під останнім рядом: на екрані з «+» - [AddFab.space], щоб не закривав кнопок плитки.
+  final double bottom;
+  const MapTileGrid(
+      {super.key, required this.itemCount, required this.itemBuilder, this.footer, this.bottom = _pad});
 
   static const double _pad = 12;
   static const double _gap = 12;
@@ -132,7 +136,7 @@ class MapTileGrid extends StatelessWidget {
       );
       if (footer == null) {
         return GridView.builder(
-          padding: const EdgeInsets.all(_pad),
+          padding: EdgeInsets.fromLTRB(_pad, _pad, _pad, bottom),
           gridDelegate: delegate,
           itemCount: itemCount,
           itemBuilder: itemBuilder,

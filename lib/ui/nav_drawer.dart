@@ -17,6 +17,7 @@ import '../screens/stock_screen.dart';
 import '../screens/tutorial_screen.dart';
 import '../tutorial/guided.dart';
 import '../tutorial/lesson.dart' show kLessonReserve;
+import 'lesson_help_button.dart';
 import 'common.dart';
 import 'fin_drawer.dart';
 import 'guide_bubble.dart' show lessonBubbleTop;
@@ -200,7 +201,8 @@ class _NavDrawerState extends State<NavDrawer> {
     Widget sub(FinSection s, IconData icon, String label) {
       final on = s == widget.finSection;
       final color = on ? AppColors.text : AppColors.textMuted;
-      return Padding(
+      // ціль уроку «Фінанси»: підрозділ меню
+      return TourTarget('nav-fin-${s.name}', child: Padding(
         padding: const EdgeInsets.fromLTRB(40, 2, 12, 2),
         child: Material(
           color: on ? AppColors.accent : Colors.transparent,
@@ -224,7 +226,7 @@ class _NavDrawerState extends State<NavDrawer> {
                 : FinDrawer.openFrom(context, repo, s),
           ),
         ),
-      );
+      ));
     }
 
     Widget actionSub(NavAction a) => Padding(
@@ -497,7 +499,14 @@ class NavTopBar extends StatelessWidget {
 
   /// Обгортка плашки меню (урок: ціль - сама плашка; дотик по порожній шапці меню не відкриває).
   final Widget Function(Widget pill)? decorateTitle;
-  const NavTopBar({super.key, required this.title, this.trailing, this.decorateTitle});
+
+  /// «?» - урок розділу (див. [TopBar.help]).
+  final LessonHelpButton? help;
+
+  /// Ширина [trailing] - щоб назва поруч із «?» не рвалась ([TopBar.trailingWidth]).
+  final double? trailingWidth;
+  const NavTopBar(
+      {super.key, required this.title, this.trailing, this.decorateTitle, this.help, this.trailingWidth});
 
   @override
   Widget build(BuildContext context) => TopBar(
@@ -505,5 +514,7 @@ class NavTopBar extends StatelessWidget {
     trailing: trailing,
     onTitleTap: () => Scaffold.of(context).openDrawer(),
     decorateTitle: decorateTitle,
+    help: help,
+    trailingWidth: trailingWidth,
   );
 }

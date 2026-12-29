@@ -12,17 +12,17 @@ import '../tutorial/lesson.dart';
 import 'template_editor_screen.dart';
 import '../l10n/l10n.dart';
 
-/// Екран "Шаблони": плитки-мініатюри збережених конфігурацій + "Створити шаблон".
+/// Екран "Шаблони": плитки-мініатюри збережених конфігурацій + жовтий «+».
 class TemplatesScreen extends StatefulWidget {
   final Repository repo;
 
   /// Вкладка в «Налаштуваннях»: без власної верхньої панелі й рамки.
   final bool embedded;
 
-  /// Урок «Налаштування»: «Створити шаблон» - ціль уроку.
+  /// Урок «Шаблони»: «+» - ціль уроку.
   final LessonController? lesson;
 
-  /// Урок: запас під картку пасічника в кінці списку (кнопка «Створити шаблон»,
+  /// Урок: запас під картку пасічника в кінці списку (кнопка «+»,
   /// як і в застосунку, лишається внизу екрана).
   final Widget? lessonReserve;
   const TemplatesScreen(
@@ -91,7 +91,7 @@ class TemplatesScreenState extends State<TemplatesScreen> {
     await _reload();
   }
 
-  /// «Створити шаблон» (урок відкриває редактор сам, коли продовжують).
+  /// «+» (урок відкриває редактор сам, коли продовжують).
   Future<void> openNew() => _open(null);
 
   Future<void> _rename(ApiaryTemplate t) async {
@@ -133,33 +133,24 @@ class TemplatesScreenState extends State<TemplatesScreen> {
                   ? const Center(child: CircularProgressIndicator())
                   : list.isEmpty
                       ? Center(
-                          child: Text(tr.noTemplatesYet,
+                          child: Text('${tr.noTemplatesYet}\n${tr.tapPlusToAdd}',
+                              textAlign: TextAlign.center,
                               style: TextStyle(color: AppColors.textMuted)))
                       : MapTileGrid(
                           itemCount: list.length,
+                          bottom: AddFab.space,
                           itemBuilder: (_, i) => _tile(list[i]),
                           // урок: запас під карткою - у кінці прокрутки, а не смугою над
                           // кнопкою (інакше список стискався й плитки обрізались)
                           footer: widget.lessonReserve,
                         ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: LessonTarget(
-                lesson: widget.lesson,
-                name: 'template-create',
-                radius: 16,
-                child: PillButton(
-                  text: tr.templateCreate,
-                  bg: AppColors.accent,
-                  height: 48,
-                  radius: 16,
-                  width: double.infinity,
-                  onPressed: () => _open(null),
-                ),
-              ),
-            ),
           ]),
+          AddFab(
+            label: tr.templateCreate,
+            onPressed: () => _open(null),
+            wrap: (w) => LessonTarget(lesson: widget.lesson, name: 'template-create', child: w),
+          ),
           if (!widget.embedded) const Positioned.fill(child: ScreenFrame()),
         ]),
       ),

@@ -13,6 +13,7 @@ import '../logic/stock_format.dart';
 import '../services/stock_photos.dart';
 import '../tutorial/guided.dart';
 import '../ui/common.dart';
+import '../ui/lesson_help_button.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/first_hints.dart';
 import '../ui/keyboard_dialog.dart';
@@ -503,6 +504,8 @@ class _StockScreenState extends State<StockScreen> {
           TourTarget('stock-screen', child: ScreenColumn(children: [
             NavTopBar(
                 title: tr.stock,
+                help: LessonHelpButton(repo: repo, lessonId: 'stock'),
+                trailingWidth: _op == StockOp.receive && (all?.isNotEmpty ?? false) ? 104 : 0,
                 trailing: _op == StockOp.receive && (all?.isNotEmpty ?? false) ? _viewToggle() : null),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
@@ -534,7 +537,12 @@ class _StockScreenState extends State<StockScreen> {
                       ? Center(
                           child: Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Text(all!.isEmpty ? tr.stockNoItems : tr.stockNothingFound,
+                            child: Text(
+                                all!.isNotEmpty
+                                    ? tr.stockNothingFound
+                                    : _op == StockOp.receive
+                                        ? '${tr.stockNoItems}\n${tr.tapPlusToAdd}'
+                                        : tr.stockNoItems,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppColors.textMuted)),
                           ))
@@ -542,7 +550,7 @@ class _StockScreenState extends State<StockScreen> {
                           ? _inventoryList(list)
                           : (_op == StockOp.receive && _stockList)
                           ? ListView.separated(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.fromLTRB(12, 12, 12, AddFab.space),
                               itemCount: list.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
                               itemBuilder: (_, i) => _stockRow(list[i], i),
@@ -552,7 +560,8 @@ class _StockScreenState extends State<StockScreen> {
                           valueListenable: LessonSlack.height,
                           builder: (context, slack, _) => GridView.builder(
                           controller: _grid,
-                          padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + slack),
+                          padding: EdgeInsets.fromLTRB(
+                              12, 12, 12, math.max(12 + slack, _op == StockOp.receive ? AddFab.space : 12)),
                           // телефон боком: плитки нижчі за ширину, щоб «Прихід» і
                           // «Списати» було видно без прокрутки
                           gridDelegate: MediaQuery.sizeOf(context).height < 500
@@ -587,15 +596,9 @@ class _StockScreenState extends State<StockScreen> {
                   onPressed: _saveInventoryList,
                 )),
               ),
-            if (_op == StockOp.receive)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: TourTarget('stock-add', child: AddButton(
-                  text: tr.stockItemAdd,
-                  onPressed: _add,
-                )),
-              ),
           ])),
+          if (_op == StockOp.receive)
+            AddFab(label: tr.stockItemAdd, onPressed: _add, wrap: (w) => TourTarget('stock-add', child: w)),
           // урок «Склад»: списання / прихід справді записані (не «Скасувати»)
           if (_wroteOff) const TourTarget('stock-written-off', child: SizedBox.shrink()),
           if (_received) const TourTarget('stock-received', child: SizedBox.shrink()),

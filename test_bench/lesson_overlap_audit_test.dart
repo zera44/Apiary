@@ -108,13 +108,22 @@ void main() {
         await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first, '2');
         await tapText('Списати', type: PillButton);
         return true;
-      case ('Фінанси', 8):
-        await tapText('Дорога');
-        await tester.enterText(find.byKey(const ValueKey('fin-sum')), '250');
-        await tester.pump(const Duration(seconds: 1));
-        FocusManager.instance.primaryFocus?.unfocus();
-        await settle(tester, 2);
-        await tapText('Додати');
+      case ('Фінанси', final int i) when const {3, 4, 9, 14, 20}.contains(i):
+        final (field, text) = switch (i) {
+          3 => ('fin-account-name', 'Картка'),
+          4 => ('fin-account-sum', '1000'),
+          9 => ('fin-category-name', 'Вощина'),
+          14 => ('fin-sum', '2000'),
+          _ => ('fin-sum', '500'),
+        };
+        await tester.enterText(find.byKey(ValueKey(field)), text);
+        await settle(tester, 4);
+        return true;
+      case ('Фінанси', 5 || 10):
+        await tapText('Створити', type: PillButton);
+        return true;
+      case ('Фінанси', 18 || 24):
+        await tapText('Додати', type: PillButton);
         return true;
     }
     return false;
@@ -152,7 +161,7 @@ void main() {
       await tester.tap(find.text(title).last);
       await settle(tester, 12);
       final slug = title.replaceAll(RegExp(r"[^A-Za-zА-Яа-яІіЇїЄєҐґ]"), '_');
-      for (var k = 0; k < 30; k++) {
+      for (var k = 0; k < 40; k++) {
         if (find.byType(GuideHost).evaluate().isEmpty) break;
         final st = tester.state<GuideHostState>(find.byType(GuideHost));
         final steps = tester.widget<GuideHost>(find.byType(GuideHost)).steps;

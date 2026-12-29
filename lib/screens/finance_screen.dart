@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -10,8 +9,10 @@ import '../data/repository.dart';
 import '../logic/fin_analytics.dart';
 import '../logic/fin_period.dart';
 import '../logic/fin_series.dart';
+import '../tutorial/fin_lesson.dart';
 import '../tutorial/guided.dart';
 import '../ui/common.dart';
+import '../ui/lesson_help_button.dart';
 import '../ui/fin_drawer.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/date_picker.dart';
@@ -24,7 +25,9 @@ import '../ui/flex_tabs.dart';
 import '../ui/fin_summary_card.dart';
 import '../ui/theme.dart';
 import '../ui/whole_words.dart';
+import 'fin_accounts_screen.dart';
 import 'fin_add_screen.dart';
+import 'fin_categories_screen.dart';
 import 'fin_category_screen.dart';
 import 'qr_scan_screen.dart' show shootReceipt;
 import '../l10n/l10n.dart';
@@ -518,31 +521,44 @@ class _FinanceScreenState extends State<FinanceScreen> {
   void initState() {
     super.initState();
     _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
-    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
+    if (_inLesson) {
+      GuideHost.backHandlers.add(_lessonBack);
+      GuideHost.ringTarget.addListener(_lessonStep);
+    }
     repo.stockChanges.addListener(_reload);
     _reload();
   }
 
   bool _inLesson = false;
 
-  /// Урок: «Назад» знову відкриває те, що було на попередньому кроці, - операції
-  /// категорії чи «Нову операцію» з уже введеним (запис скасовується).
-  ({String? categoryId, bool onlyStock, String? title})? _lastHistory;
-  FinDraft? _draft;
-  Future<Map<String, List<Map<String, Object?>>>>? _beforeAdd;
+  /// Урок: дохід чи витрату щойно записано (позначка `fin-op-saved`).
+  bool _opSaved = false;
 
+  /// Урок, останній крок: що лишилось на рахунку - екран «Рахунки».
+  void _lessonStep() {
+    if (!mounted || GuideHost.ringTarget.value != 'fin-acc-card') return;
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FinAccountsScreen(repo: repo)));
+  }
+
+  /// Урок, «Назад»: запис скасовано й «Нова операція» знову відкрита заповненою; з головної -
+  /// знову «Категорії» (поверх «Рахунків», як і було).
   Future<bool> _lessonBack(String key) async {
     if (!mounted) return false;
-    final h = _lastHistory, before = _beforeAdd;
-    if (key == 'fin-history-list' && h != null) {
-      unawaited(_history(categoryId: h.categoryId, onlyStock: h.onlyStock, title: h.title));
+    final nav = Navigator.of(context);
+    if (key == 'fin-cat-new') {
+      for (final screen in [FinAccountsScreen(repo: repo), FinCategoriesScreen(repo: repo)]) {
+        unawaited(nav.push(PageRouteBuilder<void>(
+            transitionDuration: Duration.zero, pageBuilder: (_, __, ___) => screen)));
+      }
       return true;
     }
-    if (key == 'free:fin-donut' && before != null) {
-      await repo.restoreAll(await before);
+    if (key == 'free:fin-op-save' && FinLesson.ops.isNotEmpty) {
+      final op = FinLesson.ops.removeLast();
+      await repo.restoreAll(await op.before);
+      _kind = FinLesson.ops.isEmpty ? kFinExpense : kFinIncome;
       await _reload();
       if (!mounted) return false;
-      unawaited(_add());
+      unawaited(_add(reopen: op.draft));
       return true;
     }
     return false;
@@ -551,6 +567,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   @override
   void dispose() {
     GuideHost.backHandlers.remove(_lessonBack);
+    GuideHost.ringTarget.removeListener(_lessonStep);
     repo.stockChanges.removeListener(_reload);
     super.dispose();
   }
@@ -634,14 +651,24 @@ class _FinanceScreenState extends State<FinanceScreen> {
     _reload();
   }
 
-  Future<void> _add() async {
-    if (_inLesson) {
-      _beforeAdd = repo.dumpAll();
-      _draft ??= FinDraft();
-    }
-    final msg = await Navigator.of(context).push<String>(
-        MaterialPageRoute(builder: (_) => FinAddScreen(repo: repo, kind: _kind, draft: _draft)));
+  Future<void> _add({FinDraft? reopen}) async {
+    final draft = _inLesson ? reopen ?? FinDraft() : null;
+    final before = _inLesson ? repo.dumpAll() : null;
+    if (_opSaved) setState(() => _opSaved = false);
+    final msg = await Navigator.of(context).push<String>(MaterialPageRoute(
+        // урок починає з «Витрат»: «Дохід» людина обирає сама
+        builder: (_) => FinAddScreen(repo: repo, kind: _inLesson ? kFinExpense : _kind, draft: draft)));
     if (!mounted) return;
+    if (_inLesson) {
+      if (msg != null) {
+        FinLesson.ops.add((before: before!, draft: draft!));
+        // показати щойно записане: перший в уроці - дохід, далі витрата
+        _kind = FinLesson.ops.length == 1 ? kFinIncome : kFinExpense;
+      }
+      await _reload();
+      if (msg != null && mounted) setState(() => _opSaved = true);
+      return; // без повідомлення знизу: там картка пасічника
+    }
     await _reload();
     if (msg != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: SnackText(msg)));
@@ -663,7 +690,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   Future<void> _history({String? categoryId, bool onlyStock = false, String? title}) async {
     final (f, t) = _range;
-    _lastHistory = (categoryId: categoryId, onlyStock: onlyStock, title: title);
     await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => FinHistoryScreen(
               repo: repo,
@@ -809,15 +835,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
               child: Text(tr.finNothingInPeriod,
                   style: TextStyle(color: AppColors.textMuted))),
         ),
-      for (final (i, e) in items.indexed)
+      for (final e in items)
         Builder(builder: (_) {
           final c = e.key == null ? null : _cats[e.key];
           final pct = total > 0 ? (e.value / total * 100).round() : 0;
           final name = e.key == null
               ? kFinStockCategoryName
               : (c?.name ?? tr.noCategory);
-          // ціль уроку «Фінанси»: перша категорія - торкнись, її операції
-          return TourTarget('fin-cat-$i', child: Container(
+          return Container(
             margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(
                 color: AppColors.card, borderRadius: BorderRadius.circular(16)),
@@ -872,7 +897,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 }),
               ),
             ),
-          ));
+          );
         }),
     ];
     return Scaffold(
@@ -887,6 +912,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
               decorateTitle: (w) => TourTarget('fin-menu', child: w),
               onBack: () => Navigator.pop(context),
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
+              help: LessonHelpButton(repo: repo, lessonId: 'finance'),
+              trailingWidth: 48,
               trailing: TourTarget('fin-receipt', child: Tooltip(
                 message: tr.scanReceipt,
                 // кружечок 44, зона дотику 48
@@ -938,29 +965,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       // знизу - місце під кнопку «+» (не закриває суму в останньому рядку)
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                          children: [summary, const SizedBox(height: 12), ...rows]),
+                          children: [summary, const SizedBox(height: 12), ...rows, const LessonSlack()]),
             ),
           ]),
-          Positioned(
-            // на планшеті - біля вмісту (він по центру), а не в кутку екрана
-            right: 20 + math.max(0, (MediaQuery.sizeOf(context).width - kContentMaxWidth) / 2),
-            bottom: 24,
-            child: TourTarget('fin-add', child: Material(
-              color: const Color(0xFFFBC02D),
-              shape: const CircleBorder(),
-              elevation: 4,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: _add,
-                child: SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: Tooltip(
-                      message: tr.finNewOperation, child: const Icon(TablerIcons.plus, size: 36, color: Color(0xFF1D1611))),
-                ),
-              ),
-            )),
-          ),
+          // позначка для уроку: операцію записано
+          if (_opSaved) const TourTarget('fin-op-saved', child: SizedBox.shrink()),
+          AddFab(label: tr.finNewOperation, onPressed: _add, wrap: (w) => TourTarget('fin-add', child: w)),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),
@@ -1471,13 +1481,11 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               trailing: _scoped ? null : _exportButton(),
             ),
-            // ціль уроку «Фінанси»: операції обраної категорії (шапка з назвою й сумою)
             if (_scoped)
-              TourTarget('fin-history-list',
-                  child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _scopedHeader(inScope, shown)))
+              Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _scopedHeader(inScope, shown))
             else
               ..._opsHeader(),
             Expanded(

@@ -7,6 +7,7 @@ import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../ui/modules_tab.dart';
 import '../ui/common.dart';
+import '../ui/lesson_help_button.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/settings_part.dart';
 import '../ui/guide_bubble.dart' show lessonBubbleTop;
@@ -114,6 +115,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               // той самий вигляд, що й без уроку (плашка меню); вийти з уроку - кнопкою виходу в картці
               NavTopBar(
                   title: l == null ? _part.label : SettingsPart.templates.label,
+                  // урок є про «Загальне» й «Шаблони»; в уроці - без «?»
+                  help: l != null
+                      ? null
+                      : switch (_part) {
+                          SettingsPart.look => LessonHelpButton(repo: widget.repo, lessonId: 'settings'),
+                          SettingsPart.templates => LessonHelpButton(repo: widget.repo, lessonId: 'templates'),
+                          _ => null,
+                        },
                   decorateTitle: (w) => TourTarget('settings-menu', child: w)),
               Expanded(
                 child: l != null
@@ -122,14 +131,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         repo: widget.repo,
                         embedded: true,
                         lesson: l,
-                        // місце під картку - над кнопкою «Створити шаблон», що лишається внизу
+                        // місце під картку пасічника - у кінці прокрутки
                         lessonReserve: ValueListenableBuilder<double>(
                           valueListenable: lessonBubbleTop,
                           builder: (context, top, _) {
                             final mq = MediaQuery.of(context);
-                            final bottom = mq.size.height - mq.padding.bottom - 72;
+                            final bottom = mq.size.height - mq.padding.bottom;
                             final need = top > 0 ? bottom - top + 8 : 0.0;
-                            return SizedBox(height: math.max(kLessonReserve - 72, need));
+                            return SizedBox(height: math.max(kLessonReserve, need));
                           },
                         ))
                     : switch (_part) {

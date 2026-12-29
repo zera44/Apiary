@@ -6,6 +6,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../icons/app_icons.dart';
+import 'lesson_help_button.dart';
 import 'icons.dart';
 import 'theme.dart';
 import 'whole_words.dart';
@@ -178,8 +179,8 @@ class ChoiceButton extends StatelessWidget {
       );
 }
 
-/// Кнопка «+ …» (додати): одна на весь додаток - темна пігулка з медовим
-/// текстом, висота 48, на всю ширину; стоїть у кінці списку.
+/// Кнопка «+ …» (додати) всередині вмісту: рядок таблиці, нотатка, варіант у вікні - темна
+/// пігулка з медовим текстом, висота 48, на всю ширину. Додати в сам список екрана - [AddFab].
 class AddButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -195,6 +196,46 @@ class AddButton extends StatelessWidget {
         fontSize: 15,
         width: double.infinity,
         onPressed: onPressed,
+      );
+}
+
+/// Жовтий «+» унизу праворуч: головна дія «додати» на екрані зі списком (пасіки, шаблони, склад,
+/// фінанси, рахунки, перекази). Один на весь застосунок; дитина [Stack] екрана. Списку під ним -
+/// запас [space] у кінці, щоб кнопка не закривала останнього рядка.
+class AddFab extends StatelessWidget {
+  /// Що додаємо: підказка за довгим дотиком і назва для диктора.
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// Обгортка самої кнопки (ціль уроку, ободок).
+  final Widget Function(Widget button)? wrap;
+  const AddFab({super.key, required this.label, required this.onPressed, this.wrap});
+
+  static const double size = 64;
+  static const double bottom = 24;
+
+  /// Скільки місця лишити в кінці списку.
+  static const double space = 100;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+        // на планшеті - біля вмісту (він по центру), а не в кутку екрана
+        right: 20 + math.max(0, (MediaQuery.sizeOf(context).width - kContentMaxWidth) / 2),
+        bottom: bottom,
+        child: (wrap ?? (w) => w)(Material(
+          color: const Color(0xFFFBC02D),
+          shape: const CircleBorder(),
+          elevation: 4,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox.square(
+              dimension: size,
+              child: Tooltip(
+                  message: label, child: const Icon(TablerIcons.plus, size: 36, color: Color(0xFF1D1611))),
+            ),
+          ),
+        )),
       );
 }
 
@@ -598,8 +639,12 @@ class TopBar extends StatelessWidget {
   /// Ширина [trailing], коли там кілька кнопок: слово назви, що не вміщується між ними й «назад»,
   /// не рветься - назва стає рядком під кнопками.
   final double? trailingWidth;
+
+  /// «?» - урок розділу, ліворуч від [trailing]. Назва не вміщується поруч - рядком нижче, праворуч.
+  final LessonHelpButton? help;
   const TopBar(
       {super.key,
+      this.help,
       this.trailingWidth,
       required this.title,
       this.onBack,
@@ -610,13 +655,15 @@ class TopBar extends StatelessWidget {
       this.decorateTitle});
 
   @override
-  Widget build(BuildContext context) =>
-      AssistantSlotSpace(
-          builder: (context, reserve) => trailingWidth == null
-              ? _bar(context, reserve, 0)
-              : LayoutBuilder(builder: (context, box) => _bar(context, reserve, box.maxWidth)));
+  Widget build(BuildContext context) {
+    final h = help != null && LessonHelpButton.visibleIn(context) ? help : null;
+    return AssistantSlotSpace(
+        builder: (context, reserve) => trailingWidth == null && h == null
+            ? _bar(context, reserve, 0, null)
+            : LayoutBuilder(builder: (context, box) => _bar(context, reserve, box.maxWidth, h)));
+  }
 
-  Widget _bar(BuildContext context, double reserve, double width) {
+  Widget _bar(BuildContext context, double reserve, double width, Widget? help) {
     // під помічника: шапка вища, праворуч - відступ до кнопки
     var height = reserve > 0 ? AssistantSlot.headerHeight : 52.0;
     // плашка меню вища за 52: без місця під помічника її не можна обрізати
@@ -658,23 +705,37 @@ class TopBar extends StatelessWidget {
       ]);
     }
     final titleStyle = TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold);
-    final below = trailingWidth != null &&
+    final actions = (trailingWidth ?? 0) + (help == null ? 0 : LessonHelpButton.width);
+    final below = actions > 0 &&
         onTitleTap == null &&
-        widestWordOf(context, title, titleStyle) >
-            width - 14 - right - 48 - trailingWidth!;
+        widestWordOf(context, title, titleStyle) > width - 14 - right - 48 - actions;
     if (below) {
       return Column(mainAxisSize: MainAxisSize.min, children: [
-        _row(height, right, titled: false),
+        _row(height, right, help, titled: false),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
           child: Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle),
         ),
       ]);
     }
-    return _row(height, right);
+    // плашка меню: поля й ободок (27), «≡» і «⌄» з відступами (28 + 24); тісно - спершу без «⌄»
+    final free = width - 14 - right - actions - 55 - widestWordOf(context, title, titleStyle);
+    if (help != null && onTitleTap != null && free >= 0 && free < 24) {
+      return _row(height, right, help, chevron: false);
+    }
+    if (help != null && onTitleTap != null && free < 0) {
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        _row(height, right, null),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(padding: const EdgeInsets.only(right: 14), child: help),
+        ),
+      ]);
+    }
+    return _row(height, right, help);
   }
 
-  Widget _row(double height, double right, {bool titled = true}) {
+  Widget _row(double height, double right, Widget? help, {bool titled = true, bool chevron = true}) {
     // висота шапки - мінімум: на великому шрифті плашка вища й росте, а не обрізається
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: height),
@@ -732,8 +793,10 @@ class TopBar extends StatelessWidget {
                               style: TextStyle(
                                   color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold)),
                         ),
-                        const SizedBox(width: 4),
-                        Icon(TablerIcons.chevron_down, size: 20, color: AppColors.create),
+                        if (chevron) ...[
+                          const SizedBox(width: 4),
+                          Icon(TablerIcons.chevron_down, size: 20, color: AppColors.create),
+                        ],
                       ]),
                     ),
                   ),
@@ -753,7 +816,8 @@ class TopBar extends StatelessWidget {
                     ),
             ),
           // без дії праворуч - назва по центру між «назад» і помічником
-          trailing ?? SizedBox(width: (48 - right).clamp(0, 34).toDouble()),
+          if (help != null) help,
+          trailing ?? SizedBox(width: help != null ? 0 : (48 - right).clamp(0, 34).toDouble()),
         ]),
       ),
     );

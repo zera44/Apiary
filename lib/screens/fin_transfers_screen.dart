@@ -195,26 +195,7 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
                           ]),
               ),
             ]),
-            Positioned(
-              right: 20,
-              bottom: 24,
-              child: Material(
-                color: const Color(0xFFFBC02D),
-                shape: const CircleBorder(),
-                elevation: 4,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _add,
-                  child: SizedBox(
-                    width: 64,
-                    height: 64,
-                    child: Tooltip(
-                        message: tr.finTransferNew,
-                        child: const Icon(TablerIcons.plus, size: 36, color: Color(0xFF1D1611))),
-                  ),
-                ),
-              ),
-            ),
+            AddFab(label: tr.finTransferNew, onPressed: _add),
             const Positioned.fill(child: ScreenFrame()),
           ]),
         ),

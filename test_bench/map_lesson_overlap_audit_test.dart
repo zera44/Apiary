@@ -212,7 +212,7 @@ void main() {
     await snap(tester, l, 'усі шаблони');
     await tap(tester, find.text('Далі'));
     await snap(tester, l, 'створити');
-    await tap(tester, find.text('Створити шаблон'), 10);
+    await tap(tester, find.byTooltip('Створити шаблон'), 10);
     await snap(tester, l, 'редактор');
     await tap(tester, find.byTooltip('Додати'));
     await snap(tester, l, 'свайпни картку');
@@ -229,7 +229,7 @@ void main() {
     await openTutorial(tester);
     await tap(tester, find.text('Базові поняття'), 10);
     await snap(tester, l, 'старт');
-    await tap(tester, find.text('Додати карту'), 12);
+    await tap(tester, find.byTooltip('Додати карту'), 12);
     await snap(tester, l, 'карта');
     await tap(tester, find.byTooltip('Редагування'));
     await snap(tester, l, 'редагування');

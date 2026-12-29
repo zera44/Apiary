@@ -768,7 +768,7 @@ class AppStringsEn extends AppStrings {
   List<String> get guideStock => const [
         'All your materials and inventory are here.',
         '[“Time to buy”] - stock reached its minimum.',
-        'Bought something new? Tap [“+ Item”].',
+        'Bought something new? Tap [“+”].',
         'Enter [“Hive body 300”].',
         'Choose [“pcs”].',
         'Tap [“Save”].',
@@ -798,21 +798,33 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideFinance => const [
-        'These are the apiary finances.',
-        'Switch between [“Expenses” and “Income”].',
-        '[Period] - day, week, month, year or your own period.',
-        'The ring shows where the money went.',
-        'Below - totals by category. Tap a [category].',
-        'Here are all operations of this category. “Next” - back to finances.',
-        'New expense or income - the yellow [“+”].',
-        'Got a receipt? The [camera] on top - I\'ll recognise the total and items.',
-        'Enter the {amount}, pick a {category} - and [“Add”].',
-        'The [camera] here - straight to a receipt photo.',
-        'Accounts, transfers and statistics - in the [“≡ Finances”] menu.',
-      ];
-  @override
-  List<String> get guideFinanceBar => const [
-        'The bar shows where the money went.',
+        'Let\'s put your money in order. Open the [“≡ Finances”] menu.',
+        'Choose [“Accounts”].',
+        'An account is where your money is kept. Tap [“+”].',
+        'Enter [“Card”].',
+        'How much is there now? Enter [1000].',
+        'Tap [“Create”].',
+        'The account is there! Now a category. Open the [“≡ Accounts”] menu.',
+        'Choose [“Categories”].',
+        'The basics are here already. Add your own: tap [“Create”].',
+        'Enter [“Foundation”].',
+        'Tap [“Create”].',
+        '[“Foundation”] is on the list. Now you can record money.',
+        'Honey sold! Tap [“+”].',
+        'Money came in - choose [“Income”].',
+        'Enter [2000].',
+        'Where did it go? Tap the [account].',
+        'Choose [“Card”].',
+        'What for? Choose [“Honey sales”].',
+        'Tap [“Add”].',
+        'Now an expense: you bought foundation. Tap [“+”].',
+        'Enter [500].',
+        'Where do we pay from? Tap the [account].',
+        'Choose [“Card”].',
+        'What on? Choose [“Foundation”].',
+        'Tap [“Add”].',
+        'Got a receipt? The [camera] on top fills in the total itself.',
+        'There was 1000, 2000 came in, 500 went out. [2500] left!',
       ];
   @override
   String get gotIt => 'Got it';
@@ -916,7 +928,7 @@ class AppStringsEn extends AppStrings {
   String get apiaryListHello =>
       'Well hello, newbie, sting me a bee! Where is your apiary? That will not do... Tap ';
   @override
-  String get createMapQuoted => '"Add map"';
+  String get createMapQuoted => '"+"';
   @override
   String get deleteApiaryTitle => 'Delete the apiary?';
   @override
@@ -925,7 +937,7 @@ class AppStringsEn extends AppStrings {
   @override
   String apiaryDeleted(String name) => 'Apiary "$name" deleted';
   @override
-  String get noApiariesYet => 'No apiaries yet.\nCreate one with the button below.';
+  String get noApiariesYet => 'No apiaries yet.';
   @override
   String get createMapButton => 'Add map';
   @override
@@ -943,7 +955,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get templates => 'Templates';
   @override
-  String get noTemplatesYet => 'No templates yet';
+  String get noTemplatesYet => 'No templates yet.';
   @override
   String get templateCreate => 'Create a template';
   @override
@@ -1125,7 +1137,7 @@ class AppStringsEn extends AppStrings {
   List<String> get guideApiaries => const [
         'All your apiaries are here.',
         'Under a map: [pencil] - rename, trash - delete.',
-        'A new apiary - [“Add map”].',
+        'A new apiary - the yellow [“+”].',
         'Not working alone? [the helper icon] at the top right gives access to someone else.',
         'All sections are in the menu. {Take a look there}.',
         'Want to learn more about each feature? Take [“Tutorial”].',
@@ -1415,11 +1427,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get asList => 'As a list';
   @override
-  String get stockNoItems => 'No stock items yet';
+  String get stockNoItems => 'No stock items yet.';
   @override
   String get stockTakeSave => 'Save stocktaking';
   @override
-  String get stockItemAdd => '+ Item';
+  String get stockItemAdd => 'Add item';
   @override
   String get writeOff => 'Write off';
   @override
@@ -1810,6 +1822,14 @@ class AppStringsEn extends AppStrings {
   @override
   String get receiptFailed => 'Could not recognize the receipt. Fill in the table by hand.';
   @override
+  String get tapPlusToAdd => 'Tap “+” to add.';
+  @override
+  String get lessonHelp => 'Show me how it works';
+  @override
+  String get learnOffer => "Not sure where to start? I'll show you in a few minutes.";
+  @override
+  String get learnOfferShow => 'Show me';
+  @override
   String get receiptFailedSum => 'Could not read the receipt. Enter the amount by hand.';
   @override
   String get finChooseCategory =>
@@ -1951,8 +1971,6 @@ class AppStringsEn extends AppStrings {
   String get moreCategories => 'More';
   @override
   String get searchHint => 'Search';
-  @override
-  String get newCategoryBtn => '+ Category';
   @override
   String get chooseAccount => 'Account';
   @override
@@ -2558,6 +2576,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonStockItem => 'Hive body 300';
   @override
+  String get lessonFinAccount => 'Card';
+  @override
+  String get lessonFinCategory => 'Foundation';
+  @override
+  String get lessonFinIncome => 'Honey sales';
+  @override
   String get lessonFramesParam => 'Honey frames';
   @override
   String get lp5a => 'Now pick the value type. ';
@@ -2625,9 +2649,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get lt3c => ': hives and obstacles.';
   @override
-  String get lt4a => 'Tap ';
+  String get lt4a => 'A new template - tap ';
   @override
-  String get templateCreateQuoted => '"Create a template"';
+  String get templateCreateQuoted => '"+"';
   @override
   String get lt5 => 'Time to draw! Tap ';
   @override

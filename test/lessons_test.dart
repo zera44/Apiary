@@ -4,8 +4,9 @@ import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
-import 'package:apiary/screens/fin_add_screen.dart';
 import 'package:apiary/screens/feedback_screen.dart';
+import 'package:apiary/data/fin_accounts.dart';
+import 'package:apiary/data/finance.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/map_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
@@ -223,7 +224,7 @@ void main() {
     }
     expect(find.textContaining('Нова пасіка'), findsOneWidget, reason: said(tester));
     await settle(tester, 4);
-    final add = tester.getRect(find.text('Додати карту').last);
+    final add = tester.getRect(find.byTooltip('Додати карту').last);
     final card = tester.getRect(find.byKey(const ValueKey('lesson-bubble')).last);
     expect(card.bottom, lessThanOrEqualTo(add.top), reason: 'картка $card, кнопка $add');
     expect(tester.takeException(), isNull);
@@ -287,7 +288,7 @@ void main() {
         greaterThanOrEqualTo(tester.getRect(find.text('Прихід і списання')).bottom));
     await next(tester);
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('+ Номенклатура'));
+    await tester.tap(find.byTooltip('Додати номенклатуру'));
     await settle(tester, 8);
     // картка пасічника внизу, вікно - над нею (одна картка на екрані)
     expect(find.byKey(const ValueKey('lesson-hint')), findsNothing);
@@ -302,7 +303,7 @@ void main() {
     }
     expect(find.textContaining('Купив щось нове'), findsOneWidget, reason: said(tester));
     expect(find.byType(LessonCard), findsOneWidget);
-    await tester.tap(find.text('+ Номенклатура'));
+    await tester.tap(find.byTooltip('Додати номенклатуру'));
     await settle(tester, 8);
     // інша назва - не далі: з нею урок завів би в глухий кут
     await tester.enterText(find.byType(TextField).first, 'Абв');
@@ -556,61 +557,97 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('урок «Фінанси»: нова витрата - і назад до кільця', (tester) async {
+  testWidgets('урок «Фінанси»: рахунок, категорія, дохід, витрата - і залишок сходиться', (tester) async {
     await phone(tester);
     await openTutorial(tester);
     await startGuided(tester, 'Фінанси');
     expect(find.byType(FinanceScreen), findsOneWidget);
-    for (var i = 0; i < 4; i++) {
-      await next(tester);
-    }
-    // категорія під кільцем - справжня: дотик відкриває її операції
-    expect(step(tester), 4, reason: said(tester));
-    expect(find.textContaining('Торкнись категорії'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'fin-cat-0'));
-    await settle(tester, 8);
-    expect(step(tester), 5, reason: said(tester));
-    expect(find.byType(FinHistoryScreen), findsOneWidget);
-    expect(find.textContaining('усі операції цієї категорії'), findsOneWidget, reason: said(tester));
-    // «Назад» на картці - операції закриваються, знову крок «Торкнись категорії»
-    await tester.tap(find.byKey(const ValueKey('lesson-back')));
-    await settle(tester, 8);
-    expect(find.byType(FinHistoryScreen), findsNothing);
-    expect(step(tester), 4, reason: said(tester));
-    await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'fin-cat-0'));
-    await settle(tester, 8);
-    expect(step(tester), 5, reason: said(tester));
-    // «Далі» - назад до фінансів
-    await next(tester);
-    expect(find.byType(FinHistoryScreen), findsNothing);
-    expect(step(tester), 6, reason: said(tester));
-    await tester.tap(find.byTooltip('Нова операція'));
-    await settle(tester, 8);
-    // на екрані нової операції: камера вгорі праворуч
-    expect(step(tester), 7, reason: said(tester));
-    expect(find.textContaining('вгорі - суму'), findsOneWidget, reason: said(tester));
-    expect(TourTarget.rectOf('fin-add-scan'), isNotNull, reason: 'ціль кроку - на екрані');
-    await next(tester);
-    // далі - заповнити форму: усе на одному екрані
-    expect(step(tester), 8, reason: said(tester));
-    expect(find.textContaining('обери категорію'), findsOneWidget, reason: said(tester));
-    // повернулись без запису (стрілка екрана, не «Назад» картки) - урок іде далі, щойно знову видно кільце
-    await tester.tap(find.descendant(of: find.byType(FinAddScreen), matching: backArrow()));
-    await settle(tester, 8);
-    final leave = find.text('Вийти');
-    if (leave.evaluate().isNotEmpty) {
-      await tester.tap(leave);
+    Finder tour(String n) => find.byWidgetPredicate((w) => w is TourTarget && w.name == n);
+    Finder key(String k) => find.byKey(ValueKey(k));
+    Future<void> tap(String target) async {
+      await tester.tap(tour(target).last);
       await settle(tester, 8);
     }
-    expect(step(tester), 9, reason: said(tester));
-    expect(find.textContaining('одразу зйомка чека'), findsOneWidget, reason: said(tester));
+
+    Future<void> press(String target) async {
+      await tester.tap(find.descendant(of: tour(target), matching: find.byType(PillButton)).last);
+      await settle(tester, 8);
+    }
+
+    Future<void> type(String field, String text) async {
+      await tester.enterText(key(field), text);
+      await settle(tester, 8);
+    }
+
+    // рахунок
+    await tap('fin-menu');
+    await tap('nav-fin-accounts');
+    await tap('fin-acc-add');
+    expect(step(tester), 3, reason: said(tester));
+    // не та назва - крок той самий, на місці підпису підказка; решта форми чекає свого кроку
+    await type('fin-account-name', 'Банка');
+    expect(step(tester), 3, reason: said(tester));
+    expect(find.text('Введи «Картка»'), findsOneWidget);
+    await tester.tap(find.byType(Switch).first, warnIfMissed: false);
+    await settle(tester);
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isTrue);
+    await type('fin-account-name', 'картка');
+    expect(step(tester), 4, reason: said(tester));
+    await type('fin-account-sum', '1500');
+    expect(step(tester), 4, reason: said(tester));
+    expect(find.text('Вкажи «1000»'), findsOneWidget);
+    await type('fin-account-sum', '1000');
+    expect(step(tester), 5, reason: said(tester));
+    // форму закрили стрілкою - крок назад («+»), а не глухий кут
+    await tester.tap(find.descendant(of: tour('fin-acc-form'), matching: backArrow()));
+    await settle(tester, 12);
+    expect(step(tester), 2, reason: said(tester));
+    await tap('fin-acc-add');
+    await type('fin-account-name', 'Картка');
+    await type('fin-account-sum', '1000');
+    await press('fin-acc-save');
+    expect(step(tester), 6, reason: said(tester));
+    // категорія
+    await tap('fin-accounts-menu');
+    await tap('nav-fin-categories');
+    await tap('fin-cat-add');
+    await type('fin-category-name', 'Вощина');
+    await press('fin-cat-save');
+    expect(step(tester), 11, reason: said(tester));
     await next(tester);
-    // останній крок: обведено саму плашку меню, а не всю шапку
-    expect(find.textContaining('Рахунки, перекази'), findsOneWidget, reason: said(tester));
-    expect(TourTarget.rectOf('fin-menu')!.right, lessThan(TourTarget.rectOf('fin-receipt')!.left));
+    // «Далі» - знову головна фінансів
+    expect(step(tester), 12, reason: said(tester));
+    expect(tour('fin-add'), findsOneWidget);
+    // дохід і витрата
+    await tap('fin-add');
+    await tap('fin-seg-income');
+    await type('fin-sum', '2000');
+    await tap('fin-account');
+    await tap('fin-acc-pick');
+    await tap('fin-op-cat');
+    await press('fin-op-save');
+    expect(step(tester), 19, reason: said(tester));
+    expect(find.textContaining('Продаж меду'), findsOneWidget); // щойно записане - на екрані
+    await tap('fin-add');
+    await type('fin-sum', '500');
+    await tap('fin-account');
+    await tap('fin-acc-pick');
+    await tap('fin-op-cat');
+    await press('fin-op-save');
+    expect(step(tester), 25, reason: said(tester));
+    await next(tester);
+    // рахунок: 1000 + 2000 - 500
+    expect(step(tester), 26, reason: said(tester));
+    expect(find.descendant(of: tour('fin-acc-card'), matching: find.textContaining(RegExp(r'2\s500'))), findsOneWidget);
+    // уся картка рахунку - над карткою пасічника
+    expect(tester.getRect(tour('fin-acc-card')).bottom - 10,
+        lessThanOrEqualTo(tester.getRect(find.byType(LessonCard).last).top + 1));
     await tester.tap(find.text('Завершити'));
     await settle(tester, 8);
     expect(find.byType(GuideHost), findsNothing);
+    // справжніх фінансів урок не зачепив
+    expect(await tester.runAsync(() => repo.listFinEntries(from: DateTime(2000), to: DateTime(2100))), isEmpty);
+    expect((await tester.runAsync(() => repo.listFinAccounts()))!.where((a) => a.name == 'Картка'), isEmpty);
     expect(tester.takeException(), isNull);
   });
 
@@ -903,7 +940,15 @@ void main() {
     },
     'QR-код': {},
     'Фінанси': {
-      8: (t) => t.tap(find.descendant(of: find.byType(FinAddScreen), matching: backArrow())),
+      3: (t) => t.enterText(find.byKey(const ValueKey('fin-account-name')), 'Картка'),
+      4: (t) => t.enterText(find.byKey(const ValueKey('fin-account-sum')), '1000'),
+      5: (t) => save(t, 'fin-acc-save'),
+      9: (t) => t.enterText(find.byKey(const ValueKey('fin-category-name')), 'Вощина'),
+      10: (t) => save(t, 'fin-cat-save'),
+      14: (t) => t.enterText(find.byKey(const ValueKey('fin-sum')), '2000'),
+      18: (t) => save(t, 'fin-op-save'),
+      20: (t) => t.enterText(find.byKey(const ValueKey('fin-sum')), '500'),
+      24: (t) => save(t, 'fin-op-save'),
     },
     'ШІ-помічник': {},
     'Налаштування': {
@@ -1206,11 +1251,11 @@ void main() {
     expect(find.textContaining('Ось твої шаблони'), findsOneWidget, reason: said(tester));
     // справжній розділ «Шаблони», без старих вкладок «Головне / Шаблони»
     expect(find.text('Головне'), findsNothing);
-    expect(find.text('Створити шаблон'), findsOneWidget);
+    expect(find.byTooltip('Створити шаблон'), findsOneWidget);
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    expect(find.textContaining('Натисни «Створити шаблон»'), findsOneWidget, reason: said(tester));
-    await tester.tap(find.text('Створити шаблон'));
+    expect(find.textContaining('Новий шаблон - натисни «+»'), findsOneWidget, reason: said(tester));
+    await tester.tap(find.byTooltip('Створити шаблон'));
     await settle(tester, 8);
 
     expect(find.byType(TemplateEditorScreen), findsOneWidget, reason: said(tester));
@@ -1406,7 +1451,7 @@ void main() {
     await settle(tester, 8);
     await tester.tap(find.text('Далі'));
     await settle(tester);
-    await tester.tap(find.text('Створити шаблон'));
+    await tester.tap(find.byTooltip('Створити шаблон'));
     await settle(tester, 8);
     await tester.tap(find.byTooltip('Додати'));
     await settle(tester);

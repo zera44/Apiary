@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +8,8 @@ import '../data/fin_accounts.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../logic/stock_format.dart';
+import '../tutorial/fin_lesson.dart';
+import '../tutorial/guided.dart';
 import '../ui/common.dart';
 import '../ui/fin_drawer.dart';
 import '../ui/nav_drawer.dart';
@@ -55,6 +59,8 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
   @override
   void initState() {
     super.initState();
+    _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     _reload();
     // курси НБУ: коли є інтернет, оновлюємо; без нього лишаються останні
     widget.repo.refreshFinRates().then((_) {
@@ -77,9 +83,28 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
     });
   }
 
-  Future<void> _open({FinAccount? account}) async {
+  bool _inLesson = false;
+
+  @override
+  void dispose() {
+    GuideHost.backHandlers.remove(_lessonBack);
+    super.dispose();
+  }
+
+  /// Урок «Фінанси», «Назад» після «Створити»: рахунку знову немає, форма відкрита й заповнена.
+  Future<bool> _lessonBack(String key) async {
+    final a = FinLesson.account;
+    if (!mounted || key != 'free:fin-acc-save' || a == null) return false;
+    await widget.repo.restoreAll(a.before);
+    await _reload();
+    if (!mounted) return false;
+    unawaited(_open(lessonSum: a.sum));
+    return true;
+  }
+
+  Future<void> _open({FinAccount? account, String? lessonSum}) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => FinAccountScreen(repo: widget.repo, account: account)));
+        builder: (_) => FinAccountScreen(repo: widget.repo, account: account, lessonSum: lessonSum)));
     await _reload();
   }
 
@@ -182,6 +207,11 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
     await widget.repo.reorderFinAccounts([for (final a in _accounts) a.id]);
   }
 
+  /// Рахунок у списку (ключ - для перетягування); створений в уроці - ціль уроку.
+  Widget _lessonCard(FinAccount a, Widget card) => KeyedSubtree(
+      key: ValueKey(a.id),
+      child: _inLesson && FinLesson.same(a.name, tr.lessonFinAccount) ? TourTarget('fin-acc-card', child: card) : card);
+
   @override
   Widget build(BuildContext context) => Scaffold(
         key: _scaffoldKey,
@@ -191,6 +221,7 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
             ScreenColumn(children: [
               TopBar(
                 title: tr.finAccounts,
+                decorateTitle: (w) => TourTarget('fin-accounts-menu', child: w),
                 onBack: () => Navigator.pop(context),
                 onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
                 // імпорт з Excel - рідкісна дія: іконка у верхньому правому куті
@@ -284,8 +315,7 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                               color: Colors.transparent, elevation: 6, child: child),
                           children: [
                             for (final a in _accounts)
-                            Container(
-                            key: ValueKey(a.id),
+                            _lessonCard(a, Container(
                             margin: const EdgeInsets.only(bottom: 10),
                             decoration: BoxDecoration(
                                 color: AppColors.card, borderRadius: BorderRadius.circular(16)),
@@ -373,32 +403,14 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                 }),
                               ),
                             ),
-                          ),
+                          )),
                           ],
                         ),
+                        const LessonSlack(),
                       ]),
               ),
             ]),
-            Positioned(
-              right: 20,
-              bottom: 24,
-              child: Material(
-                color: const Color(0xFFFBC02D),
-                shape: const CircleBorder(),
-                elevation: 4,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => _open(),
-                  child: SizedBox(
-                    width: 64,
-                    height: 64,
-                    child: Tooltip(
-                        message: tr.finAccountNew,
-                        child: const Icon(TablerIcons.plus, size: 36, color: Color(0xFF1D1611))),
-                  ),
-                ),
-              ),
-            ),
+            AddFab(label: tr.finAccountNew, onPressed: _open, wrap: (w) => TourTarget('fin-acc-add', child: w)),
             const Positioned.fill(child: ScreenFrame()),
           ]),
         ),
@@ -411,15 +423,19 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
 class FinAccountScreen extends StatefulWidget {
   final Repository repo;
   final FinAccount? account;
-  const FinAccountScreen({super.key, required this.repo, this.account});
+
+  /// Урок, «Назад» після «Створити»: форма знову відкрита з цією сумою (і назвою з репліки).
+  final String? lessonSum;
+  const FinAccountScreen({super.key, required this.repo, this.account, this.lessonSum});
 
   @override
   State<FinAccountScreen> createState() => _FinAccountScreenState();
 }
 
 class _FinAccountScreenState extends State<FinAccountScreen> {
-  late final TextEditingController _name = TextEditingController(text: widget.account?.name ?? '');
-  final _sum = TextEditingController();
+  late final TextEditingController _name = TextEditingController(
+      text: widget.account?.name ?? (widget.lessonSum != null ? tr.lessonFinAccount : ''));
+  late final _sum = TextEditingController(text: widget.lessonSum ?? '');
   late String _icon = widget.account?.icon ?? 'payments';
   late String _color = widget.account?.color ?? 'honey';
   late bool _inTotal = widget.account?.inTotal ?? true;
@@ -453,10 +469,51 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
     });
   }
 
+  /// Урок «Фінанси» приймає лише назву й суму з репліки: з іншими не зійшовся б підсумок.
+  bool _inLesson = false, _nameWrong = false, _sumWrong = false;
+  bool get _nameDone => FinLesson.same(_name.text, tr.lessonFinAccount);
+  bool get _sumDone => parseAmount(_sum.text) == FinLesson.start;
+
   @override
   void initState() {
     super.initState();
+    _inLesson = !_editing && context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) {
+      GuideHost.backHandlers.add(_lessonBack);
+      _icon = 'card';
+      _color = 'sky';
+    }
     if (_editing) _loadBalance();
+  }
+
+  /// «Назад» у формі: скасовується лише останнє - сума, потім назва.
+  Future<bool> _lessonBack(String key) async {
+    if (!mounted) return false;
+    if (key == 'free:fin-acc-sum') {
+      setState(() {
+        _sum.clear();
+        _sumWrong = false;
+      });
+    }
+    if (key == 'free:fin-acc-name') {
+      setState(() {
+        _name.clear();
+        _nameWrong = false;
+      });
+    }
+    return false;
+  }
+
+  void _nameTyped(String v) {
+    if (!_inLesson) return;
+    setState(() => _nameWrong = !FinLesson.begins(v, tr.lessonFinAccount));
+    if (_nameDone) FocusScope.of(context).unfocus(); // далі - сума
+  }
+
+  void _sumTyped(String v) {
+    setState(() => _sumWrong =
+        _inLesson && !FinLesson.begins(v.replaceAll(RegExp(r'\s'), ''), formatAmount(FinLesson.start)));
+    if (_inLesson && _sumDone) FocusScope.of(context).unfocus(); // далі - «Створити»
   }
 
   Future<void> _loadBalance() async {
@@ -473,6 +530,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
 
   @override
   void dispose() {
+    GuideHost.backHandlers.remove(_lessonBack);
     _name.dispose();
     _sum.dispose();
     super.dispose();
@@ -480,6 +538,8 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
 
   Future<void> _save() async {
     if (_saving) return;
+    if (_inLesson) FinLesson.account = (before: await widget.repo.dumpAll(), sum: _sum.text);
+    if (!mounted || _saving) return;
     final name = _name.text.trim();
     if (name.isEmpty) {
       await showInfo(context, tr.enterAccountName);
@@ -539,13 +599,14 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
     if (mounted) Navigator.pop(context);
   }
 
-  Widget _label(String t) => Padding(
+  Widget _label(String t, {bool wrong = false}) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Text(t, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+        child: Text(t, style: TextStyle(color: wrong ? AppColors.danger : AppColors.textMuted, fontSize: 13)),
       );
 
+  // ціль уроку «Фінанси»: форму закрили - урок на крок назад
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => TourTarget('fin-acc-form', child: Scaffold(
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [
@@ -563,22 +624,46 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                           FinBadge(icon: _icon, color: _color, size: 60),
                           const SizedBox(width: 14),
                           Expanded(
-                            child: TextField(
-                              controller: _name,
-                              style: TextStyle(color: AppColors.text, fontSize: 16),
-                              textCapitalization: TextCapitalization.sentences,
-                              decoration: InputDecoration(labelText: tr.name),
+                            // в уроці підпис - над полем: ободок закрив би його
+                            child: LessonField(
+                              name: 'fin-acc-name',
+                              label: tr.name,
+                              wrong: _nameWrong ? tr.lessonEnterIt(tr.lessonFinAccount) : null,
+                              field: (label) => TextField(
+                                key: const ValueKey('fin-account-name'),
+                                controller: _name,
+                                autofocus: _inLesson && widget.lessonSum == null,
+                                style: TextStyle(color: AppColors.text, fontSize: 16),
+                                textCapitalization: TextCapitalization.sentences,
+                                decoration: InputDecoration(labelText: label),
+                                onChanged: _nameTyped,
+                                onSubmitted: (_) {
+                                  if (_inLesson) setState(() => _nameWrong = !_nameDone);
+                                },
+                              ),
                             ),
                           ),
                         ]),
                       ),
-                      _label(_editing ? tr.finAccountBalance : tr.finStartBalance),
+                      // позначки для уроку (крок іде далі, щойно це зроблено)
+                      if (_inLesson && _nameDone) const TourTarget('fin-acc-name-done', child: SizedBox.shrink()),
+                      if (_inLesson && _sumDone) const TourTarget('fin-acc-sum-done', child: SizedBox.shrink()),
+                      _label(
+                          _sumWrong
+                              ? tr.lessonSetIt(formatAmount(FinLesson.start))
+                              : _editing
+                                  ? tr.finAccountBalance
+                                  : tr.finStartBalance,
+                          wrong: _sumWrong),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: TextField(
+                        child: LessonLock('fin-acc-sum', child: TourRing('fin-acc-sum', radius: 12, child: TextField(
                           key: const ValueKey('fin-account-sum'),
                           controller: _sum,
-                          onChanged: (_) => setState(() {}),
+                          onChanged: _sumTyped,
+                          onSubmitted: (_) {
+                            if (_inLesson) setState(() => _sumWrong = !_sumDone);
+                          },
                           textAlign: TextAlign.center,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
                           inputFormatters: [
@@ -616,7 +701,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                             ),
                             filled: false,
                           ),
-                        ),
+                        ))),
                       ),
                       if (_editing)
                         Padding(
@@ -625,7 +710,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                               textAlign: TextAlign.center,
                               style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                         ),
-                      Container(
+                      LessonLock(null, child: Container(
                         margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                         padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
                         decoration: BoxDecoration(
@@ -641,7 +726,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                                   style: TextStyle(color: AppColors.text, fontSize: 15))),
                           Switch(value: _inTotal, onChanged: (v) => setState(() => _inTotal = v)),
                         ]),
-                      ),
+                      )),
                       if (_balanceChanged)
                         Container(
                           margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -663,12 +748,12 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                                 onChanged: (v) => setState(() => _adjustInStats = v)),
                           ]),
                         ),
-                      FinStylePicker(
+                      LessonLock(null, child: FinStylePicker(
                           icon: _icon,
                           color: _color,
                           popularIcons: kFinPopularAccountIcons,
                           onIcon: (k) => setState(() => _icon = k),
-                          onColor: (k) => setState(() => _color = k)),
+                          onColor: (k) => setState(() => _color = k))),
                       if (_editing)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
@@ -681,11 +766,12 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                             onPressed: _delete,
                           ),
                         ),
+                      const LessonSlack(),
                     ]),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: PillButton(
+                padding: EdgeInsets.fromLTRB(16, _inLesson ? kLessonButtonGap : 4, 16, 16),
+                child: LessonLock('fin-acc-save', child: TourRing('fin-acc-save', radius: 14, child: PillButton(
                   text: _editing ? tr.save : tr.create,
                   bg: AppColors.accent,
                   height: 52,
@@ -693,11 +779,11 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                   fontSize: 17,
                   width: double.infinity,
                   onPressed: _saving ? null : _save,
-                ),
+                ))),
               ),
             ]),
             const Positioned.fill(child: ScreenFrame()),
           ]),
         ),
-      );
+      ));
 }

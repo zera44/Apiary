@@ -82,7 +82,7 @@ class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 6,
                 childAspectRatio: _cellRatio(context, box.maxWidth, cols),
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, AddFab.space),
                 children: [
                   for (final c in list)
                     GestureDetector(
@@ -117,14 +117,8 @@ class _FinPickCategoryScreenState extends State<FinPickCategoryScreen> {
               );
               }),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: AddButton(
-                text: tr.newCategoryBtn,
-                onPressed: () => Navigator.pop(context, kPickNewCategory),
-              ),
-            ),
           ]),
+          AddFab(label: tr.categoryNew, onPressed: () => Navigator.pop(context, kPickNewCategory)),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/finance.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
+import '../tutorial/fin_lesson.dart';
+import '../tutorial/guided.dart';
 import '../ui/common.dart';
 import '../ui/fin_drawer.dart';
 import '../ui/nav_drawer.dart';
@@ -30,7 +34,37 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
   @override
   void initState() {
     super.initState();
+    _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
+    if (_inLesson) {
+      GuideHost.backHandlers.add(_lessonBack);
+      GuideHost.ringTarget.addListener(_lessonStep);
+    }
     _reload();
+  }
+
+  bool _inLesson = false;
+
+  @override
+  void dispose() {
+    GuideHost.backHandlers.remove(_lessonBack);
+    GuideHost.ringTarget.removeListener(_lessonStep);
+    super.dispose();
+  }
+
+  /// Урок «Фінанси»: категорія є, далі «+» на головній фінансів - повертаємось туди.
+  void _lessonStep() {
+    if (mounted && GuideHost.ringTarget.value == 'fin-add') Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
+  /// «Назад» після «Створити»: категорії знову немає, форма відкрита й заповнена.
+  Future<bool> _lessonBack(String key) async {
+    final before = FinLesson.category;
+    if (!mounted || key != 'free:fin-cat-save' || before == null) return false;
+    await widget.repo.restoreAll(before);
+    await _reload();
+    if (!mounted) return false;
+    unawaited(_open(lessonFilled: true));
+    return true;
   }
 
   Future<void> _reload() async {
@@ -42,9 +76,10 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
     });
   }
 
-  Future<void> _open({FinCategory? category}) async {
+  Future<void> _open({FinCategory? category, bool lessonFilled = false}) async {
     await Navigator.of(context).push(MaterialPageRoute<String>(
-        builder: (_) => FinCategoryScreen(repo: widget.repo, kind: _kind, category: category)));
+        builder: (_) => FinCategoryScreen(
+            repo: widget.repo, kind: _kind, category: category, lessonFilled: lessonFilled)));
     await _reload();
   }
 
@@ -86,14 +121,17 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
               Expanded(
                 child: !_loaded
                     ? const Center(child: CircularProgressIndicator())
-                    : GridView.builder(
+                    // урок: запас унизу - на висоту картки пасічника
+                    : ValueListenableBuilder<double>(
+                        valueListenable: LessonSlack.height,
+                        builder: (context, slack, _) => GridView.builder(
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 3, mainAxisSpacing: 14, childAspectRatio: 0.82),
-                        padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
+                        padding: EdgeInsets.fromLTRB(10, 4, 10, 24 + slack),
                         itemCount: _cats.length + 1,
                         itemBuilder: (_, i) {
                           if (i == _cats.length) {
-                            return InkWell(
+                            return TourTarget('fin-cat-add', child: InkWell(
                               borderRadius: BorderRadius.circular(16),
                               onTap: () => _open(),
                               child: _tile(
@@ -106,13 +144,13 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
                                         size: 40, color: Color(0xFF1D1611)),
                                   ),
                                   tr.create),
-                            );
+                            ));
                           }
                           final c = _cats[i];
                           final tile = _tile(
                               FinBadge(icon: c.icon, color: c.color, size: 68), c.name);
                           // довге натискання - узяти категорію, відпустити на іншій - поміняти місцями
-                          return DragTarget<String>(
+                          final drag = DragTarget<String>(
                             onWillAcceptWithDetails: (d) => d.data != c.id,
                             onAcceptWithDetails: (d) => _move(d.data, c.id),
                             builder: (_, hover, __) => LongPressDraggable<String>(
@@ -132,8 +170,11 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
                               ),
                             ),
                           );
+                          return _inLesson && FinLesson.same(c.name, tr.lessonFinCategory)
+                              ? TourTarget('fin-cat-new', child: drag)
+                              : drag;
                         },
-                      ),
+                      )),
               ),
             ]),
             const Positioned.fill(child: ScreenFrame()),

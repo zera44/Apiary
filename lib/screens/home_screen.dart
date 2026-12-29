@@ -123,6 +123,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Repository get repo => widget.repo;
+
+  /// На головному картка «Не знаєш, з чого почати?» - головна кнопка в ній, а не «Почати».
+  final _learnOffer = ValueNotifier(false);
   AuthService get auth => widget.auth;
   Apiary? _backdrop;
 
@@ -300,6 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
     InviteLink.pending.removeListener(_joinPending);
     repo.mapChanges.removeListener(_onMapChanged);
     _lifecycle.dispose();
+    _learnOffer.dispose();
     super.dispose();
   }
 
@@ -378,14 +382,18 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(
               color: AppColors.text, fontSize: landscape ? 22 : 28, fontWeight: FontWeight.w800)),
     ]);
-    final start = PillButton(
-      text: tr.start,
-      bg: AppColors.accent,
-      width: double.infinity,
-      height: landscape ? 48 : 56,
-      radius: 18,
-      fontSize: 18,
-      onPressed: () => openStart(nav, repo, instant: _backdrop != null),
+    final start = ValueListenableBuilder<bool>(
+      valueListenable: _learnOffer,
+      builder: (context, offer, _) => PillButton(
+        text: tr.start,
+        bg: offer ? AppColors.neutralBtn : AppColors.accent,
+        fg: offer ? AppColors.text : Colors.white,
+        width: double.infinity,
+        height: landscape ? 48 : 56,
+        radius: 18,
+        fontSize: 18,
+        onPressed: () => openStart(nav, repo, instant: _backdrop != null),
+      ),
     );
     final tiles = ValueListenableBuilder<Set<AppModule>>(
       valueListenable: Modules.notifier,
@@ -458,7 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
         hivePanel([
           HomeBanner(text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
           const SizedBox(height: 10),
-          _Advisor(repo: repo, bare: true),
+          _Advisor(repo: repo, offer: _learnOffer, bare: true),
           const SizedBox(height: 12),
           start,
           const SizedBox(height: 12),
@@ -469,7 +477,7 @@ class _HomeScreenState extends State<HomeScreen> {
         HomeBanner(
             text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
         const SizedBox(height: 10),
-        _Advisor(repo: repo),
+        _Advisor(repo: repo, offer: _learnOffer),
         const SizedBox(height: 14),
         start,
         const SizedBox(height: 14),
@@ -493,7 +501,7 @@ class _HomeScreenState extends State<HomeScreen> {
         HomeBanner(
             text: _greeting(), onSettings: () => SettingsScreen.open(nav, repo)),
         const SizedBox(height: 6),
-        _Advisor(repo: repo, compact: true),
+        _Advisor(repo: repo, offer: _learnOffer, compact: true),
         const SizedBox(height: 8),
         start,
       ])),
@@ -785,7 +793,10 @@ class _Advisor extends StatefulWidget {
   /// Без пасічника й поштомата (головний без прокрутки на великому шрифті):
   /// лише порада на всю ширину, висота - за текстом.
   final bool bare;
-  const _Advisor({required this.repo, this.compact = false, this.bare = false});
+
+  /// Чи показано картку «Не знаєш, з чого почати?» (вона тут, а «Почати» - у [HomeScreen]).
+  final ValueNotifier<bool> offer;
+  const _Advisor({required this.repo, required this.offer, this.compact = false, this.bare = false});
   @override
   State<_Advisor> createState() => _AdvisorState();
 }
@@ -795,6 +806,92 @@ class _AdvisorState extends State<_Advisor> {
   List<({VisitTarget t, DateTime at})> _due = const [];
   List<String> _low = const [];
   int _i = 0;
+
+  /// Хрестик на картці «Не знаєш, з чого почати?»; «Скинути навчання» повертає (ключ `hint:`).
+  static const _offerKey = 'hint:learn_offer';
+
+  /// «Базові поняття» не пройдено (навчання пропустили чи кинули) - пропонуємо, доки не
+  /// пройдуть чи не закриють хрестиком.
+  bool _learn = false;
+
+  Future<void> _loadLearn() async {
+    final real = widget.repo;
+    final on = await real.getMeta('intro_done') != null &&
+        await real.getMeta(lessonDoneKey('basics')) != '1' &&
+        await real.getMeta(_offerKey) == null;
+    if (!mounted) return;
+    if (on != _learn) setState(() => _learn = on);
+    _syncOffer();
+  }
+
+  /// Важливе (пора оглянути, запрошення…) - перше: картка чекає.
+  bool get _showLearn => _learn && !widget.compact && _messages.first.action == null;
+
+  void _syncOffer() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.offer.value = _showLearn;
+      });
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // повернулись на головний (з уроку теж) - перевірити ще раз
+    if (ModalRoute.of(context)?.isCurrent ?? true) unawaited(_loadLearn());
+  }
+
+  void _openLearn() => Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => TutorialScreen(realRepo: widget.repo, autoStart: true, askResume: true)));
+
+  Future<void> _closeLearn() async {
+    setState(() => _learn = false);
+    _syncOffer();
+    await widget.repo.setMeta(_offerKey, '1');
+  }
+
+  Widget _learnCard() => Container(
+        key: const ValueKey('learn-offer'),
+        width: double.infinity,
+        margin: EdgeInsets.only(bottom: widget.bare ? 0 : 14),
+        padding: const EdgeInsets.fromLTRB(10, 4, 4, 10),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.create, width: 1.5),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ExcludeSemantics(
+                  child: Image.asset('assets/guide/beekeeper_professor.webp',
+                      width: 62, filterQuality: FilterQuality.medium)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(tr.learnOffer, style: TextStyle(color: AppColors.text, fontSize: 14, height: 1.3)),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('learn-offer-close'),
+              tooltip: tr.close,
+              onPressed: _closeLearn,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: Icon(TablerIcons.x, size: 22, color: AppColors.textMuted),
+            ),
+          ]),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, right: 6),
+            child: PillButton(
+              key: const ValueKey('learn-offer-show'),
+              text: tr.learnOfferShow,
+              bg: AppColors.accent,
+              width: double.infinity,
+              onPressed: _openLearn,
+            ),
+          ),
+        ]),
+      );
 
   /// Вхідні запрошення помічником (чекають відповіді).
   int get _invites => SharingService.current.pending.value;
@@ -932,6 +1029,8 @@ class _AdvisorState extends State<_Advisor> {
             action: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => StockScreen(repo: widget.repo))),
           ),
+        // телефон боком: на картку місця немає - рядком
+        if (_learn && widget.compact) (text: tr.learnOffer, action: _openLearn),
         for (final t in tr.homeTips) (text: t, action: null),
       ];
 
@@ -957,6 +1056,8 @@ class _AdvisorState extends State<_Advisor> {
 
   @override
   Widget build(BuildContext context) {
+    _syncOffer();
+    if (_showLearn) return _learnCard();
     final list = _messages;
     final m = list[_i % list.length];
     final action = m.action;
