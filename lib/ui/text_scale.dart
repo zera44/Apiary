@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/repository.dart';
@@ -55,6 +57,20 @@ abstract final class AppTextScale {
     await _home?.setMeta(key, '${value.value}');
   }
 
+  /// Найменше місце (без смуг телефона), де найбільший шрифт ще вміщується разом з карткою уроку.
+  static const fullHeight = 710.0, fullWidth = 360.0;
+
+  /// Рівень для цього екрана: на низьких і вузьких телефонах (вертикально) - рівно настільки менший
+  /// за найбільший, щоб усе вмістилось, але не менший за 1.3. На звичайних - без змін.
+  static double fit(MediaQueryData m, double level) {
+    final w = m.size.width, h = m.size.height - m.viewPadding.vertical;
+    if (w <= 0 || h <= w) return level;
+    // 568 заввишки (телефон 640) чи 320 завширшки - 1.3
+    final byHeight = levels.last - math.max(0, fullHeight - h) * (levels.last - 1.3) / 142;
+    final byWidth = levels.last - math.max(0, fullWidth - w) * (levels.last - 1.3) / 40;
+    return math.min(level, math.max(1.3, math.min(byHeight, byWidth)));
+  }
+
   static double _valid(double? v) => levels.contains(v) ? v! : levels.first;
 
   /// Екран, що лишається на обраному людиною рівні, навіть коли над ним
@@ -64,7 +80,7 @@ abstract final class AppTextScale {
     builder: (context) {
       if (!forced) return child;
       return MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(value.value)),
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(fit(MediaQuery.of(context), value.value))),
         child: child,
       );
     },
@@ -79,7 +95,8 @@ abstract final class AppTextScale {
     // перебудувала б застосунок з нуля й закрила відкриті екрани
     builder: (context, _) {
       return MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(effective), boldText: false),
+        data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(fit(MediaQuery.of(context), effective)), boldText: false),
         child: child,
       );
     },

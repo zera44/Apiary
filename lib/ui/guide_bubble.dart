@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'whole_words.dart';
@@ -7,9 +8,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'common.dart';
-import 'keyboard_dialog.dart' show KeyboardAvoid, KeyboardLiftTarget;
+import 'keyboard_dialog.dart' show KeyboardAvoid, KeyboardLiftTarget, keyboardInset;
 import 'mode_toggle.dart';
 import 'theme.dart';
+import 'voice_input_bar.dart' show VoiceInputHost;
 import '../l10n/l10n.dart';
 
 /// Урок: де стоїть пасічник (над «Редагувати») і його малюнок — однакові
@@ -296,7 +298,9 @@ List<Widget> lessonScene({
 /// капелюха були однієї ширини (пасічник - одного розміру), без обрізання.
 class MascotBust extends StatelessWidget {
   final String asset;
-  const MascotBust(this.asset, {super.key});
+  /// Менший - лише на найнижчих телефонах ([LessonCard]).
+  final double scale;
+  const MascotBust(this.asset, {super.key, this.scale = 1});
 
   /// Ширина крис капелюха на екрані.
   static const double _brim = 56;
@@ -337,7 +341,7 @@ class MascotBust extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (w, h, brim) = _geo[asset] ?? (500.0, 709.0, 452.0);
-    final k = _brim / brim;
+    final k = _brim * scale / brim;
     final image = Image.asset(asset,
         key: const ValueKey('lesson-mascot'),
         width: w * k,
@@ -449,11 +453,27 @@ class LessonCard extends StatelessWidget {
   bool get _exitInCorner => finishHint == null || onFinish == null;
 
   /// Місце під «Назад» над пасічником (кутова «Назад» лежить над ним).
-  double get _backRoom => _exitInCorner && onBack != null ? 46.0 : 0.0;
+  double _backRoom(bool tight) => !tight && _exitInCorner && onBack != null ? 46.0 : 0.0;
+
+  /// Невисокий телефон з відкритою клавіатурою: між шапкою й карткою не лишилось би місця на поле,
+  /// тож картка - низька, без пасічника (клавіатуру сховали - він знову на місці).
+  static bool _tight(BuildContext context) {
+    final view = View.of(context);
+    final kb = keyboardInset(view);
+    return kb > 0 && view.physicalSize.height / view.devicePixelRatio - kb < 320;
+  }
 
   /// Мінімальна висота поля тексту: вся висота картки праворуч від пасічника.
   /// [memo] - найвище поле тексту в цьому уроці (поле не нижче за нього: картка не скаче).
-  double _fieldMin(double memo) => math.max(MascotBust.height + _backRoom, memo);
+  double _fieldMin(double memo, bool tight, double bust) =>
+      tight ? 44.0 : math.max(bust + _backRoom(tight), memo);
+
+  /// Висота пасічника: на найнижчих телефонах він на чверть менший - картка нижча, більше видно екрана.
+  static double _bust(BuildContext context) {
+    final m = MediaQuery.of(context);
+    final h = m.size.height - m.viewPadding.vertical;
+    return m.size.height > m.size.width && h < 640 ? MascotBust.height * 0.75 : MascotBust.height;
+  }
 
   /// Висота репліки за ширини [width] (для вибору: по центру чи над «Далі»).
   double _textHeight(BuildContext context, double width) {
@@ -481,6 +501,13 @@ class LessonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    MediaQuery.viewInsetsOf(context); // клавіатура з'явилась чи сховалась - перебудувати
+    return ValueListenableBuilder<double>(
+        valueListenable: VoiceInputHost.barOverKeyboard, builder: (context, _, _) => _card(context, _tight(context)));
+  }
+
+  Widget _card(BuildContext context, bool tight) {
+    final bust = _bust(context);
     // маскот на зріст - завжди в нижньому лівому куті хмарки: між кроками він
     // не стрибає, текст і кнопки - праворуч від нього
     if (mascot) {
@@ -500,7 +527,7 @@ class LessonCard extends StatelessWidget {
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-          constraints: BoxConstraints(minHeight: MascotBust.height + 20 + _backRoom),
+          constraints: BoxConstraints(minHeight: tight ? 64 : bust + 20 + _backRoom(tight)),
           // угорі: «Назад» ліворуч, «Завершити» праворуч; пасічник завжди внизу
           // хмарки, не стрибає від довжини тексту
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -554,7 +581,11 @@ class LessonCard extends StatelessWidget {
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               // усі пасічники - в одному масштабі й однаковій рамці
-              IgnorePointer(child: MascotBust(avatar)),
+              // (низька картка: на його місці - «Назад»)
+              if (tight)
+                const SizedBox(width: 38)
+              else
+                IgnorePointer(child: MascotBust(avatar, scale: bust / MascotBust.height)),
             ]),
             const SizedBox(width: 10),
             Expanded(
@@ -564,7 +595,7 @@ class LessonCard extends StatelessWidget {
                   // центру; «Далі» лежить у нижньому правому куті цього ж поля
                   _CardHeightMemo(steady: steady, builder: (context, memo) => ConstrainedBox(
                     constraints: BoxConstraints(
-                        minHeight: _fieldMin(memo)),
+                        minHeight: _fieldMin(memo, tight, bust)),
                     child: Align(
                       alignment: Alignment.centerLeft,
                       heightFactor: 1,
@@ -576,7 +607,7 @@ class LessonCard extends StatelessWidget {
                         final btn = buttons.isNotEmpty ? PillButton.snapHeight(15) + 8 : 0.0;
                         final exit = _exitInCorner && onFinish != null;
                         final top = exit ? 46.0 : 0.0;
-                        final band = _fieldMin(memo) - 2 * math.max(top, btn);
+                        final band = _fieldMin(memo, tight, bust) - 2 * math.max(top, btn);
                         final fits = below == null && _textHeight(context, box.maxWidth) <= band;
                         return Padding(
                           padding: fits
@@ -1200,6 +1231,7 @@ class _LessonDialogScopeState extends State<LessonDialogScope> {
 
   @override
   void dispose() {
+    _release?.cancel();
     _open.remove(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
     super.dispose();
@@ -1211,6 +1243,34 @@ class _LessonDialogScopeState extends State<LessonDialogScope> {
   /// Запас знизу під картку пасічника: вікно - над нею. З відкритою клавіатурою
   /// запас не міняється (вікно не стискається; поле - над карткою, кнопки - під нею).
   double _pad = 0;
+
+  /// Верх картки, поки клавіатури не було. Клавіатуру сховали - картка ще мить стоїть угорі:
+  /// запас не міняти, поки вона не повернеться на місце (інакше вікно на мить стискалось).
+  double _freeTop = 0;
+  bool _hold = false;
+  Timer? _release;
+
+  void _onTop(double top, bool keyboard, double bottom) {
+    if (keyboard) {
+      _hold = true;
+      _release?.cancel();
+      _release = null;
+      return;
+    }
+    if (_hold && top < _freeTop - 1) {
+      // картка могла стати вищою (інший текст) - довго не чекати
+      _release ??= Timer(const Duration(milliseconds: 450), () {
+        _release = null;
+        if (mounted) setState(() => _hold = false);
+      });
+      return;
+    }
+    _hold = false;
+    _release?.cancel();
+    _release = null;
+    _freeTop = top;
+    _pad = math.max(0.0, bottom - top + 8);
+  }
 
   void _measure() {
     if (!mounted) return;
@@ -1232,7 +1292,7 @@ class _LessonDialogScopeState extends State<LessonDialogScope> {
         final view = View.of(context);
         final keyboard = view.viewInsets.bottom > 0;
         final bottom = _bottom;
-        if (!keyboard && top > 0 && bottom != null) _pad = math.max(0.0, bottom - top + 8);
+        if (top > 0 && bottom != null) _onTop(top, keyboard, bottom);
         return Padding(padding: EdgeInsets.only(bottom: _pad), child: child);
       },
       // з клавіатурою піднімається лише вікно, картка уроку поруч - на своєму місці

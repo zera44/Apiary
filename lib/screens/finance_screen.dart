@@ -1044,6 +1044,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
       : finSessionSelNoDay();
 
   Repository get repo => widget.repo;
+  late final bool _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
   bool get _scoped => widget.categoryId != null || widget.accountId != null || widget.onlyStock;
 
   /// Чип у шапці: рахунок (для категорії) чи категорія (для рахунку); null - усі.
@@ -1483,7 +1484,11 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               trailing: _scoped ? null : _exportButton(),
             ),
-            if (_scoped)
+            // в уроці шапка їде разом зі списком (нижче): на невисокому екрані покупки інакше
+            // не вміщуються між нею й карткою пасічника
+            if (_scoped && _inLesson && _loaded && shown.isNotEmpty)
+              const SizedBox.shrink()
+            else if (_scoped)
               Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1496,17 +1501,21 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
                   : shown.isEmpty
                       ? Center(
                           child: Text(tr.finNoOperations, style: TextStyle(color: AppColors.textMuted)))
-                      : ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          children: _scoped
+                      : LessonCalmScroll(child: ListView(
+                          padding: EdgeInsets.fromLTRB(_scoped && _inLesson ? 0 : 16, 0, _scoped && _inLesson ? 0 : 16, 16),
+                          children: _scoped && _inLesson
                               ? [
-                                  TourTarget('stat-ops',
-                                      child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                                          children: _grouped(shown, summary: false))),
+                                  ..._scopedHeader(inScope, shown),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                                    child: TourTarget('stat-ops',
+                                        child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                                            children: _grouped(shown, summary: false))),
+                                  ),
                                   const LessonSlack(),
                                 ]
-                              : _grouped(shown, summary: false)),
+                              : _grouped(shown, summary: false))),
             ),
           ]),
           const Positioned.fill(child: ScreenFrame()),

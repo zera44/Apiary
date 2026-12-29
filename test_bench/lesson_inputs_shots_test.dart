@@ -66,7 +66,7 @@ void main() {
   late Repository repo;
   var size = const Size(412, 915);
   // клавіатура телефона (логічні пікселі): з рядком «Голосовий ввід» - близько 400
-  const kbHeight = 340.0; // системна клавіатура; смужку «Натисни й скажи» малює сам застосунок
+  final kbHeight = double.tryParse(Platform.environment['KB'] ?? '') ?? 340.0; // системна клавіатура; смужку «Натисни й скажи» малює сам застосунок
   /// Де має бути низ картки (після клавіатури - там само, де й до неї); null - не перевіряти.
   double? cardBottomShould;
 
@@ -169,7 +169,11 @@ void main() {
     });
     Rect? rectOf(Finder f) => f.evaluate().isEmpty ? null : tester.getRect(f.last);
     final card = rectOf(find.byType(LessonCard));
-    final focus = FocusManager.instance.primaryFocus?.context?.findRenderObject();
+    // лише коли справді пишуть у полі: інакше фокус - увесь екран, і знімок позначався дарма
+    final focused = FocusManager.instance.primaryFocus?.context;
+    final focus = focused?.widget is EditableText || focused?.findAncestorWidgetOfExactType<EditableText>() != null
+        ? focused?.findRenderObject()
+        : null;
     final field = focus is RenderBox && focus.attached ? focus.localToGlobal(Offset.zero) & focus.size : null;
     final kbTop = kb ? size.height - kbHeight : size.height;
     final problems = <String>[
@@ -211,6 +215,8 @@ void main() {
     for (final sec in ['rounds', 'settings', 'modules']) {
       if (find.text(title).evaluate().isNotEmpty) return;
       final header = find.descendant(of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
+      await tester.scrollUntilVisible(find.byKey(ValueKey('lessons-section-$sec')), 120,
+          scrollable: find.byType(Scrollable).first);
       await tester.ensureVisible(header.first);
       await settle(tester, 2);
       await tester.tap(header.first);
@@ -234,7 +240,9 @@ void main() {
     await settle(tester, 8);
   }
 
-  for (final s in const [Size(412, 915), Size(360, 780)]) {
+  // інші розміри: SIZE=360x640
+  final only = Platform.environment['SIZE']?.split('x').map(double.parse).toList();
+  for (final s in only != null ? [Size(only[0], only[1])] : const [Size(412, 915), Size(360, 780)]) {
     final tag = '${s.width.toInt()}x${s.height.toInt()}';
 
     testWidgets('$tag «Новий параметр»: назва, тип, одиниці', (tester) async {
@@ -525,7 +533,7 @@ void main() {
       await tester.pumpWidget(wrap(Scaffold(
           body: Padding(
               padding: const EdgeInsets.fromLTRB(32, 40, 32, 0),
-              child: Column(children: [
+              child: ListView(children: [
                 for (final g in greets) ...[HomeBanner(text: g, onSettings: () {}), const SizedBox(height: 10)],
               ])))));
       await settle(tester, 3);
@@ -552,6 +560,8 @@ void main() {
       // «Налаштування» - і назва розділу «Навчання», і назва уроку: спершу розгорнути розділ
       final header = find.descendant(
           of: find.byKey(const ValueKey('lessons-section-settings')), matching: find.byType(InkWell));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('lessons-section-settings')), 120,
+          scrollable: find.byType(Scrollable).first);
       await tester.ensureVisible(header.first);
       await settle(tester, 2);
       await tester.tap(header.first);
@@ -587,6 +597,8 @@ void main() {
       await nextGuided(tester);
       await snap(tester, 'set_10_cal');
       for (final m in ['w52', 'w22', 'custom']) {
+        // невисокий екран: режими прокручено за верх списку
+        if (find.byKey(ValueKey('notif-mode-$m')).evaluate().isEmpty) continue;
         await tester.tap(find.byKey(ValueKey('notif-mode-$m')), warnIfMissed: false);
         await settle(tester, 4);
         await snap(tester, 'set_10_cal_$m');
@@ -690,6 +702,7 @@ void main() {
       await settle(tester, 3);
       await tester.enterText(find.byType(TextField).first, 'Корпус 300-й');
       await keyboard(tester, false);
+      await settle(tester, 6); // список плавно став на місце - тоді й торкатися
       await snap(tester, 'stock_unit');
       await tester.tap(find.text('шт').last);
       await settle(tester);

@@ -251,6 +251,8 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                       : MapTileGrid(
                           itemCount: list.length,
                           bottom: AddFab.space,
+                          // урок: кнопки під картою - цілими над карткою пасічника
+                          footer: context.findAncestorStateOfType<GuideHostState>() == null ? null : const LessonSlack(),
                           itemBuilder: (_, i) =>
                               i == 0 ? TourTarget('apiaries-card-0', child: _tile(list[i])) : _tile(list[i]),
                         ),

@@ -51,6 +51,8 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
         final dialog = AlertDialog(
           // мало місця (клавіатура, великий шрифт) - вміст прокручується, а не налазить на кнопки
           scrollable: true,
+          // урок: на невисокому екрані вікну над карткою пасічника потрібен кожен піксель
+          insetPadding: lesson ? const EdgeInsets.symmetric(horizontal: 40, vertical: 8) : null,
           title: Text(tr.apiarySettings),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // підпис над полем: на великому шрифті не обрізається

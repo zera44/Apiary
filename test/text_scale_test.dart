@@ -219,6 +219,20 @@ void main() {
     expect(seen.textScaler.scale(10), closeTo(17.25, 0.001));
   });
 
+  test('низький чи вузький телефон: шрифт рівно настільки менший, на звичайному - найбільший', () {
+    double at(double w, double h, {double bars = 0}) => AppTextScale.fit(
+        MediaQueryData(size: Size(w, h), viewPadding: EdgeInsets.only(bottom: bars)), AppTextScale.levels.last);
+    for (final (w, h, bars) in const [(360.0, 800.0, 81.0), (384.0, 854.0, 78.0), (393.0, 851.0, 57.0), (430.0, 932.0, 64.0)]) {
+      expect(at(w, h, bars: bars), AppTextScale.levels.last, reason: '$w×$h');
+    }
+    expect(at(360, 640, bars: 72), closeTo(1.3, 0.001));
+    expect(at(320, 800), closeTo(1.3, 0.001));
+    expect(at(360, 720, bars: 72), inInclusiveRange(1.45, 1.6));
+    // боком і менший рівень - без змін
+    expect(at(914, 411), AppTextScale.levels.last);
+    expect(AppTextScale.fit(const MediaQueryData(size: Size(360, 640)), 1), 1);
+  });
+
   testWidgets('системний шрифт телефона не домножується; «Vulyk» не лягає на вітання', (tester) async {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     AppTextScale.value.value = AppTextScale.levels.last;

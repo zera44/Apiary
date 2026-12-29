@@ -469,7 +469,14 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       ],
       // набір параметрів вулика — внизу інформації
       const SizedBox(height: 16),
-      LessonTarget(
+      if (widget.lesson case final lesson?)
+        _AboveCard(lesson: lesson, child: _paramsButton())
+      else
+        _paramsButton(),
+    ];
+  }
+
+  Widget _paramsButton() => LessonTarget(
         lesson: widget.lesson,
         name: 'panel-params',
         radius: 14,
@@ -480,9 +487,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
           fontSize: 14,
           onPressed: widget.onEditParams,
         ),
-      ),
-    ];
-  }
+      );
 
   Widget _groupRow(String id, String name, int count) {
     final open = _open.contains(id);
@@ -938,7 +943,7 @@ class _AboveCardState extends State<_AboveCard> {
   }
 
   void _scroll() {
-    if (mounted && widget.lesson.highlights('panel-own')) {
+    if (mounted && (widget.lesson.highlights('panel-own') || widget.lesson.highlights('panel-params'))) {
       widget.lesson.scrollHighlightedAbove(lessonBubbleTop.value);
     }
   }

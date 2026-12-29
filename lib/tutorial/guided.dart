@@ -170,22 +170,45 @@ class TourTarget extends StatefulWidget {
     final outer = rectOf(name);
     if (outer == null) return null;
     RenderBox? box;
+    BuildContext? at;
     for (final t in _all) {
       if (t.widget.name != name || !t.mounted) continue;
       final route = ModalRoute.of(t.context);
       if (route != null && !route.isCurrent) continue;
       final b = t.context.findRenderObject();
-      if (b is RenderBox && b.attached && b.hasSize) box = b;
+      if (b is RenderBox && b.attached && b.hasSize) {
+        box = b;
+        at = t.context;
+      }
     }
-    if (box == null) return (outer, 16);
+    if (box == null || at == null) return (outer, 16);
+    final view = _viewOf(at);
     final found = _visual(box, 0);
-    if (found == null) return (outer, 16);
+    if (found == null) return (_visible(outer, view), 16);
     final (b, r) = found;
     final rect = b.localToGlobal(Offset.zero) & b.size;
     // знайшлась дрібниця всередині великої цілі (значок у картці, весь екран) -
     // ободок по самій цілі
-    if (rect.width * rect.height < outer.width * outer.height * 0.5) return (outer, 16);
-    return (rect, r.clamp(0.0, rect.shortestSide / 2));
+    if (rect.width * rect.height < outer.width * outer.height * 0.5) return (_visible(outer, view), 16);
+    final seen = _visible(rect, view);
+    return (seen, r.clamp(0.0, seen.shortestSide / 2));
+  }
+
+  /// Видиме місце вертикальної прокрутки, у якій лежить ціль.
+  static Rect? _viewOf(BuildContext context) {
+    final sc = _scroller(context);
+    if (sc == null || !sc.mounted || sc.position.axis != Axis.vertical) return null;
+    final box = sc.context.findRenderObject();
+    return box is RenderBox && box.attached && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null;
+  }
+
+  /// Ціль, вища за місце між шапкою й карткою (невисокий екран): ободок - лише по видимій частині,
+  /// а не поверх шапки.
+  static Rect _visible(Rect r, Rect? view) {
+    if (view == null) return r;
+    final top = r.top < view.top - 0.5 ? view.top + 6 : r.top;
+    final bottom = r.bottom > view.bottom + 0.5 ? view.bottom - 6 : r.bottom;
+    return bottom - top < 24 ? r : Rect.fromLTRB(r.left, top, r.right, bottom);
   }
 
   /// Перша плашка (тло чи рамка) під [o], не глибше за кілька рівнів.
@@ -291,6 +314,10 @@ class TourTarget extends StatefulWidget {
         if (r.bottom < viewTop + 24) {
           by = r.top - viewTop - 12;
           up = true;
+        } else if (r.top < viewTop + 5 && by < 0) {
+          // прокручено далі, ніж треба: верх цілі - назад на видне місце, низ лишається над карткою
+          by = math.max(by, r.top - viewTop - 12);
+          up = true;
         }
       }
       if (!up && by <= 0) continue;
@@ -321,7 +348,8 @@ class TourTarget extends StatefulWidget {
     final pos = sc.position;
     final r = box.localToGlobal(Offset.zero) & box.size;
     final viewTop = view.localToGlobal(Offset.zero).dy;
-    final need = pos.pixels + r.bottom + 8 - limit;
+    // над карткою і над нижнім краєм самої форми (там прикріплена кнопка)
+    final need = pos.pixels + r.bottom + 8 - math.min(limit, viewTop + view.size.height);
     // ободок не заходить на шапку
     final most = pos.pixels + r.top - viewTop - 8;
     final to = (need < most ? need : most).clamp(pos.minScrollExtent, pos.maxScrollExtent);

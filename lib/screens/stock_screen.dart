@@ -649,10 +649,10 @@ class _StockScreenState extends State<StockScreen> {
       Tooltip(
         message: it.name,
         excludeFromSemantics: true,
-        child: Text(it.name,
+        child: TourTarget('stock-name-$i', child: Text(it.name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold)),
+            style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold))),
       ),
       const SizedBox(height: 5),
       Expanded(
@@ -678,14 +678,15 @@ class _StockScreenState extends State<StockScreen> {
                         left: 0,
                         right: 0,
                         top: 0,
-                        child: Container(
+                        // цілі уроку - самі написи: уся плитка на вузькому телефоні над карткою не вміщується
+                        child: TourTarget('stock-low-$i', child: Container(
                           color: AppColors.danger,
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Text(tr.timeToBuyShort,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-                        ),
+                        )),
                       ),
                     // кружечок 28 на тому ж місці, зона дотику 48 (невидимо)
                     Positioned(
@@ -710,7 +711,7 @@ class _StockScreenState extends State<StockScreen> {
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      child: Container(
+                      child: TourTarget('stock-qty-$i', child: Container(
                         color: Colors.black.withValues(alpha: 0.45),
                         padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
                         child: Text(qty,
@@ -719,7 +720,7 @@ class _StockScreenState extends State<StockScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
-                      ),
+                      )),
                     ),
                   ]),
                 ),

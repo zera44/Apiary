@@ -96,16 +96,18 @@ void main() {
     }
 
     switch ((title, step)) {
-      case ('Склад', 3):
-        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first, 'Вощина');
-        // поле в фокусі прокручує вікно до курсора - спершу прибрати фокус
-        FocusManager.instance.primaryFocus?.unfocus();
+      case ('Склад', final int i) when const {3, 8, 12}.contains(i):
+        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first,
+            switch (i) { 3 => 'Корпус 300-й', 8 => '5', _ => '10' });
         await settle(tester, 4);
-        await tapText('кг');
-        await tapText('Зберегти');
         return true;
-      case ('Склад', 6):
-        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first, '2');
+      case ('Склад', 4):
+        await tapText('шт');
+        return true;
+      case ('Склад', 5 || 13):
+        await tapText('Зберегти', type: PillButton);
+        return true;
+      case ('Склад', 9):
         await tapText('Списати', type: PillButton);
         return true;
       case ('Фінанси', final int i) when const {3, 4, 9, 14, 20}.contains(i):
@@ -129,12 +131,37 @@ void main() {
     return false;
   }
 
+  /// Ціль уроку вилізла за верх своєї прокрутки: ободок лежав би на шапці.
+  String cut(WidgetTester tester, String name, Rect target) {
+    final els = find.byWidgetPredicate((w) => w is TourTarget && w.name == name).evaluate();
+    if (els.isEmpty) return '';
+    var sc = Scrollable.maybeOf(els.last);
+    while (sc != null && sc.position.axis != Axis.vertical) {
+      sc = Scrollable.maybeOf(sc.context);
+    }
+    final view = sc?.context.findRenderObject();
+    if (view is! RenderBox || !view.attached || sc!.position.pixels <= 0) return '';
+    final top = view.localToGlobal(Offset.zero).dy;
+    final ring = TourTarget.shapeOf(name)!.$1;
+    // CUT - ободок на шапці; PART - ціль не вміщується, видно лише частину
+    return ring.top - 5 < top - 0.5 ? ' CUT' : (ring.top - target.top > 8 ? ' PART ${(ring.top - target.top).round()}' : '');
+  }
+
+  // W/H - розмір екрана, TOP/NAV - смуга стану й панель кнопок телефона
+  double env(String k, double d) => double.tryParse(Platform.environment[k] ?? '') ?? d;
+  final screen = Size(env('W', 412), env('H', 915));
   final scale = double.tryParse(Platform.environment['SCALE'] ?? '') ?? 1.0;
   for (final title in ['Мої пасіки', 'QR-код', 'Склад', 'Фінанси', 'Статистика', 'ШІ-помічник', 'Налаштування', 'Зворотний зв\'язок']) {
     testWidgets('аудит: $title', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
+      // розмір - через view: його бачить і MediaQuery (від нього залежить шрифт на низьких екранах)
+      const ratio = 2.0;
+      tester.view.devicePixelRatio = ratio;
+      tester.view.physicalSize = screen * ratio;
+      final pad = FakeViewPadding(top: env('TOP', 0) * ratio, bottom: env('NAV', 0) * ratio);
+      tester.view.padding = pad;
+      tester.view.viewPadding = pad;
+      addTearDown(tester.view.reset);
       AppTextScale.value.value = scale;
-      addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(RepaintBoundary(
           key: root,
           child: MaterialApp(
@@ -151,12 +178,17 @@ void main() {
       final sec = secOf[title] ?? 'modules';
       if (sec != 'rounds') {
         final header = find.descendant(of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
-        await tester.scrollUntilVisible(header.first, 200, scrollable: find.byType(Scrollable).first);
+        await tester.scrollUntilVisible(find.byKey(ValueKey('lessons-section-$sec')), 120,
+            scrollable: find.byType(Scrollable).first);
+        await tester.ensureVisible(header.first);
         await settle(tester, 2);
         await tester.tap(header.first);
         await settle(tester, 2);
       }
-      await tester.scrollUntilVisible(find.text(title).last, 200, scrollable: find.byType(Scrollable).first);
+      if (find.text(title).evaluate().isEmpty) {
+        await tester.scrollUntilVisible(find.text(title), 120, scrollable: find.byType(Scrollable).first);
+      }
+      await tester.ensureVisible(find.text(title).last);
       await settle(tester, 2);
       await tester.tap(find.text(title).last);
       await settle(tester, 12);
@@ -175,7 +207,7 @@ void main() {
         await shoot(tester, '${scale}_${slug}_${i.toString().padLeft(2, '0')}');
         // ignore: avoid_print
         print('AUDIT\t$title\t$i\t${s.target}\t${s.tap ? 'tap' : s.free ? 'free' : 'look'}\t'
-            '${hitCard ? 'CARD' : ''}${hitFin ? ' FINISH' : ''}\t${target == null ? '-' : 'target ${target.top.round()}-${target.bottom.round()}'}\t'
+            '${hitCard ? 'CARD' : ''}${hitFin ? ' FINISH' : ''}${target != null ? cut(tester, s.target!, target) : ''}\t${target == null ? '-' : 'target ${target.top.round()}-${target.bottom.round()}'}\t'
             'card ${card?.top.round()}-${card?.bottom.round()}\t${s.text.replaceAll('\n', ' ').substring(0, s.text.length.clamp(0, 70))}');
         final next = find.descendant(of: find.byType(GuideHost), matching: find.text('Далі'));
         if (next.evaluate().isNotEmpty) {
@@ -185,6 +217,8 @@ void main() {
         } else if (s.free && await fill(tester, title, i)) {
           // форму заповнено, як зробила б людина - урок іде далі сам
           await shoot(tester, '${scale}_${slug}_${i.toString().padLeft(2, '0')}b');
+        } else if (s.free && target != null) {
+          await tester.tapAt(target.center);
         } else {
           break;
         }

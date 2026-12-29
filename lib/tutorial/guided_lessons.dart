@@ -30,7 +30,7 @@ List<GuideStep> _stockSteps() {
   return [
     // весь екран складу
     GuideStep.look(_t(t, 0), target: 'stock-screen', pic: LessonPic.laptop),
-    GuideStep.look(_t(t, 1), target: 'stock-tile-0', pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 1), target: 'stock-low-0', pic: LessonPic.laptop),
     GuideStep.tap('stock-add', _t(t, 2), pic: LessonPic.laptop),
     // форма номенклатури - три кроки: назва, одиниця, «Зберегти» (кожен іде далі сам,
     // щойно зроблено; «Скасувати» - крок назад)
@@ -40,17 +40,17 @@ List<GuideStep> _stockSteps() {
         pic: LessonPic.scheming),
     GuideStep.free(_t(t, 5), target: 'stock-item-save', waitFor: 'stock-tile-1', form: 'stock-item-form',
         pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 6), target: 'stock-tile-1', pic: LessonPic.smile),
+    GuideStep.look(_t(t, 6), target: 'stock-name-1', pic: LessonPic.smile),
     GuideStep.tap('stock-out-0', _t(t, 7)),
     // списання: кількість, потім «Списати» (далі - лише коли списання справді записане)
     GuideStep.free(_t(t, 8), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
     GuideStep.free(_t(t, 9), target: 'stock-move-save', waitFor: 'stock-written-off', form: 'stock-move-form'),
-    GuideStep.look(_t(t, 10), target: 'stock-tile-0', pic: LessonPic.thinking),
+    GuideStep.look(_t(t, 10), target: 'stock-qty-0', pic: LessonPic.thinking),
     // прихід - справжній дотик, далі кількість і «Зберегти»
     GuideStep.tap('stock-in-0', _t(t, 11), pic: LessonPic.thinking),
     GuideStep.free(_t(t, 12), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
     GuideStep.free(_t(t, 13), target: 'stock-move-save', waitFor: 'stock-received', form: 'stock-move-form'),
-    GuideStep.look(_t(t, 14), target: 'stock-tile-0', pic: LessonPic.smile),
+    GuideStep.look(_t(t, 14), target: 'stock-qty-0', pic: LessonPic.smile),
     GuideStep.tap('stock-tab-inventory', _t(t, 15), pic: LessonPic.thinking),
     GuideStep.tap('stock-view-list', _t(t, 16), pic: LessonPic.thinking),
     // без виділення: просто пояснення й «Далі»

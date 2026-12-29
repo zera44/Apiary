@@ -651,6 +651,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('урок «Склад»: клавіатура ховається - вікно не стискається й не смикається', (tester) async {
+    await phone(tester, const Size(360, 640));
+    final ratio = tester.view.devicePixelRatio;
+    addTearDown(tester.view.reset);
+    await openTutorial(tester);
+    await startGuided(tester, 'Склад');
+    await next(tester);
+    await next(tester);
+    await tester.tap(find.byTooltip('Додати номенклатуру'));
+    await settle(tester, 10);
+    // саме вікно, без зсуву над клавіатурою
+    double height() => tester
+        .getSize(find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first)
+        .height;
+    final was = height();
+    tester.view.viewInsets = FakeViewPadding(bottom: 230 * ratio);
+    await settle(tester, 8);
+    expect(height(), closeTo(was, 1));
+    await tester.enterText(find.byType(TextField).first, 'Корпус 300-й');
+    tester.view.viewInsets = FakeViewPadding.zero;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(height(), closeTo(was, 1), reason: 'кадр $i');
+    }
+    // список зупинився (~0,6 с) - «шт» натискається, урок іде далі
+    await tester.tap(find.text('шт').last);
+    await settle(tester);
+    expect(find.textContaining('Натисни «Зберегти»'), findsOneWidget, reason: said(tester));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('урок «Статистика»: збиток, найбільша категорія, її покупки - і 100%', (tester) async {
     await phone(tester);
     await openTutorial(tester);
@@ -675,6 +706,9 @@ void main() {
     expect(find.byKey(const ValueKey('stat-picked')), findsOneWidget);
     await next(tester);
     await tap('stat-top-again');
+    // ободок не лежить на шапці екрана
+    expect(TourTarget.shapeOf('stat-ops')!.$1.top - 5,
+        greaterThanOrEqualTo(tester.getRect(find.byType(TopBar).last).bottom));
     expect(find.descendant(of: tour('stat-ops'), matching: find.textContaining('Ліки')), findsNWidgets(2));
     await next(tester);
     await tester.tap(find.textContaining('Завершити').last);
