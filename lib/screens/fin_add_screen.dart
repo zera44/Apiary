@@ -482,7 +482,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
   // ------------------------------------------------------------------- чек
 
   Future<void> _pickReceipt() async {
-    final path = await shootReceipt(context, camera: true);
+    final path = await shootReceipt(context, widget.repo, camera: true);
     if (path == null || !mounted) return;
     await _recognize(path);
   }
@@ -1106,7 +1106,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
   // ------------------------------------------------------------ сканування
 
   /// Камера - у верхньому правому куті (і для нового запису, і щоб перезняти чек).
-  /// Галереї у «Фінансах» немає.
+  /// Галерея - на екрані камери («З галереї»), окремого значка тут немає.
   Widget _headerActions() {
     // кружечок 44, зона дотику 48 (невидимо)
     Widget btn(Key key, IconData icon, String tip, VoidCallback onTap) => Tooltip(

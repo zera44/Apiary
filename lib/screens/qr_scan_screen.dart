@@ -3,6 +3,7 @@ import 'dart:io' show Directory, File;
 import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -10,9 +11,11 @@ import 'package:flutter/services.dart' show HapticFeedback, SystemSound, SystemS
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../data/repository.dart';
+import '../logic/modules.dart';
 import '../logic/receipt_detect.dart';
 import '../services/receipt_ocr.dart';
 import '../services/photo_pick.dart';
+import '../ui/app_drawer.dart';
 import '../ui/common.dart';
 import '../ui/theme.dart';
 import '../data/finance.dart';
@@ -23,11 +26,16 @@ import '../l10n/l10n.dart';
 bool get qrCameraAvailable => photoCameraAvailable;
 
 /// Фото чека для нової витрати: на телефоні - камера з рамкою-контуром (як у
-/// сканері), на комп'ютері - звичайний вибір файла. null - скасовано.
-Future<String?> shootReceipt(BuildContext context, {required bool camera}) async {
+/// сканері), на комп'ютері - звичайний вибір файла. null - скасовано або угорі
+/// перемкнули на «Код вулика» й зчитали код: тоді тут же відкривається цей вулик.
+Future<String?> shootReceipt(BuildContext context, Repository repo, {required bool camera}) async {
   if (!camera || !qrCameraAvailable) return pickReceiptPhoto(camera: camera);
-  return Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const QrScanScreen(receiptPick: true)));
+  final nav = Navigator.of(context);
+  String? hive;
+  final path = await nav.push<String>(MaterialPageRoute(
+      builder: (_) => QrScanScreen(receiptPick: true, onHiveCode: (code) => hive = code)));
+  if (hive != null && nav.mounted) await AppDrawer.openHiveByCode(nav, repo, hive!);
+  return path;
 }
 
 /// Отримати текст QR-коду: на телефоні — камерою, на комп'ютері (де
@@ -80,8 +88,7 @@ Future<String?> _manualEntry(BuildContext context) async {
 
 /// Повноекранна камера: код вулика й чек (перемикач угорі). QR-код: з'являється
 /// рамка, тримайте телефон нерухомо [qrHold], і код зчитується. Чек: обводиться
-/// його контур, знімає кнопка «Зняти» (без відліку); «Камерою телефона» й «З
-/// галереї» дають найякісніше фото.
+/// його контур, знімає кнопка «Зняти»; готове фото чека - кнопкою «З галереї».
 class QrScanScreen extends StatefulWidget {
 final String? title;
 
@@ -95,16 +102,25 @@ final String? title;
   /// Прив'язка наліпок підряд (сканер не закривається після кожного коду).
   final QrBindConfig? bind;
 
-  /// Лише чек: екран одразу в режимі «Чек» (з рамкою), без перемикача; знімок
-  /// повертається шляхом до файлу, а таблицю витрати не відкриває (її вже відкрито).
+  /// Відкрито з «Фінансів»: екран одразу в режимі «Чек»; знімок повертається
+  /// шляхом до файлу, а таблицю витрати не відкриває (її вже відкрито).
   final bool receiptPick;
+
+  /// Для [receiptPick]: код вулика (угорі перемкнули на «Код вулика») віддається сюди,
+  /// а не результатом екрана - інакше його сприйняли б за шлях до фото чека.
+  final void Function(String code)? onHiveCode;
   const QrScanScreen(
       {super.key,
       this.title,
       this.skipLabel,
       this.receiptRepo,
       this.bind,
-      this.receiptPick = false});
+      this.receiptPick = false,
+      this.onHiveCode});
+
+  /// Тест: вибір фото з галереї без системного вікна.
+  @visibleForTesting
+  static Future<String?> Function()? debugGallery;
 
   /// Скільки тримати камеру над QR-кодом.
   static const qrHold = Duration(milliseconds: 1500);
@@ -182,6 +198,24 @@ class _QrScanScreenState extends State<QrScanScreen> {
 
   bool get _receiptOn => widget.receiptRepo != null || widget.receiptPick;
 
+  /// Перемикач «Код вулика / Чек» угорі - однаковий, звідки б не відкрили; немає його
+  /// лише там, де один із модулів (QR-код чи Фінанси) вимкнено.
+  bool get _switchOn =>
+      (widget.receiptRepo != null || (widget.receiptPick && widget.onHiveCode != null)) &&
+      Modules.has(AppModule.qr) &&
+      Modules.has(AppModule.fin);
+
+  /// Код вулика прочитано (камерою чи вписано) - закрити сканер.
+  void _popCode(String code) {
+    _done = true;
+    if (widget.receiptPick) {
+      widget.onHiveCode?.call(code);
+      Navigator.of(context).pop();
+      return;
+    }
+    Navigator.of(context).pop(code);
+  }
+
   /// Режим «Чек» (перемикач угорі): камера шукає контур чека, а не QR-код.
   late bool _receipt = widget.receiptPick;
 
@@ -241,9 +275,8 @@ class _QrScanScreenState extends State<QrScanScreen> {
       return;
     }
     if (_qr != null && _qrSince != null && now.difference(_qrSince!) >= QrScanScreen.qrHold) {
-      _done = true;
       HapticFeedback.mediumImpact();
-      Navigator.of(context).pop(_qr);
+      _popCode(_qr!);
       return;
     }
     if (_receiptOn && _receipt && !_manualOpen && !_capturing && _ticks % 3 == 0) {
@@ -340,17 +373,40 @@ class _QrScanScreenState extends State<QrScanScreen> {
       setState(() => _frozen = png.buffer.asUint8List());
       await Future<void>.delayed(QrScanScreen.receiptHold);
       if (!mounted) return;
-      if (repo == null) {
-        Navigator.of(context).pop(file.path);
-        return;
-      }
-      await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-          builder: (_) => FinAddScreen(repo: repo, kind: kFinExpense, imagePath: file.path)));
+      await _useReceipt(file.path);
     } catch (_) {
       // знімок не вдався - можна ще раз
     } finally {
       _capturing = false;
     }
+  }
+
+  /// Фото чека готове: назад у відкриту витрату чи в нову.
+  Future<void> _useReceipt(String path) async {
+    final repo = widget.receiptRepo;
+    if (repo == null) {
+      Navigator.of(context).pop(path);
+      return;
+    }
+    await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) => FinAddScreen(repo: repo, kind: kFinExpense, imagePath: path)));
+  }
+
+  /// «З галереї»: готове фото чека замість знімка. Скасували вибір - камера працює далі.
+  Future<void> _fromGallery() async {
+    if (_manualOpen || _capturing || _done || _countdown != null) return;
+    _manualOpen = true;
+    String? path;
+    try {
+      path = await (QrScanScreen.debugGallery?.call() ?? pickReceiptPhoto(camera: false));
+    } catch (_) {
+      // галерею не вдалося відкрити (немає дозволу) - лишається камера
+    } finally {
+      _manualOpen = false;
+    }
+    if (path == null || !mounted || _done) return;
+    _done = true;
+    await _useReceipt(path);
   }
 
   void _onDetect(BarcodeCapture capture) {
@@ -385,8 +441,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
       unawaited(_bindCurrent(v));
       return;
     }
-    _done = true;
-    Navigator.of(context).pop(v);
+    _popCode(v);
   }
 
   // ---------------------------------------------------------------------
@@ -629,7 +684,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
             Positioned.fill(
               child: RepaintBoundary(
                 key: _previewKey,
-                child: bind != null && !qrCameraAvailable
+                child: (bind != null || widget.receiptPick) && !qrCameraAvailable
                     ? const ColoredBox(color: Colors.black)
                     : MobileScanner(controller: _ctrl, onDetect: _onDetect),
               ),
@@ -737,7 +792,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                   TopBar(
                       title: bind != null
                           ? tr.bindLabelFor(_cur.name)
-                          : (_receipt ? tr.scanReceipt : (widget.title ?? tr.scanQr)),
+                          : (_switchOn ? tr.scan : (_receipt ? tr.scanReceipt : (widget.title ?? tr.scanQr))),
                       onBack: () {
                         if (_done) return;
                         if (bind != null) {
@@ -748,7 +803,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                         Navigator.pop(context);
                       }),
                   if (bind != null) _bindHeader(),
-                  if (_receiptOn) _modeSwitch(),
+                  if (_switchOn) _modeSwitch(),
                 ]),
               ),
             ),
@@ -807,13 +862,21 @@ class _QrScanScreenState extends State<QrScanScreen> {
                         shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
                 const SizedBox(height: 12),
                 if (_receipt) ...[
-                  PillButton(
-                    text: tr.shoot,
-                    bg: AppColors.accent,
-                    height: 48,
-                    width: double.infinity,
-                    onPressed: _startShoot,
-                  ),
+                  ButtonRow(gap: 8, buttons: [
+                    PillButton(
+                      text: tr.fromGallery,
+                      bg: AppColors.darkBtn,
+                      fg: AppColors.text,
+                      height: 48,
+                      onPressed: _fromGallery,
+                    ),
+                    PillButton(
+                      text: tr.shoot,
+                      bg: AppColors.accent,
+                      height: 48,
+                      onPressed: _startShoot,
+                    ),
+                  ]),
                   const SizedBox(height: 8),
                 ],
                 if (!_receipt)

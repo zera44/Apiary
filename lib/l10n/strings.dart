@@ -878,6 +878,10 @@ abstract class AppStrings {
   String get receiptReading;
   String get receiptPhotoHint;
   String get receiptPhoto;
+  String get finChooseAccount;
+  String get finTransferNeedTwo;
+  String get transferFromShort;
+  String get transferToShort;
   String get transferFromAccount;
   String get transferToAccount;
   String get aiAssistant;

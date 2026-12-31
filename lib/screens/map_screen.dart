@@ -2705,7 +2705,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// вулика; після «Зберегти» камера знову, для наступного.
   Future<void> _scanHive() async {
     if (_qrBusy) return;
-    final code = await scanQrCode(context, title: tr.scanHive);
+    final code = await scanQrCode(context, title: tr.scanHive, receiptRepo: repo);
     if (code == null || !mounted) return;
     final found = await repo.findByQr(code);
     if (!mounted) return;

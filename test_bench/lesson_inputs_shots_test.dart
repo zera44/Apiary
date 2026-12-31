@@ -6,17 +6,20 @@ import 'dart:ui' as ui;
 
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
+import 'package:apiary/data/fin_accounts.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
+import 'package:apiary/screens/fin_transfers_screen.dart';
 import 'package:apiary/screens/fin_stats_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/services/receipt_ocr.dart';
 import 'package:apiary/screens/parameters_screen.dart';
 import 'package:apiary/screens/qr_generate_screen.dart';
+import 'package:apiary/screens/qr_scan_screen.dart';
 import 'package:apiary/screens/settings_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
@@ -458,12 +461,61 @@ void main() {
         ('help_7_finance_wide', FinanceScreen(repo: repo)),
         ('help_9_stats', FinStatsScreen(repo: repo)),
         ('help_8_fin_add', FinAddScreen(repo: repo)),
+        ('help_10_receipt', QrScanScreen(receiptPick: true, onHiveCode: (_) {})),
       ]) {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(wrap(w));
         await settle(tester, 8);
         await snap(tester, name);
         expect(tester.takeException(), isNull, reason: name);
+      }
+    });
+
+    testWidgets('$tag «Новий переказ»', (tester) async {
+      size = s;
+      await phone(tester);
+      AssistantSlot.shown.value = false;
+      Future<void> pick(String key, String name) async {
+        await tester.tap(find.byKey(ValueKey(key)));
+        await settle(tester, 8);
+        await tester.tap(find.text(name).last);
+        await settle(tester, 8);
+      }
+
+      await tester.runAsync(() async {
+        await repo.defaultFinAccountId();
+        await repo.addFinAccount('Головний', startBalance: 2947, color: 'green');
+        await repo.addFinAccount('Монобанк валютна картка', startBalance: 125300.5, currency: 'USD', color: 'blue');
+      });
+      for (final (name, a, b) in const [
+        ('transfer_1', 'Готівка', 'Головний'),
+        ('transfer_3_usd', 'Головний', 'Монобанк валютна картка · USD'),
+        ('transfer_4_hint', 'Готівка', 'Головний'),
+      ]) {
+        // остання - з разовою підказкою про голос над клавіатурою
+        await tester.runAsync(() => name == 'transfer_4_hint'
+            ? repo.db.delete('app_meta', where: 'key = ?', whereArgs: [VoiceInputHost.hintKey])
+            : repo.setMeta(VoiceInputHost.hintKey, '1'));
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(FinTransferScreen(repo: repo)));
+        await settle(tester, 8);
+        if (name == 'transfer_1') await snap(tester, 'transfer_0_empty');
+
+        await pick('fin-transfer-from', a);
+        await pick('fin-transfer-to-account', b);
+        await keyboard(tester, true);
+        await settle(tester, 8);
+        await tester.enterText(find.byKey(const ValueKey('fin-transfer-sum')), '500');
+        await settle(tester, 6);
+        await snap(tester, name, kb: true);
+        expect(tester.takeException(), isNull, reason: name);
+        final left = tester
+            .state<ScrollableState>(
+                find.descendant(of: find.byType(SingleChildScrollView), matching: find.byType(Scrollable)).first)
+            .position
+            .maxScrollExtent;
+        print('TRANSFER|$tag|$name|не вміщується: ${left.toStringAsFixed(0)}');
+        await keyboard(tester, false);
       }
     });
 

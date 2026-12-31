@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -8,11 +10,12 @@ import '../logic/stock_format.dart';
 import '../ui/common.dart';
 import '../ui/date_picker.dart';
 import '../ui/fin_account_field.dart';
-import '../ui/fin_date_row.dart';
 import '../ui/fin_stack_row.dart';
 import '../ui/fin_style.dart';
+import '../ui/keyboard_dialog.dart';
 import '../ui/theme.dart';
 import '../ui/thousands_input.dart';
+import '../ui/whole_words.dart';
 
 /// Історія переказів між рахунками за місяць; «+» - новий переказ,
 /// кошик - видалити переказ.
@@ -202,7 +205,9 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
       );
 }
 
-/// Новий переказ (або виправлення наявного): з рахунку, на рахунок, сума, дата, коментар.
+/// Новий переказ (або виправлення наявного): угорі обидва рахунки однією карткою, сума по
+/// центру, дата й коментар двома кнопками, «Додати» - одразу над клавіатурою. Клавіатура
+/// відкривається сама, щойно обрано обидва рахунки (й щоразу, як один із них змінили).
 class FinTransferScreen extends StatefulWidget {
   final Repository repo;
 
@@ -221,6 +226,12 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
   final _sum = TextEditingController();
   final _toSum = TextEditingController();
   final _comment = TextEditingController();
+  final _sumFocus = FocusNode();
+  final _scroll = ScrollController();
+
+  /// Скільки висоти треба вигляду 0 (повний) і 1 (дата й коментар значками обабіч суми); дізнаємось,
+  /// коли не вмістилось. Вигляд 2 - ще й рахунки одним рядком (найнижчі телефони з клавіатурою).
+  final Map<int, double> _need = {};
   Map<String, double> _rates = const {kFinUah: 1};
   Map<String, double> _balances = {};
 
@@ -245,8 +256,7 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
       _accounts = list;
       _balances = balances;
       _rates = rates;
-      if (list.isNotEmpty) _from = list.first.id;
-      if (list.length > 1) _to = list[1].id;
+      // рахунки в новому переказі не обрані наперед: людина ставить обидва сама
       final e = widget.edit;
       if (e != null) {
         _from = e.fromId;
@@ -264,6 +274,100 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
     await widget.repo.refreshFinRates();
     final fresh = await widget.repo.finRates();
     if (mounted) setState(() => _rates = fresh);
+  }
+
+  /// Найповніший вигляд, що вміщується в [height] без прокрутки (нічого не ховається наполовину).
+  int _view(double height) {
+    var v = 0;
+    while (v < 2 && (_need[v] ?? 0) > height + 0.5) {
+      v++;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || v == 2 || !_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
+      final more = _scroll.position.maxScrollExtent;
+      if (more > 0.5) setState(() => _need[v] = height + more);
+    });
+    return v;
+  }
+
+  /// Курсор у сумі, клавіатура відкрита.
+  void _askSum() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sumFocus.requestFocus();
+      });
+
+  /// Вибір рахунку. Того, що вже стоїть з іншого боку, у списку немає: на той самий рахунок
+  /// не переказують (поміняти їх місцями - кнопкою). Обрано обидва - одразу сума з клавіатурою.
+  Future<void> _pickAccount({required bool from}) async {
+    final other = from ? _to : _from;
+    final list = [for (final a in _accounts) if (a.id != other) a];
+    if (_accounts.length < 2) {
+      await showInfo(context, tr.finTransferNeedTwo);
+      return;
+    }
+    final typing = _sumFocus.hasFocus;
+    // фокус зняти самим: інакше після вікна він «ще є», і клавіатура не відкрилась би знову
+    FocusScope.of(context).unfocus();
+    final id = await pickFinAccount(context,
+        accounts: list,
+        balances: _balances,
+        selected: from ? _from : _to,
+        title: from ? tr.transferFromAccount : tr.transferToAccount);
+    if (!mounted) return;
+    if (id == null) {
+      if (typing) _askSum();
+      return;
+    }
+    setState(() {
+      _need.clear();
+      if (id != (from ? _from : _to)) _toManual = false;
+      if (from) {
+        _from = id;
+      } else {
+        _to = id;
+      }
+      _autoTo();
+    });
+    if (_from != null && _to != null) _askSum();
+  }
+
+  void _swap() => setState(() {
+        _need.clear();
+        final x = _from;
+        _from = _to;
+        _to = x;
+        _toManual = false;
+        _autoTo();
+      });
+
+  Future<void> _editComment() async {
+    final typing = _sumFocus.hasFocus;
+    FocusScope.of(context).unfocus();
+    final ctrl = TextEditingController(text: _comment.text);
+    final text = await showAppDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr.comment),
+        content: TextField(
+          key: const ValueKey('fin-transfer-comment-field'),
+          controller: ctrl,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 3,
+          style: TextStyle(color: AppColors.text, fontSize: 16),
+          textCapitalization: TextCapitalization.sentences,
+        ),
+        actions: [
+          dialogButtons([
+            PillButton(
+                text: tr.cancel, bg: AppColors.neutralBtn, fg: AppColors.text, onPressed: () => Navigator.pop(ctx)),
+            PillButton(text: tr.save, bg: AppColors.accent, onPressed: () => Navigator.pop(ctx, ctrl.text.trim())),
+          ]),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (text != null) setState(() => _comment.text = text);
+    if (typing) _askSum();
   }
 
   FinAccount? _acc(String? id) {
@@ -297,15 +401,174 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
     _sum.dispose();
     _toSum.dispose();
     _comment.dispose();
+    _sumFocus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
   bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
   Future<void> _pickDate() async {
+    final typing = _sumFocus.hasFocus;
+    FocusScope.of(context).unfocus();
     final res = await showAppDatePicker(context, formatDdMmYyyy(_date));
+    if (!mounted) return;
     final d = parseDdMmYyyy(res);
-    if (d != null && mounted) setState(() => _date = d);
+    if (d != null) setState(() => _date = d);
+    if (typing) _askSum();
+  }
+
+  String get _dateText {
+    final now = DateTime.now();
+    if (_sameDay(_date, now)) return tr.today;
+    if (_sameDay(_date, now.subtract(const Duration(days: 1)))) return tr.yesterday;
+    return _date.year == now.year ? finDay(_date) : formatDdMmYyyy(_date);
+  }
+
+  /// Дата чи коментар значком (вигляд 1 і 2): не сьогодні чи є текст - залитий медом.
+  Widget _side(Key key, IconData icon, String label, bool on, VoidCallback onTap) => TapZone(
+        key: key,
+        label: label,
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+              color: on ? AppColors.create : Colors.transparent,
+              borderRadius: BorderRadius.circular(PillButton.kRadius),
+              border: Border.all(color: on ? AppColors.create : AppColors.neutralBtn)),
+          child: Icon(icon, size: 24, color: on ? AppColors.bg : AppColors.create),
+        ),
+      );
+
+  Widget _sumLine(bool sides) {
+    final note = _comment.text.trim();
+    return Row(children: [
+      sides
+          ? _side(const ValueKey('fin-transfer-date'), TablerIcons.calendar, _dateText,
+              !_sameDay(_date, DateTime.now()), _pickDate)
+          : const SizedBox.shrink(),
+      Expanded(child: _sumRow()),
+      sides
+          ? _side(const ValueKey('fin-transfer-comment'), TablerIcons.message, note.isEmpty ? tr.comment : note,
+              note.isNotEmpty, _editComment)
+          : const SizedBox.shrink(),
+    ]);
+  }
+
+  /// Сума по центру, валюта одразу за нею; дотик будь-де в рядку - курсор у полі.
+  Widget _sumRow() {
+    final style = TextStyle(color: AppColors.text, fontSize: 32, height: 1.1, fontWeight: FontWeight.w700);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _sumFocus.requestFocus,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Flexible(
+            child: IntrinsicWidth(
+              child: Semantics(
+                label: tr.sum,
+                child: TextField(
+                  key: const ValueKey('fin-transfer-sum'),
+                  controller: _sum,
+                  focusNode: _sumFocus,
+                  textAlign: TextAlign.center,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: thousandsInput,
+                  style: style,
+                  decoration: InputDecoration(
+                    hintText: '0',
+                    hintStyle: style.copyWith(color: AppColors.textMuted),
+                    filled: false,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                  onChanged: (_) => setState(_autoTo),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(currencySymbol(_acc(_from)?.currency ?? kFinUah),
+              style: TextStyle(color: AppColors.create, fontSize: 24, height: 1.1, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _options() {
+    final note = _comment.text.trim();
+    const st = TextStyle(fontSize: 14);
+    Widget chip(Key key, IconData icon, String text, String label, VoidCallback onTap) => Semantics(
+          button: true,
+          label: label,
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(PillButton.kRadius),
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(PillButton.kRadius),
+                  border: Border.all(color: AppColors.neutralBtn)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 22, color: AppColors.create),
+                const SizedBox(width: 6),
+                Flexible(
+                    child: Text(text,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: st.copyWith(color: AppColors.text))),
+              ]),
+            ),
+          ),
+        );
+    final date = chip(const ValueKey('fin-transfer-date'), TablerIcons.calendar, _dateText, tr.pickDate, _pickDate);
+    final comment = chip(const ValueKey('fin-transfer-comment'), TablerIcons.message,
+        note.isEmpty ? tr.comment : note, tr.comment, _editComment);
+    return LayoutBuilder(builder: (context, box) {
+      // підпис не вміщується в половину ширини - кнопки одна під одною (сам коментар може бути довгим)
+      final need = math.max(textWidthOf(context, _dateText, st), textWidthOf(context, tr.comment, st)) + 46;
+      if ((box.maxWidth - 8) / 2 < need) {
+        return Column(mainAxisSize: MainAxisSize.min, children: [date, const SizedBox(height: 8), comment]);
+      }
+      return Row(children: [Expanded(child: date), const SizedBox(width: 8), Expanded(child: comment)]);
+    });
+  }
+
+  /// Рахунки в різних валютах: скільки зараховано (за курсом НБУ, можна виправити).
+  Widget _toSumRow() {
+    final st = TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w600);
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Flexible(
+          child: Text(tr.finTransferTo(_acc(_to)!.currency),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13))),
+      const SizedBox(width: 10),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 72),
+        child: IntrinsicWidth(
+          child: TextField(
+            key: const ValueKey('fin-transfer-to-sum'),
+            controller: _toSum,
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: thousandsInput,
+            style: st,
+            decoration: const InputDecoration(
+                hintText: '0', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8)),
+            onChanged: (_) => _toManual = true,
+          ),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Text(currencySymbol(_acc(_to)!.currency), style: st.copyWith(color: AppColors.create)),
+    ]);
   }
 
   Future<void> _save() async {
@@ -371,117 +634,39 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
                   title: widget.edit == null ? tr.finTransferNew : tr.finTransferEdit,
                   onBack: () => Navigator.pop(context)),
               Expanded(
-                child: ListView(
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.only(bottom: 16),
-                    children: [
-                      FinAccountField(
-                        key: const ValueKey('fin-transfer-from'),
-                        label: tr.transferFromAccount,
-                        account: _acc(_from),
-                        balance: _balances[_from],
-                        onTap: () async {
-                          final id = await pickFinAccount(context,
-                              accounts: _accounts,
-                              balances: _balances,
-                              selected: _from,
-                              title: tr.transferFromAccount);
-                          if (id != null && mounted) {
-                            setState(() {
-                              _from = id;
-                              _autoTo();
-                            });
-                          }
-                        },
-                      ),
-                      Center(
-                        child: IconButton(
-                          key: const ValueKey('fin-transfer-swap'),
-                          tooltip: tr.swapAccounts,
-                          icon: Icon(TablerIcons.arrows_up_down, color: AppColors.create),
-                          onPressed: () => setState(() {
-                            final x = _from;
-                            _from = _to;
-                            _to = x;
-                            _toManual = false;
-                            _autoTo();
-                          }),
-                        ),
-                      ),
-                      FinAccountField(
-                        key: const ValueKey('fin-transfer-to-account'),
-                        label: tr.transferToAccount,
-                        account: _acc(_to),
-                        balance: _balances[_to],
-                        onTap: () async {
-                          final id = await pickFinAccount(context,
-                              accounts: _accounts,
-                              balances: _balances,
-                              selected: _to,
-                              title: tr.transferToAccount);
-                          if (id != null && mounted) {
-                            setState(() {
-                              _to = id;
-                              _autoTo();
-                            });
-                          }
-                        },
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                        child: Column(children: [
-                          Text(tr.sum, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                          TextField(
-                            key: const ValueKey('fin-transfer-sum'),
-                            controller: _sum,
-                            textAlign: TextAlign.center,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            inputFormatters: thousandsInput,
-                            style: TextStyle(
-                                color: AppColors.text, fontSize: 34, fontWeight: FontWeight.w700),
-                            decoration: InputDecoration(
-                              hintText: '0',
-                              suffixText: currencySymbol(_acc(_from)?.currency ?? kFinUah),
-                              suffixStyle: TextStyle(color: AppColors.create, fontSize: 28),
-                              filled: false,
-                            ),
-                            onChanged: (_) => setState(_autoTo),
+                // усе вміщується й над клавіатурою: мало місця - вигляд сам компактніший (_view)
+                child: LayoutBuilder(builder: (context, box) {
+                  final v = _view(box.maxHeight);
+                  return SingleChildScrollView(
+                    controller: _scroll,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: box.maxHeight),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          FinTransferCard(
+                            line: v == 2,
+                            from: _acc(_from),
+                            to: _acc(_to),
+                            fromBalance: _balances[_from],
+                            toBalance: _balances[_to],
+                            onFrom: () => _pickAccount(from: true),
+                            onTo: () => _pickAccount(from: false),
+                            onSwap: _swap,
                           ),
+                          Column(mainAxisSize: MainAxisSize.min, children: [
+                            _sumLine(v > 0),
+                            if (_cross) _toSumRow(),
+                          ]),
+                          if (v == 0) Padding(padding: const EdgeInsets.only(top: 4), child: _options()),
                         ]),
                       ),
-                      if (_cross)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                          child: TextField(
-                            key: const ValueKey('fin-transfer-to-sum'),
-                            controller: _toSum,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            inputFormatters: thousandsInput,
-                            style: TextStyle(color: AppColors.text, fontSize: 20),
-                            decoration: InputDecoration(
-                              labelText: tr.finTransferTo(_acc(_to)!.currency),
-                              suffixText: currencySymbol(_acc(_to)!.currency),
-                            ),
-                            onChanged: (_) => _toManual = true,
-                          ),
-                        ),
-                      FinDateRow(
-                          date: _date,
-                          onChanged: (d) => setState(() => _date = d),
-                          onPickCalendar: _pickDate),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                        child: TextField(
-                          controller: _comment,
-                          style: TextStyle(color: AppColors.text, fontSize: 16),
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: InputDecoration(labelText: tr.comment),
-                        ),
-                      ),
-                    ]),
+                    ),
+                  );
+                }),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: PillButton(
                   text: widget.edit == null ? tr.add : tr.save,
                   bg: AppColors.accent,

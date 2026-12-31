@@ -698,7 +698,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   /// Фото чека з шапки: камера, а далі - «Нова операція» з уже розпізнаним чеком.
   Future<void> _scanReceipt() async {
-    final path = await shootReceipt(context, camera: true);
+    final path = await shootReceipt(context, repo, camera: true);
     if (path == null || !mounted) return;
     final msg = await Navigator.of(context).push<String>(MaterialPageRoute(
         builder: (_) => FinAddScreen(repo: repo, kind: kFinExpense, imagePath: path)));
@@ -935,7 +935,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               help: LessonHelpButton(repo: repo, lessonId: 'finance'),
               trailingWidth: 48,
-              // чек - лише камерою: галереї у «Фінансах» немає
+              // чек - камерою; готове фото - кнопкою «З галереї» вже на екрані камери
               trailing: TourTarget('fin-receipt', child: _receiptButton()),
             ),
             Padding(

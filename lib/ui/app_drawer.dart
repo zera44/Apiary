@@ -58,6 +58,11 @@ class AppDrawer extends StatefulWidget {
   static Future<void> openHiveByQr(NavigatorState nav, Repository repo) async {
     final code = await scanQrCode(nav.context, receiptRepo: repo);
     if (code == null || !nav.mounted) return;
+    await openHiveByCode(nav, repo, code);
+  }
+
+  /// Те саме, коли код уже прочитано (зі сканера, відкритого у «Фінансах»).
+  static Future<void> openHiveByCode(NavigatorState nav, Repository repo, String code) async {
     final found = await repo.findByQr(code);
     if (!nav.mounted) return;
     if (found == null) {

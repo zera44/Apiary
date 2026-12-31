@@ -1873,6 +1873,14 @@ class AppStringsEn extends AppStrings {
   @override
   String get receiptPhoto => 'Photograph a receipt';
   @override
+  String get finChooseAccount => 'Choose account';
+  @override
+  String get finTransferNeedTwo => 'A transfer needs two accounts. Add another one in "Accounts".';
+  @override
+  String get transferFromShort => 'From account';
+  @override
+  String get transferToShort => 'To account';
+  @override
   String get transferFromAccount => 'Transfer from account';
   @override
   String get transferToAccount => 'Transfer to account';

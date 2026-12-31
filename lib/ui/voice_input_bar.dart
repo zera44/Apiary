@@ -9,6 +9,7 @@ import '../data/repository.dart';
 import '../logic/spoken_numbers.dart';
 import '../services/voice_input.dart';
 import '../tutorial/auto_lessons.dart' show lessonDoneKey;
+import 'common.dart' show TapZone;
 import 'text_scale.dart';
 import 'theme.dart';
 import 'whole_words.dart' show textWidthOf;
@@ -438,12 +439,12 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
               child: Text(tr.voiceHint, style: TextStyle(color: AppColors.text, fontSize: 14, height: 1.3)),
             ),
             // хрестик, а не слово: текст на всю ширину - підказка вдвічі нижча
-            IconButton(
+            // без tooltip: підказка - над навігатором, спливати їй ніде (немає Overlay)
+            TapZone(
               key: const ValueKey('voice-hint-ok'),
-              tooltip: tr.voiceHintOk,
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              onPressed: _hintSeen,
-              icon: Icon(TablerIcons.x, color: AppColors.create, size: 24),
+              label: tr.voiceHintOk,
+              onTap: _hintSeen,
+              child: Icon(TablerIcons.x, color: AppColors.create, size: 24),
             ),
           ]),
         ),

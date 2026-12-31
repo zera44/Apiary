@@ -1875,6 +1875,14 @@ class AppStringsUk extends AppStrings {
   @override
   String get receiptPhoto => 'Сфотографувати чек';
   @override
+  String get finChooseAccount => 'Обери рахунок';
+  @override
+  String get finTransferNeedTwo => 'Для переказу потрібні два рахунки. Додай ще один у «Рахунках».';
+  @override
+  String get transferFromShort => 'З рахунку';
+  @override
+  String get transferToShort => 'На рахунок';
+  @override
   String get transferFromAccount => 'Переказати з рахунку';
   @override
   String get transferToAccount => 'Переказати на рахунок';
