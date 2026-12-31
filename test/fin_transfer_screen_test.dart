@@ -3,6 +3,7 @@ import 'package:apiary/data/fin_accounts.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/fin_transfers_screen.dart';
+import 'package:apiary/ui/fin_account_field.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
@@ -127,6 +128,30 @@ void main() {
         from: now.subtract(const Duration(days: 1)), to: now.add(const Duration(days: 1)))))!;
     expect(list.single.amount, 500);
     expect(list.single.comment, 'На вощину');
+  });
+
+  testWidgets('клавіатура виїхала - вигляд компактніший, а курсор у сумі лишається', (tester) async {
+    await open(tester);
+    await pick(tester, from, 'Картка');
+    await pick(tester, to, 'Скарбничка');
+    await tester.tap(find.byKey(sum));
+    await settle(tester);
+    expect(typing(tester), isTrue);
+    final field = tester.state(find.byType(EditableText));
+    var sides = false, line = false;
+    // клавіатура їде вгору, а тоді вниз
+    for (final kb in [for (var k = 0; k <= 480; k += 40) k, for (var k = 480; k >= 0; k -= 40) k]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: kb * 2.0);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
+      final w = tester.getSize(find.byKey(const ValueKey('fin-transfer-date'))).width;
+      if (w < 60) sides = true;
+      if (tester.widget<FinTransferCard>(find.byType(FinTransferCard)).line) line = true;
+      expect(typing(tester), isTrue, reason: 'клавіатура $kb');
+      expect(tester.state(find.byType(EditableText)), same(field), reason: 'клавіатура $kb');
+    }
+    expect(sides && line, isTrue, reason: 'перевірено всі вигляди');
   });
 
   testWidgets('«Додати» - над клавіатурою', (tester) async {

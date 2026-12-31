@@ -449,7 +449,9 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
           ? _side(const ValueKey('fin-transfer-date'), TablerIcons.calendar, _dateText,
               !_sameDay(_date, DateTime.now()), _pickDate)
           : const SizedBox.shrink(),
-      Expanded(child: _sumRow()),
+      // ключ обов'язковий: коли сусіди стають значками, без нього поле суми створилось би наново,
+      // згубило курсор, і клавіатура, щойно з'явившись, сховалась би
+      Expanded(key: const ValueKey('fin-transfer-sum-box'), child: _sumRow()),
       sides
           ? _side(const ValueKey('fin-transfer-comment'), TablerIcons.message, note.isEmpty ? tr.comment : note,
               note.isNotEmpty, _editComment)
