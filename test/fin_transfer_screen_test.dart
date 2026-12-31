@@ -67,16 +67,22 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('спершу порожньо; обрано обидва рахунки - клавіатура сама', (tester) async {
+  testWidgets('спершу порожньо; клавіатура - лише дотиком по сумі', (tester) async {
     await open(tester);
     expect(shows(from, 'Обери рахунок') && shows(to, 'Обери рахунок'), isTrue);
     expect(typing(tester), isFalse);
     await pick(tester, from, 'Скарбничка');
     expect(shows(from, 'Скарбничка'), isTrue);
-    expect(typing(tester), isFalse, reason: 'другого рахунку ще немає');
+    expect(typing(tester), isFalse);
     await pick(tester, to, 'Картка');
     expect(shows(to, 'Картка'), isTrue);
+    expect(typing(tester), isFalse, reason: 'обрано обидва, але суми ще не торкались');
+    await tester.tap(find.byKey(sum));
+    await settle(tester);
     expect(typing(tester), isTrue);
+    // змінили рахунок - клавіатура сховалась і сама не вертається
+    await pick(tester, from, 'Скарбничка');
+    expect(typing(tester), isFalse);
     await tester.tap(find.byKey(const ValueKey('fin-transfer-swap')));
     await settle(tester);
     expect(shows(from, 'Картка') && shows(to, 'Скарбничка'), isTrue);

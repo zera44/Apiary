@@ -485,11 +485,13 @@ void main() {
       await tester.runAsync(() async {
         await repo.defaultFinAccountId();
         await repo.addFinAccount('Головний', startBalance: 2947, color: 'green');
+        await repo.addFinAccount('Побутові витрати', startBalance: 4237.15, color: 'honey');
         await repo.addFinAccount('Монобанк валютна картка', startBalance: 125300.5, currency: 'USD', color: 'blue');
       });
       for (final (name, a, b) in const [
         ('transfer_1', 'Готівка', 'Головний'),
         ('transfer_3_usd', 'Головний', 'Монобанк валютна картка · USD'),
+        ('transfer_2', 'Готівка', 'Побутові витрати'),
         ('transfer_4_hint', 'Готівка', 'Головний'),
       ]) {
         // остання - з разовою підказкою про голос над клавіатурою
@@ -503,6 +505,9 @@ void main() {
 
         await pick('fin-transfer-from', a);
         await pick('fin-transfer-to-account', b);
+        await snap(tester, '${name}_nokb');
+        expect(tester.takeException(), isNull, reason: name);
+        await tester.tap(find.byKey(const ValueKey('fin-transfer-sum')));
         await keyboard(tester, true);
         await settle(tester, 8);
         await tester.enterText(find.byKey(const ValueKey('fin-transfer-sum')), '500');

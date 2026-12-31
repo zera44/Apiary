@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/fin_accounts.dart';
@@ -207,7 +208,7 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
 
 /// Новий переказ (або виправлення наявного): угорі обидва рахунки однією карткою, сума по
 /// центру, дата й коментар двома кнопками, «Додати» - одразу над клавіатурою. Клавіатура
-/// відкривається сама, щойно обрано обидва рахунки (й щоразу, як один із них змінили).
+/// відкривається лише дотиком по сумі.
 class FinTransferScreen extends StatefulWidget {
   final Repository repo;
 
@@ -229,8 +230,9 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
   final _sumFocus = FocusNode();
   final _scroll = ScrollController();
 
-  /// Скільки висоти треба вигляду 0 (повний) і 1 (дата й коментар значками обабіч суми); дізнаємось,
-  /// коли не вмістилось. Вигляд 2 - ще й рахунки одним рядком (найнижчі телефони з клавіатурою).
+  /// Скільки висоти треба вигляду; дізнаємось, коли не вмістилось. 0 - повний із великими рядками
+  /// рахунків, 1 - рядки звичайні, 2 - ще й дата й коментар значками обабіч суми, 3 - рахунки
+  /// одним рядком (найнижчі телефони з клавіатурою).
   final Map<int, double> _need = {};
   Map<String, double> _rates = const {kFinUah: 1};
   Map<String, double> _balances = {};
@@ -279,24 +281,29 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
   /// Найповніший вигляд, що вміщується в [height] без прокрутки (нічого не ховається наполовину).
   int _view(double height) {
     var v = 0;
-    while (v < 2 && (_need[v] ?? 0) > height + 0.5) {
+    while (v < 3 && (_need[v] ?? 0) > height + 0.5) {
       v++;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || v == 2 || !_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
+      if (!mounted || v == 3 || !_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
       final more = _scroll.position.maxScrollExtent;
       if (more > 0.5) setState(() => _need[v] = height + more);
     });
     return v;
   }
 
-  /// Курсор у сумі, клавіатура відкрита.
-  void _askSum() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _sumFocus.requestFocus();
-      });
+  /// Дотик по сумі: курсор і клавіатура (сама вона не відкривається). Клавіатуру сховали кнопкою
+  /// телефона - курсор лишився, тож її треба покликати ще раз.
+  void _askSum() {
+    if (_sumFocus.hasFocus) {
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    } else {
+      _sumFocus.requestFocus();
+    }
+  }
 
   /// Вибір рахунку. Того, що вже стоїть з іншого боку, у списку немає: на той самий рахунок
-  /// не переказують (поміняти їх місцями - кнопкою). Обрано обидва - одразу сума з клавіатурою.
+  /// не переказують (поміняти їх місцями - кнопкою).
   Future<void> _pickAccount({required bool from}) async {
     final other = from ? _to : _from;
     final list = [for (final a in _accounts) if (a.id != other) a];
@@ -304,19 +311,15 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
       await showInfo(context, tr.finTransferNeedTwo);
       return;
     }
-    final typing = _sumFocus.hasFocus;
-    // фокус зняти самим: інакше після вікна він «ще є», і клавіатура не відкрилась би знову
-    FocusScope.of(context).unfocus();
+    // фокус зняти самим: інакше після вікна клавіатура відкрилась би знову сама
+    FocusManager.instance.primaryFocus?.unfocus();
     final id = await pickFinAccount(context,
         accounts: list,
         balances: _balances,
         selected: from ? _from : _to,
         title: from ? tr.transferFromAccount : tr.transferToAccount);
     if (!mounted) return;
-    if (id == null) {
-      if (typing) _askSum();
-      return;
-    }
+    if (id == null) return;
     setState(() {
       _need.clear();
       if (id != (from ? _from : _to)) _toManual = false;
@@ -327,7 +330,6 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
       }
       _autoTo();
     });
-    if (_from != null && _to != null) _askSum();
   }
 
   void _swap() => setState(() {
@@ -340,8 +342,7 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
       });
 
   Future<void> _editComment() async {
-    final typing = _sumFocus.hasFocus;
-    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     final ctrl = TextEditingController(text: _comment.text);
     final text = await showAppDialog<String>(
       context: context,
@@ -367,7 +368,6 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
     );
     if (!mounted) return;
     if (text != null) setState(() => _comment.text = text);
-    if (typing) _askSum();
   }
 
   FinAccount? _acc(String? id) {
@@ -409,13 +409,11 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
   bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
   Future<void> _pickDate() async {
-    final typing = _sumFocus.hasFocus;
-    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     final res = await showAppDatePicker(context, formatDdMmYyyy(_date));
     if (!mounted) return;
     final d = parseDdMmYyyy(res);
     if (d != null) setState(() => _date = d);
-    if (typing) _askSum();
   }
 
   String get _dateText {
@@ -425,7 +423,7 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
     return _date.year == now.year ? finDay(_date) : formatDdMmYyyy(_date);
   }
 
-  /// Дата чи коментар значком (вигляд 1 і 2): не сьогодні чи є текст - залитий медом.
+  /// Дата чи коментар значком (вигляд 2 і 3): не сьогодні чи є текст - залитий медом.
   Widget _side(Key key, IconData icon, String label, bool on, VoidCallback onTap) => TapZone(
         key: key,
         label: label,
@@ -461,7 +459,7 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
     final style = TextStyle(color: AppColors.text, fontSize: 32, height: 1.1, fontWeight: FontWeight.w700);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: _sumFocus.requestFocus,
+      onTap: _askSum,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -645,7 +643,8 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                         child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                           FinTransferCard(
-                            line: v == 2,
+                            line: v == 3,
+                            big: v == 0,
                             from: _acc(_from),
                             to: _acc(_to),
                             fromBalance: _balances[_from],
@@ -655,10 +654,10 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
                             onSwap: _swap,
                           ),
                           Column(mainAxisSize: MainAxisSize.min, children: [
-                            _sumLine(v > 0),
+                            _sumLine(v > 1),
                             if (_cross) _toSumRow(),
                           ]),
-                          if (v == 0) Padding(padding: const EdgeInsets.only(top: 4), child: _options()),
+                          if (v < 2) Padding(padding: const EdgeInsets.only(top: 4), child: _options()),
                         ]),
                       ),
                     ),

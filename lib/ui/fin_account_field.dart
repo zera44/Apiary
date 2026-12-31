@@ -89,9 +89,13 @@ class FinTransferCard extends StatefulWidget {
 
   /// Обидва рахунки одним рядком, лише назви (мало місця над клавіатурою).
   final bool line;
+
+  /// Вищі рядки рахунків (клавіатури немає, місця досить).
+  final bool big;
   const FinTransferCard(
       {super.key,
       this.line = false,
+      this.big = false,
       required this.from,
       required this.to,
       required this.fromBalance,
@@ -112,6 +116,8 @@ class _FinTransferCardState extends State<FinTransferCard> {
 
   Widget _row(BuildContext context, Key key, String label, FinAccount? a, double? balance, VoidCallback onTap,
       {required bool top}) {
+    final big = widget.big;
+    final badge = big ? 40.0 : 34.0;
     final name = a?.name ?? tr.finChooseAccount;
     final nameStyle = TextStyle(color: a == null ? AppColors.create : AppColors.text, fontSize: 15, height: 1.15, fontWeight: FontWeight.w600);
     final sum = a == null || balance == null ? null : money(balance, a.currency);
@@ -126,20 +132,20 @@ class _FinTransferCardState extends State<FinTransferCard> {
         borderRadius: shape,
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 66),
-          padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+          constraints: BoxConstraints(minHeight: big ? 88 : 66),
+          padding: EdgeInsets.fromLTRB(big ? 10 : 12, big ? 14 : 6, 4, big ? 14 : 6),
           child: Row(children: [
             if (a != null)
-              FinBadge(icon: a.icon, color: a.color, size: 34)
+              FinBadge(icon: a.icon, color: a.color, size: badge)
             else
               Container(
-                width: 34,
-                height: 34,
+                width: badge,
+                height: badge,
                 decoration: BoxDecoration(
                     shape: BoxShape.circle, border: Border.all(color: AppColors.neutralBtn, width: 1.5)),
                 child: Icon(TablerIcons.wallet, size: 19, color: AppColors.textMuted),
               ),
-            const SizedBox(width: 10),
+            SizedBox(width: big ? 8 : 10),
             Expanded(
               child: NameValueRow(
                 nameText: name,
