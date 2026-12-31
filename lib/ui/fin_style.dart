@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../data/fin_accounts.dart' show kFinUah;
 import '../data/finance.dart';
 import '../logic/stock_format.dart';
 import 'common.dart';
@@ -552,7 +553,10 @@ String signedUah(double v, {required bool plus}) =>
 String netUah(double v) => '${cents(v) > 0 ? '+' : ''}${uah(v)}';
 
 /// Гроші з пропусками між тисячами: 12500 -> «12 500 ₴».
-String uah(double value) {
+String uah(double value) => money(value, kFinUah);
+
+/// Сума в валюті [currency]: «1 250,50 \$». Між числом і знаком - нерозривний пробіл.
+String money(double value, String currency) {
   final v = cents(value);
   final s = formatMoney(v.abs());
   final parts = s.split(',');
@@ -563,7 +567,7 @@ String uah(double value) {
     buf.write(whole[i]);
   }
   final sign = v < 0 ? '−' : '';
-  return '$sign$buf${parts.length > 1 ? ',${parts[1]}' : ''} ₴';
+  return '$sign$buf${parts.length > 1 ? ',${parts[1]}' : ''}\u00A0${currencySymbol(currency)}';
 }
 
 /// Знак валюти: ₴, $, €; інші - кодом.
@@ -573,10 +577,6 @@ String currencySymbol(String code) => switch (code) {
       'EUR' => '€',
       _ => code,
     };
-
-/// Сума в валюті [currency]: «1 250,50 \$».
-String money(double v, String currency) =>
-    uah(v).replaceFirst(RegExp(r' ₴$'), ' ${currencySymbol(currency)}');
 
 String finMonthTitle(DateTime d) => '${tr.monthNames[d.month]} ${d.year}';
 

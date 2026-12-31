@@ -26,7 +26,8 @@ double finTransfersTotal(
   var sum = 0.0;
   for (final t in transfers) {
     final cur = accounts[t.fromId]?.currency ?? kFinUah;
-    sum += t.amount * (rates[cur] ?? 1);
+    // курсу ще немає - не рахуємо (як у «Загалом»), а не вважаємо гривнями
+    sum += t.amount * (rates[cur] ?? 0);
   }
   return sum;
 }
@@ -59,6 +60,9 @@ class _FinStatsViewState extends State<FinStatsView> {
   bool _summaryOpen = true;
   List<FinEntry> _entries = const [];
   List<FinAccount> _accounts = const [];
+
+  /// Разом із видаленими: переказ із видаленого валютного рахунку - у його валюті.
+  Map<String, FinAccount> _allAccounts = const {};
   List<FinTransfer> _transfers = const [];
   Map<String, FinCategory> _cats = const {};
   Map<String, double> _rates = const {kFinUah: 1};
@@ -111,6 +115,7 @@ class _FinStatsViewState extends State<FinStatsView> {
     final list = await repo.listFinEntries(
         from: DateTime(1970), to: DateTime(DateTime.now().year + 2));
     final accounts = await repo.listFinAccounts();
+    final allAccounts = await repo.finAccountMap();
     final transfers = await repo.listFinTransfers(from: f, to: t);
     final cats = await repo.finCategoryMap();
     final rates = await repo.finRates();
@@ -124,6 +129,7 @@ class _FinStatsViewState extends State<FinStatsView> {
       }
       _earliest = first;
       _accounts = accounts;
+      _allAccounts = allAccounts;
       _transfers = transfers;
       _cats = cats;
       _rates = rates;
@@ -977,7 +983,7 @@ class _FinStatsViewState extends State<FinStatsView> {
   }
 
   Widget _transfersRow() {
-    final trans = finTransfersTotal(_transfers, {for (final a in _accounts) a.id: a}, _rates);
+    final trans = finTransfersTotal(_transfers, _allAccounts, _rates);
     return Container(
       key: const ValueKey('acc-transfers'),
       margin: const EdgeInsets.only(top: 4),

@@ -11,6 +11,7 @@ import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/apiary_list_screen.dart';
+import 'package:apiary/screens/fin_accounts_screen.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
 import 'package:apiary/screens/fin_transfers_screen.dart';
 import 'package:apiary/screens/fin_stats_screen.dart';
@@ -488,6 +489,19 @@ void main() {
         await repo.addFinAccount('Побутові витрати', startBalance: 4237.15, color: 'honey');
         await repo.addFinAccount('Монобанк валютна картка', startBalance: 125300.5, currency: 'USD', color: 'blue');
       });
+      await tester.runAsync(() async {
+        await repo.addFinAccount('Резервні кошти', startBalance: 1594.2, color: 'nut', inTotal: false);
+        await repo.addFinAccount('Євро безпека', startBalance: 100, currency: 'EUR', color: 'nut', inTotal: false);
+        await repo.setMeta('fin_rates',
+            '{"at":${DateTime.now().millisecondsSinceEpoch},"rates":{"EUR":47.98,"USD":42}}');
+      });
+      await tester.pumpWidget(wrap(FinAccountsScreen(repo: repo)));
+      await settle(tester, 8);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -1500));
+      await settle(tester, 4);
+      await snap(tester, 'accounts_eye');
+      expect(tester.takeException(), isNull);
+
       for (final (name, a, b) in const [
         ('transfer_1', 'Готівка', 'Головний'),
         ('transfer_3_usd', 'Головний', 'Монобанк валютна картка · USD'),

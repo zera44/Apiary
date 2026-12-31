@@ -146,9 +146,13 @@ extension RepositoryFinAccounts on Repository {
     return {for (final r in rows) r['id'] as String: FinAccount.fromRow(r)};
   }
 
-  /// Перший рахунок; якщо рахунків ще немає - створює «Готівку».
+  /// Рахунок, коли його не назвали (запис ШІ-помічника): перший гривневий, а як такого немає -
+  /// перший. Рахунків ще немає - створює «Готівку».
   Future<String> defaultFinAccountId() async {
     final list = await listFinAccounts();
+    for (final a in list) {
+      if (!a.foreign) return a.id;
+    }
     if (list.isNotEmpty) return list.first.id;
     return addFinAccount(kFinDefaultAccountName, icon: 'payments', color: 'honey');
   }

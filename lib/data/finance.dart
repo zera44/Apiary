@@ -333,6 +333,14 @@ extension RepositoryFinance on Repository {
     }
     final opId = Repository.newId();
     final account = accountId ?? await defaultFinAccountId();
+    // рахунок у валюті, а суму в ній не дали: рахуємо за курсом, інакше гривні лягли б як євро
+    if (accountAmount == null) {
+      final acc = (await finAccountMap())[account];
+      if (acc != null && acc.foreign) {
+        final rate = await finRate(acc.currency);
+        if (rate != null) accountAmount = double.parse((amount / rate).toStringAsFixed(2));
+      }
+    }
     var touchedStock = false;
     await db.transaction((txn) async {
       final t = Repository.now();

@@ -276,8 +276,10 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                                       Icon(TablerIcons.coins, size: 18, color: AppColors.textMuted),
                                       const SizedBox(width: 6),
-                                      Text(_money(_totalAll),
-                                          style: TextStyle(color: AppColors.textMuted, fontSize: 15)),
+                                      Flexible(
+                                        child: Text(_money(_totalAll),
+                                            style: TextStyle(color: AppColors.textMuted, fontSize: 15)),
+                                      ),
                                     ]),
                                   ),
                                 if (_hasForeign)
@@ -336,22 +338,23 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                                     return FinStackRow(
                                       key: ValueKey('fin-acc-stack-${a.id}'),
                                       badge: FinBadge(icon: a.icon, color: a.color, size: 44),
-                                      name: Text.rich(
-                                          TextSpan(children: [
-                                            TextSpan(text: a.name),
-                                            if (!a.inTotal)
-                                              WidgetSpan(
-                                                  alignment: PlaceholderAlignment.middle,
-                                                  child: Padding(
-                                                      padding: const EdgeInsets.only(left: 6),
-                                                      child: Icon(TablerIcons.eye_off,
-                                                          size: 18, color: AppColors.textMuted))),
-                                          ]),
+                                      name: Text(a.name,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(color: AppColors.text, fontSize: 16)),
                                       nameText: a.name,
-                                      left: balText,
+                                      // не враховується в «Загалом» - око біля суми (після довгої назви
+                                      // воно саме переходило на другий рядок)
+                                      left: a.inTotal
+                                          ? balText
+                                          : Row(mainAxisSize: MainAxisSize.min, children: [
+                                              Flexible(child: balText),
+                                              const SizedBox(width: 10),
+                                              Icon(TablerIcons.eye_off,
+                                                  size: 24,
+                                                  color: AppColors.textMuted,
+                                                  semanticLabel: tr.finBalanceExcluded),
+                                            ]),
                                       right: a.foreign && _rates[a.currency] != null
                                           ? Text('≈ ${_money(bal * _rates[a.currency]!)}',
                                               style: TextStyle(color: AppColors.textMuted, fontSize: 12))
