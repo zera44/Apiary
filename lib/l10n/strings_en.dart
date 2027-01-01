@@ -1724,6 +1724,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get finNoOperations => 'No operations';
   @override
+  String get finAllAccounts => 'All accounts';
+  @override
+  String get finAllCategories => 'All categories';
+  @override
+  String finFilterClear(String name) => 'Clear filter: $name';
+  @override
   String get finExportTitle => 'Export to Excel';
   @override
   String get finExportAll => 'All operations';

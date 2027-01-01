@@ -19,6 +19,8 @@ import 'package:apiary/screens/fin_categories_screen.dart';
 import 'package:apiary/screens/fin_transfers_screen.dart';
 import 'package:apiary/screens/fin_stats_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
+import 'package:apiary/logic/fin_period.dart';
+import 'package:apiary/ui/fin_category_row.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/services/receipt_ocr.dart';
 import 'package:apiary/screens/parameters_screen.dart';
@@ -571,6 +573,65 @@ void main() {
         await snap(tester, name);
         expect(tester.takeException(), isNull, reason: name);
       }
+    });
+
+    testWidgets('$tag «Операції»: виписка, фільтр, пошук', (tester) async {
+      size = s;
+      await phone(tester);
+      await tester.runAsync(() async {
+        await repo.db.delete('fin_ops');
+        final now = DateTime.now();
+        final cash = await repo.addFinAccount('Гаманець');
+        final card = await repo.addFinAccount('Картка', icon: 'card', color: 'olive');
+        Future<void> op(String kind, String name, String icon, String color, String acc, double sum, int ago, [String? n]) async =>
+            repo.addFinOp(
+                kind: kind,
+                categoryId: await repo.addFinCategory(name, kind, icon: icon, color: color),
+                accountId: acc,
+                amount: sum,
+                date: DateTime(now.year, now.month, now.day - ago),
+                comment: n);
+        await op(kFinExpense, 'Продукти харчування', 'feed', 'sky', card, 430, 0, 'молоко, хліб');
+        await op(kFinExpense, 'Логістика', 'train', 'olive', cash, 100, 0);
+        await op(kFinIncome, 'Продаж пилку', 'drop', 'honey', cash, 12750.5, 1, '5 банок');
+        await op(kFinExpense, 'Мобільний', 'phone', 'olive', card, 200, 1);
+        await op(kFinExpense, 'Побутові витрати', 'repair', 'terra', card, 640, 2);
+      });
+      finSessionSel.setCustom(DateTime.now().subtract(const Duration(days: 6)), DateTime.now());
+      addTearDown(finSessionReset);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(wrap(FinHistoryScreen.thisMonth(repo: repo)));
+      await settle(tester, 8);
+      await snap(tester, 'ops_1');
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await settle(tester, 2);
+        await tester.tap(f);
+        await settle(tester, 8);
+      }
+
+      await tap(find.byKey(const ValueKey('ops-period')));
+      await snap(tester, 'ops_2_period');
+      await tester.tapAt(const Offset(100, 20)); // повз вікно - закрити
+      await settle(tester, 8);
+      await tap(find.byKey(const ValueKey('ops-filter-account')));
+      await snap(tester, 'ops_3_account');
+      await tap(find.widgetWithText(FinCategoryRow, 'Картка').last);
+      await snap(tester, 'ops_4_filtered');
+      await tap(find.byKey(const ValueKey('ops-filter-category')));
+      await snap(tester, 'ops_5_category');
+      await tester.scrollUntilVisible(find.widgetWithText(FinCategoryRow, 'Продукти харчування'), 150,
+          scrollable: find.byType(Scrollable).last);
+      await tap(find.widgetWithText(FinCategoryRow, 'Продукти харчування').last);
+      await snap(tester, 'ops_6_both');
+      await tester.tap(find.byKey(const ValueKey('ops-search')));
+      await keyboard(tester, true);
+      await settle(tester, 8);
+      await tester.enterText(find.byKey(const ValueKey('ops-search-field')), 'про');
+      await settle(tester, 8);
+      await snap(tester, 'ops_7_search', kb: true);
+      expect(tester.takeException(), isNull);
+      await keyboard(tester, false);
     });
 
     testWidgets('$tag жовтий «+»: порожні й повні списки', (tester) async {

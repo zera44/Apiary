@@ -813,6 +813,9 @@ abstract class AppStrings {
   String get finSplitOf;
   String get finNewOperation;
   String get finNoOperations;
+  String get finAllAccounts;
+  String get finAllCategories;
+  String finFilterClear(String name);
   String get finExportTitle;
   String get finExportAll;
   String get finExportSummarySheet;

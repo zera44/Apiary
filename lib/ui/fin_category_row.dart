@@ -17,6 +17,9 @@ class FinCategoryRow extends StatelessWidget {
 
   /// Ліворуч від значка (ручка, за яку переносять).
   final Widget? leading;
+
+  /// Кружечок зі значком (у списку періодів його немає).
+  final bool badge;
   const FinCategoryRow(
       {super.key,
       required this.category,
@@ -24,6 +27,7 @@ class FinCategoryRow extends StatelessWidget {
       required this.last,
       required this.onTap,
       this.selected = false,
+      this.badge = true,
       this.leading});
 
   @override
@@ -44,8 +48,11 @@ class FinCategoryRow extends StatelessWidget {
             decoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.darkBtn))),
             child: Row(children: [
               if (leading != null) leading!,
-              FinBadge(icon: category.icon, color: category.color, size: 42),
-              const SizedBox(width: 12),
+              if (badge) ...[
+                FinBadge(icon: category.icon, color: category.color, size: 42),
+                const SizedBox(width: 12),
+              ] else
+                const SizedBox(width: 8),
               Expanded(
                 child: Tooltip(
                   message: category.name,

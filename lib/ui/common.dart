@@ -733,7 +733,8 @@ class TopBar extends StatelessWidget {
         ),
       ]);
     }
-    return _row(height, right, help);
+    // дві кнопки праворуч і вузький екран: теж спершу без «⌄»
+    return _row(height, right, help, chevron: !(onTitleTap != null && actions > 0 && free < 24));
   }
 
   Widget _row(double height, double right, Widget? help, {bool titled = true, bool chevron = true}) {

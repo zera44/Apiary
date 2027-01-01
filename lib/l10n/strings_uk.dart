@@ -1728,6 +1728,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get finNoOperations => 'Операцій немає';
   @override
+  String get finAllAccounts => 'Усі рахунки';
+  @override
+  String get finAllCategories => 'Усі категорії';
+  @override
+  String finFilterClear(String name) => 'Скинути фільтр: $name';
+  @override
   String get finExportTitle => 'Експорт в Excel';
   @override
   String get finExportAll => 'Усі операції';

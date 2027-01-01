@@ -183,6 +183,7 @@ void main() {
     'Склад (списання)': () => StockScreen(repo: repo, initialTab: StockOp.writeOff),
     'Склад (ревізія)': () => StockScreen(repo: repo, initialTab: StockOp.inventory),
     'Фінанси': () => FinanceScreen(repo: repo),
+    'Операції': () => FinHistoryScreen.thisMonth(repo: repo),
     'Нова витрата': () => FinAddScreen(repo: repo),
     'Новий дохід': () => FinAddScreen(repo: repo, kind: kFinIncome),
     'Рахунки': () => FinAccountsScreen(repo: repo),
