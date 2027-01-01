@@ -926,8 +926,10 @@ class _FinAddScreenState extends State<FinAddScreen> {
   }
 
   Future<void> _allCategories() async {
+    final often = await repo.oftenFinCategories();
+    if (!mounted) return;
     final id = await Navigator.of(context).push<String>(MaterialPageRoute(
-        builder: (_) => FinPickCategoryScreen(categories: _cats, selected: _catId)));
+        builder: (_) => FinPickCategoryScreen(categories: _cats, selected: _catId, often: often)));
     if (id == null || !mounted) return;
     if (id == kPickNewCategory) {
       await _newCategory();

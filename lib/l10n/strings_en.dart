@@ -806,7 +806,7 @@ class AppStringsEn extends AppStrings {
         'Tap [“Create”].',
         'The account is there! Now a category. Open the [“≡ Accounts”] menu.',
         'Choose [“Categories”].',
-        'The basics are here already. Add your own: tap [“Create”].',
+        'The basics are here already. Add your own: tap [“+”].',
         'Enter [“Foundation”].',
         'Tap [“Create”].',
         '[“Foundation”] is on the list. Now you can record money.',
@@ -2040,6 +2040,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get categoryDeleteText =>
       'Old operations keep their category, but no new ones can be created in it.';
+  @override
+  String get finCatOften => 'Often';
   @override
   String get categoryNew => 'New category';
   @override

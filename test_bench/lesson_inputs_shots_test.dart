@@ -13,6 +13,9 @@ import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/fin_accounts_screen.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
+import 'package:apiary/data/finance.dart';
+import 'package:apiary/screens/fin_pick_category_screen.dart';
+import 'package:apiary/screens/fin_categories_screen.dart';
 import 'package:apiary/screens/fin_transfers_screen.dart';
 import 'package:apiary/screens/fin_stats_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
@@ -535,6 +538,38 @@ void main() {
             .maxScrollExtent;
         print('TRANSFER|$tag|$name|не вміщується: ${left.toStringAsFixed(0)}');
         await keyboard(tester, false);
+      }
+    });
+
+    testWidgets('$tag категорії', (tester) async {
+      size = s;
+      await phone(tester);
+      AssistantSlot.shown.value = false;
+      await tester.runAsync(() async {
+        for (final (n, i, c) in const [
+          ('Інші інвестиції', 'bank', 'terra'),
+          ('Продукти харчування', 'cart', 'green'),
+          ('Логістика', 'car', 'honey'),
+          ('Побутові витрати', 'other', 'nut'),
+        ]) {
+          final id = await repo.addFinCategory(n, kFinExpense, icon: i, color: c, sortOrder: -1);
+          if (n == 'Інші інвестиції') continue;
+          for (var k = 0; k < (n == 'Логістика' ? 3 : 2); k++) {
+            await repo.addFinOp(kind: kFinExpense, categoryId: id, amount: 10, date: DateTime.now());
+          }
+        }
+      });
+      final cats = (await tester.runAsync(() => repo.listFinCategories(kind: kFinExpense)))!;
+      final often = (await tester.runAsync(repo.oftenFinCategories))!;
+      for (final (name, w) in [
+        ('cats_pick', FinPickCategoryScreen(categories: cats, selected: cats[1].id, often: often)),
+        ('cats_manage', FinCategoriesScreen(repo: repo)),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(w));
+        await settle(tester, 8);
+        await snap(tester, name);
+        expect(tester.takeException(), isNull, reason: name);
       }
     });
 

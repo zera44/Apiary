@@ -961,6 +961,7 @@ abstract class AppStrings {
   String get error;
   String get categoryDeleteTitle;
   String get categoryDeleteText;
+  String get finCatOften;
   String get categoryNew;
   String get catGoesToStock;
   String get catFromStock;

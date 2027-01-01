@@ -241,6 +241,14 @@ extension RepositoryFinance on Repository {
     return rows.map(FinCategory.fromRow).toList();
   }
 
+  /// Категорії від найчастішої - за останніми 100 записами (давні звички не рахуються).
+  Future<List<String>> oftenFinCategories() async {
+    final rows = await db.rawQuery('SELECT category_id, COUNT(*) AS n, MAX(created_at) AS t FROM '
+        '(SELECT category_id, created_at FROM fin_ops WHERE deleted = 0 AND cancelled = 0 AND category_id IS NOT NULL '
+        'ORDER BY created_at DESC LIMIT 100) GROUP BY category_id ORDER BY n DESC, t DESC');
+    return [for (final r in rows) r['category_id'] as String];
+  }
+
   /// Зберегти новий порядок категорій (довге натискання й перетягування).
   Future<void> reorderFinCategories(List<String> ids) async {
     final now = Repository.now();
