@@ -292,9 +292,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get addHelper => 'Invite a helper';
   @override
-  String get helperLogin => 'User login';
+  String get helperLogin => 'Their Google email';
   @override
-  String get helperLoginHint => 'Google email, e.g. john@gmail.com';
+  String get helperLoginHint => 'ivan@gmail.com';
   @override
   String get accessAll => 'To all apiaries';
   @override
@@ -1255,7 +1255,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get actualQuantity => 'Actual quantity';
   @override
-  String get totalCostDefault0 => 'Total cost (default 0)';
+  String get totalCostDefault0 => 'How much was paid (optional)';
   @override
   String unitPrice(String price) => 'Unit price: $price';
   @override
@@ -1364,7 +1364,7 @@ class AppStringsEn extends AppStrings {
   @override
   String finImportDone(int added, int duplicates) => 'Added: $added. Already in the database: $duplicates.';
   @override
-  String get finTransfers => 'Earlier transfers';
+  String get finTransfers => 'Transfer history';
   @override
   String get finTransferNew => 'Move money';
   @override

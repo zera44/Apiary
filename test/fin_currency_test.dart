@@ -7,7 +7,6 @@ import 'package:apiary/screens/fin_add_screen.dart';
 import 'package:apiary/screens/fin_transfers_screen.dart';
 import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/date_picker.dart';
-import 'package:apiary/ui/fin_stats_view.dart';
 import 'package:apiary/ui/fin_style.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';

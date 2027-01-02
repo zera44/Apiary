@@ -370,6 +370,9 @@ extension RepositoryFinAccounts on Repository {
   }
 
   /// Перекази за період [from, to) - від нових до старих.
+  Future<bool> hasFinTransfers() async =>
+      (await db.query('fin_transfers', columns: ['id'], where: 'deleted = 0', limit: 1)).isNotEmpty;
+
   Future<List<FinTransfer>> listFinTransfers({required DateTime from, required DateTime to}) async {
     final rows = await db.query('fin_transfers',
         where: 'deleted = 0 AND op_date >= ? AND op_date < ?',

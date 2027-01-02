@@ -60,6 +60,9 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
   bool _loaded = false;
   bool _hidden = false;
 
+  /// Між рахунками вже щось перекладали - є що показати в історії.
+  bool _moved = false;
+
   @override
   void initState() {
     super.initState();
@@ -78,8 +81,10 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
     final list = await widget.repo.listFinAccounts();
     final bal = await widget.repo.finAccountBalances();
     final rates = await widget.repo.finRates();
+    final moved = await widget.repo.hasFinTransfers();
     if (!mounted) return;
     setState(() {
+      _moved = moved;
       _accounts = list;
       _balances = bal;
       _rates = rates;
@@ -334,7 +339,8 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                               textAlign: TextAlign.center,
                               style: TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.3)),
                         ],
-                        TextButton(
+                        if (_moved)
+                          TextButton(
                             key: const ValueKey('fin-moves'),
                             style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                             onPressed: () => _transfers(),

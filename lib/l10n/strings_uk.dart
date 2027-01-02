@@ -292,9 +292,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get addHelper => 'Запросити помічника';
   @override
-  String get helperLogin => 'Логін користувача';
+  String get helperLogin => 'Його пошта Google';
   @override
-  String get helperLoginHint => 'пошта Google, напр. ivan@gmail.com';
+  String get helperLoginHint => 'ivan@gmail.com';
   @override
   String get accessAll => 'До всіх пасік';
   @override
@@ -1257,7 +1257,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get actualQuantity => 'Фактична кількість';
   @override
-  String get totalCostDefault0 => 'Загальна вартість (за замовч. 0)';
+  String get totalCostDefault0 => 'Скільки заплачено (необов\'язково)';
   @override
   String unitPrice(String price) => 'Ціна за одиницю: $price';
   @override
@@ -1366,7 +1366,7 @@ class AppStringsUk extends AppStrings {
   @override
   String finImportDone(int added, int duplicates) => 'Додано: $added. Уже були в базі: $duplicates.';
   @override
-  String get finTransfers => 'Раніше перекладено';
+  String get finTransfers => 'Історія переказів';
   @override
   String get finTransferNew => 'Перекласти гроші';
   @override
@@ -2898,7 +2898,7 @@ class AppStringsUk extends AppStrings {
   String get finShootReceipt => 'Зняти чек';
 
   @override
-  String get finOrType => 'або впиши сам';
+  String get finOrType => 'або впиши рукою';
 
   @override
   String get finSayExpense => '«цукор тисяча двісті»';

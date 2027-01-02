@@ -94,7 +94,7 @@ void main() {
   }
 
   Future<MapScreen> mapOf(WidgetTester tester, String id) async =>
-      MapScreen(repo: repo, apiary: (await tester.runAsync(() => repo.getApiary(id)))!);
+      MapScreen(repo: repo, apiary: (await tester.runAsync<Apiary?>(() => repo.getApiary(id)))!);
 
   Future<List<MapElement>> els(WidgetTester tester, String id) async =>
       (await tester.runAsync(() => repo.listElements(id)))!;
@@ -223,6 +223,24 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await settle(tester, 2);
     }
+  });
+
+  testWidgets('карта єдиної пасіки - корінь: «назад» закриває картку вулика й «Змінити», а не застосунок', (tester) async {
+    await apiary(tester, 'Біля хати', hives: 1);
+    await start(tester);
+    await cell(tester, 0, 0);
+    expect(find.text('Оглянути').hitTestable(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Оглянути').hitTestable(), findsNothing);
+    expect(find.byType(MapScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('part-bar')), findsOneWidget);
+    await tester.tap(find.byType(ModeToggle));
+    await settle(tester);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(ModeToggle), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   // ------------------------------------------------------------------ помічник

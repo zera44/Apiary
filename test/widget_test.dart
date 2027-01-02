@@ -4,6 +4,7 @@ import 'package:apiary/ui/nav_drawer.dart';
 import 'package:apiary/ui/settings_part.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
+import 'package:apiary/data/sharing.dart';
 import 'package:apiary/data/notes.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/services/invite_link.dart';
@@ -28,7 +29,6 @@ import 'package:apiary/screens/qr_generate_screen.dart';
 import 'package:apiary/services/qr_labels.dart';
 import 'package:apiary/screens/template_editor_screen.dart';
 import 'package:apiary/screens/templates_screen.dart';
-import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/tutorial/auto_lessons.dart' show basicsPercent;
 import 'package:apiary/ui/app_drawer.dart';
 import 'package:apiary/ui/fill_values_dialog.dart';
@@ -41,7 +41,6 @@ import 'package:apiary/ui/mode_toggle.dart';
 import 'package:apiary/ui/theme.dart';
 import 'dart:io';
 
-import 'package:apiary/logic/modules.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -312,16 +311,21 @@ void main() {
     final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
-    expect(find.byTooltip("Додати об'єкт"), findsNothing);
+    final done = find.byKey(const ValueKey('tray-done'));
+    expect(done, findsNothing);
     // вулик (0,0): камера по центру (1,0), клітинка 34
     final g = await tester.startGesture(tester.getCenter(find.byType(InfiniteGrid)) + const Offset(-17, -17));
     await tester.pump(const Duration(milliseconds: 700));
-    expect(find.byTooltip("Додати об'єкт"), findsOneWidget); // режим редагування
-    expect(find.text('Обери шаблон'), findsNothing); // без вибору шаблону
+    expect(done, findsOneWidget); // «Змінити» відкрито, вулик уже в руці
     await g.moveBy(const Offset(0, 120));
     await tester.pump();
     await g.up();
     await settle(tester);
+    // «назад» телефона - вийти з редагування, а не з карти
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(done, findsNothing);
+    expect(find.byType(MapScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -558,7 +562,7 @@ void main() {
       await repo.receiveStock(b, 10, total: 300);
       return (a, b);
     }))!;
-    await tester.pumpWidget(wrap(StockScreen(repo: repo, initialTab: StockOp.inventory)));
+    await tester.pumpWidget(wrap(StockScreen(repo: repo, op: StockOp.inventory)));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('stock-view-list')));
     await settle(tester);
@@ -731,24 +735,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('список пасік: видалення з підтвердженням, одразу з бази', (tester) async {
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth()));
+  testWidgets('список пасік: «Змінити» → «Видалити» - з підтвердженням, одразу з бази', (tester) async {
+    await pumpApp(tester, wrap(ApiaryListScreen(repo: repo, root: true)));
     await settle(tester);
-    await toApiaries(tester);
-    expect(find.text('Тестова пасіка'), findsOneWidget);
+    Future<void> ask() async {
+      await tester.tap(find.text('Змінити'));
+      await settle(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Видалити'));
+      await settle(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Видалити пасіку?'), findsOneWidget);
+    }
 
     // «Скасувати» в підтвердженні — пасіка лишається
-    await tester.tap(find.byTooltip('Видалити'));
-    await settle(tester);
-    expect(find.text('Видалити пасіку?'), findsOneWidget);
+    await ask();
     await tester.tap(find.text('Скасувати'));
     await settle(tester);
-    expect(find.text('Тестова пасіка'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
     expect((await tester.runAsync(() => repo.listApiaries()))!.length, 1);
 
     // підтвердили — пасіку видалено з бази одразу
-    await tester.tap(find.byTooltip('Видалити'));
-    await settle(tester);
+    await ask();
     await tester.tap(find.widgetWithText(PillButton, 'Видалити'));
     for (var i = 0; i < 3; i++) {
       await settle(tester);
@@ -1130,10 +1138,7 @@ void main() {
     final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
-    await tester.tap(find.byTooltip('Редагування'));
-    await settle(tester);
-    await openTemplates(tester); // на непорожній карті шаблон - кнопкою «+»
-    await tester.tapAt(const Offset(12, 300)); // закрити вибір шаблону — лишаємось у редагуванні
+    await tester.tap(find.byType(ModeToggle));
     await settle(tester);
     expect(find.byTooltip('Повернути'), findsNothing); // унизу «Повернути» немає
     // вулик (0,0): камера по центру (1,0), клітинка 34

@@ -9,11 +9,10 @@ import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/main.dart';
 import 'package:apiary/screens/home_screen.dart';
-import 'package:apiary/screens/tutorial_screen.dart';
+import 'package:apiary/screens/voice_round_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
-import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/tutorial/lesson_list.dart';
 import 'package:apiary/ui/text_scale.dart';
-import 'package:apiary/ui/theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../test/fake_auth.dart';
-import '../test/part_helper.dart';
+import '../test/lesson_player.dart';
 
 /// «МАВПА»: тисне навмання по всьому застосунку й уроках, як людина, що не читає підказок, - дотики, довгі
 /// дотики, гортання, системне «назад», випадковий текст у полях із відкритою клавіатурою. Ловить збої
@@ -285,155 +284,47 @@ void main() {
   }
 
   // ------------------------------------------------------------------ уроки
-  Future<Repository> sandbox() async {
-    final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
-    await r.prepareLikeFreshInstall();
-    return r;
-  }
-
-  Future<void> openLesson(WidgetTester tester, String title) async {
-    await tester.pumpWidget(MaterialApp(
-        theme: buildAppTheme(),
-        builder: (_, child) => AppTextScale.apply(child!),
-        home: TutorialScreen(realRepo: repo, openSandbox: sandbox)));
-    await settle(tester, 6);
-    AppParts.current.value = partOfLesson(title);
-    await settle(tester, 2);
-    final list = find.byType(Scrollable).first;
-    if (find.text(title).evaluate().isEmpty) await tester.scrollUntilVisible(find.text(title), 120, scrollable: list);
-    await tester.ensureVisible(find.text(title).last);
-    await settle(tester, 2);
-    await tester.tap(find.text(title).last);
-    await settle(tester, 12);
-    tester.takeException();
-  }
-
-  /// Що просить крок: вписати сюди оце.
-  const typed = {
-    'stock-name': 'Корпус 300-й',
-    'fin-acc-name': 'Картка',
-    'fin-acc-sum': '1000',
-    'fin-cat-name': 'Вощина',
-  };
-
-  Future<void> rightAct(WidgetTester tester, GuideStep s, int i, List<String> history) async {
-    final next = find.descendant(of: find.byType(GuideHost), matching: find.text('Далі')).hitTestable();
-    if (next.evaluate().isNotEmpty) {
-      history.add('[Далі]');
-      await tester.tap(next.last, warnIfMissed: false);
-      return settle(tester, 6);
-    }
-    final name = s.target;
-    final r = name == null ? null : TourTarget.rectOf(name);
-    if (r == null) return settle(tester, 2);
-    final text = typed[name] ??
-        switch (name) { 'stock-move-qty' => i < 11 ? '5' : '10', 'fin-sum' => i < 18 ? '2000' : '500', _ => null };
-    history.add('[$name]');
-    if (text != null) {
-      final f = find.descendant(
-          of: find.byWidgetPredicate((w) => w is TourTarget && w.name == name), matching: find.byType(EditableText));
-      if (f.evaluate().isNotEmpty) await tester.enterText(f.last, text);
-    } else {
-      await tester.tapAt(r.center);
-    }
-    await settle(tester, 6);
-    tester.takeException();
-  }
-
-  if (only.isEmpty || only == 'lessons') {
-    for (final title in [
-      'Мої пасіки', 'QR-код', 'Склад', 'Фінанси', 'Статистика', 'ШІ-помічник', 'Налаштування', 'Зворотний зв\'язок'
-    ]) {
+  if (only.isEmpty || only == 'lessons' || only == 'map') {
+    const onMap = {'basics', 'inspect', 'params', 'templates'};
+    final all = {for (final p in LessonPlace.values) ...p.lessons};
+    for (final id in all) {
+      if (only == 'map' ? !onMap.contains(id) : only == 'lessons' && onMap.contains(id)) continue;
       for (var s = seed0; s < seed0 + seeds; s++) {
-        testWidgets('мавпа: урок $title, $s', (tester) async {
-          phone(tester);
-          final rnd = Random(s * 31 + title.length);
+        testWidgets('мавпа: урок $id, $s', (tester) async {
+          final rnd = Random(s * 31 + id.hashCode % 997);
           final history = <String>[];
-          var far = 0;
+          final far = <String>{};
           await run(tester, history, () async {
-            await openLesson(tester, title);
-            for (var i = 0; i < steps; i++) {
-              if (find.byType(GuideHost).evaluate().isEmpty) break;
-              var st = tester.state<GuideHostState>(find.byType(GuideHost));
-              history.add('#${st.step}');
-              final def = tester.widget<GuideHost>(find.byType(GuideHost)).steps;
-              if (rnd.nextInt(100) < 55) {
-                await rightAct(tester, def[st.step], st.step, history);
-              } else {
-                await randomAct(tester, rnd, history, calm: true);
-                // «Вийти з уроку?» - лишитися
-                final stay = find.text('Лишитися').hitTestable();
-                if (stay.evaluate().isNotEmpty) {
-                  await tester.tap(stay.last);
-                  await settle(tester, 3);
-                }
-              }
-              if (find.byType(GuideHost).evaluate().isEmpty) break;
-              st = tester.state<GuideHostState>(find.byType(GuideHost));
-              far = max(far, st.step);
-              bool dead() {
-                if (find.byType(GuideHost).evaluate().isEmpty) return false;
-                final x = tester.state<GuideHostState>(find.byType(GuideHost));
-                final c = x.current;
-                if (find.byKey(const ValueKey('lesson-bubble')).evaluate().isEmpty) return true;
-                if (c.free && c.form != null && TourTarget.rectOf(c.form!) == null) return true;
-                return (c.tap || c.free || c.tryIt) && c.target != null && TourTarget.rectOf(c.target!) == null;
-              }
-
-              if (dead()) {
-                await settle(tester, 24); // урок сам виправляється за ~2 с
-                if (dead()) {
-                  final x = tester.state<GuideHostState>(find.byType(GuideHost));
-                  final seenText = [for (final t in find.byType(Text).hitTestable().evaluate()) (t.widget as Text).data ?? ''].take(12).join('/');
-                  report('DEAD', '$title крок ${x.step} ${x.current.target}', '${x.current.text} | екран: $seenText', history);
-                  break;
-                }
-              }
-            }
-            await tester.pumpWidget(const SizedBox());
-            await settle(tester, 4);
-          });
-          // ignore: avoid_print
-          print('FAR\t$title\t$s\t$far');
-          await tester.pump(const Duration(minutes: 3));
-          tester.takeException();
-          AppTextScale.lessons.value = 0;
-        }, timeout: const Timeout(Duration(minutes: 10)));
-      }
-    }
-  }
-
-  if (only.isEmpty || only == 'map') {
-    for (final title in ['Базові поняття', 'Групи показників', 'Шаблони']) {
-      for (var s = seed0; s < seed0 + seeds; s++) {
-        testWidgets('мавпа: урок $title, $s', (tester) async {
-          phone(tester);
-          final rnd = Random(s * 17 + title.length);
-          final history = <String>[];
-          await run(tester, history, () async {
-            await openLesson(tester, title);
-            for (var i = 0; i < steps; i++) {
-              final next = find.text('Далі').hitTestable();
-              if (rnd.nextInt(3) == 0 && next.evaluate().isNotEmpty) {
-                history.add('[Далі]');
-                await tester.tap(next.last, warnIfMissed: false);
-                await settle(tester, 5);
+            final p = LessonPlayer(tester, repo);
+            await p.open(id, size: screen, pad: EdgeInsets.only(top: env('TOP', 37).toDouble(), bottom: env('NAV', 44).toDouble()));
+            for (var i = 0; i < steps && !p.closed; i++) {
+              if (p.text case final t?) far.add(t);
+              if (rnd.nextInt(100) < 50) {
+                history.add('[${await p.act()}]');
               } else {
                 await randomAct(tester, rnd, history, calm: true);
               }
+              tester.takeException();
+              // «Вийти з уроку?» - лишитися; «Що далі?» - закрити
               final stay = find.text('Лишитися').hitTestable();
               if (stay.evaluate().isNotEmpty) {
                 await tester.tap(stay.last);
                 await settle(tester, 3);
               }
-              if (find.byType(TutorialScreen).hitTestable().evaluate().isNotEmpty) break;
-              if (find.byKey(const ValueKey('lesson-bubble')).evaluate().isEmpty &&
-                  find.byKey(const ValueKey('lesson-hint')).evaluate().isEmpty) {
-                await settle(tester, 20);
-                if (find.byKey(const ValueKey('lesson-bubble')).evaluate().isEmpty &&
-                    find.byKey(const ValueKey('lesson-hint')).evaluate().isEmpty &&
-                    find.byType(TutorialScreen).hitTestable().evaluate().isEmpty) {
-                  report('DEAD', '$title: картки уроку немає', '', history);
+              if (p.closed || find.byKey(const ValueKey('lesson-sheet')).evaluate().isNotEmpty) break;
+              // картка уроку є завжди; те, про що вона каже, - на екрані
+              bool dead() {
+                if (p.closed || find.byType(AlertDialog).evaluate().isNotEmpty) return false;
+                if (p.text == null) return true;
+                final t = p.target;
+                return t != null && p.targetRect == null;
+              }
+
+              if (dead()) {
+                await settle(tester, 26); // урок сам виправляється за ~2 с
+                if (dead()) {
+                  final seenText = [for (final t in find.byType(Text).hitTestable().evaluate()) (t.widget as Text).data ?? ''].take(12).join('/');
+                  report('DEAD', '$id ціль ${p.target}', '${p.text} | екран: $seenText', history);
                   break;
                 }
               }
@@ -442,7 +333,7 @@ void main() {
             await settle(tester, 4);
           });
           // ignore: avoid_print
-          print('FAR\t$title\t$s\tдій ${history.length}');
+          print('FAR\t$id\t$s\t${far.length}');
           await tester.pump(const Duration(minutes: 3));
           tester.takeException();
           AppTextScale.lessons.value = 0;

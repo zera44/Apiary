@@ -1193,6 +1193,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   // режим редагування і дії
   // ---------------------------------------------------------------------
 
+  bool get _openInside => widget.lesson == null && !widget.tutorial && (panelOpen || selectMode);
+
   void _enterEdit() {
     setState(() {
       _lessonPlaced = false;
@@ -2772,9 +2774,14 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     // урок: вийти можна лише кнопкою «назад» угорі ліворуч (системне «назад»
     // і меню ☰ вивели б із пісочниці на справжні екрани)
     return PopScope(
-      canPop: !widget.tutorial && !_bindPick,
+      // «назад» телефона закриває те, що відкрито зверху (картку вулика, «Змінити»), а не всю карту: карта
+      // єдиної пасіки - корінь, і застосунок згортався б просто з картки
+      canPop: !widget.tutorial && !_bindPick && !_openInside,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _bindPick) _bindExit();
+        if (didPop) return;
+        if (_bindPick) return _bindExit();
+        if (!_openInside || _busy) return;
+        panelOpen ? setState(() => panelOpen = false) : _exitEdit();
       },
       child: Scaffold(
       drawer: widget.lesson != null || widget.tutorial

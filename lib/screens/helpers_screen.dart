@@ -11,6 +11,7 @@ import '../services/sharing.dart';
 import '../ui/common.dart';
 import '../ui/pick_sheet.dart';
 import '../ui/theme.dart';
+import '../ui/whole_words.dart';
 
 /// «Мої пасіки» → «Додати помічника»: форма запрошення (логін - пошта
 /// Google; доступ до всіх пасік чи до однієї; склад і фінанси), мої
@@ -203,17 +204,16 @@ class _HelpersScreenState extends State<HelpersScreen> {
                     const SizedBox(height: 12),
                   ],
                   _section(tr.addHelper, [
-                    TextField(
-                      controller: _email,
-                      enabled: on,
-                      keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
-                      style: TextStyle(color: AppColors.text),
-                      decoration: InputDecoration(
-                        labelText: tr.helperLogin,
-                        hintText: tr.helperLoginHint,
-                // довга підказка - у два рядки, а не обрізана
-                hintMaxLines: 3,
+                    LabeledField(
+                      label: tr.helperLogin,
+                      above: true,
+                      field: (_) => TextField(
+                        controller: _email,
+                        enabled: on,
+                        keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        style: TextStyle(color: AppColors.text),
+                        decoration: InputDecoration(hintText: tr.helperLoginHint, hintMaxLines: 1),
                       ),
                     ),
                     const SizedBox(height: 12),

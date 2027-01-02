@@ -14,7 +14,6 @@ import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/tutorial/guided_lessons.dart';
 import 'package:apiary/tutorial/lesson_list.dart';
 import 'package:apiary/ui/app_intro.dart';
-import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/nav_drawer.dart';
 import 'package:apiary/ui/pill_choice.dart';
 import 'package:apiary/ui/text_scale.dart';
