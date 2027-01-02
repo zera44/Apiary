@@ -145,7 +145,9 @@ void main() {
 
     final one = Platform.environment['ONE'] == '1'; // одна пасіка - одразу її карта
     if (one) await tester.runAsync(() async => repo.deleteApiary((await repo.listApiaries()).last.id));
-    await tester.pumpWidget(RepaintBoundary(key: root, child: ApiaryApp(repo: repo, auth: FakeAuth(signedIn: !one))));
+    final auth = FakeAuth(signedIn: !one);
+    if (one) await auth.continueAsGuest();
+    await tester.pumpWidget(RepaintBoundary(key: root, child: ApiaryApp(repo: repo, auth: auth)));
     await settle();
     await snap('00_vybir');
     await tap(find.byKey(const ValueKey('part-choice-rounds')));
@@ -163,7 +165,7 @@ void main() {
       await tap(find.text('Змінити'));
       await snap('04_zminyty');
       await back();
-      await tap(find.text('2×2'));
+      await target('apiaries-card-0');
       await snap('05_mapa');
       await tap(find.byType(ModeToggle));
       await snap('06_mapa_zminyty');
