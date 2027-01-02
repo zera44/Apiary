@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'widget_test.dart' show FakeAuth;
+import 'fake_auth.dart';
 
 /// Англійська мова: вибір у Налаштуваннях → «Головне», збереження вибору
 /// й повнота перекладу.

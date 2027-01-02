@@ -18,7 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'widget_test.dart' show FakeAuth;
+import 'fake_auth.dart';
 
 /// Частини застосунку: Обходи, Склад, Фінанси - вибір, перемикач, свої меню й уроки, «назад».
 void main() {

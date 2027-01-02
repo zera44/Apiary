@@ -42,7 +42,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../test/widget_test.dart' show FakeAuth;
+import '../test/fake_auth.dart';
 
 /// АУДИТ підписів: на кожному з п'яти розмірів шрифту - чи не обрізано текст («…»,
 /// зайві рядки) і чи не розірвано слово посеред («упаковк|а»). Шрифт - справжній Roboto

@@ -21,7 +21,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../test/widget_test.dart' show FakeAuth;
+import '../test/fake_auth.dart';
 
 /// Знімки частин застосунку (вибір, Обходи, Склад, Фінанси, їхні меню й «Навчання»): W/H/TOP/NAV, SHOTS_OUT.
 void main() {

@@ -43,7 +43,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../test/widget_test.dart' show FakeAuth;
+import '../test/fake_auth.dart';
 
 /// АУДИТ: на яких екранах треба гортати. Кожен екран відкривається на типових даних
 /// (одна пасіка з вуликами, кілька позицій складу, десяток операцій, три рахунки) і

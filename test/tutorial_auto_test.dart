@@ -22,7 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'widget_test.dart' show FakeAuth;
+import 'fake_auth.dart';
 
 /// Навчання: перший вхід, вибір пігулки, скидання
 /// кнопкою в акаунті, покриття розділів уроками й максимальний шрифт.

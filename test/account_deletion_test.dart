@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'widget_test.dart' show FakeAuth;
+import 'fake_auth.dart';
 
 /// «Видалити акаунт і всі дані» (Google Play) і «Політика конфіденційності».
 void main() {

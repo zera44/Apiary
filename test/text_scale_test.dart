@@ -30,7 +30,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'widget_test.dart' show FakeAuth;
+import 'fake_auth.dart';
 
 /// «Розмір шрифту» в Налаштуваннях і те, що головні екрани не ламаються
 /// на найбільшому розмірі на вузькому телефоні.

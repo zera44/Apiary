@@ -12,7 +12,7 @@ import 'package:apiary/services/app_config.dart';
 import 'package:apiary/services/backups.dart';
 import 'package:apiary/services/server_backups.dart';
 import 'package:apiary/services/server.dart';
-import 'widget_test.dart' show FakeAuth;
+import 'fake_auth.dart';
 import 'package:apiary/services/supabase_api.dart';
 import 'package:apiary/screens/settings_main_tab.dart';
 import 'package:apiary/l10n/l10n.dart';
