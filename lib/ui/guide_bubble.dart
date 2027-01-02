@@ -21,29 +21,10 @@ import '../l10n/l10n.dart';
 /// знизу 18, 150 × 50): руки трохи заходять на її верхній край, сам —
 /// посередині кнопки.
 const kLessonOnButtonBottom = 58.0;
-const kLessonOnButtonLeft = 31.0;
 const kLessonBeekeeper = 'assets/guide/beekeeper_on_toggle.webp';
-
-/// Коли кнопки «Редагувати» немає (редагування, вибір шаблону, форма огляду)
-/// — пасічник спирається на свою «стійку» (малюнок у тому ж масштабі, вищий).
-/// Пасічник по пояс, руки спираються на перемикач режимів унизу ліворуч.
-const kLessonBeekeeperLeaning = 'assets/guide/beekeeper_on_toggle.webp';
-const kLessonLeaningHeight = 170.0;
 
 /// Пасічник із бджолами-пігулками - вибір «синя / червона пігулка».
 const kLessonBeekeeperPills = 'assets/guide/beekeeper_pills.webp';
-/// Покусаний пасічник по пояс - спирається на кнопку «Далі» в меню-огляді.
-const kLessonBeekeeperStung = 'assets/guide/beekeeper_stung.webp';
-/// Пасічник за ноутбуком - «Склад» в огляді меню.
-const kLessonBeekeeperLaptop = 'assets/guide/beekeeper_laptop.webp';
-/// Пасічник із газетою - «Історія» в огляді меню.
-const kLessonBeekeeperNewspaper = 'assets/guide/beekeeper_newspaper.webp';
-/// Пасічник із шаблонами - «Налаштування» в огляді меню.
-const kLessonBeekeeperTemplates = 'assets/guide/beekeeper_templates.webp';
-/// Пасічник-професор - «Навчання» в огляді меню.
-const kLessonBeekeeperProfessor = 'assets/guide/beekeeper_professor.webp';
-/// Пасічник із поштовою скринькою та бджолою - «Зворотний зв'язок» в огляді меню.
-const kLessonBeekeeperMailbox = 'assets/guide/beekeeper_mailbox_bee.webp';
 /// Покусаний ведмедик по пояс - лапи на перемикачі режимів (як і пасічник).
 const kLessonBear = 'assets/guide/bear_on_toggle.webp';
 
@@ -869,10 +850,6 @@ List<Widget> _pillsScene(
   ];
 }
 
-/// Місце під хмаркою уроку, коли під нею немає кнопок (хмарка стоїть
-/// на тій самій висоті, що й над «Продовжити» / «Завершити»).
-const kLessonNoButtonGap = 112.0;
-
 /// «Завершити» навчання (вийти, поступ лишається) - менша жовта кнопка
 /// під «Продовжити» чи під кнопками хмарки.
 class LessonFinishLink extends StatelessWidget {
@@ -910,9 +887,6 @@ class LessonFinishLink extends StatelessWidget {
         ),
       );
 }
-
-/// Хмарка уроку починається одразу праворуч від пасічника.
-const kLessonBubbleLeft = 150.0;
 
 /// Урок: «завіса» на весь екран — поки навчання чекає певної дії, інше
 /// натиснути не можна. Пропускає дотик лише там, де [allow] (у своїх

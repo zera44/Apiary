@@ -1,19 +1,26 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/finance.dart';
 import 'package:apiary/data/repository.dart';
+import 'package:apiary/data/visit_save.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/logic/app_part.dart';
 import 'package:apiary/logic/modules.dart';
 import 'package:apiary/main.dart';
+import 'package:apiary/screens/helpers_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
+import 'package:apiary/screens/voice_round_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
+import 'package:apiary/services/sharing.dart';
 import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/ui/grid_view.dart';
 import 'package:apiary/ui/menu_pill.dart';
 import 'package:apiary/ui/mode_toggle.dart';
+import 'package:apiary/ui/say_sheet.dart';
+import 'package:apiary/ui/scan_hive_button.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -22,8 +29,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../test/fake_auth.dart';
+import '../test/fake_voice.dart';
 
-/// Знімки частин застосунку (вибір, Обходи, Склад, Фінанси, їхні меню й «Навчання»): W/H/TOP/NAV, SHOTS_OUT.
+/// Знімки всього застосунку (вибір частини, пасіки, карта, обхід голосом, склад, фінанси, меню, вікна «?»): W/H/TOP/NAV, SHOTS_OUT.
 void main() {
   int env(String k, int d) => int.tryParse(Platform.environment[k] ?? '') ?? d;
   final screen = Size(env('W', 360).toDouble(), env('H', 800).toDouble());
@@ -79,7 +87,7 @@ void main() {
   });
   tearDown(() => repo.db.close());
 
-  testWidgets('частини', timeout: const Timeout(Duration(minutes: 3)), (tester) async {
+  testWidgets('частини', timeout: const Timeout(Duration(minutes: 4)), (tester) async {
     AppParts.ask = true;
     AppParts.repo = repo;
     HomeScreen.partOpened = false;
@@ -147,6 +155,15 @@ void main() {
     if (one) await tester.runAsync(() async => repo.deleteApiary((await repo.listApiaries()).last.id));
     final auth = FakeAuth(signedIn: !one);
     if (one) await auth.continueAsGuest();
+    final codes = StreamController<String>.broadcast();
+    VoiceRoundScreen.debugCodes = codes.stream;
+    await tester.runAsync(() async {
+      final a = (await repo.listApiaries()).first;
+      final first = (await repo.listElements(a.id)).first;
+      await repo.linkQr('11111111-1111-4111-8111-111111111111', first.entity);
+      await saveVisit(repo, first.entity, {for (final p in await repo.attachedParameters(first.entity, elType: 'hive')) if (p.baseKey == 'bee_frames') p.id: '6'},
+          elType: 'hive');
+    });
     await tester.pumpWidget(RepaintBoundary(key: root, child: ApiaryApp(repo: repo, auth: auth)));
     await settle();
     await snap('00_vybir');
@@ -154,26 +171,54 @@ void main() {
     await snap('01_vhid');
     await menu();
     await snap('02_menu');
-    await item('Навчання');
-    await snap('03_navchannia');
-    await tester.drag(find.byKey(const ValueKey('lessons-list')), const Offset(0, -900));
-    if (find.byKey(const ValueKey('lessons-more')).evaluate().isNotEmpty) await tap(find.byKey(const ValueKey('lessons-more')));
-    await tester.drag(find.byKey(const ValueKey('lessons-list')), const Offset(0, -900));
-    await snap('03_navchannia_shche');
     await back();
     if (!one) {
+      await tap(find.byKey(const ValueKey('lesson-help')));
+      await snap('03_uroky_pasiky');
+      await back();
       await tap(find.text('Змінити'));
       await snap('04_zminyty');
       await back();
       await target('apiaries-card-0');
       await snap('05_mapa');
-      await tap(find.byType(ModeToggle));
-      await snap('06_mapa_zminyty');
-      await tap(find.byType(ModeToggle));
     }
-    // картка вулика: по першому вулику карти
+    await tap(find.byKey(const ValueKey('lesson-help')));
+    await snap('05_uroky_mapa');
+    await back();
+    await tap(find.byType(ModeToggle));
+    await snap('06_shcho_stavymo');
+    await tap(find.byKey(const ValueKey('tray-row')));
     final grid = tester.widget<InfiniteGrid>(find.byType(InfiniteGrid).first).controller;
     final box = tester.renderObject<RenderBox>(find.byType(InfiniteGrid).first);
+    await tester.tapAt(box.localToGlobal(grid.cellRect(1, 3).center));
+    await settle(6);
+    await snap('06_riad_iz_10');
+    await tap(find.byKey(const ValueKey('tray-done')));
+    await snap('06_pislia_riadu');
+    // обхід голосом
+    await tap(find.byType(ScanHiveButton));
+    await snap('40_obkhid_kamera');
+    await back();
+    final ears = FakeEars(), mouth = FakeMouth();
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => VoiceRoundScreen(repo: repo, ears: ears, mouth: mouth))));
+    await settle(8);
+    await snap('41_obkhid_nalipka');
+    codes.add('11111111-1111-4111-8111-111111111111');
+    await settle(8);
+    await snap('42_obkhid_slukhaie');
+    ears.phrase('матка є сім вуличок');
+    await settle(4);
+    await snap('43_obkhid_pochuto');
+    mouth.wait = true;
+    ears.phrase('зберегти');
+    await settle(6);
+    await snap('44_obkhid_zapysano');
+    mouth.done();
+    await settle(20);
+    await snap('45_obkhid_dali');
+    await tap(find.byKey(const ValueKey('round-finish')));
+    // картка вулика: по першому вулику карти
     await tester.tapAt(box.localToGlobal(grid.cellRect(0, 0).center));
     await settle(8);
     await snap('07_vulyk');
@@ -189,7 +234,17 @@ void main() {
     await snap('10_menu_nalasht');
     await item('Загальне');
     await snap('11_zahalne');
+    await tap(find.byKey(const ValueKey('settings-more')));
+    await snap('12_dodatkovo');
     await back();
+    await back();
+    if (!one) {
+      SharingService.current = SharingService(null, null);
+      unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => HelpersScreen(repo: repo))));
+      await settle(6);
+      await snap('13_pomichnyky');
+      await back();
+    }
     await tap(find.byKey(const ValueKey('part-stock')));
     await snap('20_sklad');
     await menu();
@@ -203,12 +258,14 @@ void main() {
     await target('stock-add');
     await snap('24_novyi_tovar');
     await back();
-    await menu();
-    await item('Навчання');
-    await snap('25_navchannia_sklad');
+    await tap(find.byKey(const ValueKey('lesson-help')));
+    await snap('25_uroky_sklad');
     await back();
     await tap(find.byKey(const ValueKey('part-fin')));
     await snap('30_finansy');
+    await tap(find.byKey(const ValueKey('lesson-help')));
+    await snap('31_uroky_fin');
+    await back();
     await menu();
     await snap('31_menu_fin');
     for (final (n, name) in const [(32, 'Рахунки'), (33, 'Статистика'), (34, 'Операції'), (35, 'Категорії')]) {
@@ -216,14 +273,22 @@ void main() {
       await snap('${n}_$name');
       await menu();
     }
-    await item('Навчання');
-    await snap('36_navchannia_fin');
     await back();
-    await target('fin-add');
+    await tap(find.byKey(const ValueKey('part-rounds')));
+    await tap(find.byKey(const ValueKey('part-fin')));
+    await tap(find.byKey(const ValueKey('fin-add-expense')));
     await snap('37_vytrata');
-    await back();
+    final money = FakeEars();
+    debugEars = () => money;
+    await tap(find.byKey(const ValueKey('fin-say')));
+    await snap('38_skazaty');
+    money.phrase('цукор вісімсот гривень');
+    await settle(10);
+    await snap('39_skazano');
+    debugEars = null;
     await tester.pumpWidget(const SizedBox());
     await settle(4);
-    await tester.pump(const Duration(minutes: 3));
+    await tester.pump(const Duration(minutes: 12));
+    await codes.close();
   });
 }

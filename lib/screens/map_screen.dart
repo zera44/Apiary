@@ -145,9 +145,6 @@ class MapScreen extends StatefulWidget {
 }
 
 
-/// Урок: панель вулика закінчується над пасічником і його хмаркою.
-const kLessonPanelBottom = 290.0;
-
 /// Висота прикріплених кнопок картки вулика («Оглянути / Без змін»).
 const kCardActionsHeight = 70.0;
 
@@ -837,7 +834,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       ? const {}
       : (_placedGids.contains(selectedGroupId) ? _placedGids : {selectedGroupId!});
 
-  bool get hasSelection => selectedGroupId != null || selectedId != null;
 
   MapElement? _elementAt((int, int) cell) {
     for (final e in elements) {

@@ -540,12 +540,6 @@ double cents(double v) {
   return r == 0 ? 0.0 : r;
 }
 
-/// Колір суми зі знаком: нуль - звичайний (ні добре, ні погано).
-Color finSignColor(double v, Color plus, Color minus) {
-  final c = cents(v);
-  return c == 0 ? AppColors.text : (c > 0 ? plus : minus);
-}
-
 /// «+12 ₴» / «−12 ₴»; нуль - просто «0 ₴», без знака.
 String signedUah(double v, {required bool plus}) =>
     cents(v) == 0 ? uah(0) : '${plus ? '+' : '−'}${uah(v.abs())}';

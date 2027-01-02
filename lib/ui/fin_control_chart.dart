@@ -30,21 +30,6 @@ class FinControlChart extends StatelessWidget {
     this.signed = false,
   });
 
-  /// Круглий верх шкали: 1, 2, 5 × 10ⁿ.
-  static double niceMax(double v) {
-    if (v <= 0) return 1;
-    var p = 1.0;
-    while (v > 10 * p) {
-      p *= 10;
-    }
-    while (v < p) {
-      p /= 10;
-    }
-    final r = v / p;
-    final f = r <= 1 ? 1 : (r <= 2 ? 2 : (r <= 5 ? 5 : 10));
-    return f * p;
-  }
-
   @override
   Widget build(BuildContext context) {
     final n = labels.length;
