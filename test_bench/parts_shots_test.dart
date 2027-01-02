@@ -120,6 +120,13 @@ void main() {
     }
 
     Future<void> tap(Finder f) async {
+      // телефон боком: рядок нижче за екран ще не намальовано - прокрутити до нього
+      for (var i = 0; i < 12 && f.evaluate().isEmpty; i++) {
+        final lists = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable();
+        if (lists.evaluate().isEmpty) break;
+        await tester.drag(lists.last, const Offset(0, -80), warnIfMissed: false);
+        await settle(3);
+      }
       await tester.ensureVisible(f.first);
       await settle(2);
       await tester.tap(f.first);
@@ -127,6 +134,9 @@ void main() {
     }
 
     Future<void> target(String name) async {
+      final t = find.byWidgetPredicate((w) => w is TourTarget && w.name == name);
+      if (t.evaluate().isNotEmpty) await tester.ensureVisible(t.last);
+      await settle(2);
       final r = TourTarget.rectOf(name);
       expect(r, isNotNull, reason: name);
       await tester.tapAt(r!.center);
