@@ -70,8 +70,8 @@ enum RoundStage { scan, listen, saved }
 @visibleForTesting
 class VoiceRoundScreenState extends State<VoiceRoundScreen> with WidgetsBindingObserver {
   Repository get repo => widget.repo;
-  late final RoundEars _ears = widget.ears ?? PhoneEars();
-  late final RoundMouth _mouth = widget.mouth ?? PhoneMouth();
+  late final RoundEars _ears = widget.ears ?? debugEars?.call() ?? PhoneEars();
+  late final RoundMouth _mouth = widget.mouth ?? debugMouth?.call() ?? PhoneMouth();
 
   RoundStage stage = RoundStage.scan;
 

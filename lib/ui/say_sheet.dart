@@ -23,9 +23,6 @@ Future<T?> showSaySheet<T extends Object>(BuildContext context,
       builder: (_) => _SaySheet<T>(hint: hint, parse: parse, ears: ears ?? debugEars?.call() ?? PhoneEars()),
     );
 
-/// Тести й знімки: замість мікрофона телефона.
-RoundEars Function()? debugEars;
-
 class _SaySheet<T extends Object> extends StatefulWidget {
   final String hint;
   final T? Function(String text) parse;

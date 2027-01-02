@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -11,6 +12,7 @@ import 'package:apiary/main.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/voice_round_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
+import 'package:apiary/services/round_voice.dart';
 import 'package:apiary/tutorial/lesson_list.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/foundation.dart';
@@ -20,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../test/fake_auth.dart';
+import '../test/fake_voice.dart';
 import '../test/lesson_player.dart';
 
 /// «МАВПА»: тисне навмання по всьому застосунку й уроках, як людина, що не читає підказок, - дотики, довгі
@@ -68,7 +71,8 @@ void main() {
     final a = await repo.addApiary('Біля хати');
     await repo.addApiary('Лісова');
     for (var i = 0; i < 5; i++) {
-      await repo.addElement(a, i % 3, i ~/ 3, label: 'Вулик ${i + 1}');
+      final id = await repo.addElement(a, i % 3, i ~/ 3, label: 'Вулик ${i + 1}');
+      await repo.linkQr('код-$i', (await repo.getElement(id))!.entity);
     }
     for (final n in ['Цукор', 'Апістан', 'Рамки', 'Вощина', 'Банки скляні з кришками', 'Мед соняшниковий']) {
       await repo.receiveStock(await repo.addStockItem(n, n == 'Цукор' ? 'кг' : 'шт'), 20, total: 400);
@@ -196,6 +200,10 @@ void main() {
     return out;
   }
 
+  const phrases = [
+    'матка є сім вуличок зберегти', 'без змін', 'зберегти', 'виправити', 'пропустити', 'закінчити обхід', 'вулик три',
+    'сорок', 'немає матки', 'п\'ять вуличок', 'спочатку', 'цукор вісімсот гривень', 'нотатка підклав вощину зберегти', 'гудуть',
+  ];
   final words = ['Картка', '5', '1000', '-3', '0', '999999999', 'дуже довга назва без кінця й краю для поля', ' ', '12,5', '😀', "п'ять"];
 
   Future<void> randomAct(WidgetTester tester, Random rnd, List<String> history, {bool calm = false}) async {
@@ -261,6 +269,16 @@ void main() {
         AppParts.ask = true; // перший вхід - вибір частини
         AppParts.repo = repo;
         HomeScreen.partOpened = false;
+        // камера й мікрофон «є»: наліпки читаються, фрази чути, коли застосунок слухає
+        final codes = StreamController<String>.broadcast();
+        VoiceRoundScreen.debugCodes = codes.stream;
+        final ears = <FakeEars>[];
+        debugEars = () {
+          final e = FakeEars();
+          ears.add(e);
+          return e;
+        };
+        debugMouth = FakeMouth.new;
         if (!fresh) {
           await seedData();
           await repo.setMeta('intro_done', '1');
@@ -269,7 +287,22 @@ void main() {
           await tester.pumpWidget(ApiaryApp(repo: repo, auth: FakeAuth(signedIn: !fresh)));
           await settle(tester, 6);
           for (var i = 0; i < steps; i++) {
-            await randomAct(tester, rnd, history);
+            final ear = ears.where((e) => e.listening).lastOrNull;
+            if (ear != null && rnd.nextInt(3) == 0) {
+              final say = phrases[rnd.nextInt(phrases.length)];
+              history.add('кажу «$say»');
+              ear.phrase(say);
+              await settle(tester, 12);
+              tester.takeException();
+            } else if (ear != null && rnd.nextInt(4) == 0) {
+              final c = 'код-${rnd.nextInt(7)}';
+              history.add('наліпка $c');
+              codes.add(c);
+              await settle(tester, 5);
+              tester.takeException();
+            } else {
+              await randomAct(tester, rnd, history);
+            }
             // ignore: avoid_print
             if (trace) print('T\t$i\t${history.last}');
           }
@@ -277,7 +310,11 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           await settle(tester, 15);
         });
-        await tester.pump(const Duration(minutes: 3)); // відкладені таймери
+        VoiceRoundScreen.debugCodes = null;
+        debugEars = null;
+        debugMouth = null;
+        unawaited(codes.close());
+        await tester.pump(const Duration(minutes: 12)); // відкладені таймери
         tester.takeException();
       }, timeout: const Timeout(Duration(minutes: 10)));
     }

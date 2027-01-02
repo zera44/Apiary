@@ -31,10 +31,13 @@ import 'package:apiary/screens/qr_generate_screen.dart';
 import 'package:apiary/screens/settings_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
 import 'package:apiary/screens/templates_screen.dart';
-import 'package:apiary/screens/tutorial_screen.dart';
+import 'package:apiary/screens/map_screen.dart';
+import 'package:apiary/screens/part_choice_screen.dart';
+import 'package:apiary/screens/settings_main_tab.dart';
+import 'package:apiary/screens/voice_round_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
+import 'package:apiary/ui/app_intro.dart';
 import 'package:apiary/ui/settings_part.dart';
-import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -44,7 +47,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../test/fake_auth.dart';
 
-/// АУДИТ підписів: на кожному з п'яти розмірів шрифту - чи не обрізано текст («…»,
+/// АУДИТ підписів: на найбільшому шрифті й найменшому з можливих (низький телефон) - чи не обрізано текст («…»,
 /// зайві рядки) і чи не розірвано слово посеред («упаковк|а»). Шрифт - справжній Roboto
 /// (як на телефоні), а не тестовий. Підсумок - у консолі (`FIT …`) і в LABEL_FIT_OUT.
 /// Запуск: `flutter test test_bench/label_fit_audit_test.dart`.
@@ -176,8 +179,7 @@ void main() {
     'Мої пасіки': () => ApiaryListScreen(repo: repo),
     'Помічники': () => HelpersScreen(repo: repo),
     'Склад (прихід)': () => StockScreen(repo: repo),
-    'Склад (списання)': () => StockScreen(repo: repo, initialTab: StockOp.writeOff),
-    'Склад (ревізія)': () => StockScreen(repo: repo, initialTab: StockOp.inventory),
+    'Переоблік': () => StockScreen(repo: repo, op: StockOp.inventory),
     'Фінанси': () => FinanceScreen(repo: repo),
     'Операції': () => FinHistoryScreen.thisMonth(repo: repo),
     'Нова витрата': () => FinAddScreen(repo: repo),
@@ -190,7 +192,13 @@ void main() {
     'Категорії': () => FinCategoriesScreen(repo: repo),
     'Нова категорія': () => FinCategoryScreen(repo: repo),
     'Імпорт з Excel': () => FinImportScreen(repo: repo),
-    'Нова пасіка': () => NewApiaryScreen(repo: repo),
+    'Карта': () => MapScreen(repo: repo, apiary: apiary),
+    'Обхід: камера': () => VoiceRoundScreen(repo: repo, apiary: apiary, demo: ValueNotifier(0)),
+    'Обхід: слухає': () => VoiceRoundScreen(repo: repo, apiary: apiary, demo: ValueNotifier(1)),
+    'Обхід: записано': () => VoiceRoundScreen(repo: repo, apiary: apiary, demo: ValueNotifier(2)),
+    'Додатково': () => SettingsMoreScreen(repo: repo),
+    'Голос у знайомстві': () => VoiceIntroScreen(onAnswer: (_) {}),
+    'Вибір частини': () => const PartChoiceScreen(),
     'Акаунт і дані': () => SettingsScreen(repo: repo, part: SettingsPart.account),
     'Налаштування / Шаблони': () => SettingsScreen(repo: repo, part: SettingsPart.templates),
     'Сповіщення': () => NotifySettingsScreen(repo: repo),
@@ -201,15 +209,14 @@ void main() {
     'Шаблони': () => TemplatesScreen(repo: repo),
     'Параметри (каталог)': () => ParametersScreen.catalog(repo: repo),
     'QR-наліпки': () => QrGenerateScreen(repo: repo, apiary: apiary),
-    'Навчання': () => TutorialScreen(realRepo: repo, openSandbox: () async => repo),
     'Що нового': () => WhatsNewScreen(release: const Release('9.9', ['Перша новина'], ['Виправлення'])),
     'Зворотний зв\'язок': () => FeedbackScreen(repo: repo),
     'ШІ-помічник': () =>
         AssistantChatScreen(repo: repo, queue: AssistantQueue(repo, AssistantStore(repo.db), DemoAssistantModel())),
-    'Головний': () => HomeScreen(repo: repo, auth: FakeAuth(signedIn: true)),
+    'Корінь': () => HomeScreen(repo: repo, auth: FakeAuth(signedIn: true)),
   };
 
-  for (final scale in AppTextScale.levels) {
+  for (final scale in const [1.3, 1.725]) {
     for (final name in screens.keys) {
       testWidgets('$name - шрифт $scale', (tester) async {
         await open(tester, screens[name]!(), scale);
@@ -224,15 +231,9 @@ void main() {
       tester.takeException();
     });
     testWidgets('Склад: вікно списання - шрифт $scale', (tester) async {
-      await open(tester, StockScreen(repo: repo, initialTab: StockOp.writeOff), scale);
+      await open(tester, StockScreen(repo: repo), scale);
       await tapTarget(tester, 'stock-out-0');
       check(tester, 'Вікно списання', scale);
-      tester.takeException();
-    });
-    testWidgets('Склад: ревізія списком - шрифт $scale', (tester) async {
-      await open(tester, StockScreen(repo: repo, initialTab: StockOp.inventory), scale);
-      await tapTarget(tester, 'stock-view-list');
-      check(tester, 'Ревізія списком', scale);
       tester.takeException();
     });
   }

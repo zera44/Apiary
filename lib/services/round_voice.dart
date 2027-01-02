@@ -42,6 +42,10 @@ abstract class RoundMouth {
   Future<void> stop();
 }
 
+/// Тести й знімки: замість мікрофона й синтезатора телефона.
+RoundEars Function()? debugEars;
+RoundMouth Function()? debugMouth;
+
 /// Vosk на телефоні.
 class PhoneEars implements RoundEars {
   StreamSubscription<VoskEvent>? _sub;
