@@ -1,9 +1,7 @@
 import 'package:apiary/data/database.dart';
-import 'package:apiary/data/fin_accounts.dart';
 import 'package:apiary/data/finance.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/logic/fin_analytics.dart';
-import 'package:apiary/screens/fin_category_trend_screen.dart';
 import 'package:apiary/screens/finance_screen.dart' show FinHistoryScreen;
 import 'package:apiary/screens/fin_stats_screen.dart';
 import 'package:apiary/ui/fin_style.dart' show uah;

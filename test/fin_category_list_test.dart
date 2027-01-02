@@ -1,7 +1,6 @@
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/finance.dart';
 import 'package:apiary/data/repository.dart';
-import 'package:apiary/screens/fin_categories_screen.dart';
 import 'package:apiary/screens/fin_pick_category_screen.dart';
 import 'package:apiary/ui/fin_category_row.dart';
 import 'package:apiary/ui/text_scale.dart';

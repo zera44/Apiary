@@ -16,11 +16,11 @@ import 'package:apiary/screens/receipt_markup_screen.dart';
 import 'package:apiary/services/receipt_ocr.dart';
 import 'package:apiary/ui/common.dart' show PillButton;
 import 'package:apiary/ui/theme.dart';
+import 'package:apiary/ui/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/rendering.dart';
-import 'package:apiary/tutorial/guided.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -950,20 +950,6 @@ void main() {
       expect(find.text('Категорія'), findsOneWidget);
       expect(find.text('Дорога'), findsNothing);
     });
-  });
-
-  group('екран фінансів: період', () {
-    Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 6; i++) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
-        await tester.pump(const Duration(milliseconds: 80));
-      }
-    }
-
-    bool forwardEnabled(WidgetTester tester) => tester
-        .widget<IconButton>(find.widgetWithIcon(IconButton, TablerIcons.chevron_right))
-        .onPressed != null;
-
   });
 
   group('екран «Операції»: період і експорт', () {
