@@ -425,8 +425,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Підтвердити розміщення: перемикач у медовому ободку.
   bool get _lessonConfirm => widget.tutorial && selectMode && _lessonPlaced;
 
-  /// Кнопки панелі нічого не роблять: крок уроку «Оглянути» або урок із
-  /// Урок (у ньому з панелі - лише «Що записувати»).
+  /// Кнопки панелі нічого не роблять: крок уроку «Оглянути» або урок
+  /// карти (у ньому з панелі - лише «Що записувати»).
   bool get _panelLocked => _lessonInspect || widget.lesson != null;
 
   /// Огляд: «Оглянути» на панелі в медовому ободку.
