@@ -353,6 +353,14 @@ abstract class AppStrings {
 
   // ---- Голосовий ввід у полях ----
   String voiceModelOnce(int mb);
+
+  String get voiceDownloadNoNet;
+
+  String get voiceDownloadNoSpace;
+
+  String get voiceDownloadBusy;
+
+  String voiceHintFirst(int mb);
   String get voicePreparing;
   String get voiceNoMic;
   String get voiceModelBroken;
@@ -1247,6 +1255,9 @@ abstract class AppStrings {
   String get lp5a2;
   String get lp5unitA;
   String get lpEnter;
+  String get lpIntoName;
+  String get lpIntoUnit;
+  String get lessonTypeHere;
   String get lpPickShort;
   String lessonEnterIt(String what);
 

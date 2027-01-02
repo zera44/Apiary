@@ -88,7 +88,7 @@ LessonCue? paramsLessonScript(LessonController c) {
         allow: const ['form-cancel', 'form-name'],
         // назва параметра - медовим, як назва кнопки
         // поле вводу - одна дія одним реченням
-        text: [_t(tr.lpEnter), _h(tr.quoted(tr.lessonFramesParam)), _t('.')],
+        text: [_t(tr.lpEnter), _h(tr.quoted(tr.lessonFramesParam)), _t(tr.lpIntoName)],
       );
     case 5:
       // тип значення - «Ціле число» (назву ще можна поправити); потім одиниці «шт»;
@@ -108,7 +108,7 @@ LessonCue? paramsLessonScript(LessonController c) {
         pic: LessonPic.scheming,
         highlight: const ['form-unit'],
         allow: const ['form-cancel', 'form-name', 'form-type-int'],
-        text: [_t(tr.lpEnter), _h(tr.lp5unitB), _t('.')],
+        text: [_t(tr.lpEnter), _h(tr.lp5unitB), _t(tr.lpIntoUnit)],
       );
     case 6:
       return LessonCue(

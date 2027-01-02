@@ -700,24 +700,32 @@ class AppStringsUk extends AppStrings {
 
   // ---- Голосовий ввід у полях ----
   @override
-  String voiceModelOnce(int mb) =>
-      'Для голосу один раз завантаж модель ~$mb МБ (краще через Wi-Fi)';
+  String voiceModelOnce(int mb) => 'Завантажити голос · $mb МБ';
+  @override
+  String get voiceDownloadNoNet => 'Немає зв\'язку. Торкнись - докачаю';
+  @override
+  String get voiceDownloadNoSpace => 'Звільни 600 МБ на телефоні й торкнись ще раз';
+  @override
+  String get voiceDownloadBusy => 'Голос уже завантажується';
+  @override
+  String voiceHintFirst(int mb) =>
+      'Можна не друкувати - натисни мікрофон і скажи. Перший раз голос завантажиться ($mb МБ, краще через Wi-Fi).';
   @override
   String get voicePreparing => 'Готую голос, кілька секунд…';
   @override
   String get voiceNoMic => 'Немає дозволу на мікрофон (Налаштування телефону → Дозволи)';
   @override
-  String get voiceModelBroken => 'Модель голосу пошкоджена - завантаж її ще раз';
+  String get voiceModelBroken => 'Голос пошкоджено - завантаж ще раз';
   @override
   String get voiceTryAgain => 'Не вийшло. Перевір вільне місце (450 МБ) і натисни ще раз';
   @override
   String voiceUnavailable(String details) => 'Голосовий ввід недоступний: $details';
   @override
-  String get voiceModelReady => 'Модель готова - натисни мікрофон і говори';
+  String get voiceModelReady => 'Голос готовий - натисни й говори';
   @override
-  String get voiceDownloadPaused => 'Скачування зупинено - наступного разу докачається';
+  String get voiceDownloadPaused => 'Зупинено. Торкнись - докачаю';
   @override
-  String voiceDownloadFailed(String details) => 'Не вдалося скачати модель: $details';
+  String voiceDownloadFailed(String details) => 'Не вдалося завантажити: $details';
   @override
   String voiceRecognitionError(String details) => 'Помилка розпізнавання: $details';
   @override
@@ -725,9 +733,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get voiceSpeak => 'Говори…';
   @override
-  String get voiceUnpacking => 'Розпаковую модель…';
+  String get voiceUnpacking => 'Готую голос…';
   @override
-  String voiceDownloading(int percent) => 'Завантажую модель голосу: $percent %';
+  String voiceDownloading(int percent) => 'Завантажую голос: $percent %';
   @override
   String get voiceSayNumber => 'Скажи число';
   @override
@@ -772,16 +780,16 @@ class AppStringsUk extends AppStrings {
         'Тут усі твої матеріали та інвентар.',
         '[«Час докупити»] - запас дійшов до мінімуму.',
         'Купив щось нове? Натисни [«+»].',
-        'Вкажи [«Корпус 300-й»].',
+        'Введи [«Корпус 300-й»] у поле «Назва».',
         'Обери [«шт»].',
         'Натисни [«Зберегти»].',
         'Позиція на складі!',
         'Пішли ліки на обробку? Виконай [списання].',
-        'Вкажи [5 шт].',
+        'Вкажи [5 шт] у полі «Кількість».',
         'Натисни [«Списати»].',
         'Списано! Залишок зменшився.',
         'Докупив? Натисни [«Прихід»].',
-        'Вкажи [10 шт].',
+        'Вкажи [10 шт] у полі «Кількість».',
         'Натисни [«Зберегти»].',
         'Прихід записано! Залишок зріс.',
         'Раз на сезон звір залишки. Натисни [«Переоблік»].',
@@ -804,24 +812,24 @@ class AppStringsUk extends AppStrings {
         'Наведемо лад у грошах. Відкрий меню [«≡ Фінанси»].',
         'Обери [«Рахунки»].',
         'Рахунок - це де лежать гроші. Натисни [«+»].',
-        'Введи [«Картка»].',
-        'Скільки там зараз? Впиши [1000].',
+        'Введи [«Картка»] у поле «Назва».',
+        'Впиши [1000] у поле «Початкова сума».',
         'Натисни [«Створити»].',
         'Рахунок є! Тепер категорія. Відкрий меню [«≡ Рахунки»].',
         'Обери [«Категорії»].',
         'Основні вже є. Додай свою: натисни [«+»].',
-        'Введи [«Вощина»].',
+        'Введи [«Вощина»] у поле «Назва».',
         'Натисни [«Створити»].',
         '[«Вощина»] у списку. Тепер можна записувати гроші.',
         'Мед продано! Натисни [«+»].',
         'Гроші прийшли - обери [«Дохід»].',
-        'Впиши [2000].',
+        'Впиши [2000] у поле «Сума».',
         'Куди прийшли? Торкнись [рахунку].',
         'Обери [«Картка»].',
         'За що? Обери [«Продаж меду»].',
         'Натисни [«Додати»].',
         'Тепер витрата: куплено вощину. Натисни [«+»].',
-        'Впиши [500].',
+        'Впиши [500] у поле «Сума».',
         'Звідки платимо? Торкнись [рахунку].',
         'Обери [«Картка»].',
         'На що? Обери [«Вощина»].',
@@ -2605,6 +2613,12 @@ class AppStringsUk extends AppStrings {
   String get lp5unitA => 'Вкажи одиниці виміру: ';
   @override
   String get lpEnter => 'Введи ';
+  @override
+  String get lpIntoName => ' у поле «Назва».';
+  @override
+  String get lpIntoUnit => ' у поле «Одиниця виміру».';
+  @override
+  String get lessonTypeHere => 'Пиши сюди';
   @override
   String get lpPickShort => 'Обери ';
   @override

@@ -278,7 +278,11 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
     // свіжі курси НБУ, якщо є інтернет
     await widget.repo.refreshFinRates();
     final fresh = await widget.repo.finRates();
-    if (mounted) setState(() => _rates = fresh);
+    if (!mounted) return;
+    setState(() {
+      _rates = fresh;
+      _autoTo(); // суму вже вписали, а курсу ще не було
+    });
   }
 
   /// Найповніший вигляд, що вміщується в [height] без прокрутки (нічого не ховається наполовину).
@@ -422,7 +426,7 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
   String get _dateText {
     final now = DateTime.now();
     if (_sameDay(_date, now)) return tr.today;
-    if (_sameDay(_date, now.subtract(const Duration(days: 1)))) return tr.yesterday;
+    if (_sameDay(_date, daysAgo(now, 1))) return tr.yesterday;
     return _date.year == now.year ? finDay(_date) : formatDdMmYyyy(_date);
   }
 

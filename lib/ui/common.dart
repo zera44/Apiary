@@ -13,6 +13,7 @@ import 'theme.dart';
 import 'whole_words.dart';
 import '../l10n/l10n.dart';
 import 'keyboard_dialog.dart';
+import 'lesson_blink.dart';
 
 /// Кругла кнопка з іконкою, намальованою лініями.
 class CircleIconButton extends StatelessWidget {
@@ -831,6 +832,11 @@ class TopBar extends StatelessWidget {
 /// розтягуються на весь екран, а стоять по центру (карта - на всю ширину).
 const double kContentMaxWidth = 720;
 
+/// Скільки рядків може зайняти поле повідомлення внизу розмови, щоб на екрані заввишки [height] (з відкритою
+/// клавіатурою він низький) помістились і шапка, і саме поле.
+int chatInputLines(BuildContext context, double height, int max) =>
+    ((height - 200) / (MediaQuery.textScalerOf(context).scale(16) * 1.45)).floor().clamp(1, max);
+
 /// Вміст екрана (верхня смуга й решта) - колонкою не ширшою за
 /// [kContentMaxWidth], по центру. На телефоні - як звичайна колонка.
 class ScreenColumn extends StatelessWidget {
@@ -842,9 +848,32 @@ class ScreenColumn extends StatelessWidget {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
-          child: Column(children: children),
+          child: MinHeight(300, child: Column(children: children)),
         ),
       );
+}
+
+/// Телефон боком із відкритою клавіатурою: місця лишається на палець, і шапка вилазила за край. Тоді весь екран
+/// заввишки [height] гортається - поле, в яке пишуть, саме виїжджає над клавіатуру.
+class MinHeight extends StatefulWidget {
+  final double height;
+  final Widget child;
+  const MinHeight(this.height, {super.key, required this.child});
+
+  @override
+  State<MinHeight> createState() => _MinHeightState();
+}
+
+class _MinHeightState extends State<MinHeight> {
+  /// Вміст той самий в обох виглядах: інакше поле втрачало б курсор, і клавіатура ховалась.
+  final _body = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final body = KeyedSubtree(key: _body, child: widget.child);
+        if (!box.hasBoundedHeight || box.maxHeight >= 240) return body;
+        return SingleChildScrollView(child: SizedBox(height: widget.height, child: body));
+      });
 }
 
 class ListCard extends StatelessWidget {
@@ -1382,13 +1411,17 @@ class _HoneyRingState extends State<HoneyRing> {
           right: -5,
           bottom: -5,
           child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(widget.radius + 5),
-                border: Border.all(color: AppColors.create, width: 3),
-                boxShadow: [
-                  if (!widget.clear) BoxShadow(color: AppColors.create.withValues(alpha: 0.5), blurRadius: 12)
-                ],
+            // ободок блимає - видно, що натискати (чи куди писати)
+            child: LessonTargetBlinker(
+              builder: (context, light) => DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(widget.radius + 5),
+                  border: Border.all(color: AppColors.create.withValues(alpha: 0.2 + 0.8 * light), width: 3),
+                  boxShadow: [
+                    if (!widget.clear)
+                      BoxShadow(color: AppColors.create.withValues(alpha: 0.1 + 0.4 * light), blurRadius: 12)
+                  ],
+                ),
               ),
             ),
           ),

@@ -714,7 +714,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   categoryId: e.key,
                   onlyStock: e.key == null,
                   title: '$name · $_title'),
-              onLongPress: c == null ? null : () => _editCategory(c),
+              onLongPress: c == null || context.findAncestorStateOfType<GuideHostState>() != null ? null : () => _editCategory(c),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Builder(builder: (context) {

@@ -698,8 +698,16 @@ class AppStringsEn extends AppStrings {
 
   // ---- Голосовий ввід у полях ----
   @override
-  String voiceModelOnce(int mb) =>
-      'For voice input, download the model once (~$mb MB, preferably over Wi-Fi)';
+  String voiceModelOnce(int mb) => 'Download voice · $mb MB';
+  @override
+  String get voiceDownloadNoNet => 'No connection. Tap to resume';
+  @override
+  String get voiceDownloadNoSpace => 'Free up 600 MB on the phone and tap again';
+  @override
+  String get voiceDownloadBusy => 'The voice is already downloading';
+  @override
+  String voiceHintFirst(int mb) =>
+      'No need to type - tap the microphone and speak. The first time, the voice downloads ($mb MB, preferably over Wi-Fi).';
   @override
   String get voicePreparing => 'Preparing recognition…';
   @override
@@ -769,16 +777,16 @@ class AppStringsEn extends AppStrings {
         'All your materials and inventory are here.',
         '[“Time to buy”] - stock reached its minimum.',
         'Bought something new? Tap [“+”].',
-        'Enter [“Hive body 300”].',
+        'Enter [“Hive body 300”] in the “Name” field.',
         'Choose [“pcs”].',
         'Tap [“Save”].',
         'It\'s in stock!',
         'Used medicine for treatment? [Write it off].',
-        'Enter [5 pcs].',
+        'Enter [5 pcs] in the “Quantity” field.',
         'Tap [“Write off”].',
         'Written off! The balance went down.',
         'Bought more? Tap [“Arrival”].',
-        'Enter [10 pcs].',
+        'Enter [10 pcs] in the “Quantity” field.',
         'Tap [“Save”].',
         'Arrival recorded! The balance went up.',
         'Once a season check the balances. Tap [“Stocktaking”].',
@@ -801,24 +809,24 @@ class AppStringsEn extends AppStrings {
         'Let\'s put your money in order. Open the [“≡ Finances”] menu.',
         'Choose [“Accounts”].',
         'An account is where your money is kept. Tap [“+”].',
-        'Enter [“Card”].',
-        'How much is there now? Enter [1000].',
+        'Enter [“Card”] in the “Name” field.',
+        'Enter [1000] in the “Starting amount” field.',
         'Tap [“Create”].',
         'The account is there! Now a category. Open the [“≡ Accounts”] menu.',
         'Choose [“Categories”].',
         'The basics are here already. Add your own: tap [“+”].',
-        'Enter [“Foundation”].',
+        'Enter [“Foundation”] in the “Name” field.',
         'Tap [“Create”].',
         '[“Foundation”] is on the list. Now you can record money.',
         'Honey sold! Tap [“+”].',
         'Money came in - choose [“Income”].',
-        'Enter [2000].',
+        'Enter [2000] in the “Amount” field.',
         'Where did it go? Tap the [account].',
         'Choose [“Card”].',
         'What for? Choose [“Honey sales”].',
         'Tap [“Add”].',
         'Now an expense: you bought foundation. Tap [“+”].',
-        'Enter [500].',
+        'Enter [500] in the “Amount” field.',
         'Where do we pay from? Tap the [account].',
         'Choose [“Card”].',
         'What on? Choose [“Foundation”].',
@@ -2603,6 +2611,12 @@ class AppStringsEn extends AppStrings {
   String get lp5unitA => 'Enter the unit: ';
   @override
   String get lpEnter => 'Enter ';
+  @override
+  String get lpIntoName => ' in the “Name” field.';
+  @override
+  String get lpIntoUnit => ' in the “Unit” field.';
+  @override
+  String get lessonTypeHere => 'Type here';
   @override
   String get lpPickShort => 'Choose ';
   @override

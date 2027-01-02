@@ -106,8 +106,8 @@ class PhoneVoice implements ChatVoice {
     if (kIsWeb || !Platform.isAndroid) return VoiceStart.unavailable;
     _onText = onText;
     try {
-      // модель вкладена в застосунок у всіх, але розпаковується лише при першому голосовому
-      // вводі: поки не розпакована і є інтернет - розпізнавач Android, як і раніше
+      // модель голосу людина завантажує один раз (смужка над клавіатурою, «Модулі»): поки її
+      // немає і є інтернет - розпізнавач Android
       final voice = VoiceInput.instance;
       final online = await isOnline();
       _systemReady = _systemReady ||

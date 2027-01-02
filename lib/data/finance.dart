@@ -349,7 +349,6 @@ extension RepositoryFinance on Repository {
         if (rate != null) accountAmount = double.parse((amount / rate).toStringAsFixed(2));
       }
     }
-    var touchedStock = false;
     await db.transaction((txn) async {
       final t = Repository.now();
       await txn.insert('fin_ops', {
@@ -374,7 +373,6 @@ extension RepositoryFinance on Repository {
         final stock = l.toStock;
         String? itemId, moveId, unit = l.unit;
         if (stock && kind == kFinExpense) {
-          touchedStock = true;
           final key = l.name.trim().toLowerCase();
           final found = byName[key];
           if (found == null) {
@@ -415,7 +413,6 @@ extension RepositoryFinance on Repository {
           });
         } else if (stock) {
           // продаж: списання зі складу (товар має бути на складі й у потрібній кількості)
-          touchedStock = true;
           final found = byName[l.name.trim().toLowerCase()];
           if (found == null) {
             throw StateError(tr.finNotInStock(l.name.trim()));
@@ -480,7 +477,8 @@ extension RepositoryFinance on Repository {
         });
       }
     });
-    if (touchedStock) stockChanges.value++;
+    // завжди, а не лише коли зачепило склад: запис ШІ-помічника інакше не з'являвся на відкритих «Фінансах»
+    stockChanges.value++;
     return opId;
   }
 
@@ -503,7 +501,6 @@ extension RepositoryFinance on Repository {
     double? accountAmount,
   }) async {
     if (amount.isNaN || amount < 0) throw ArgumentError.value(amount, 'amount', 'не менше 0');
-    var touched = false;
     await db.transaction((txn) async {
       final ops = await txn.query('fin_ops', where: 'id = ?', whereArgs: [id], limit: 1);
       if (ops.isEmpty) throw StateError(tr.finRecordNotFound);
@@ -535,10 +532,9 @@ extension RepositoryFinance on Repository {
         if (mid == null) continue;
         await txn.update('stock_moves', {'op_date': _secs(date), 'updated_at': t, 'synced': 0},
             where: 'id = ?', whereArgs: [mid]);
-        touched = true;
       }
     });
-    if (touched) stockChanges.value++;
+    stockChanges.value++;
   }
 
   /// Скасувати запис журналу. Власна операція: скасовуються і її приходи на
@@ -549,7 +545,6 @@ extension RepositoryFinance on Repository {
       await cancelStockMove(e.id);
       return;
     }
-    var touched = false;
     await db.transaction((txn) async {
       final ops = await txn.query('fin_ops', where: 'id = ?', whereArgs: [e.id], limit: 1);
       if (ops.isEmpty) throw StateError(tr.finRecordNotFound);
@@ -562,13 +557,12 @@ extension RepositoryFinance on Repository {
         if (mv.isNotEmpty && (mv.first['cancelled'] as int? ?? 0) == 0) {
           await cancelStockMoveTx(txn, l['stock_move_id'] as String);
           await _cancelFixTx(txn, l['stock_move_id'] as String);
-          touched = true;
         }
       }
       await txn.update('fin_ops', {'cancelled': 1, 'updated_at': Repository.now(), 'synced': 0},
           where: 'id = ?', whereArgs: [e.id]);
     });
-    if (touched) stockChanges.value++;
+    stockChanges.value++;
   }
 
   /// Коригування (переоблік), що було зроблено разом із продажем [moveId], скасовується з ним.
@@ -612,12 +606,15 @@ extension RepositoryFinance on Repository {
     final out = <FinEntry>[];
 
     final ops = await db.query('fin_ops',
-        where: 'deleted = 0 AND op_date >= ? AND op_date < ?', whereArgs: [a, b]);
+        where: 'deleted = 0 AND op_date >= ? AND op_date < ?', whereArgs: [a, b], orderBy: 'created_at DESC');
     final lineRows = ops.isEmpty
         ? <Map<String, Object?>>[]
         : await db.query('fin_lines',
-            where: 'deleted = 0 AND op_id IN (${List.filled(ops.length, '?').join(',')})',
-            whereArgs: [for (final o in ops) o['id']],
+            // підзапитом, а не переліком id: на старих Android у запиті не більше 999 знаків «?»,
+            // а пошук в «Операціях» бере записи за весь час
+            where: 'deleted = 0 AND op_id IN '
+                '(SELECT id FROM fin_ops WHERE deleted = 0 AND op_date >= ? AND op_date < ?)',
+            whereArgs: [a, b],
             orderBy: 'rowid');
     final byOp = <String, List<Map<String, Object?>>>{};
     for (final l in lineRows) {
@@ -674,7 +671,12 @@ extension RepositoryFinance on Repository {
         fromStock: true,
       ));
     }
-    out.sort((x, y) => y.date.compareTo(x.date));
+    // однакова дата - останній внесений вище (звичайне сортування порядок рівних не береже)
+    final at = {for (var i = 0; i < out.length; i++) out[i]: i};
+    out.sort((x, y) {
+      final d = y.date.compareTo(x.date);
+      return d != 0 ? d : at[x]!.compareTo(at[y]!);
+    });
     return out;
   }
 

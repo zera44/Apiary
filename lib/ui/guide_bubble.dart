@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'common.dart';
+import 'lesson_blink.dart';
 import 'keyboard_dialog.dart' show KeyboardAvoid, KeyboardLiftTarget, keyboardInset;
 import 'mode_toggle.dart';
 import 'theme.dart';
@@ -515,12 +516,18 @@ class LessonCard extends StatelessWidget {
       // потягнути); натискаються лише кнопки в ній
       final card = Stack(key: const ValueKey('lesson-bubble'), children: [
         Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.popupBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.create, width: 2),
+          // торкнулись самої картки (а не кнопки в ній) - підказати, що натискати
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => LessonBlink.nudge(),
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.popupBg,
+                  borderRadius: BorderRadius.circular(16),
+                  // не медовий: медовим обведено лише те, що натискають
+                  border: Border.all(color: AppColors.neutralBtn, width: 2),
+                ),
               ),
             ),
           ),
@@ -633,7 +640,14 @@ class LessonCard extends StatelessWidget {
                   Positioned(
                     right: 0,
                     bottom: 0,
-                    child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
+                    child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
+                      for (final b in buttons)
+                        // блимає лише те, що веде урок далі («Пізніше» в пропозиції - ні)
+                        if (b is LessonBubbleButton && (b.label == tr.nextAction || b.label == tr.finish))
+                          LessonNextButton(child: b)
+                        else
+                          b,
+                    ]),
                   ),
               ]),
             ),
@@ -677,7 +691,7 @@ class LessonCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.popupBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.create, width: 2),
+        border: Border.all(color: AppColors.neutralBtn, width: 2),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (text != null)
@@ -944,6 +958,11 @@ class _RenderLessonGate extends RenderBox {
     if (!size.contains(position) || allow(position)) return false; // пропустити
     result.add(BoxHitTestEntry(this, position)); // поглинути дотик
     return true;
+  }
+
+  @override
+  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
+    if (event is PointerDownEvent) LessonBlink.nudge(); // повз ціль - вона блимне швидше
   }
 }
 
@@ -1360,7 +1379,7 @@ class _LessonHintState extends State<LessonHint> {
       decoration: BoxDecoration(
         color: AppColors.popupBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.create, width: 2),
+        border: Border.all(color: AppColors.neutralBtn, width: 2),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [

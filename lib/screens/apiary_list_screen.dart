@@ -238,7 +238,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                         )
                   : list.isEmpty
                       ? Center(
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
                             // ведмедик розгубився: пасіки ще немає
                             Image.asset('assets/guide/bear_surprised_mess.webp',
                                 width: 200, filterQuality: FilterQuality.medium),
@@ -246,7 +246,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                             Text('${tr.noApiariesYet}\n${tr.tapPlusToAdd}',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppColors.textMuted)),
-                          ]),
+                          ])),
                         )
                       : MapTileGrid(
                           itemCount: list.length,

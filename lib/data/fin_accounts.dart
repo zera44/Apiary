@@ -105,6 +105,7 @@ extension RepositoryFinAccounts on Repository {
   /// Без зв'язку лишаються останні збережені.
   Future<void> refreshFinRates(
       {http.Client? client, Duration maxAge = const Duration(hours: 6)}) async {
+    if (!db.isOpen) return; // урок: пісочницю вже закрили
     final raw = await getMeta('fin_rates');
     if (raw != null) {
       try {
@@ -114,7 +115,7 @@ extension RepositoryFinAccounts on Repository {
       } catch (_) {}
     }
     final rates = await fetchNbuRates(client: client);
-    if (rates == null) return;
+    if (rates == null || !db.isOpen) return;
     await setMeta('fin_rates',
         jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'rates': rates}));
   }
@@ -198,7 +199,6 @@ extension RepositoryFinAccounts on Repository {
     stockChanges.value++;
   }
 
-  /// М'яке видалення рахунку: його операції й перекази лишаються в журналі.
   /// Змінити валюту рахунку з перерахунком за збереженими курсами НБУ: залишок,
   /// усі операції й перекази рахунку множаться на курс; гривневі суми операцій
   /// (статистика) не змінюються. false - курсу якоїсь із валют немає, нічого не змінено.
@@ -244,9 +244,11 @@ extension RepositoryFinAccounts on Repository {
         await tx.update('fin_transfers', upd, where: 'id = ?', whereArgs: [t['id']]);
       }
     });
+    stockChanges.value++;
     return true;
   }
 
+  /// М'яке видалення рахунку: його операції й перекази лишаються в журналі.
   Future<void> deleteFinAccount(String id) async {
     await db.update('fin_accounts', {'deleted': 1, 'updated_at': Repository.now(), 'synced': 0},
         where: 'id = ?', whereArgs: [id]);
@@ -333,6 +335,7 @@ extension RepositoryFinAccounts on Repository {
       'updated_at': t,
       'synced': 0,
     });
+    stockChanges.value++;
     return id;
   }
 
@@ -363,6 +366,7 @@ extension RepositoryFinAccounts on Repository {
         },
         where: 'id = ?',
         whereArgs: [id]);
+    stockChanges.value++;
   }
 
   /// Перекази за період [from, to) - від нових до старих.
@@ -388,5 +392,6 @@ extension RepositoryFinAccounts on Repository {
   Future<void> deleteFinTransfer(String id) async {
     await db.update('fin_transfers', {'deleted': 1, 'updated_at': Repository.now(), 'synced': 0},
         where: 'id = ?', whereArgs: [id]);
+    stockChanges.value++;
   }
 }

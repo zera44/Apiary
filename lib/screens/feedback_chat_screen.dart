@@ -104,7 +104,10 @@ class _FeedbackChatScreenState extends State<FeedbackChatScreen> {
     return Scaffold(
       drawer: repo == null ? null : NavDrawer(repo: repo, current: NavSection.feedback),
       body: SafeArea(
-        child: Column(children: [
+        child: LayoutBuilder(builder: (context, box) {
+          // боком із клавіатурою екран гортається ([MinHeight]), поле - з одного рядка
+          final lines = chatInputLines(context, box.maxHeight, 5);
+          return MinHeight(300, child: Column(children: [
           repo == null
               ? TopBar(title: tr.feedbackTitle, onBack: () => Navigator.pop(context))
               : NavTopBar(title: tr.feedbackTitle),
@@ -134,13 +137,14 @@ class _FeedbackChatScreenState extends State<FeedbackChatScreen> {
                   key: const ValueKey('feedback-input'),
                   controller: _input,
                   minLines: 1,
-                  maxLines: 5,
+                  maxLines: lines,
                   maxLength: maxLength,
                   buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
                   textCapitalization: TextCapitalization.sentences,
                   style: TextStyle(color: AppColors.text, fontSize: 16),
                   decoration: InputDecoration(
                     hintText: tr.yourMessage,
+                    hintMaxLines: lines,
                     hintStyle: TextStyle(color: AppColors.textMuted),
                     filled: true,
                     fillColor: AppColors.input,
@@ -160,7 +164,8 @@ class _FeedbackChatScreenState extends State<FeedbackChatScreen> {
               )),
             ]),
           ),
-        ]),
+        ]));
+        }),
       ),
     );
   }

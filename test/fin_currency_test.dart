@@ -3,7 +3,10 @@ import 'package:apiary/data/fin_accounts.dart';
 import 'package:apiary/data/finance.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/screens/fin_accounts_screen.dart';
+import 'package:apiary/screens/fin_add_screen.dart';
 import 'package:apiary/screens/fin_transfers_screen.dart';
+import 'package:apiary/ui/common.dart';
+import 'package:apiary/ui/date_picker.dart';
 import 'package:apiary/ui/fin_stats_view.dart';
 import 'package:apiary/ui/fin_style.dart';
 import 'package:apiary/ui/text_scale.dart';
@@ -90,6 +93,65 @@ void main() {
     final eye = tester.getRect(find.byIcon(TablerIcons.eye_off).last);
     expect(eye.center.dy, closeTo(sum.center.dy, 4));
     expect(eye.left, greaterThan(sum.right));
+  });
+
+  testWidgets('зміна запису на валютному рахунку: сума у валюті вже стоїть; інша сума - за курсом', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(412, 1600);
+    addTearDown(tester.view.reset);
+    final now = DateTime.now();
+    late String eur;
+    late FinEntry entry;
+    await tester.runAsync(() async {
+      await repo.addFinAccount('Готівка');
+      eur = await repo.addFinAccount('Євро', startBalance: 100, currency: 'EUR');
+      final cat = await repo.addFinCategory('Ліки дорогі', kFinExpense);
+      await repo.addFinOp(
+          kind: kFinExpense, categoryId: cat, accountId: eur, amount: 500, accountAmount: 11, date: now);
+      entry = (await repo.listFinEntries(from: now.subtract(const Duration(days: 1)), to: now.add(const Duration(days: 1)))).single;
+    });
+    await show(tester, FinAddScreen(repo: repo, edit: entry));
+    String text(String key) => tester.widget<TextField>(find.byKey(ValueKey(key))).controller!.text;
+    expect(text('fin-account-amount'), '11');
+    await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect((await tester.runAsync(() => repo.finAccountBalances()))![eur], 89);
+    await tester.pumpWidget(const SizedBox());
+    // новий запис: гривні вписано - євро рахується саме
+    await show(tester, FinAddScreen(repo: repo));
+    await tester.enterText(find.byKey(const ValueKey('fin-sum')), '250');
+    await tester.pump();
+    await tester.tap(find.text('Обери рахунок'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Євро').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(text('fin-account-amount'), '5');
+    expect(tester.takeException(), isNull);
+  });
+
+  test('понад тисячу записів із товарами - одним запитом (на старих Android не більше 999 «?»)', () async {
+    final now = DateTime.now();
+    for (var i = 0; i < 1100; i++) {
+      await repo.addFinOp(
+          kind: kFinExpense,
+          categoryId: null,
+          amount: i + 1,
+          date: DateTime(now.year, now.month, now.day, 12),
+          lines: i % 100 == 0 ? const [FinLineInput(name: 'Цукор', qty: 1, unit: 'кг', price: 1, toStock: false)] : const []);
+    }
+    final list = await repo.listFinEntries(from: DateTime(2000), to: DateTime(2100));
+    expect(list, hasLength(1100));
+    expect(list.where((e) => e.title == 'Цукор'), hasLength(11));
+    // однакова дата - останній внесений вище
+    expect([for (final e in list.take(3)) e.amount], [1100, 1099, 1098]);
+  });
+
+  test('«вчора» - за календарем', () {
+    expect(daysAgo(DateTime(2027, 3, 29, 0, 30), 1), DateTime(2027, 3, 28, 0, 30));
+    expect(daysAgo(DateTime(2027, 3, 1, 10), 1), DateTime(2027, 2, 28, 10));
   });
 
   test('запис без рахунку - на гривневий, хоч першим стоїть валютний', () async {

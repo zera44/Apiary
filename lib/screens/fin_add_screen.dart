@@ -79,13 +79,17 @@ class _FLine {
   /// Ціна може бути від'ємною (позицій прочитано на більшу суму, ніж на чеку).
   final bool adjust;
 
+  /// Рядок прочитано з чека: чек перезняли - замінюється новим (вписані самим лишаються).
+  final bool scanned;
+
   _FLine(
       {String name = '',
       double qty = 1,
       String unit = 'шт',
       double price = 0,
       this.toStock = false,
-      this.adjust = false})
+      this.adjust = false,
+      this.scanned = false})
       : name = TextEditingController(text: name),
         qty = TextEditingController(text: formatAmount(qty)),
         price = TextEditingController(text: price == 0 ? '' : formatMoney(price)),
@@ -192,6 +196,17 @@ class _FinAddScreenState extends State<FinAddScreen> {
     return null;
   }
 
+  /// Суму у валюті рахунку вписали самі - за курсом більше не перераховується.
+  bool _accManual = false;
+
+  /// Сума у валюті рахунку - за курсом НБУ із суми в гривнях, поки її не вписали самі.
+  void _autoAcc() {
+    final a = _account;
+    if (a == null || !a.foreign || _accManual) return;
+    final x = parseAmount(_sum.text), r = _rates[a.currency];
+    _accAmt.text = x == null || !(x > 0) || r == null ? '' : formatMoney(x / r);
+  }
+
   /// Рахунок в іншій валюті: сума в ній + еквівалент у гривнях (для статистики).
   Widget _foreignAmount() {
     final a = _account;
@@ -209,8 +224,10 @@ class _FinAddScreenState extends State<FinAddScreen> {
           suffixText: currencySymbol(a.currency),
         ),
         onChanged: (v) {
+          _accManual = v.trim().isNotEmpty;
           final x = parseAmount(v), r = _rates[a.currency];
-          if (x != null && r != null) {
+          // сума з рядків таблиці не змінюється
+          if (x != null && r != null && !_locked) {
             setState(() {
               _sum.text = formatMoney(x * r);
               _sumManual = true;
@@ -237,6 +254,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
     setState(() {
       _sumManual = true;
       _scanFailed = false;
+      _autoAcc();
       _sumWrong = _inLesson && !FinLesson.begins(v.replaceAll(RegExp(r'\s'), ''), formatAmount(_lessonSum));
     });
     if (_inLesson && _sumDone) FocusScope.of(context).unfocus(); // далі - рахунок
@@ -277,6 +295,10 @@ class _FinAddScreenState extends State<FinAddScreen> {
       _note.text = e.comment ?? '';
       _sum.text = formatMoney(e.amount);
       _sumManual = true;
+      if (e.accountAmount != null) {
+        _accAmt.text = formatMoney(e.accountAmount!);
+        _accManual = true;
+      }
       for (final l in e.lines) {
         _lines.add(_FLine(name: l.name, qty: l.qty, unit: l.unit, price: l.price, toStock: l.toStock));
       }
@@ -357,6 +379,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
       _balances = balances;
       _stock = stock;
       _prices = prices;
+      _autoAcc();
     });
   }
 
@@ -370,6 +393,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
     if (_sumManual) return;
     final t = _tableSum;
     _sum.text = t > 0 ? formatMoney(t) : '';
+    _autoAcc();
   }
 
   void _changed() {
@@ -548,7 +572,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
         }
         // порожні рядки й старе «Корегування» замінюються розпізнаним
         _lines.removeWhere((l) {
-          if (!l.empty && !l.adjust) return false;
+          if (!l.empty && !l.adjust && !l.scanned) return false;
           l.dispose();
           return true;
         });
@@ -558,7 +582,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
               qty: r.qty,
               unit: r.unit,
               price: r.price,
-              toStock: cat?.toStock ?? false);
+              toStock: cat?.toStock ?? false,
+              scanned: true);
           _applyStockUnit(l);
           _lines.add(l);
         }
@@ -896,7 +921,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
                   label: c.name,
                   selected: c.id == _catId,
                   onTap: () => _pickCategory(c),
-                  onLongPress: () async {
+                  // в уроці довгий дотик - просто дотик (відкрив би чужий екран)
+                  onLongPress: _inLesson ? null : () async {
                     await Navigator.of(context).push(MaterialPageRoute<String>(
                         builder: (_) => FinCategoryScreen(repo: repo, category: c)));
                     await _load();
@@ -1059,7 +1085,17 @@ class _FinAddScreenState extends State<FinAddScreen> {
         ),
       ),
     );
-    if (id != null && mounted) setState(() => _accountId = id);
+    if (id == null || !mounted) return;
+    setState(() {
+      final was = _account?.currency;
+      _accountId = id;
+      // інша валюта - сума, вписана для попередньої, вже не та
+      if (_account?.currency != was) {
+        _accManual = false;
+        _accAmt.clear();
+      }
+      _autoAcc();
+    });
   }
 
   Widget _accountTile({EdgeInsets? margin}) {
@@ -1390,8 +1426,8 @@ class _FinAddScreenState extends State<FinAddScreen> {
               visualDensity: VisualDensity.compact,
               icon: Icon(TablerIcons.x, size: 18, color: AppColors.textMuted),
               onPressed: () => setState(() {
+                if (!_lines.remove(l)) return; // другий швидкий дотик: рядок уже прибрано
                 _adjustEdited(l);
-                _lines.remove(l);
                 l.dispose();
                 if (_lines.isEmpty) _lines.add(_FLine());
                 _syncSum();
@@ -1528,6 +1564,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
             TopBar(
                 title: _editing ? tr.finEditRecord : (_expense ? tr.newExpense : tr.newIncome),
                 onBack: _leave,
+                decorateBack: (w) => TourTarget('lesson-cancel', child: w),
                 // камера - вгорі праворуч (для чека; у редагуванні її немає)
                 trailing: _editing ? null : LessonLock(null, child: _headerActions())),
             Expanded(

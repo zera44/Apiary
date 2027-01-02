@@ -222,7 +222,7 @@ void main() {
         } else {
           break;
         }
-        await settle(tester, 8);
+        await settle(tester, 14);
         if (find.byType(GuideHost).evaluate().isNotEmpty &&
             tester.state<GuideHostState>(find.byType(GuideHost)).step == i) {
           // ignore: avoid_print

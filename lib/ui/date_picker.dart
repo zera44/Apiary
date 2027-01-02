@@ -35,6 +35,10 @@ DateTime calendarGridStart(int year, int month) {
   return DateTime(year, month, 1 - lead);
 }
 
+/// Той самий час на [n] днів раніше - за календарем, а не мінус 24 години: одразу після переходу на
+/// літній час (доба 23 години) «вчора» інакше ставало позавчора.
+DateTime daysAgo(DateTime d, int n) => DateTime(d.year, d.month, d.day - n, d.hour, d.minute, d.second);
+
 String formatDdMmYyyy(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 

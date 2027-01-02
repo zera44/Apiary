@@ -188,7 +188,7 @@ public class VoskFlutterPlugin implements FlutterPlugin, ActivityAware,
         }
     }
 
-    /** Модель, вкладена в APK (її кладе збірка, див. tool/get_vosk_model.sh). */
+    /** Модель, вкладена в APK (зараз не вкладається - застосунок її завантажує; запасний шлях). */
     private static String assetOf(String version) {
         return "vosk/" + version + ".zip";
     }
@@ -242,9 +242,10 @@ public class VoskFlutterPlugin implements FlutterPlugin, ActivityAware,
                 // файли моделі не читаються (пошкоджені; Vosk кидає IOException) -
                 // прибрати їх, щоб застосунок запропонував скачати заново. Нативні
                 // помилки (брак пам'яті тощо) файлів не чіпають.
-                boolean broken = !missing && e instanceof IOException;
+                boolean noSpace = e instanceof IOException && "NOSPACE".equals(e.getMessage());
+                boolean broken = !missing && !noSpace && e instanceof IOException;
                 if (broken) deleteTree(modelRoot(version));
-                String code = missing ? "NOMODEL" : broken ? "MODEL" : "LOAD";
+                String code = missing ? "NOMODEL" : noSpace ? "NOSPACE" : broken ? "MODEL" : "LOAD";
                 main.post(() -> result.error(code, String.valueOf(e.getMessage()), null));
             }
         });
@@ -266,6 +267,10 @@ public class VoskFlutterPlugin implements FlutterPlugin, ActivityAware,
             boolean fromZip = zipPath != null && new File(zipPath).isFile();
             if (!fromZip && !bundled(version)) throw new IOException("NOMODEL");
             deleteTree(root);
+            // розпакована модель утричі більша за архів: забракне місця - сказати одразу, архів лишити
+            if (fromZip && context.getFilesDir().getUsableSpace() < new File(zipPath).length() * 7 / 2) {
+                throw new IOException("NOSPACE");
+            }
             if (!root.mkdirs() && !root.isDirectory()) throw new IOException("не вдалося створити " + root);
             // старі версії моделі більше не потрібні
             File[] old = root.getParentFile().listFiles();

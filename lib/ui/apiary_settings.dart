@@ -11,6 +11,7 @@ import 'guide_bubble.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
 import 'keyboard_dialog.dart';
+import '../services/voice_input.dart';
 import 'voice_input_bar.dart';
 
 /// Налаштувати огляд: періодичність обходу всієї пасіки (вулик із
@@ -115,10 +116,10 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
                     GuideBubble.highlight(tr.quoted(tr.save)),
                     const TextSpan(text: '.'),
                   ]
-                // клавіатура з мікрофоном відкрита - про голос каже сама картка
+                // клавіатура з мікрофоном відкрита й модель голосу є - про голос каже сама картка
                 : [
                     TextSpan(
-                        text: typing && VoiceInputHost.barOverKeyboard.value > 0
+                        text: typing && VoiceInputHost.barOverKeyboard.value > 0 && VoiceInput.instance.modelHere.value
                             ? tr.basicsRoundFieldVoice
                             : tr.basicsRoundField)
                   ],

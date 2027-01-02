@@ -28,6 +28,7 @@ import 'package:apiary/ui/nav_drawer.dart';
 import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/grid_view.dart';
 import 'package:apiary/ui/guide_bubble.dart';
+import 'package:apiary/ui/lesson_blink.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:apiary/ui/characteristics_panel.dart';
@@ -566,7 +567,7 @@ void main() {
     Finder key(String k) => find.byKey(ValueKey(k));
     Future<void> tap(String target) async {
       await tester.tap(tour(target).last);
-      await settle(tester, 8);
+      await settle(tester, 14); // кадри в тесті рідкі (200 мс): список має стати на місце до дотику
     }
 
     Future<void> press(String target) async {
@@ -600,7 +601,7 @@ void main() {
     expect(step(tester), 5, reason: said(tester));
     // форму закрили стрілкою - крок назад («+»), а не глухий кут
     await tester.tap(find.descendant(of: tour('fin-acc-form'), matching: backArrow()));
-    await settle(tester, 12);
+    await settle(tester, 16);
     expect(step(tester), 2, reason: said(tester));
     await tap('fin-acc-add');
     await type('fin-account-name', 'Картка');
@@ -648,6 +649,76 @@ void main() {
     // справжніх фінансів урок не зачепив
     expect(await tester.runAsync(() => repo.listFinEntries(from: DateTime(2000), to: DateTime(2100))), isEmpty);
     expect((await tester.runAsync(() => repo.listFinAccounts()))!.where((a) => a.name == 'Картка'), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('блимає те, що натискають: ціль - на кроці з дією, «Далі» - на кроці-розповіді', (tester) async {
+    await phone(tester);
+    await openTutorial(tester);
+    LessonBlink.enabled = true;
+    addTearDown(() => LessonBlink.enabled = false);
+    bool ring() => tester
+        .widget<LessonBlinker>(find.descendant(
+            of: find.byType(LessonTargetBlinker).last, matching: find.byType(LessonBlinker)))
+        .active;
+    await startGuided(tester, 'Фінанси');
+    await settle(tester, 4);
+    expect(find.byType(LessonNextButton), findsNothing);
+    expect(ring(), isTrue);
+    // торкнулись картки пасічника - крок той самий, ціль блимає швидше
+    final n = LessonBlink.nudges.value;
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('lesson-bubble')).last));
+    await settle(tester, 2);
+    expect(LessonBlink.nudges.value, n + 1);
+    expect(step(tester), 0);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester, 2);
+    await openTutorial(tester);
+    await startGuided(tester, 'Склад');
+    await settle(tester, 4);
+    expect(find.byType(LessonNextButton), findsOneWidget);
+    expect(ring(), isFalse);
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester, 2);
+    expect(LessonBlink.nextButtons.value, 0);
+  });
+
+  testWidgets('урок «Фінанси»: довгий дотик - теж натискання, гортання - ні; форму закрито - у меню не втекти',
+      (tester) async {
+    await phone(tester);
+    await openTutorial(tester);
+    await startGuided(tester, 'Фінанси');
+    Finder tour(String n) => find.byWidgetPredicate((w) => w is TourTarget && w.name == n);
+    // палець ковзнув по плашці меню - меню не відкрилось, крок той самий
+    await tester.drag(tour('fin-menu').last, const Offset(40, 0), warnIfMissed: false);
+    await settle(tester, 8);
+    expect(step(tester), 0, reason: said(tester));
+    await tester.tap(tour('fin-menu').last);
+    await settle(tester, 8);
+    await tester.tap(tour('nav-fin-accounts').last);
+    await settle(tester, 8);
+    expect(step(tester), 2, reason: said(tester));
+    // «+» притримали довго: підказка кнопки не забирає дотик - форма відкрилась
+    await tester.longPress(tour('fin-acc-add').last);
+    await settle(tester, 8);
+    expect(step(tester), 3, reason: said(tester));
+    expect(tour('fin-acc-form'), findsOneWidget);
+    // форму закрито: меню під нею не відкрити (так потрапляли в «Операції» з реплікою «Введи «Картка»»)
+    Navigator.of(tester.element(tour('fin-acc-form'))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(step(tester), 3, reason: said(tester));
+    await tester.tap(tour('fin-accounts-menu').last, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tour('nav-fin-ops'), findsNothing);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(step(tester), 2, reason: 'знову «Натисни «+»»: ${said(tester)}');
+    await tester.tap(tour('fin-acc-add').last);
+    await settle(tester, 8);
+    expect(step(tester), 3, reason: said(tester));
     expect(tester.takeException(), isNull);
   });
 

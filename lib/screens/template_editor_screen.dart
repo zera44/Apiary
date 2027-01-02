@@ -734,7 +734,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
 
   Future<void> _renameTemplate() async {
     final name = await showTextPrompt(context, title: tr.templateRename, initial: title);
-    if (name == null) return;
+    if (name == null || !mounted) return;
     setState(() {
       title = name;
     });
@@ -746,13 +746,13 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     final types = {for (final p in _selectedCells) cells[p]!.type};
     final r = await pickIcon(context,
         withReset: true, elType: types.length == 1 ? types.first : null);
-    if (r == null) return;
+    if (r == null || !mounted) return;
     _applyToSelected((v) => v.copyWith(icon: r.$1));
   }
 
   Future<void> _panelColor() async {
     final r = await pickObjectColor(context, withReset: true);
-    if (r == null) return;
+    if (r == null || !mounted) return;
     _applyToSelected((v) => v.copyWith(color: r.$1));
   }
 
@@ -763,7 +763,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     final v = cells[targets.first]!;
     final r = await showAppearanceSheet(context,
         type: v.type, variant: v.variant, icon: v.icon, color: v.color, name: title);
-    if (r == null) return;
+    if (r == null || !mounted) return;
     if (r.name != title) setState(() => title = r.name);
     if (r.icon != v.icon || r.color != v.color) {
       _applyToSelected((c) => c.copyWith(icon: r.icon, color: r.color));

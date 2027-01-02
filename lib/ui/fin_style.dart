@@ -337,7 +337,8 @@ class FinStylePicker extends StatelessWidget {
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          child: FinColorGrid(selected: color, onPick: (k) => Navigator.pop(ctx, k)),
+          // невисокий екран: кольори не вміщуються у вікно - гортаються
+          child: SingleChildScrollView(child: FinColorGrid(selected: color, onPick: (k) => Navigator.pop(ctx, k))),
         ),
       ),
     );

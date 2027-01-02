@@ -146,6 +146,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
     _loadHint();
     VoiceInputHost.debugSpeech.addListener(_debugRebuild);
     AppTextScale.lessons.addListener(_loadHint); // урок почався чи скінчився - «Базові» могли стати пройденими
+    VoiceInput.instance.modelHere.addListener(_debugRebuild);
     VoiceInput.instance.available().then((ok) {
       if (!mounted || !ok) return;
       setState(() => _available = true);
@@ -158,6 +159,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     VoiceInputHost.debugSpeech.removeListener(_debugRebuild);
+    VoiceInput.instance.modelHere.removeListener(_debugRebuild);
     AppTextScale.lessons.removeListener(_loadHint);
     FocusManager.instance.removeListener(_onFocus);
     _sub?.cancel();
@@ -211,8 +213,11 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
     setState(() => _busy = true);
     try {
       if (!await VoiceInput.instance.modelOnPhone()) {
-        _offer = true;
-        _say(tr.voiceModelOnce(kVoskModelMb));
+        if (!mounted) return;
+        setState(() {
+          _offer = true;
+          _message = null;
+        });
         return;
       }
       _say(tr.voicePreparing);
@@ -249,8 +254,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
       _limit = Timer(const Duration(minutes: 2), _stop);
     } on PlatformException catch (e) {
       if (e.code == 'NOMODEL' || e.code == 'MODEL') {
-        // моделі немає або вона пошкоджена (плагін її прибрав). Є в APK - наступний
-        // дотик розпакує її знову; немає - скачати
+        // моделі немає або вона пошкоджена (плагін її прибрав) - завантажити знову
         if (await VoiceInput.instance.modelOnPhone().catchError((Object _) => false)) {
           _say(tr.voiceTryAgain);
         } else {
@@ -284,12 +288,8 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
       );
       _say(tr.voiceModelReady);
     } catch (e) {
-      if (isVoiceDownloadCancelled(e)) {
-        _say(tr.voiceDownloadPaused);
-      } else {
-        _offer = true;
-        _say(tr.voiceDownloadFailed('$e'));
-      }
+      _offer = true; // дотик по смужці - докачати
+      _say(isVoiceDownloadCancelled(e) ? tr.voiceDownloadPaused : voiceDownloadError(e));
     } finally {
       if (mounted) setState(() => _downloading = null);
     }
@@ -436,7 +436,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
           ),
           child: Row(children: [
             Expanded(
-              child: Text(tr.voiceHint, style: TextStyle(color: AppColors.text, fontSize: 14, height: 1.3)),
+              child: Text(VoiceInput.instance.modelHere.value ? tr.voiceHint : tr.voiceHintFirst(kVoskModelMb), style: TextStyle(color: AppColors.text, fontSize: 14, height: 1.3)),
             ),
             // хрестик, а не слово: текст на всю ширину - підказка вдвічі нижча
             // без tooltip: підказка - над навігатором, спливати їй ніде (немає Overlay)
@@ -455,14 +455,17 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
   Widget _bar(bool listening) {
     final dl = _downloading;
     final numeric = _focused != null && _isNumeric(_focused!.widget);
+    // моделі немає - теж медова кнопка: її треба натиснути
     final idle = !listening && dl == null && _message == null && !_busy;
     final text = listening
         ? (((VoiceInputHost.debugSpeech.value ?? _partial)).isEmpty ? tr.voiceSpeak : (VoiceInputHost.debugSpeech.value ?? _partial))
         : dl != null
             ? (dl >= 1 ? tr.voiceUnpacking : tr.voiceDownloading((dl * 100).round()))
+            : _message != null
+            ? _message!
             : _offer
-            ? '${tr.download} · $kVoskModelMb ${tr.mbShort}'
-            : (_message ?? (numeric ? tr.voiceTapSayNumber : tr.voiceTapSay));
+            ? tr.voiceModelOnce(kVoskModelMb)
+            : (numeric ? tr.voiceTapSayNumber : tr.voiceTapSay);
     final honey = idle;
     final fg = honey ? const Color(0xFF2A1A05) : (listening ? AppColors.text : AppColors.textMuted);
     return Material(
@@ -479,7 +482,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   _hintSeen();
-                  // збірка без моделі: уся смужка - «Завантажити», а не вузька кнопка збоку
+                  // моделі ще немає: уся смужка - «Завантажити», а не вузька кнопка збоку
                   listening ? _stop() : (_offer && dl == null ? _download() : _start());
                 },
                 child: Container(
@@ -496,7 +499,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.create))
-                        : Icon(listening || dl != null ? TablerIcons.player_stop : TablerIcons.microphone,
+                        : Icon(listening || dl != null ? TablerIcons.player_stop : _offer ? TablerIcons.download : TablerIcons.microphone,
                             color: listening || dl != null ? AppColors.danger : fg, size: 24),
                     const SizedBox(width: 10),
                     Expanded(
@@ -505,10 +508,12 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
                           idle && numeric && !_offer && textWidthOf(context, text, const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)) > box.maxWidth
                               ? tr.voiceTapSay
                               : text,
+                          // повідомлення й сказане - двома рядками в ту саму висоту смужки
+                          textScaler: honey && !_offer ? null : const TextScaler.linear(1.1),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              color: fg, fontSize: 15, fontWeight: honey ? FontWeight.bold : FontWeight.normal))),
+                              color: fg, height: honey && !_offer ? null : 1.15, fontSize: 15, fontWeight: honey ? FontWeight.bold : FontWeight.normal))),
                     ),
                     if (listening)
                       Text(tr.voiceStop,

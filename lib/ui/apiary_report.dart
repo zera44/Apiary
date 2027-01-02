@@ -14,8 +14,10 @@ import '../l10n/l10n.dart';
 Future<void> showApiaryReport(BuildContext context, Repository repo, Apiary apiary) async {
   final choice = await showModalBottomSheet<String>(
     context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (ctx) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
           child: Text(tr.apiaryReportOf(apiary.name),
@@ -37,7 +39,7 @@ Future<void> showApiaryReport(BuildContext context, Repository repo, Apiary apia
           onTap: () => Navigator.of(ctx).pop('save'),
         ),
         const SizedBox(height: 8),
-      ]),
+      ])),
     ),
   );
   if (choice == null || !context.mounted) return;

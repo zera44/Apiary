@@ -897,6 +897,24 @@ void main() {
       await snap(tester, 'stock_receive');
     });
 
+    testWidgets('$tag голос: моделі ще немає', (tester) async {
+      size = s;
+      await phone(tester);
+      VoiceInput.instance.debugModel = false;
+      addTearDown(() => VoiceInput.instance.debugModel = null);
+      await tester.pumpWidget(wrap(const Scaffold(
+          body: SafeArea(
+              child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: TextField(decoration: InputDecoration(labelText: 'Коментар')))))));
+      await settle(tester);
+      await keyboard(tester, true, field: find.byType(TextField).first);
+      await snap(tester, 'voice_first_hint', kb: true);
+      await tester.tap(find.byKey(const ValueKey('voice-mic')));
+      await settle(tester, 4);
+      await snap(tester, 'voice_offer', kb: true);
+    });
+
     testWidgets('$tag «Налаштувати огляд» (Базові поняття)', (tester) async {
       size = s;
       await phone(tester);
