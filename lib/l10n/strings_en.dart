@@ -3020,4 +3020,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   List<String> get queenMarksShown => const ['Present, no mark', 'White', 'Yellow', 'Red', 'Green', 'Blue'];
+
+  @override
+  String get periodAsk => 'Which period?';
 }

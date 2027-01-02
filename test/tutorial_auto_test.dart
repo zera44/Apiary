@@ -113,7 +113,7 @@ void main() {
       }
       final text = src.toString();
       final literal = {for (final m in RegExp(r"(?:(?:TourTarget|TourRing)\(|LessonField\(\s*name:)\s*'([^'$]+)'").allMatches(text)) m[1]!};
-      final templates = [for (final m in RegExp(r"TourTarget\(\s*'([^'$]*)\$").allMatches(text)) m[1]!];
+      final templates = [for (final m in RegExp(r"(?:TourTarget|btn)\(\s*'([^'$]*)\$").allMatches(text)) m[1]!];
       // цілі, що ставляться умовно ('a' чи 'b' залежно від стану) - теж літерали рядків поруч з TourTarget
       final cond = {for (final m in RegExp(r"TourTarget\([^)]*?\?\s*'([^']+)'\s*:\s*'([^']+)'").allMatches(text)) ...[m[1]!, m[2]!]};
       bool known(String t) => literal.contains(t) || cond.contains(t) || templates.any((p) => t.startsWith(p) && p.isNotEmpty);

@@ -112,7 +112,7 @@ void main() {
     await show(tester, FinAddScreen(repo: repo, edit: entry));
     String text(String key) => tester.widget<TextField>(find.byKey(ValueKey(key))).controller!.text;
     expect(text('fin-account-amount'), '11');
-    await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
+    await tester.tap(find.byKey(const ValueKey('fin-op-save')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
     await tester.pump(const Duration(milliseconds: 400));
     expect((await tester.runAsync(() => repo.finAccountBalances()))![eur], 89);

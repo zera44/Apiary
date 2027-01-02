@@ -1392,6 +1392,7 @@ abstract class AppStrings {
   String get leaveApiaryFailed;
   String get apiaryOwnerSets;
   List<String> get queenMarksShown;
+  String get periodAsk;
 }
 
 /// Множина в українській: 1, 21, 31… - [one]; 2-4, 22-24… - [few]; решта - [many].

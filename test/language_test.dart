@@ -82,7 +82,8 @@ void main() {
         // коментарі й ключі назв кольорів (дані з бази) - не тексти
         if (cyr.hasMatch(lines[i]) &&
             !lines[i].trimLeft().startsWith('//') &&
-            !lines[i].contains("const {'Білий'"))
+            // голос розуміє лише українську: що сказати - українською, у лапках «»
+            !(lines[i].contains(' get round') && lines[i].contains('«')))
           '${i + 1}: ${lines[i].trim()}',
     ];
     expect(bad, isEmpty, reason: bad.join('\n'));
@@ -94,14 +95,13 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(ApiaryApp(repo: repo, auth: FakeAuth(configured: false)));
     await settle(tester);
-    expect(find.text('Почати обхід'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
 
-    // Налаштування поверх головного екрана
-    Navigator.of(tester.element(find.text('Почати обхід')))
+    // Налаштування поверх кореня
+    Navigator.of(tester.element(find.byType(HomeScreen)))
         .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(repo: repo)));
     await settle(tester);
     expect(find.text('🇺🇦'), findsOneWidget);
-    expect(find.text('Змінити мову'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('language-change')));
     await settle(tester);
@@ -113,14 +113,14 @@ void main() {
     // налаштування лишились відкритими, але вже англійською
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(find.text('🇬🇧'), findsOneWidget);
-    expect(find.text('Change language'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
     expect(await tester.runAsync(() => repo.getMeta(L10n.key)), 'en');
 
     // головний екран під ними теж перебудувався
     Navigator.of(tester.element(find.byType(SettingsScreen))).pop();
     await settle(tester);
-    expect(find.text('Start inspecting'), findsOneWidget);
-    expect(find.text('Почати обхід'), findsNothing);
+    expect(find.text('Hives'), findsWidgets);
+    expect(find.text('Обходи'), findsNothing);
 
     // і назад українською
     Navigator.of(tester.element(find.text('Start inspecting')))
@@ -131,6 +131,5 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('language-uk')));
     await settle(tester);
     expect(find.text('🇺🇦'), findsOneWidget);
-    expect(find.text('Змінити мову'), findsOneWidget);
   });
 }

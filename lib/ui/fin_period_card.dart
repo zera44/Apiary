@@ -32,7 +32,7 @@ class FinPeriodLine extends StatelessWidget {
   const FinPeriodLine({super.key, required this.sel, required this.onChanged, this.load, this.canGoBack = true});
 
   Future<void> _pick(BuildContext context) async {
-    final r = await showActionSheet(context, title: tr.periodCustom, actions: [
+    final r = await showActionSheet(context, title: tr.periodAsk, actions: [
       for (final p in const [FinPeriod.week, FinPeriod.month, FinPeriod.year, FinPeriod.custom])
         if (p != FinPeriod.custom || load != null)
         (

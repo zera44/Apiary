@@ -114,12 +114,19 @@ void main() {
     await tester.pumpWidget(app(SettingsScreen(repo: repo)));
     await settle(tester);
     expect(find.text(tr.orientationSection), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('orientation-portrait')));
+    Future<void> pick(ScreenOrientation o) async {
+      await tester.tap(find.byKey(const ValueKey('orientation-change')));
+      await settle(tester);
+      await tester.tap(find.text(tr.orientationLevels[o.index]).last);
+      await settle(tester);
+    }
+
+    await pick(ScreenOrientation.portrait);
     await settle(tester);
     expect(AppOrientation.value.value, ScreenOrientation.portrait);
     expect(calls.last, ['DeviceOrientation.portraitUp']);
     expect(await tester.runAsync(() => repo.getMeta(AppOrientation.key)), 'portrait');
-    await tester.tap(find.byKey(const ValueKey('orientation-auto')));
+    await pick(ScreenOrientation.auto);
     await settle(tester);
     expect(calls.last, isEmpty); // авто - як дозволяє система
     // перезапуск: збережене повертається; сміття - авто
@@ -246,8 +253,7 @@ void main() {
     final box = tester.getRect(find.byType(TopBar));
     expect(box.width, lessThanOrEqualTo(kContentMaxWidth));
     expect(box.center.dx, closeTo(640, 1));
-    // кнопка «+» - біля вмісту, не в кутку екрана
-    expect(tester.getRect(find.byTooltip('Нова операція')).right, lessThan(640 + kContentMaxWidth / 2));
+    expect(tester.getRect(find.byKey(const ValueKey('fin-add-expense'))).right, lessThan(640 + kContentMaxWidth / 2));
   });
 
   testWidgets('карта на планшеті: 20×20 клітинок, віддалити можна; на телефоні - як була', (tester) async {

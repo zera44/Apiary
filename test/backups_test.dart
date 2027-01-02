@@ -1,12 +1,11 @@
 import 'dart:io';
 
 import 'package:apiary/data/database.dart';
-import 'package:apiary/ui/settings_part.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/backups_screen.dart';
-import 'package:apiary/screens/settings_screen.dart';
+import 'package:apiary/screens/settings_main_tab.dart';
 import 'package:apiary/services/app_alive.dart';
 import 'package:apiary/services/background.dart';
 import 'package:apiary/services/backups.dart';
@@ -319,7 +318,7 @@ void main() {
     });
   });
 
-  testWidgets('Налаштування → «Акаунт» → «Резервні копії»: копія зараз і відновлення',
+  testWidgets('Налаштування → «Додатково» → «Резервні копії»: копія зараз і відновлення',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -332,13 +331,9 @@ void main() {
       }
     }
 
-    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: SettingsScreen(repo: repo, part: SettingsPart.account)));
+    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: SettingsMoreScreen(repo: repo)));
     await settle();
-    await tester.tap(find.byKey(const ValueKey('account-hub-sync'))); // підсторінка «Копії й синхронізація»
-    await settle();
-    expect(find.text(tr.backupsSection), findsNWidgets(2)); // заголовок і кнопка
-    expect(find.text(tr.backupsNone), findsOneWidget);
-    await tester.tap(find.widgetWithText(PillButton, tr.backupsSection));
+    await tester.tap(find.byKey(const ValueKey('settings-backups')));
     await settle();
     expect(find.byType(BackupsScreen), findsOneWidget);
     await tester.tap(find.text(tr.backupNow));

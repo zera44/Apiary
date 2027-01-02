@@ -3,6 +3,7 @@ import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/screens/templates_screen.dart';
 import 'package:apiary/ui/theme.dart';
+import 'package:apiary/ui/map_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -48,8 +49,11 @@ void main() {
   }
 
   Future<void> deleteGora(WidgetTester tester) async {
-    final tile = find.ancestor(of: find.text('Гора'), matching: find.byType(Column)).first;
-    await tester.tap(find.descendant(of: tile, matching: find.byTooltip('Видалити')));
+    final tile = find.byWidgetPredicate((w) => w is MapTile && w.name == 'Гора');
+    await tester.tap(find.descendant(of: tile, matching: find.text('Змінити')));
+    await settle(tester);
+    await tester.tap(find.text('Видалити').last);
+    await settle(tester);
     await settle(tester);
     expect(find.text('Гора'), findsNothing);
     expect(find.text('Шаблон «Гора» видалено'), findsOneWidget);

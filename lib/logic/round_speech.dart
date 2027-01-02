@@ -339,7 +339,7 @@ List<int> matchHive(String text, List<String> names) {
   ];
   if (same.length < 2) return same;
   // «Вулик 12» і «Лежак 12»: за словом; самий номер - звичайний вулик
-  final word = w.where((x) => x != 'номер' && spokenToNumber(x, decimal: false) == null).firstOrNull ?? 'вулик';
+  final word = w.where((x) => x != 'номер' && x != 'вулик' && spokenToNumber(x, decimal: false) == null).firstOrNull ?? 'вулик';
   final byWord = [for (final i in same) if (spokenWords(names[i]).any((x) => _sameWord(x, _stem(word)))) i];
   return byWord.isEmpty ? same : byWord;
 }
@@ -352,6 +352,6 @@ int? saidHiveNumber(String text) {
   final w = [for (final x in spokenWords(text)) if (!_fillers.contains(x) || x == 'вулик') x];
   final nums = _numbers(w);
   if (nums.length != 1) return null;
-  final other = w.length - (nums.single.to - nums.single.from);
+  final other = w.length - (nums.single.to - nums.single.from) - (w.contains('вулик') && w.contains('номер') ? 1 : 0);
   return other > 1 ? null : int.tryParse(nums.single.value);
 }

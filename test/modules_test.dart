@@ -40,10 +40,9 @@ void main() {
     expect(Modules.decode(null), isEmpty);
   });
 
-  test('новий користувач - лише ядро', () async {
+  test('новий користувач - усе є одразу, нічого не треба додавати', () async {
     await Modules.load(repo);
-    expect(Modules.installed, {AppModule.stock, AppModule.fin}); // частини застосунку
-    expect(await repo.getMeta(Modules.metaKey), 'stock,fin');
+    expect(Modules.installed, AppModule.values.toSet());
   });
 
   test('давній користувач (є пасіка) - усі модулі', () async {
@@ -57,6 +56,7 @@ void main() {
     await Modules.add(repo, AppModule.fin);
     expect(Modules.has(AppModule.fin), isTrue);
     await repo.setMeta(Modules.partsKey, '1');
+    await repo.setMeta(Modules.scanKey, '1');
     await Modules.load(repo);
     expect(Modules.installed, {AppModule.fin});
     await Modules.remove(repo, AppModule.fin);
@@ -87,10 +87,10 @@ void main() {
     expect(AssistantTools.moduleOfTool('open_screen', {'screen': 'scanner'}), AppModule.qr);
   });
 
-  test('налаштування: чотири підрозділи, помічник - у «Модулях»', () {
+  test('налаштування: три підрозділи; модулі - в «Додатково»', () {
     expect(SettingsPart.values.map((p) => p.name),
         ['look', 'modules', 'templates', 'account']);
-    expect(SettingsPart.visible.length, 4);
+    expect(SettingsPart.visible.map((p) => p.name), ['look', 'templates', 'account']);
     expect(SettingsPart.account.label, 'Акаунт і дані');
   });
 

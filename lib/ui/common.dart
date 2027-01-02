@@ -554,7 +554,8 @@ class NameValueRow extends StatelessWidget {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         name,
         const SizedBox(height: 4),
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: trailing),
+        // сума, ширша за весь рядок, - у два рядки, а не за край
+        Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, children: trailing),
       ]);
     });
   }

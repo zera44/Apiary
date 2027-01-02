@@ -299,7 +299,7 @@ void main() {
       hive = await repo.addElement(apiary, 0, 0, label: 'Вулик 5');
     });
     for (final s in kAssistantScreens) {
-      if (const {'home', 'scanner', 'whats_new'}.contains(s)) continue; // відкриваються по-своєму
+      if (const {'home', 'scanner', 'whats_new', 'lessons', 'lesson'}.contains(s)) continue; // відкриваються по-своєму
       final w = await tester.runAsync(() => assistantScreen(
           repo, NavTarget(s, s, apiaryId: apiary, elementId: s == 'hive' ? hive : null)));
       expect(w, isNotNull, reason: s);

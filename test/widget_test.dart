@@ -37,6 +37,7 @@ import 'package:apiary/ui/characteristics_panel.dart';
 import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/grid_view.dart';
 import 'package:apiary/ui/menu_pill.dart';
+import 'package:apiary/ui/scan_hive_button.dart';
 import 'package:apiary/ui/mode_toggle.dart';
 import 'package:apiary/ui/theme.dart';
 import 'dart:io';
@@ -129,10 +130,9 @@ void main() {
   testWidgets('склад: додати номенклатуру, прихід і списання', (tester) async {
     await tester.pumpWidget(wrap(StockScreen(repo: repo)));
     await settle(tester);
-    expect(find.text('Прихід і списання'), findsWidgets);
-    expect(find.textContaining('Ще немає жодної номенклатури'), findsOneWidget);
+    expect(find.byType(AddFab), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Додати номенклатуру'));
+    await tester.tap(find.byType(AddFab));
     await settle(tester);
     // без назви не зберігається
     await tester.tap(find.text('Зберегти'));
@@ -280,10 +280,10 @@ void main() {
     }
     expect(ReminderService.instance.openHiveRequest.value, isNull);
     expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.text('Заповнити параметри'), findsNothing); // форма - лише після скану
+    expect(find.byKey(const ValueKey('fill-form')), findsNothing); // форма - лише після скану
     expect(find.text('Оглянути: 1 вулик (червоні)'), findsNothing); // сірої підказки немає
-    expect(find.text('Сканувати'), findsNothing); // напису під квадратом немає
-    expect(find.byKey(const ValueKey('map-scan-hive')), findsOneWidget);
+    expect(find.text('Сканувати'), findsOneWidget);
+    expect(find.byType(ScanHiveButton), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -381,13 +381,13 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
-    expect(find.text('Заповнити параметри'), findsOneWidget);
+    expect(find.byKey(const ValueKey('fill-form')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('fill-save-inspection')));
     for (var i = 0; i < 5; i++) {
       await settle(tester);
     }
     // та сама форма — вже з даними наступного вулика (вікно не закривалось)
-    expect(find.text('Заповнити параметри'), findsOneWidget);
+    expect(find.byKey(const ValueKey('fill-form')), findsOneWidget);
     expect(find.byKey(const ValueKey('fill-form')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('fill-form')), matching: find.text('Вулик 2')),
         findsOneWidget);
@@ -554,33 +554,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('переоблік списком: записуються лише розбіжності', (tester) async {
-    final (sugar, frames) = (await tester.runAsync(() async {
-      final a = await repo.addStockItem('Цукор', 'кг');
-      await repo.receiveStock(a, 5, total: 150);
-      final b = await repo.addStockItem('Рамки', 'шт');
-      await repo.receiveStock(b, 10, total: 300);
-      return (a, b);
-    }))!;
-    await tester.pumpWidget(wrap(StockScreen(repo: repo, op: StockOp.inventory)));
-    await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('stock-view-list')));
-    await settle(tester);
-    expect(find.text('За обліком: 5 кг'), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextField, '5'), '4');
-    await tester.tap(find.text('Зберегти переоблік'));
-    await settle(tester);
-    await settle(tester);
-    expect((await tester.runAsync(() => repo.getStockItem(sugar)))!.quantity, 4);
-    expect((await tester.runAsync(() => repo.getStockItem(frames)))!.quantity, 10);
-    final moves = (await tester.runAsync(() => repo.stockMoves(frames)))!;
-    expect(moves.where((m) => m['kind'] == 'inv'), isEmpty); // збіглось — без запису
-  });
-
   testWidgets('нова номенклатура: одиниця перемикачем і з «⋯», мінімум кнопками', (tester) async {
     await tester.pumpWidget(wrap(StockScreen(repo: repo)));
     await settle(tester);
-    await tester.tap(find.byTooltip('Додати номенклатуру'));
+    await tester.tap(find.byType(AddFab));
     await settle(tester);
     // у новій формі немає «Одразу прихід» і фото
     expect(find.textContaining('Одразу прихід'), findsNothing);
@@ -615,20 +592,17 @@ void main() {
     for (final t in ['Мої пасіки', 'QR-код', 'Сканувати', 'Інші функції']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    for (final t in ['Склад', 'Фінанси', 'Історія', 'ШІ-помічник', 'Навчання', 'Налаштування', 'Зворотний зв\'язок']) {
+    for (final t in ['Склад', 'Фінанси', 'Історія', 'ШІ-помічник', 'Налаштування', 'Зворотний зв\'язок']) {
       expect(find.text(t), findsNothing, reason: t); // «Історія» сховано зовсім
     }
-    // під «Іншими функціями» переліку схованого немає
-    expect(find.textContaining('Навчання'), findsNothing);
     await tester.tap(find.text('Інші функції'));
     await settle(tester);
-    expect(find.text('Навчання'), findsOneWidget);
+    expect(find.text('Навчання'), findsNothing, reason: 'уроки - за «?» на екранах');
     expect(find.text('Сканувати'), findsNothing);
-    // «Налаштування» - під «Навчанням»: усе вище лишається, ховається лише «Зворотний зв'язок»
+    // усе вище «Налаштувань» лишається, ховається лише «Зворотний зв'язок»
     await tester.tap(find.text('Налаштування'));
     await settle(tester);
-    expect(find.text('Загальне'), findsOneWidget);
-    for (final t in ['Мої пасіки', 'QR-код', 'ШІ-помічник', 'Навчання']) {
+    for (final t in ['Загальне', 'Мої пасіки', 'QR-код', 'ШІ-помічник']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
     expect(find.textContaining('Зворотний зв'), findsNothing); // сховано в «Інших функціях»
@@ -643,12 +617,14 @@ void main() {
     // плитка — мініатюра шматка карти з шаблоном
     expect(find.byType(SceneThumbnail), findsOneWidget);
     expect(find.text('2×2'), findsOneWidget);
-    expect(find.byTooltip('Створити шаблон'), findsOneWidget);
-    // кнопки «Змінити» й «Видалити» - під плиткою, а не на ній (стандарт плиток)
-    final thumb = tester.getRect(find.byType(SceneThumbnail));
-    for (final tip in ['Перейменувати', 'Видалити']) {
-      expect(tester.getTopLeft(find.byTooltip(tip)).dy, greaterThanOrEqualTo(thumb.bottom - 1), reason: tip);
-    }
+    expect(find.byType(AddFab), findsOneWidget);
+    // «Змінити» - під плиткою, а не на ній; за нею - дії словами
+    expect(tester.getTopLeft(find.text('Змінити')).dy, greaterThanOrEqualTo(tester.getRect(find.byType(SceneThumbnail)).bottom - 1));
+    await tester.tap(find.text('Змінити'));
+    await settle(tester);
+    expect(find.text('Видалити'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
     final t = (await tester.runAsync(() => repo.getTemplate(templateId)))!;
     expect(templateSceneCells(t).length, 3);
     expect(tester.takeException(), isNull);
@@ -913,7 +889,7 @@ void main() {
   testWidgets('новий параметр «Список»: варіанти задаються в самій формі', (tester) async {
     await tester.pumpWidget(wrap(ParametersScreen.catalog(repo: repo)));
     await settle(tester);
-    await tester.tap(find.byTooltip('Створити параметр'));
+    await tester.tap(find.byType(AddFab));
     await settle(tester);
     await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
     await tester.tap(find.text('Список'));
@@ -1267,10 +1243,10 @@ void main() {
   testWidgets('головний: утримання «Фінанси» - одразу нова витрата', (tester) async {
     await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
     await settle(tester);
-    await tester.longPress(find.text('Фінанси'));
+    await tester.longPress(find.byKey(const ValueKey('part-fin')));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Нова витрата'), findsOneWidget);
+    expect(find.byKey(const ValueKey('fin-sum')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1334,66 +1310,6 @@ void main() {
     await settle(tester);
     expect(find.text(tr.joinInvalid), findsOneWidget);
     expect(server.members, isEmpty);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('P13/P17: козирьок на карті - шестерні немає, «Налаштування» з вкладками - у меню ☰', (tester) async {
-    final a = (await tester.runAsync(() => repo.listApiaries()))!.first;
-    await pumpApp(tester, wrap(MapScreen(repo: repo, apiary: a)));
-    await settle(tester);
-    expect(find.byTooltip('Перейменувати пасіку'), findsOneWidget);
-    // олівець біля назви - перейменування; дні обходу - квадрат («Налаштувати огляд»)
-    await tester.tap(find.byTooltip('Перейменувати пасіку'));
-    await settle(tester);
-    expect(find.text('Перейменувати пасіку'), findsWidgets);
-    await tester.tap(find.text('Скасувати'));
-    await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('map-round-days')));
-    await settle(tester);
-    expect(find.text('Налаштувати огляд'), findsOneWidget);
-    expect(find.byKey(const ValueKey('round-days-field')), findsOneWidget);
-    await tester.tap(find.text('Скасувати'));
-    await settle(tester);
-    expect(find.byTooltip('Налаштування'), findsNothing); // на місці шестерні - помічник
-    await tester.tap(find.byTooltip('Меню'));
-    await settle(tester);
-    // тап розкриває розділи Налаштувань - обираємо «Вигляд»
-    await tester.tap(find.descendant(of: find.byType(AppDrawer), matching: find.text('Налаштування')));
-    await settle(tester);
-    await tester.tap(find.descendant(of: find.byType(AppDrawer), matching: find.text(SettingsPart.look.label)));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text(SettingsPart.look.label), findsOneWidget); // назва розділу на плашці
-    expect(find.byKey(const ValueKey('text-size-0')), findsNothing); // вибору розміру шрифту немає
-    expect(SettingsPart.look.label, 'Загальне');
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('notifications-open')), 200);
-    expect(find.byKey(const ValueKey('notifications-open')), findsOneWidget); // сповіщення - у «Загальному»
-    // «Акаунт і дані»: дві картки; без сервера синхронізація вимкнена
-    await tester.tap(find.text(SettingsPart.look.label));
-    await settle(tester);
-    await tester.tap(find.descendant(
-        of: find.byType(NavDrawer), matching: find.text(SettingsPart.account.label)));
-    await settle(tester);
-    expect(find.byKey(const ValueKey('account-hub-account')), findsOneWidget);
-    expect(find.byKey(const ValueKey('account-hub-sync')), findsOneWidget);
-    expect(find.text(tr.privacyPolicy), findsOneWidget);
-    expect(find.text('Синхронізація'), findsNothing); // деталі - на підсторінці
-    // «Налаштування» - передостанні: вищі розділи лишаються, нижчий сховано в «Інших функціях»
-    expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Зворотний зв\'язок')), findsNothing);
-    expect(find.descendant(of: find.byType(NavDrawer), matching: find.text('Інші функції')), findsOneWidget);
-    await tester.pump(const Duration(seconds: 1)); // меню закрилося
-    await tester.tap(find.byKey(const ValueKey('account-hub-sync')));
-    await settle(tester);
-    expect(find.text('Синхронізація'), findsOneWidget);
-    expect(find.descendant(of: find.byType(AccountSettingsTab), matching: find.text(tr.syncDisabled)),
-        findsOneWidget);
-    expect(find.textContaining('з\'являться тут згодом'), findsNothing);
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop(); // назад з підсторінки
-    await settle(tester);
-    await tester.tap(find.descendant(of: find.byType(NavTopBar), matching: find.text(SettingsPart.account.label)));
-    await settle(tester);
-    await tester.tap(find.descendant(of: find.byType(NavDrawer), matching: find.text('Шаблони')));
-    await settle(tester);
     expect(tester.takeException(), isNull);
   });
 

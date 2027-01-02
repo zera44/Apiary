@@ -188,9 +188,9 @@ void main() {
     expect(row.map((e) => e.groupId).toSet(), hasLength(10), reason: 'десять окремих вуликів, а не один');
     expect(all.map((e) => e.label).toSet(), hasLength(11), reason: 'у кожного свій номер');
     // ще ряд - ще десять; поверх зайнятого не стане
-    await cell(tester, 0, 5);
+    await cell(tester, 0, 6);
     expect(await els(tester, a), hasLength(21));
-    await cell(tester, 0, 4);
+    await cell(tester, 0, 5);
     all = await els(tester, a);
     expect(all.map((e) => (e.x, e.y)).toSet(), hasLength(all.length), reason: 'жодних двох в одній клітинці');
     await tester.tap(find.byKey(const ValueKey('tray-done')));

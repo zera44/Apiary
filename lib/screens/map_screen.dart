@@ -1019,7 +1019,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     try {
       var (gx, gy) = p.cell;
       // довгий ряд стає серединою під палець, а не вправо за край екрана
-      if (tpl.width > 3) gx -= tpl.width ~/ 2;
+      if (tpl.width > 3) {
+        gx -= tpl.width ~/ 2;
+        // і весь лишається на екрані, коли вміщується
+        final (left, _) = grid.screenToCell(Offset(grid.cellSize * .2, 0));
+        final (right, _) = grid.screenToCell(Offset(grid.viewSize.width - grid.cellSize * .2, 0));
+        if (right - left + 1 >= tpl.width) gx = gx.clamp(left, right - tpl.width + 1).toInt();
+      }
       // заборонити розміщення поверх існуючого об'єкта
       final occupied = {for (final e in elements) (e.x, e.y)};
       for (final key in tpl.cells.keys) {
@@ -1249,12 +1255,18 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   ApiaryTemplate? get _hiveTemplate =>
       _templates.where((t) => t.name == 'Вулик').firstOrNull ?? _templates.firstOrNull;
 
-  void _arm(ApiaryTemplate? t) => setState(() {
-        pendingTemplate = t;
-        selectedId = null;
-        selectedGroupId = null;
-        _placedGids = const {};
-      });
+  void _arm(ApiaryTemplate? t) {
+    setState(() {
+      pendingTemplate = t;
+      selectedId = null;
+      selectedGroupId = null;
+      _placedGids = const {};
+    });
+    // ряд ширший за екран - карта трохи віддаляється, щоб його було видно цілим
+    if (t == null || t.width <= 3 || grid.viewSize.isEmpty) return;
+    final fit = grid.viewSize.width / (t.width + .6);
+    if (fit < grid.cellSize) grid.zoomTo(fit);
+  }
 
   double get _trayHeight {
     final b = _actionBarKey.currentContext?.findRenderObject();

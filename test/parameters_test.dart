@@ -57,6 +57,8 @@ void main() {
     expect(locked, findsWidgets);
     expect(switchOf('Вага'), findsOneWidget);
     expect(tester.getTopLeft(locked.last).dy, lessThan(tester.getTopLeft(find.text('Вага')).dy));
+    await tester.ensureVisible(switchOf('Вага'));
+    await settle(tester);
     await tester.tap(switchOf('Вага'));
     await settle(tester);
     await tester.binding.handlePopRoute(); // «назад» зберігає сам
@@ -74,11 +76,15 @@ void main() {
       return (el, a, await repo.addParameter('Настрій'));
     }))!;
     await show(tester, ParametersScreen.forElement(repo: repo, element: el));
+    await tester.ensureVisible(find.text('Вага'));
+    await settle(tester);
     await tester.tap(find.text('Вага'));
     await settle(tester);
     expect(find.text('Історія записів'), findsOneWidget);
     expect(find.text('Змінити назву'), findsNothing);
     await tester.binding.handlePopRoute();
+    await settle(tester);
+    await tester.ensureVisible(find.text('Настрій'));
     await settle(tester);
     await tester.tap(find.text('Настрій'));
     await settle(tester);
@@ -114,10 +120,11 @@ void main() {
         return (el, await hive('Лежак 2', 3, a), await hive('Вулик 1', 6, a), await repo.addParameter('Сила $pick'));
       }))!;
       await show(tester, ParametersScreen.forElement(repo: repo, element: el));
-      await tester.scrollUntilVisible(switchOf('Сила $pick'), 120, scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(find.text('Сила $pick'), 120, scrollable: find.descendant(of: find.byType(ParametersScreen), matching: find.byType(Scrollable)).first);
+      await settle(tester, 2);
       await tester.tap(switchOf('Сила $pick'));
       await settle(tester);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('apply-scope')), -200, scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('apply-scope')), -200, scrollable: find.descendant(of: find.byType(ParametersScreen), matching: find.byType(Scrollable)).first);
       await tester.tap(find.byKey(const ValueKey('apply-scope')));
       await settle(tester);
       await tester.tap(find.text(pick).last);

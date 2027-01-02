@@ -3019,4 +3019,7 @@ class AppStringsUk extends AppStrings {
 
   @override
   List<String> get queenMarksShown => const ['Є, без мітки', 'Біла', 'Жовта', 'Червона', 'Зелена', 'Синя'];
+
+  @override
+  String get periodAsk => 'За який час?';
 }

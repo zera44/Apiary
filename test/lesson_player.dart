@@ -1,5 +1,6 @@
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/repository.dart';
+import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/map_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
@@ -132,7 +133,7 @@ class LessonPlayer {
 
   /// Вільне місце карти чи полотна над карткою уроку.
   Offset? get _emptyPlace {
-    final grids = find.byType(InfiniteGrid).hitTestable();
+    final grids = find.byType(InfiniteGrid);
     if (grids.evaluate().isEmpty) return null;
     final g = tester.getRect(grids.last);
     final card = _card.evaluate().isEmpty ? g.bottom : tester.getRect(_card.last).top;
@@ -150,7 +151,9 @@ class LessonPlayer {
     }
     final said = text ?? '';
     final r = targetRect;
-    final typed = RegExp('[«“]([^»”]+)[»”]').firstMatch(said)?.group(1) ?? RegExp(r'\d+').firstMatch(said)?.group(0);
+    // «Введи «Картка» у поле…» чи «Впиши 500 у поле…»: що писати - одразу після дієслова
+    final ask = RegExp(r'(?:Введи|Впиши|Вкажи|Enter|Type)\s+(?:[«“]([^»”]+)[»”]|(\d+))').firstMatch(said);
+    final typed = ask?.group(1) ?? ask?.group(2);
     if (r != null) {
       // поле в ободку й ще не те, що просять, - вписати
       final field = find.byType(EditableText).hitTestable().evaluate().where((e) {
@@ -172,6 +175,19 @@ class LessonPlayer {
         await tester.tap(plus.last);
         await settle(10);
         return '+';
+      }
+      // велика ціль із варіантами всередині - торкнутись одного з них
+      final choice = find.byWidgetPredicate((w) => w.key is ValueKey<String> && RegExp('^queen-color-').hasMatch((w.key! as ValueKey<String>).value)).hitTestable();
+      if (choice.evaluate().length > 1 && r.contains(tester.getCenter(choice.at(1)))) {
+        await tester.tap(choice.at(1));
+        await settle(14);
+        return 'колір матки';
+      }
+      final pick = find.byTooltip(AppIcons.obstacleVariants.first.$2).hitTestable();
+      if (target == 'picker-obstacle' && pick.evaluate().isNotEmpty) {
+        await tester.tap(pick.last);
+        await settle(14);
+        return 'перешкода';
       }
       if (target == 'picker-pages') {
         await tester.timedDragFrom(r.center, const Offset(-240, 0), const Duration(milliseconds: 180));

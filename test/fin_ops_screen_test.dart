@@ -154,10 +154,12 @@ void main() {
     await settle(tester);
     final before = finSessionSel.title;
     await tap(tester, 'ops-period');
-    await tap(tester, 'ops-pick-period-month');
+    await tester.tap(find.text('Місяць').last);
+    await settle(tester);
     expect(finSessionSel.title, before);
     await tap(tester, 'ops-period');
-    await tap(tester, 'ops-pick-period-year');
+    await tester.tap(find.text('Рік').last);
+    await settle(tester);
     expect(find.text('${DateTime.now().year}'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

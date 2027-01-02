@@ -24,9 +24,9 @@ class ModeToggle extends StatelessWidget {
     final style = TextStyle(color: AppColors.text, fontSize: 13, height: 1.1, fontWeight: FontWeight.w700);
     // значок - лише коли слово поруч із ним вміщується цілим
     final icon = textWidthOf(context, tr.edit, style) + 24 + 6 <= kToggleW - 16;
-    return SizedBox(
-      width: kToggleW,
-      height: kToggleH,
+    return ConstrainedBox(
+      // довше слово - кнопка ширша, а не обрізане слово
+      constraints: const BoxConstraints(minWidth: kToggleW, minHeight: kToggleH, maxHeight: kToggleH),
       child: Material(
         color: AppColors.popupBg,
         elevation: 4,
@@ -37,13 +37,16 @@ class ModeToggle extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onEdit,
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
             if (icon) ...[
               Icon(TablerIcons.pencil, size: 22, color: AppColors.create),
               const SizedBox(width: 6),
             ],
             Text(tr.edit, maxLines: 1, softWrap: false, style: style),
           ]),
+          ),
         ),
       ),
     );

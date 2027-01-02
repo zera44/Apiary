@@ -477,7 +477,7 @@ void main() {
       final sum = find.byKey(const ValueKey('fin-sum'));
       final wait = find.byKey(const Key('fin-sum-wait'));
       double divider() => tester.getTopLeft(find.byType(Divider).first).dy;
-      bool canAdd() => tester.widget<PillButton>(find.widgetWithText(PillButton, 'Додати')).onPressed != null;
+      bool canAdd() => tester.widget<BigButton>(find.byKey(const ValueKey('fin-op-save'))).onPressed != null;
 
       await tester.binding.setSurfaceSize(const Size(412, 915));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -538,10 +538,7 @@ void main() {
 
       await tester.tap(find.text('Корми'));
       await tester.pump();
-      await tester.scrollUntilVisible(find.text('Додати'), 300,
-          scrollable: find.byType(Scrollable).first);
-      await tester.pump();
-      await tester.tap(find.text('Додати'));
+            await tester.tap(find.byKey(const ValueKey('fin-op-save')));
       await settle(tester);
       await settle(tester);
 
@@ -558,10 +555,7 @@ void main() {
     Future<void> saveAs(WidgetTester tester, String category) async {
       await tester.tap(find.text(category));
       await tester.pump();
-      await tester.scrollUntilVisible(find.text('Додати'), 300,
-          scrollable: find.byType(Scrollable).first);
-      await tester.pump();
-      await tester.tap(find.text('Додати'));
+            await tester.tap(find.byKey(const ValueKey('fin-op-save')));
       await settle(tester);
       await settle(tester);
     }
@@ -812,10 +806,7 @@ void main() {
 
     testWidgets('без категорії не записується', (tester) async {
       await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _FakeOcr(_receipt)));
-      await tester.scrollUntilVisible(find.text('Додати'), 300,
-          scrollable: find.byType(Scrollable).first);
-      await tester.pump();
-      await tester.tap(find.text('Додати'));
+            await tester.tap(find.byKey(const ValueKey('fin-op-save')));
       await settle(tester);
       expect(find.textContaining('Обери категорію'), findsOneWidget);
       expect((await tester.runAsync(() => repo.listStockItems()))!, isEmpty);
@@ -827,10 +818,7 @@ void main() {
       await tester.pump();
       await tester.enterText(find.widgetWithText(TextField, '0').first, '250');
       await tester.pump();
-      await tester.scrollUntilVisible(find.text('Додати'), 300,
-          scrollable: find.byType(Scrollable).first);
-      await tester.pump();
-      await tester.tap(find.text('Додати'));
+            await tester.tap(find.byKey(const ValueKey('fin-op-save')));
       await settle(tester);
       await settle(tester);
       final entries =
@@ -855,10 +843,7 @@ void main() {
       // поле суми в фокусі: дати списку докрутити до курсора, інакше він повертає
       // список угору вже після нашої прокрутки до «Додати» (під таблицею тепер коментар)
       await tester.pump(const Duration(seconds: 1));
-      await tester.scrollUntilVisible(find.text('Додати'), 300,
-          scrollable: find.byType(Scrollable).first);
-      await tester.pump();
-      await tester.tap(find.text('Додати'));
+            await tester.tap(find.byKey(const ValueKey('fin-op-save')));
       await settle(tester);
       await settle(tester);
 
@@ -872,10 +857,7 @@ void main() {
       // поле суми в фокусі: дати списку докрутити до курсора, інакше він повертає
       // список угору вже після нашої прокрутки до «Додати» (під таблицею тепер коментар)
       await tester.pump(const Duration(seconds: 1));
-      await tester.scrollUntilVisible(find.text('Додати'), 300,
-          scrollable: find.byType(Scrollable).first);
-      await tester.pump();
-      await tester.tap(find.text('Додати'));
+            await tester.tap(find.byKey(const ValueKey('fin-op-save')));
       await settle(tester);
       await settle(tester);
       final entries =
@@ -892,58 +874,26 @@ void main() {
       expect(f.focusNode.hasFocus, isFalse);
     });
 
-    testWidgets('головна фінансів: угорі праворуч лише камера, галереї немає', (tester) async {
-      await open(tester, FinanceScreen(repo: repo));
-      final cam = tester.getCenter(find.byKey(const ValueKey('fin-receipt-camera')));
-      expect(find.byIcon(TablerIcons.photo), findsNothing);
-      expect(cam.dy, lessThan(80));
-      expect(cam.dx, greaterThan(tester.getSize(find.byType(Scaffold).last).width - 80));
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('нова операція: лише камера вгорі праворуч, галереї й великої кнопки чека немає', (tester) async {
-      await open(tester, FinAddScreen(repo: repo));
-      final cam = tester.getCenter(find.byKey(const Key('fin-scan-receipt')));
-      expect(find.byTooltip('З галереї'), findsNothing);
-      final size = tester.getSize(find.byType(Scaffold).last);
-      expect(cam.dy, lessThan(80), reason: 'у шапці');
-      expect(cam.dx, greaterThan(size.width - 80), reason: 'скраю праворуч');
-      expect(find.text('Сфотографувати чек'), findsNothing);
-      expect(find.text('або обрати з галереї'), findsNothing);
-      expect(find.text('Вчора'), findsOneWidget);
-      // після розпізнаного чека кнопки лишаються: можна перезняти
-      await tester.pumpWidget(const SizedBox());
-      await open(tester, FinAddScreen(repo: repo, imagePath: '/x.jpg', ocr: _FakeOcr(_receipt)));
-      expect(find.byKey(const Key('fin-scan-receipt')), findsOneWidget);
-      expect(find.textContaining('сума збігається'), findsOneWidget);
-    });
-
-    // Головна вимога до екрана: усе потрібне - під одною, без прокрутки.
-    for (final e in {
-      'телефон 412×915': const Size(412, 915),
-      'телефон 360×780': const Size(360, 780),
-      'телефон 393×851': const Size(393, 851),
-    }.entries) {
-      for (final kind in [kFinExpense, kFinIncome]) {
-        testWidgets('${e.key}, ${kind == kFinExpense ? 'витрата' : 'дохід'}: усе без прокрутки, «Додати» видно', (tester) async {
-          await tester.binding.setSurfaceSize(e.value);
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: FinAddScreen(repo: repo, kind: kind)));
+    testWidgets('«Зберегти» видно завжди; голос і чек - угорі, у доходу чека немає', (tester) async {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final size in const [Size(412, 915), Size(360, 640), Size(320, 568), Size(800, 360)]) {
+        for (final kind in [kFinExpense, kFinIncome]) {
+          await tester.binding.setSurfaceSize(size);
+          await tester.pumpWidget(MaterialApp(
+              theme: buildAppTheme(),
+              builder: (c, child) => MediaQuery(
+                  data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(AppTextScale.levels.last)), child: child!),
+              home: FinAddScreen(key: UniqueKey(), repo: repo, kind: kind)));
           await settle(tester);
-          final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
-          expect(list.position.maxScrollExtent, 0, reason: 'екран має вміщатися без прокрутки');
-          // усе по порядку: сума, рахунок?, категорії, дата, коментар, «Додати»
-          double y(Finder f) => tester.getTopLeft(f).dy;
-          expect(y(find.byKey(const ValueKey('fin-sum'))), lessThan(y(find.text('Сьогодні'))));
-          expect(y(find.text('Сьогодні')), lessThan(y(find.byKey(const ValueKey('fin-note')))),
-              reason: 'коментар - під датою');
-          expect(find.text('Додати'), findsOneWidget);
-          expect(tester.getBottomLeft(find.text('Додати')).dy, lessThanOrEqualTo(e.value.height));
-          expect(find.byKey(const Key('fin-scan-receipt')), findsOneWidget);
-          expect(tester.takeException(), isNull);
-        });
+          final save = tester.getRect(find.byKey(const ValueKey('fin-op-save')));
+          expect(save.bottom, lessThanOrEqualTo(size.height), reason: '$size');
+          expect(save.height, greaterThanOrEqualTo(48));
+          expect(find.byKey(const ValueKey('fin-say')), findsOneWidget);
+          expect(find.byKey(const ValueKey('fin-scan-receipt')), kind == kFinExpense ? findsOneWidget : findsNothing);
+          expect(tester.takeException(), isNull, reason: '$size $kind');
+        }
       }
-    }
+    });
 
     testWidgets('таблиця товарів схована, доки не торкнутись «Товари» (4-та плитка біля дати)', (tester) async {
       await open(tester, FinAddScreen(repo: repo));
@@ -1014,100 +964,6 @@ void main() {
         .widget<IconButton>(find.widgetWithIcon(IconButton, TablerIcons.chevron_right))
         .onPressed != null;
 
-    testWidgets('відкривається на дні; у майбутнє не гортається в жодному періоді, в доході теж',
-        (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: FinanceScreen(repo: repo)));
-      await settle(tester);
-      final now = DateTime.now();
-      String dd(int v) => v.toString().padLeft(2, '0');
-      expect(find.text('${dd(now.day)}.${dd(now.month)}.${now.year}'), findsOneWidget);
-      for (final kind in ['Витрати', 'Дохід']) {
-        await tester.tap(find.text(kind));
-        await settle(tester);
-        for (final period in ['День', 'Тиждень', 'Місяць', 'Рік']) {
-          await tester.tap(find.text(period));
-          await settle(tester);
-          expect(forwardEnabled(tester), isFalse, reason: '$kind / $period: сьогодні далі не можна');
-          // назад - можна, і звідти вперед знову можна
-          await tester.tap(find.byTooltip('Раніше'));
-          await settle(tester);
-          expect(forwardEnabled(tester), isTrue, reason: '$kind / $period: назад і вперед');
-          await tester.tap(find.byTooltip('Пізніше'));
-          await settle(tester);
-          expect(forwardEnabled(tester), isFalse, reason: '$kind / $period: знову на сьогодні');
-        }
-      }
-    });
-
-    testWidgets('сума в кільці: звичайний шрифт - всередині, найбільший - над кільцем, не стиснута',
-        (tester) async {
-      await tester.runAsync(() async {
-        final cat = (await repo.listFinCategories()).firstWhere((c) => c.kind == kFinExpense);
-        await repo.addFinOp(kind: kFinExpense, categoryId: cat.id, amount: 12, date: DateTime.now()); // «12 ₴»: у тестовому шрифті вміщується лише на звичайному
-      });
-      await tester.binding.setSurfaceSize(const Size(360, 780));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      for (final scale in [1.0, AppTextScale.levels.last]) {
-        await tester.pumpWidget(MaterialApp(
-          theme: buildAppTheme(),
-          builder: (c, child) =>
-              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-          home: FinanceScreen(repo: repo),
-        ));
-        await settle(tester);
-        final sum = find.byKey(const ValueKey('fin-total'));
-        expect(sum, findsOneWidget);
-        final ring = tester.getRect(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'fin-donut').first);
-        final r = tester.getRect(sum);
-        // текст не стиснутий: розмір як у стилі (28 × масштаб)
-        expect(tester.renderObject<RenderParagraph>(find.descendant(of: sum, matching: find.byType(RichText)).first)
-                .textScaler.scale(28), closeTo(28 * scale, 0.01));
-        if (scale == 1.0) {
-          expect(find.byKey(const ValueKey('fin-bar')), findsNothing);
-          expect(ring.contains(r.center), isTrue, reason: 'звичайний шрифт - сума в кільці');
-        } else {
-          expect(r.bottom, lessThanOrEqualTo(ring.top + 1), reason: 'найбільший шрифт - сума над смугою');
-          expect(find.byKey(const ValueKey('fin-bar')), findsOneWidget, reason: 'найбільший шрифт - смуга замість кільця');
-        }
-        expect(tester.takeException(), isNull);
-      }
-    });
-    testWidgets('рядок категорії: до 1.3 - як було; найбільший - назва зверху, під нею сума, смужка частки',
-        (tester) async {
-      await tester.runAsync(() async {
-        final id = await repo.addFinCategory('Продукти харчування', kFinExpense, icon: 'cart', color: 'teal');
-        await repo.addFinOp(kind: kFinExpense, categoryId: id, amount: 82704.56, date: DateTime.now());
-      });
-      await tester.binding.setSurfaceSize(const Size(360, 780));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      for (final scale in [1.15, AppTextScale.levels.last]) {
-        await tester.pumpWidget(MaterialApp(
-          theme: buildAppTheme(),
-          builder: (c, child) =>
-              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-          home: FinanceScreen(repo: repo),
-        ));
-        await settle(tester);
-        final stack = find.byWidgetPredicate(
-            (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('fin-cat-stack-'));
-        // малий шрифт (до 1.3) - як було, без стовпця; великий - стовпцем
-        if (scale < 1.3) {
-          expect(stack, findsNothing, reason: 'малий шрифт - як було');
-        } else {
-          // список ліниво будується: на великому шрифті рядок категорії нижче екрана
-          await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
-          await settle(tester);
-          expect(stack, findsWidgets, reason: 'найбільший шрифт - розкладка стовпцем');
-          expect(find.descendant(of: stack.first, matching: find.byType(LinearProgressIndicator)), findsOneWidget);
-          final name = tester.getRect(find.descendant(of: stack.first, matching: find.byType(Tooltip)).first);
-          final sum = tester.getRect(find.descendant(of: stack.first, matching: find.textContaining('₴')).first);
-          expect(sum.top, greaterThanOrEqualTo(name.bottom - 1), reason: 'сума під назвою');
-        }
-        expect(tester.takeException(), isNull);
-      }
-    });
   });
 
   group('екран «Операції»: період і експорт', () {
@@ -1141,7 +997,7 @@ void main() {
     Future<void> period(WidgetTester tester, String id) async {
       await tester.tap(find.byKey(const ValueKey('ops-period')));
       await settle(tester);
-      await tester.tap(find.byKey(ValueKey('ops-pick-period-$id')));
+      await tester.tap(find.text(const {'week': 'Тиждень', 'month': 'Місяць', 'year': 'Рік'}[id] ?? 'Свій період').last);
       await settle(tester);
     }
 

@@ -28,9 +28,10 @@ void main() {
         out[m.group(1)!] = cols;
       }
       // колонки, додані пізнішими міграціями
-      for (final m in RegExp(r'alter table public\.(\w+) add column if not exists ([a-z_]+)')
-          .allMatches(f.readAsStringSync())) {
-        out[m.group(1)!]?.add(m.group(2)!);
+      for (final a in RegExp(r'alter table public\.(\w+)\s+(add column[^;]*);').allMatches(f.readAsStringSync())) {
+        for (final c in RegExp(r'add column (?:if not exists )?([a-z_]+)').allMatches(a.group(2)!)) {
+          out[a.group(1)!]?.add(c.group(1)!);
+        }
       }
     }
     return out;

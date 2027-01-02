@@ -8,6 +8,7 @@ import 'package:apiary/screens/finance_screen.dart' show FinHistoryScreen;
 import 'package:apiary/screens/fin_stats_screen.dart';
 import 'package:apiary/ui/fin_style.dart' show uah;
 import 'package:apiary/ui/theme.dart';
+import 'package:apiary/tutorial/guided.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -113,8 +114,9 @@ void main() {
       }
     }
 
-    testWidgets('вкладка «Категорії»: витрати, вибір рядка й перехід до категорії', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
+
+    testWidgets('статистика словами: вердикт, найбільша стаття; дотик по ній - її місяці, ще дотик - операції', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 1800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final a = await repo.addFinCategory('Цукор', kFinExpense, icon: 'hair');
       final b = await repo.addFinCategory('Пальне', kFinExpense, icon: 'hair');
@@ -123,132 +125,16 @@ void main() {
       await repo.addFinOp(kind: kFinExpense, categoryId: b, amount: 100, date: now);
       await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: FinStatsScreen(repo: repo)));
       await settle(tester);
-      // відкривається на «Категорії» й «Результат»: збиток, рядки «Дохід» і «Витрати»
-      expect(find.text('Збиток'), findsOneWidget);
-      // під графіком - рядки категорій періоду (не порожній екран)
-      expect(
-          find.byWidgetPredicate(
-              (w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('cat-')),
-          findsWidgets);
-      // картка одразу розкрита в рядки «Дохід» і «Витрати»; тап її згортає
-      expect(find.byKey(const ValueKey('stat-kind-expense')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('stat-summary')));
+      expect(find.textContaining('Витрачено на', findRichText: true), findsWidgets);
+      expect(find.textContaining('«Цукор»', findRichText: true), findsWidgets);
+      await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'stat-expense'));
       await settle(tester);
-      expect(find.byKey(const ValueKey('stat-kind-expense')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('stat-summary')));
+      await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'stat-top'));
       await settle(tester);
-      expect(find.byKey(const ValueKey('stat-kind-expense')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('stat-kind-expense')));
-      await settle(tester);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('cats-total'))).data, '−${uah(400)}');
-      expect(find.text('75%'), findsOneWidget);
-      expect(find.byKey(const ValueKey('stat-picked')), findsNothing);
-      // перший дотик - лінія лише про категорію
-      await tester.tap(find.byKey(ValueKey('cats-row-$a')));
-      await settle(tester);
-      expect(find.byKey(const ValueKey('stat-picked')), findsOneWidget);
-      expect(find.byType(FinCategoryTrendScreen), findsNothing);
-      // другий - її операції за період; звідти кнопкою - динаміка за рік
-      await tester.tap(find.byKey(ValueKey('cats-row-$a')));
+      expect(find.byType(FinHistoryScreen), findsNothing);
+      await tester.tap(find.byWidgetPredicate((w) => w is TourTarget && w.name == 'stat-top-again'));
       await settle(tester);
       expect(find.byType(FinHistoryScreen), findsOneWidget);
-      expect(find.byKey(const ValueKey('ops-scope-summary')), findsOneWidget);
-      expect(find.byType(FinCategoryTrendScreen), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('ops-trend')));
-      await settle(tester);
-      expect(find.byType(FinCategoryTrendScreen), findsOneWidget);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('trend-total'))).data, '−${uah(300)}');
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('категорія за рік: точки, межі нормальності й порівняння двох місяців', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final c = await repo.addFinCategory('Цукор', kFinExpense, icon: 'hair');
-      final y = DateTime.now().year - 1;
-      for (var m = 1; m <= 12; m++) {
-        await repo.addFinOp(
-            kind: kFinExpense, categoryId: c, amount: m == 10 ? 5000 : 100, date: DateTime(y, m, 5));
-      }
-      await tester.pumpWidget(MaterialApp(
-          theme: buildAppTheme(),
-          home: FinCategoryTrendScreen(repo: repo, categoryId: c, kind: kFinExpense, year: y)));
-      await settle(tester);
-      expect(find.byKey(const ValueKey('fin-control-chart')), findsOneWidget);
-      expect(find.text('Звичайний діапазон'), findsWidgets);
-      expect(find.textContaining('Поза межами нормальності: жовтень'), findsOneWidget);
-      expect(find.byKey(const ValueKey('trend-compare')), findsNothing);
-      // торкаємося двох точок: вересня і жовтня
-      final tl = tester.getTopLeft(find.byKey(const ValueKey('fin-control-chart')));
-      final w = tester.getSize(find.byKey(const ValueKey('fin-control-chart'))).width;
-      Offset at(int i) => Offset(tl.dx + 40 + (w - 48) * (i + 0.5) / 12, tl.dy + 120);
-      await tester.tapAt(at(8));
-      await tester.pump();
-      await tester.tapAt(at(9));
-      await tester.pump();
-      expect(find.byKey(const ValueKey('trend-compare')), findsOneWidget);
-      expect(find.textContaining(uah(4900)), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('вкладка «Рахунки»: результат кожного рахунку й окремий рядок переказів', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 2200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final c1 = await repo.addFinCategory('Цукор', kFinExpense, icon: 'hair');
-      final bank = await repo.addFinAccount('Банк');
-      final cash = await repo.addFinAccount('Каса');
-      final now = DateTime.now();
-      await repo.addFinOp(kind: kFinExpense, categoryId: c1, amount: 200, date: now, accountId: bank);
-      await repo.addFinOp(kind: kFinExpense, categoryId: c1, amount: 50, date: now, accountId: cash);
-      await repo.addFinTransfer(fromId: bank, toId: cash, amount: 1000, date: now);
-      await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: FinStatsScreen(repo: repo)));
-      await settle(tester);
-      await tester.tap(find.descendant(
-          of: find.byKey(const ValueKey('stat-tabs')), matching: find.text('Рахунки')));
-      await settle(tester);
-      // результат: у кожного рахунку - підсумок зі знаком
-      expect(find.byKey(ValueKey('acc-$bank')), findsOneWidget);
-      expect(find.text('−${uah(200)}'), findsWidgets);
-      expect(find.text('−${uah(50)}'), findsWidgets);
-      // дотик лише розкриває список категорій рахунку (графік не змінюється);
-      // повторний дотик згортає
-      await tester.tap(find.byKey(ValueKey('acc-$bank')));
-      await settle(tester);
-      expect(find.text('Цукор'), findsWidgets);
-      expect(find.text('Усі операції'), findsOneWidget);
-      expect(find.byKey(const ValueKey('stat-picked')), findsNothing);
-      await tester.tap(find.byKey(ValueKey('acc-$bank')));
-      await settle(tester);
-      expect(find.text('Усі операції'), findsNothing);
-      await tester.ensureVisible(find.byKey(const ValueKey('acc-transfers')));
-      expect(find.textContaining(uah(1000)), findsWidgets);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('прибуток і збиток: червоний знак, період без «День»', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final e = await repo.addFinCategory('Цукор', kFinExpense, icon: 'hair');
-      final i = await repo.addFinCategory('Мед', kFinIncome);
-      final now = DateTime.now();
-      await repo.addFinOp(kind: kFinIncome, categoryId: i, amount: 900, date: now);
-      await repo.addFinOp(kind: kFinExpense, categoryId: e, amount: 300, date: now);
-      await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: FinStatsScreen(repo: repo)));
-      await settle(tester);
-      expect(find.text('Прибуток'), findsOneWidget);
-      expect(find.text('+${uah(600)}'), findsOneWidget);
-      expect(find.text('День'), findsNothing);
-      expect(find.text('Тиждень'), findsOneWidget);
-      expect(find.text('Підсумки'), findsNothing);
-      expect(find.byKey(const ValueKey('stat-mean')), findsOneWidget);
-      expect(find.byKey(const ValueKey('stat-limits')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('stat-kind-income')));
-      await settle(tester);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('cats-total'))).data, '+${uah(900)}');
-      // назад до результату
-      await tester.tap(find.byKey(const ValueKey('stat-back')));
-      await settle(tester);
-      expect(find.byKey(const ValueKey('stat-summary')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

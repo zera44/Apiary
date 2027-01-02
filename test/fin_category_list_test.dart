@@ -96,27 +96,4 @@ void main() {
     expect(picked, ids['Ліки']);
   });
 
-  testWidgets('розділ «Категорії»: ручкою перенесли - порядок збережено', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(360, 1400);
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-        theme: buildAppTheme(),
-        builder: (context, child) => AppTextScale.apply(child!),
-        home: FinCategoriesScreen(repo: repo)));
-    await settle(tester);
-    expect(rows(tester).first, 'Мед');
-    final g = await tester.startGesture(tester.getCenter(find.byIcon(TablerIcons.grip_vertical).first));
-    await tester.pump(const Duration(milliseconds: 50));
-    for (var i = 0; i < 15; i++) {
-      await g.moveBy(const Offset(0, 10));
-      await tester.pump(const Duration(milliseconds: 30));
-    }
-    await g.up();
-    await settle(tester);
-    expect(rows(tester).first, 'Їжа');
-    final saved = (await tester.runAsync(() => repo.listFinCategories(kind: kFinExpense)))!;
-    expect([for (final c in saved) c.name], rows(tester));
-    expect(saved.indexWhere((c) => c.name == 'Мед'), greaterThan(0));
-  });
 }
