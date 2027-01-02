@@ -116,7 +116,7 @@ class MapScreen extends StatefulWidget {
   /// null - урок «Перший вулик»: поставити вулик на карту.
   final String? inspectHive;
 
-  /// Урок із «Навчання» (пісочниця): пасічник веде за сценарієм [LessonController].
+  /// Урок (пісочниця): пасічник веде за сценарієм [LessonController].
   final LessonController? lesson;
 
   const MapScreen(
@@ -426,7 +426,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   bool get _lessonConfirm => widget.tutorial && selectMode && _lessonPlaced;
 
   /// Кнопки панелі нічого не роблять: крок уроку «Оглянути» або урок із
-  /// «Навчання» (у ньому з панелі - лише «Параметри»).
+  /// Урок (у ньому з панелі - лише «Що записувати»).
   bool get _panelLocked => _lessonInspect || widget.lesson != null;
 
   /// Огляд: «Оглянути» на панелі в медовому ободку.
@@ -1779,7 +1779,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   }
 
   // ---------------------------------------------------------------------
-  // урок із «Навчання»
+  // урок
   // ---------------------------------------------------------------------
 
   /// Вулик, з яким працює урок (його id - у даних уроку).
@@ -2735,7 +2735,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (!changed || !mounted) return;
     final fresh = await repo.getApiary(widget.apiary.id);
     if (fresh != null && mounted) setState(() => _apiaryName = fresh.name);
-    // урок: період обходу задано - далі основа Vulyk («Групи показників» пропонує «Навчання»)
+    // урок: період обходу задано - далі основа Vulyk
     if (widget.tutorial && _lesson == _Lesson.round && fresh?.visitPeriod != null && mounted) {
       _lessonPeriod = fresh!.visitPeriod;
       setState(() => _lesson = _Lesson.core);
@@ -2969,7 +2969,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                           : _panelLocked
                               ? () {}
                               : () => _panelGuard(_panelAppearance),
-                      // урок із «Навчання»: «Параметри» - лише на своєму кроці
+                      // урок: «Параметри» - лише на своєму кроці
                       onEditParams: _lessonInspect
                           ? () {}
                           : () {
@@ -3007,7 +3007,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             if (widget.tutorial)
               Positioned.fill(child: LessonGate(key: _gateKey, allow: _lessonAllows)),
             ..._lessonOverlay(),
-            // урок із «Навчання»: сяйво навколо вулика, «завіса» і пасічник
+            // урок: сяйво навколо вулика, «завіса» і пасічник
             ..._lessonPickGlow(),
             ..._lessonMenu(),
             if (widget.lesson != null)

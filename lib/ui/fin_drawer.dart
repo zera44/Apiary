@@ -23,7 +23,7 @@ abstract final class FinDrawer {
         FinSection.ops => FinHistoryScreen.thisMonth(repo: repo),
       };
 
-  /// Відкрити розділ Фінансів зі спільного екрана («Навчання», «Налаштування»…): Головна фінансів
+  /// Відкрити розділ Фінансів зі спільного екрана («Налаштування» тощо): Головна фінансів
   /// лежить під розділом (щоб «назад» ішло на Головну).
   static void openFrom(BuildContext context, Repository repo, FinSection target) {
     final nav = Navigator.of(context);

@@ -89,7 +89,7 @@ class CharacteristicsPanel extends StatefulWidget {
   /// Урок: ключ кнопки «Оглянути» (її дозволено натиснути).
   final Key? fillKey;
 
-  /// Урок із «Навчання»: «Параметри» - ціль уроку (медовий ободок).
+  /// Урок: «Що записувати» - ціль уроку (медовий ободок).
   final LessonController? lesson;
   final void Function(String parameterId)? onHistory;
 

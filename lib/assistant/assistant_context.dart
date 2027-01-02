@@ -102,7 +102,7 @@ ScreenContext? screenContextOf(Widget w) {
   if (w is HelpersScreen) return const ScreenContext('helpers', 'Помічники');
   if (w is BackupsScreen) return const ScreenContext('backups', 'Резервні копії');
   if (w is ReceiptScreen) return const ScreenContext('receipt', 'Чек');
-  if (w is TutorialScreen) return const ScreenContext('lessons', 'Навчання');
+  if (w is TutorialScreen) return const ScreenContext('lessons', 'Урок');
   if (w is FeedbackScreen || w is FeedbackChatScreen) {
     return const ScreenContext('feedback', 'Відгук');
   }

@@ -50,7 +50,7 @@ class NavDrawer extends StatefulWidget {
   final Repository repo;
   final NavSection current;
 
-  /// Меню відкрито на карті пасіки: «Мої пасіки» ведуть до списку, а «Навчання» лягає поверх карти.
+  /// Меню відкрито на карті пасіки: «Мої пасіки» ведуть до списку.
   final bool onMap;
 
   /// Поточний підрозділ Фінансів (лише для екранів Фінансів).
@@ -92,7 +92,7 @@ class _NavDrawerState extends State<NavDrawer> {
   NavSection get current => widget.current;
 
   /// Частина застосунку, чиї розділи показує меню: екрани складу, фінансів і пасік знають свою, спільні
-  /// («Навчання», «Налаштування») - ту, з якої відкриті. Урок - завжди в «Обходах».
+  /// («Налаштування», помічник) - ту, з якої відкриті. Урок - завжди в «Обходах».
   AppPart get _part => switch (current) {
         NavSection.stock => AppPart.stock,
         NavSection.finances => AppPart.fin,
@@ -448,7 +448,7 @@ class _NavDrawerState extends State<NavDrawer> {
                     },
                     onOther: () => setState(() => _open = null),
                   ),
-                  // урок: запас на висоту картки - «Навчання» прокручується над нею
+                  // урок: запас на висоту картки - останні рядки прокручуються над нею
                   if (widget.lessonOverlay)
                     ValueListenableBuilder<double>(
                       valueListenable: lessonBubbleTop,

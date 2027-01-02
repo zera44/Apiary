@@ -12,7 +12,7 @@ import 'guided.dart';
 import 'guided_lessons.dart';
 
 /// Вибір пігулки в знайомстві: `on` - пройти навчання, `off` - без навчання
-/// (див. [migrateBasicsMarks]). Уроки розділів самі не стартують - лише з «Навчання».
+/// (див. [migrateBasicsMarks]). Уроки розділів самі не стартують - лише з «?».
 const kTutorialModeKey = 'tutorial_mode';
 
 /// Навчання скинуто кнопкою в акаунті: знайомство треба пройти знову, хоч дані
@@ -130,7 +130,7 @@ Future<void> saveLessonProgress(Repository? real, String lessonId, int percent) 
 }
 
 /// Розділи меню, у яких є свій урок: розділ -> id уроку з [kGuidedLessons].
-/// «Навчання» уроку не має (це сам список уроків), «Історія» сховано.
+/// «Історія» сховано.
 const kSectionLessons = <String, String>{
   'apiaries': 'apiaries',
   'stock': 'stock',
@@ -234,7 +234,7 @@ Future<void> runGuidedLesson(
         onDone: () {
           real?.setMeta(lessonDoneKey(def.id), '1');
           if (def.id == 'feedback' && !closed) {
-            // «Напиши відгук» - одразу справжня розмова, а не назад у «Навчання»
+            // «Напиши відгук» - одразу справжня розмова
             closed = true;
             nav.popUntil(AppParts.isBase);
             unawaited(openFeedback(nav, real));

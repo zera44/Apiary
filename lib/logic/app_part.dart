@@ -47,7 +47,7 @@ abstract final class AppParts {
   /// Немає запису - людина ще не обирала (показати вибір).
   static const key = 'device_app_part';
 
-  /// Де людина зараз: за цим меню «Навчання», «Налаштувань» тощо показує розділи саме цієї частини.
+  /// Де людина зараз: за цим меню «Налаштувань» тощо показує розділи саме цієї частини.
   /// Веде [PartObserver].
   static final ValueNotifier<AppPart> current = ValueNotifier(AppPart.rounds);
 

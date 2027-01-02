@@ -82,7 +82,6 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                 const SizedBox(height: 8),
                 _row(1, tiles[1].$1, tiles[1].$2, tiles[1].$3),
                 const SizedBox(height: 8),
-                // «Модулі» - лише текст: подробиці в розділі «Навчання» → «Модулі»
                 _row(2, tiles[2].$1, tiles[2].$2, tiles[2].$3),
                 const SizedBox(height: 14),
                 Text(tr.introAppSlogan,

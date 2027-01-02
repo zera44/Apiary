@@ -6,7 +6,7 @@ import '../l10n/l10n.dart';
 import '../logic/cell_value.dart';
 import 'lesson.dart';
 
-/// Урок у плитках «Навчання».
+/// Урок у вікні «?».
 class LessonDef {
   final String id;
   final String title;
@@ -285,7 +285,7 @@ Future<Apiary> _templatesSetup(Repository repo, LessonController c) async {
 
 // ---------------------------------------------------------------------------
 
-/// Уроки в плитках «Навчання» (після «Базових понять»).
+/// Уроки на карті (після «Першого вулика»).
 List<LessonDef> get kLessons => [
   LessonDef(
     id: 'params',

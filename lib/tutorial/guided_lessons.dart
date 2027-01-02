@@ -325,7 +325,7 @@ class _RoundDemoState extends State<_RoundDemo> {
   Widget build(BuildContext context) => VoiceRoundScreen(repo: widget.repo, demo: _stage);
 }
 
-/// Уроки-екскурсії в плитках «Навчання» (після уроків з [kLessons]). Уроки модулів -
+/// Уроки-екскурсії (після уроків з [kLessons]). Уроки модулів -
 /// у порядку меню: Склад, Фінанси, QR-код, ШІ-помічник.
 List<GuidedLesson> get kGuidedLessons => [
       GuidedLesson(

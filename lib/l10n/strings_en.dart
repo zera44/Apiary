@@ -2566,7 +2566,7 @@ class AppStringsEn extends AppStrings {
   @override
   String modulesRemoveTitle(String a) => 'Remove “$a”?';
   @override
-  String get modulesRemoveText => 'The section disappears from the menu and its lesson from “Lessons”. Your records stay: add it again and everything is back.';
+  String get modulesRemoveText => 'The section disappears from the menu together with its lesson. Your records stay: add it again and everything is back.';
   @override
   String get fillLessonIntroA => 'An inspection takes 30 seconds. In «Queen», ';
   @override

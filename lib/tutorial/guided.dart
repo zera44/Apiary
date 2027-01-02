@@ -59,8 +59,8 @@ class GuideStep {
   /// Крок «спробуй»: ціль можна торкатися (змінити шрифт тощо), далі - кнопкою «Далі».
   final bool tryIt;
 
-  /// Останній крок: торкнутися цілі (напр., «Навчання» в меню) - урок пройдено
-  /// (100%); сама ціль поза уроком не спрацьовує - з уроку повертаємось у «Навчання».
+  /// Останній крок: торкнутися цілі - урок пройдено
+  /// (100%); сама ціль поза уроком не спрацьовує - з уроку повертаємось, звідки прийшли.
   final bool tapToFinish;
 
   const GuideStep.tap(this.target, this.text, {this.pic = LessonPic.smile})
@@ -515,7 +515,7 @@ class LessonField extends StatelessWidget {
   }
 }
 
-/// Урок-екскурсія з плиток «Навчання».
+/// Урок-екскурсія.
 class GuidedLesson {
   final String id;
   final String Function() title;
@@ -1069,7 +1069,7 @@ class GuideHostState extends State<GuideHost>
               ),
               Positioned.fill(child: LessonGate(allow: _allows)),
               // «торкнись, щоб завершити»: ворота дотик не пропускають, тож його ловимо
-              // над ними (сама ціль, напр. «Навчання» в меню, не спрацьовує)
+              // над ними (сама ціль не спрацьовує)
               if (s.tapToFinish)
                 Positioned.fill(
                   child: Listener(

@@ -2565,7 +2565,7 @@ class AppStringsUk extends AppStrings {
   @override
   String modulesRemoveTitle(String a) => 'Прибрати «$a»?';
   @override
-  String get modulesRemoveText => 'Розділ зникне з меню, а його урок - з «Навчання». Твої записи збережуться: додаси знову - усе на місці.';
+  String get modulesRemoveText => 'Розділ зникне з меню разом з уроком. Твої записи збережуться: додаси знову - усе на місці.';
   @override
   String get fillLessonIntroA => 'Огляд - це 30 секунд. У блоці «Матка» ';
   @override
