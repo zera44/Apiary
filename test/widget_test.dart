@@ -27,7 +27,6 @@ import 'package:apiary/screens/qr_generate_screen.dart';
 import 'package:apiary/services/qr_labels.dart';
 import 'package:apiary/screens/template_editor_screen.dart';
 import 'package:apiary/screens/templates_screen.dart';
-import 'package:apiary/tutorial/auto_lessons.dart' show basicsPercent;
 import 'package:apiary/ui/fill_values_dialog.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/ui/characteristics_panel.dart';

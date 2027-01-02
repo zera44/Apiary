@@ -4,7 +4,6 @@ import 'package:apiary/data/repository.dart';
 import 'package:apiary/logic/fin_analytics.dart';
 import 'package:apiary/screens/finance_screen.dart' show FinHistoryScreen;
 import 'package:apiary/screens/fin_stats_screen.dart';
-import 'package:apiary/ui/fin_style.dart' show uah;
 import 'package:apiary/ui/theme.dart';
 import 'package:apiary/tutorial/guided.dart';
 import 'package:flutter/material.dart';
