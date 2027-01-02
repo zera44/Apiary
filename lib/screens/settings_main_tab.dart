@@ -283,7 +283,7 @@ class _StartScreenSection extends StatefulWidget {
   const _StartScreenSection({required this.repo});
 
   static const icons = [
-    TablerIcons.home,
+    TablerIcons.history,
     TablerIcons.scan,
     TablerIcons.map,
     TablerIcons.package,

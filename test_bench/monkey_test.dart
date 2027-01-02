@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:apiary/logic/app_part.dart';
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/fin_accounts.dart';
 import 'package:apiary/data/finance.dart';
@@ -11,6 +12,7 @@ import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/ui/start_screen.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/foundation.dart';
@@ -20,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../test/widget_test.dart' show FakeAuth;
+import '../test/part_helper.dart';
 
 /// «МАВПА»: тисне навмання по всьому застосунку й уроках, як людина, що не читає підказок, - дотики, довгі
 /// дотики, гортання, системне «назад», випадковий текст у полях із відкритою клавіатурою. Ловить збої
@@ -257,6 +260,9 @@ void main() {
         final history = <String>[];
         final fresh = Platform.environment['FRESH'] == '1'; // щойно встановлено: знайомство, даних немає
         HomeScreen.autoIntro = fresh;
+        AppParts.ask = true; // перший вхід - вибір частини
+        AppParts.repo = repo;
+        AppStartScreen.opened = false;
         if (!fresh) {
           await seedData();
           await repo.setMeta('intro_done', '1');
@@ -292,21 +298,9 @@ void main() {
         builder: (_, child) => AppTextScale.apply(child!),
         home: TutorialScreen(realRepo: repo, openSandbox: sandbox)));
     await settle(tester, 6);
-    const secOf = {
-      'Мої пасіки': 'rounds', 'Базові поняття': 'rounds', 'Групи показників': 'rounds',
-      'Налаштування': 'settings', 'Шаблони': 'settings', 'Зворотний зв\'язок': 'settings',
-    };
-    final sec = secOf[title] ?? 'modules';
+    AppParts.current.value = partOfLesson(title);
+    await settle(tester, 2);
     final list = find.byType(Scrollable).first;
-    if (sec != 'rounds') {
-      final box = find.byKey(ValueKey('lessons-section-$sec'));
-      await tester.scrollUntilVisible(box, 120, scrollable: list);
-      final h = find.descendant(of: box, matching: find.byType(InkWell));
-      await tester.ensureVisible(h.first);
-      await settle(tester, 2);
-      await tester.tap(h.first);
-      await settle(tester, 3);
-    }
     if (find.text(title).evaluate().isEmpty) await tester.scrollUntilVisible(find.text(title), 120, scrollable: list);
     await tester.ensureVisible(find.text(title).last);
     await settle(tester, 2);

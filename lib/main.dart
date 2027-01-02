@@ -18,6 +18,7 @@ import 'screens/feedback_chat_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/notify_settings_screen.dart';
 import 'screens/splash_screen.dart';
+import 'logic/app_part.dart';
 import 'logic/modules.dart';
 import 'services/app_alive.dart';
 import 'services/auth.dart';
@@ -62,6 +63,7 @@ Future<void> _start() async {
     auth = await GoogleAuthService.open();
     await StockPhotos.init();
     await AppTextScale.load(repo); // шрифт - завжди найбільший
+    AppParts.repo = repo; // остання частина: Обходи, Склад чи Фінанси
     VoiceInputHost.repo = repo; // разова підказка «Можна не друкувати…»
     await LessonExitHint.load(repo); // підпис біля хрестика уроку - раз
     await L10n.load(repo); // мова інтерфейсу з налаштувань
@@ -146,6 +148,9 @@ class _ApiaryAppState extends State<ApiaryApp> {
   final _nav = GlobalKey<NavigatorState>();
   final _reminders = ReminderService.instance.openHiveRequest;
   StreamSubscription<Uri>? _links;
+
+  /// У якій частині (Обходи, Склад, Фінанси) людина зараз.
+  final _parts = PartObserver();
 
   @override
   void initState() {
@@ -253,7 +258,7 @@ class _ApiaryAppState extends State<ApiaryApp> {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // голосовий ввід (Vosk) над клавіатурою для всіх текстових полів
       // розмір шрифту з налаштувань - для всіх екранів
-      navigatorObservers: [AssistantContext.observer],
+      navigatorObservers: [AssistantContext.observer, _parts],
       builder: (context, child) => AppTextScale.apply(VoiceInputHost(
           child: AssistantHost(
               repo: widget.repo, navigator: _nav, child: child ?? const SizedBox()))),

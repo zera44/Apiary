@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:apiary/logic/app_part.dart';
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/icons/app_icons.dart';
@@ -18,6 +19,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import '../test/part_helper.dart';
 
 /// Аудит: на кожному кроці уроків-екскурсій - знімок і чи не лежить картка уроку
 /// чи «Завершити» на цілі кроку. SHOTS_OUT - куди класти знімки.
@@ -174,17 +176,8 @@ void main() {
                           .copyWith(fontFamily: 'Roboto'))),
               home: TutorialScreen(realRepo: repo, openSandbox: sandbox))));
       await settle(tester, 5);
-      final secOf = {'Мої пасіки': 'rounds', 'Налаштування': 'settings', 'Зворотний зв\'язок': 'settings'};
-      final sec = secOf[title] ?? 'modules';
-      if (sec != 'rounds') {
-        final header = find.descendant(of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
-        await tester.scrollUntilVisible(find.byKey(ValueKey('lessons-section-$sec')), 120,
-            scrollable: find.byType(Scrollable).first);
-        await tester.ensureVisible(header.first);
-        await settle(tester, 2);
-        await tester.tap(header.first);
-        await settle(tester, 2);
-      }
+      AppParts.current.value = partOfLesson(title); // уроки - лише своєї частини
+      await settle(tester, 2);
       if (find.text(title).evaluate().isEmpty) {
         await tester.scrollUntilVisible(find.text(title), 120, scrollable: find.byType(Scrollable).first);
       }

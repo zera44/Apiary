@@ -422,6 +422,15 @@ abstract class AppStrings {
   String get signInFailed;
   String get whatsNew;
   String get start;
+  String get startRound;
+  String get partRounds;
+  String get finTransfersMenu;
+  String get partRoundsDesc;
+  String get partStockDesc;
+  String get partFinDesc;
+  String get partChoiceTitle;
+  String get partChoiceHint;
+  String get qrTile;
   String get feedbackShort;
   String get dataOnlyHere;
   String get signInForSync;
@@ -746,7 +755,6 @@ abstract class AppStrings {
   String get finHome;
   String get finCategories;
   String get finOps;
-  String get finBackToApiary;
   String get finAccounts;
   String get finPickAccountHint;
   String get finChooseAccountHint;
@@ -1523,10 +1531,8 @@ abstract class AppStrings {
   String get basicsCoreA;
   String get basicsCoreB;
   String get basicsCoreC;
-  String get tutorialGroupBasics;
-  String get tutorialGroupSettings;
   String tutorialSectionCount(int done, int total);
-  String get tutorialGroupModules;
+  String get tutorialGroupCommon;
   String get tutorialAddModule;
   String get tutorialModulesNote;
   String assistantModuleOffer(String a);

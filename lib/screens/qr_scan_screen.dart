@@ -548,7 +548,8 @@ class _QrScanScreenState extends State<QrScanScreen> {
               padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
               child: SizedBox(
                 height: MediaQuery.sizeOf(ctx).height * 0.75,
-                child: Column(children: [
+                // боком із клавіатурою список гортається разом із пошуком
+                child: MinHeight(260, child: Column(children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Text(tr.bindWithoutLabel(left),
@@ -582,7 +583,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                       },
                     ),
                   ),
-                ]),
+                ])),
               ),
             );
           });

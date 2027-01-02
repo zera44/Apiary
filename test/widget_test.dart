@@ -123,7 +123,7 @@ void main() {
     await tester.tap(find.text('Увійти через Google'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1)); // перехід між екранами завершився
-    await tester.tap(find.text('Почати'));
+    await tester.tap(find.text('Почати обхід'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     // «Почати» відкриває останню/єдину пасіку — список через меню ☰
@@ -265,7 +265,7 @@ void main() {
     await pumpApp(tester, ApiaryApp(repo: repo, auth: auth));
     await settle(tester);
     // вхід обов'язковий: на заставці лише «Увійти через Google»
-    expect(find.text('Почати'), findsNothing);
+    expect(find.text('Почати обхід'), findsNothing);
     await tester.tap(find.text('Увійти через Google'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
@@ -275,8 +275,8 @@ void main() {
     // кружечка QR ліворуч немає; «Сканувати» - угорі праворуч, як на карті
     expect(find.byTooltip('Сканувати QR-код'), findsNothing);
     expect(find.byKey(const ValueKey('map-scan-hive')), Modules.has(AppModule.qr) ? findsOneWidget : findsNothing);
-    expect(find.text('Фінанси'), findsOneWidget);
-    expect(find.text('Відгук'), findsOneWidget);
+    expect(find.text('Фінанси'), findsOneWidget); // перемикач частин унизу
+    expect(find.text('Мої пасіки'), findsOneWidget);
     expect(find.text('Навчання'), findsOneWidget);
     expect(find.text('Склад'), findsOneWidget);
     expect(find.text('Що нового'), findsNothing); // тепер - дотик до логотипа
@@ -301,7 +301,7 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(HomeScreen), findsOneWidget);
-    await tester.tap(find.text('Почати'));
+    await tester.tap(find.text('Почати обхід'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     // єдина пасіка — одразу її карта; «назад» — на головний екран (не до списку)
@@ -312,7 +312,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(ApiaryListScreen), findsNothing);
     // список пасік — через меню ☰ на карті
-    await tester.tap(find.text('Почати'));
+    await tester.tap(find.text('Почати обхід'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     await listViaMenu(tester);
@@ -439,7 +439,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Дані лише на цьому пристрої'), findsOneWidget);
     // пасіки доступні й без входу
-    await tester.tap(find.text('Почати'));
+    await tester.tap(find.text('Почати обхід'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MapScreen), findsOneWidget);
@@ -1263,8 +1263,7 @@ void main() {
     // після першого уроку відкривається «Навчання» з усіма уроками
     expect(find.byType(TutorialScreen), findsOneWidget);
     expect(find.byKey(const ValueKey('lessons-section-rounds')), findsOneWidget);
-    expect(find.byKey(const ValueKey('lessons-section-settings')), findsOneWidget);
-    expect(find.byKey(const ValueKey('lessons-section-modules')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lessons-section-common'), skipOffstage: false), findsWidgets);
     // пасічник пропонує «Мої пасіки»: «Пізніше» прибирає картку
     expect(find.textContaining('можна додати ще свої пасіки'), findsOneWidget);
     expect(find.text('Почати'), findsNothing, reason: 'у пропозиції одна кнопка «Пізніше»');
@@ -1352,14 +1351,14 @@ void main() {
   testWidgets('меню: розділи вище розкритого лишаються, нижчі - в «Інших функціях»', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(wrap(NavDrawer(repo: repo, current: NavSection.stock)));
+    await tester.pumpWidget(wrap(NavDrawer(repo: repo, current: NavSection.apiaries)));
     await settle(tester);
     await tester.tap(find.text('QR-код'));
     await settle(tester);
-    for (final t in ['Мої пасіки', 'Склад', 'Фінанси', 'QR-код', 'Сканувати', 'Інші функції']) {
+    for (final t in ['Мої пасіки', 'QR-код', 'Сканувати', 'Інші функції']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    for (final t in ['Історія', 'ШІ-помічник', 'Навчання', 'Налаштування', 'Зворотний зв\'язок']) {
+    for (final t in ['Склад', 'Фінанси', 'Історія', 'ШІ-помічник', 'Навчання', 'Налаштування', 'Зворотний зв\'язок']) {
       expect(find.text(t), findsNothing, reason: t); // «Історія» сховано зовсім
     }
     // під «Іншими функціями» переліку схованого немає
@@ -1372,7 +1371,7 @@ void main() {
     await tester.tap(find.text('Налаштування'));
     await settle(tester);
     expect(find.text('Загальне'), findsOneWidget);
-    for (final t in ['Мої пасіки', 'Склад', 'Фінанси', 'QR-код', 'ШІ-помічник', 'Навчання']) {
+    for (final t in ['Мої пасіки', 'QR-код', 'ШІ-помічник', 'Навчання']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
     expect(find.textContaining('Зворотний зв'), findsNothing); // сховано в «Інших функціях»
@@ -1388,7 +1387,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('QR-код'));
     await settle(tester);
-    expect(find.text('Фінанси'), findsOneWidget);
+    expect(find.text('Фінанси'), findsNothing); // окрема частина застосунку
     expect(find.text('Історія'), findsNothing);
     expect(find.text('Генерувати'), findsOneWidget);
     expect(find.text('Навчання'), findsNothing);
@@ -1542,7 +1541,7 @@ void main() {
     }
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(HomeScreen), findsOneWidget); // «Головна» — головний екран
-    await tester.tap(find.text('Почати'));
+    await tester.tap(find.text('Почати обхід'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     // «Почати» — остання відкрита пасіка; список — через меню ☰
@@ -2314,7 +2313,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MapScreen), findsOneWidget); // під меню
     expect(find.byType(IgnorePointer), findsWidgets);
-    await tester.tap(find.text('Почати'));
+    await tester.tap(find.text('Почати обхід'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byTooltip('Меню'), findsWidgets);
@@ -2368,7 +2367,7 @@ void main() {
     expect(backdropId(tester), isNull);
 
     // відкрили другу пасіку й повернулись на головний - вона під меню
-    await tester.tap(find.text('Почати'));
+    await tester.tap(find.text('Почати обхід'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.descendant(
@@ -2383,7 +2382,7 @@ void main() {
     await tester.binding.handlePopRoute(); // список -> головний
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Почати'), findsOneWidget);
+    expect(find.text('Почати обхід'), findsOneWidget);
     expect(backdropId(tester), second);
     expect(backdropCells(tester), await elementIds(tester, second));
     // карта на фоні - лише видно: без перемикача режимів і зуму; пошта,
@@ -2464,7 +2463,7 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     // лишилось дві пасіки, остання відкрита зникла - під меню соти
-    expect(find.text('Почати'), findsOneWidget);
+    expect(find.text('Почати обхід'), findsOneWidget);
     expect(backdropId(tester), isNull);
     expect(tester.takeException(), isNull);
   });

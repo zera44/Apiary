@@ -42,8 +42,8 @@ void main() {
 
   test('новий користувач - лише ядро', () async {
     await Modules.load(repo);
-    expect(Modules.installed, isEmpty);
-    expect(await repo.getMeta(Modules.metaKey), '');
+    expect(Modules.installed, {AppModule.stock, AppModule.fin}); // частини застосунку
+    expect(await repo.getMeta(Modules.metaKey), 'stock,fin');
   });
 
   test('давній користувач (є пасіка) - усі модулі', () async {
@@ -56,6 +56,7 @@ void main() {
     await Modules.setAll(repo, {});
     await Modules.add(repo, AppModule.fin);
     expect(Modules.has(AppModule.fin), isTrue);
+    await repo.setMeta(Modules.partsKey, '1');
     await Modules.load(repo);
     expect(Modules.installed, {AppModule.fin});
     await Modules.remove(repo, AppModule.fin);

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:apiary/logic/app_part.dart';
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/repository.dart';
@@ -35,6 +36,7 @@ import 'package:apiary/ui/characteristics_panel.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'part_helper.dart';
 
 /// Уроки з «Навчання» (крок за кроком, як їх проходить людина) і нові дрібниці
 /// таблиці параметрів: перейменування тапом, перемикач «Застосувати до», свайп.
@@ -113,16 +115,12 @@ void main() {
     await settle(tester);
   }
 
-  /// «Навчання» - розділи-гармошки: розгортає той, де є плитка [title].
+  /// «Навчання» показує уроки своєї частини: перейти в ту, де є плитка [title].
   Future<void> openSectionWith(WidgetTester tester, String title) async {
-    for (final sec in ['rounds', 'settings', 'modules']) {
-      if (find.text(title).evaluate().isNotEmpty) return;
-      final header = find.descendant(
-          of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
-      // список міг бути прокручений до плитки попереднього уроку
-      await tester.ensureVisible(header.first);
-      await settle(tester, 2);
-      await tester.tap(header.first);
+    AppParts.current.value = partOfLesson(title);
+    await settle(tester, 2);
+    if (find.text(title).evaluate().isEmpty) {
+      await tester.scrollUntilVisible(find.text(title), 120, scrollable: find.byType(Scrollable).first);
       await settle(tester, 2);
     }
   }
@@ -158,36 +156,32 @@ void main() {
   Finder backArrow() =>
       find.byWidgetPredicate((w) => w is CircleIconButton && w.icon == 'back_arrow');
 
-  testWidgets('навчання: три розділи-гармошки, відкритий один, плитки без «скоро»', (tester) async {
+  testWidgets('навчання: уроки лише своєї частини й спільні', (tester) async {
     await phone(tester);
-    await openTutorial(tester);
     Finder inSection(String sec, String text) => find.descendant(
-        of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.text(text));
-    Future<void> toggle(String sec) async {
-      await tester.tap(find.descendant(
-              of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell))
-          .first);
-      await settle(tester, 2);
+        of: find.byKey(ValueKey('lessons-section-$sec'), skipOffstage: false),
+        matching: find.text(text, skipOffstage: false));
+    Future<void> check(AppPart p, String sec, List<String> own, List<String> not) async {
+      AppParts.current.value = p;
+      await tester.pumpWidget(const SizedBox());
+      await openTutorial(tester);
+      for (final t in own) {
+        expect(inSection(sec, t), findsWidgets, reason: '$p: $t');
+      }
+      for (final t in not) {
+        expect(find.text(t, skipOffstage: false), findsNothing, reason: '$p: $t');
+      }
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('lessons-section-common')), 120,
+          scrollable: find.byType(Scrollable).first);
+      for (final t in ['Налаштування', 'Зворотний зв\'язок']) {
+        expect(inSection('common', t), findsOneWidget, reason: '$p: $t');
+      }
     }
 
-    // спершу відкрито «Обходи», решта згорнуті
-    for (final t in ['Базові поняття', 'Мої пасіки']) {
-      expect(inSection('rounds', t), findsOneWidget, reason: t);
-    }
-    expect(inSection('rounds', 'Групи показників'), findsOneWidget);
-    expect(find.text('Шаблони'), findsNothing);
-    expect(find.text('Склад'), findsNothing);
-    await toggle('settings');
-    for (final t in ['Шаблони', 'Зворотний зв\'язок']) {
-      expect(inSection('settings', t), findsOneWidget, reason: t);
-    }
-    expect(find.text('Базові поняття'), findsNothing); // «Обходи» згорнулись
-    await toggle('modules');
-    for (final t in ['QR-код', 'Склад', 'Фінанси']) {
-      expect(inSection('modules', t), findsOneWidget, reason: t);
-    }
-    expect(find.text('Шаблони'), findsNothing);
-    expect(find.text('Історія'), findsNothing); // розділ «Історія» сховано
+    await check(AppPart.rounds, 'rounds', ['Базові поняття', 'Мої пасіки', 'Групи показників', 'Шаблони', 'QR-код'],
+        ['Склад', 'Фінанси', 'Статистика']);
+    await check(AppPart.stock, 'stock', ['Склад'], ['Базові поняття', 'Фінанси', 'QR-код']);
+    await check(AppPart.fin, 'fin', ['Фінанси', 'Статистика'], ['Базові поняття', 'Склад', 'Шаблони']);
     expect(find.text('скоро'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -471,13 +465,6 @@ void main() {
       (tester) async {
     await phone(tester);
     await openTutorial(tester);
-    // заголовок розділу «Налаштування» збігається з назвою уроку - спершу розгорнути розділ
-    final header = find.descendant(
-        of: find.byKey(const ValueKey('lessons-section-settings')), matching: find.byType(InkWell));
-    await tester.ensureVisible(header.first);
-    await settle(tester, 2);
-    await tester.tap(header.first);
-    await settle(tester, 2);
     await startGuided(tester, 'Налаштування');
     // урок починається в «Моїх пасіках»
     expect(find.byType(ApiaryListScreen), findsOneWidget);
@@ -1163,14 +1150,6 @@ void main() {
     testWidgets('урок «$title»: «Назад» - рівно на одну дію на кожному кроці', (tester) async {
       await phone(tester);
       await openTutorial(tester);
-      if (title == 'Налаштування') {
-        final header = find.descendant(
-            of: find.byKey(const ValueKey('lessons-section-settings')), matching: find.byType(InkWell));
-        await tester.ensureVisible(header.first);
-        await settle(tester, 2);
-        await tester.tap(header.first);
-        await settle(tester, 2);
-      }
       await startGuided(tester, title);
       final steps = tester.widget<GuideHost>(find.byType(GuideHost)).steps;
       String card() => [

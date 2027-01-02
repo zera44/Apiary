@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../data/fin_accounts.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
@@ -218,6 +220,7 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
   Widget build(BuildContext context) => Scaffold(
         key: _scaffoldKey,
         drawer: NavDrawer(repo: widget.repo, current: NavSection.finances, finSection: FinSection.accounts),
+        bottomNavigationBar: PartBar(repo: widget.repo, part: AppPart.fin),
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [

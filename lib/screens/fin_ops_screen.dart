@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../data/fin_accounts.dart';
 import '../data/finance.dart';
 import '../data/repository.dart';
@@ -627,6 +629,8 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: NavDrawer(repo: repo, current: NavSection.finances, finSection: FinSection.ops),
+      // операції однієї категорії чи рахунку - екран углиб: перемикача частин там немає
+      bottomNavigationBar: _scoped ? null : PartBar(repo: repo, part: AppPart.fin),
       body: SafeArea(
         child: Stack(children: [
           ScreenColumn(children: [

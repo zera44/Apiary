@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:apiary/logic/app_part.dart';
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/fin_accounts.dart';
@@ -49,6 +50,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../test/widget_test.dart' show FakeAuth;
+import '../test/part_helper.dart';
 
 /// ЗНІМКИ ЕКРАНІВ УРОКІВ ІЗ ПОЛЯМИ: найбільший шрифт, без клавіатури й з нею
 /// (клавіатуру дорисовує tool/lesson_inputs_shots.py сірим прямокутником знизу).
@@ -220,15 +222,12 @@ void main() {
     await settle(tester);
   }
 
+  /// «Навчання» показує уроки своєї частини: перейти в ту, де є плитка [title].
   Future<void> openSectionWith(WidgetTester tester, String title) async {
-    for (final sec in ['rounds', 'settings', 'modules']) {
-      if (find.text(title).evaluate().isNotEmpty) return;
-      final header = find.descendant(of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
-      await tester.scrollUntilVisible(find.byKey(ValueKey('lessons-section-$sec')), 120,
-          scrollable: find.byType(Scrollable).first);
-      await tester.ensureVisible(header.first);
-      await settle(tester, 2);
-      await tester.tap(header.first);
+    AppParts.current.value = partOfLesson(title);
+    await settle(tester, 2);
+    if (find.text(title).evaluate().isEmpty) {
+      await tester.scrollUntilVisible(find.text(title), 120, scrollable: find.byType(Scrollable).first);
       await settle(tester, 2);
     }
   }
@@ -725,14 +724,7 @@ void main() {
       await phone(tester);
       await openTutorial(tester);
       // «Налаштування» - і назва розділу «Навчання», і назва уроку: спершу розгорнути розділ
-      final header = find.descendant(
-          of: find.byKey(const ValueKey('lessons-section-settings')), matching: find.byType(InkWell));
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('lessons-section-settings')), 120,
-          scrollable: find.byType(Scrollable).first);
-      await tester.ensureVisible(header.first);
-      await settle(tester, 2);
-      await tester.tap(header.first);
-      await settle(tester, 2);
+      await openSectionWith(tester, 'Налаштування');
       await tester.ensureVisible(find.text('Налаштування').last);
       await tester.tap(find.text('Налаштування').last);
       await settle(tester, 12);

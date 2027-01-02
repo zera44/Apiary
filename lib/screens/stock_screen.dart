@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
@@ -487,7 +489,12 @@ class _StockScreenState extends State<StockScreen> {
         ? all
         : [for (final it in all) if (it.name.toLowerCase().contains(_query)) it];
     return Scaffold(
-      drawer: NavDrawer(repo: widget.repo, current: NavSection.stock),
+      drawer: NavDrawer(
+          repo: widget.repo,
+          current: NavSection.stock,
+          stockOp: _op,
+          onStockOp: (op) => setState(() => _op = op)),
+      bottomNavigationBar: PartBar(repo: repo, part: AppPart.stock),
       body: SafeArea(
         child: Stack(children: [
           // урок «Склад»: перший крок підсвічує весь екран складу

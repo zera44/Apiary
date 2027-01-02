@@ -150,11 +150,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get startScreenSection => 'Початковий екран';
   @override
-  String get startScreenHint => 'Що відкривається одразу після запуску. «Назад» - на початкову сторінку.';
+  String get startScreenHint => 'Що відкривається одразу після запуску: остання частина - та, де був минулого разу.';
   @override
   String get startScreenChange => 'Змінити початковий екран';
   @override
-  List<String> get startScreenLevels => const ['Початкова сторінка', 'Сканер вулика', 'Моя пасіка', 'Склад', 'Фінанси'];
+  List<String> get startScreenLevels => const ['Остання частина', 'Сканер вулика', 'Моя пасіка', 'Склад', 'Фінанси'];
   @override
   String get inviteLinkButton => 'Створити посилання-запрошення';
   @override
@@ -860,13 +860,13 @@ class AppStringsUk extends AppStrings {
   @override
   String get introTileVisitsText => 'Відмічай обходи й записуй усе необхідне про вулик.';
   @override
-  String get introTileModules => 'Модулі';
+  String get introTileModules => 'Склад і фінанси';
   @override
   String get introAppSlogan => 'Мінімум дотиків - максимум користі.';
   @override
   String get introTitle => 'Знайомство';
   @override
-  String get introAppModulesLead => 'Хочеш більше можливостей - додай модулі. Детально в розділі навчання «Модулі».';
+  String get introAppModulesLead => 'Окремі частини застосунку: перемикай їх унизу екрана. Непотрібне сховаєш у налаштуваннях.';
   @override
   String get navMenu => 'Меню навігації';
   @override
@@ -885,6 +885,24 @@ class AppStringsUk extends AppStrings {
   String get whatsNew => 'Що нового';
   @override
   String get start => 'Почати';
+  @override
+  String get startRound => 'Почати обхід';
+  @override
+  String get finTransfersMenu => 'Перекази';
+  @override
+  String get partRounds => 'Обходи';
+  @override
+  String get partRoundsDesc => 'Карта пасіки, огляди вуликів, QR-коди';
+  @override
+  String get partStockDesc => 'Що є, що докупити, прихід і списання';
+  @override
+  String get partFinDesc => 'Витрати, дохід, рахунки, чеки';
+  @override
+  String get partChoiceTitle => 'Що робимо сьогодні?';
+  @override
+  String get partChoiceHint => 'Перейти в іншу частину можна будь-коли - унизу екрана';
+  @override
+  String get qrTile => 'QR-коди';
   @override
   String get feedbackShort => 'Відгук';
   @override
@@ -1583,8 +1601,6 @@ class AppStringsUk extends AppStrings {
   String get finCategories => 'Категорії';
   @override
   String get finOps => 'Операції';
-  @override
-  String get finBackToApiary => 'Назад до пасіки';
   @override
   String get finAccounts => 'Рахунки';
   @override
@@ -3072,7 +3088,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get settingsSecModules => 'Модулі';
   @override
-  String get modulesCoreNote => 'Завжди є: карта пасіки, обходи, записи про вулик. Модуль додається один раз і далі працює без інтернету.';
+  String get modulesCoreNote => 'Завжди є: карта пасіки, обходи, записи про вулик. Склад і Фінанси - окремі частини: прибереш - зникнуть із перемикача внизу.';
   @override
   String get moduleDescStock => 'Залишки, приходи й видачі, нагадування докупити.';
   @override
@@ -3188,17 +3204,13 @@ class AppStringsUk extends AppStrings {
   @override
   String get basicsCoreC => ': карта, вулики й огляди. Решту додаси, коли знадобиться.';
   @override
-  String get tutorialGroupBasics => 'Обходи';
-  @override
-  String get tutorialGroupSettings => 'Налаштування';
-  @override
   String tutorialSectionCount(int done, int total) => '$done з $total';
   @override
-  String get tutorialGroupModules => 'Модулі';
+  String get tutorialGroupCommon => 'Загальне';
   @override
   String get tutorialAddModule => 'Додати модуль';
   @override
-  String get tutorialModulesNote => 'Тут лише уроки встановлених модулів. Додаси модуль - з\'явиться і його урок.';
+  String get tutorialModulesNote => 'Додаси модуль - з\'явиться і його урок.';
   @override
   String assistantModuleOffer(String a) => 'Для цього є модуль «$a». Додати його? Відкрий Налаштування → Модулі.';
 }

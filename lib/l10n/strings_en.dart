@@ -151,11 +151,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get startScreenSection => 'Start screen';
   @override
-  String get startScreenHint => 'What opens right after launch. Back leads to the home page.';
+  String get startScreenHint => 'What opens right after launch: last section is the one you used last time.';
   @override
   String get startScreenChange => 'Change start screen';
   @override
-  List<String> get startScreenLevels => const ['Home page', 'Hive scanner', 'My apiary', 'Stock', 'Finances'];
+  List<String> get startScreenLevels => const ['Last section', 'Hive scanner', 'My apiary', 'Stock', 'Finances'];
   @override
   String get inviteLinkButton => 'Create an invite link';
   @override
@@ -857,13 +857,13 @@ class AppStringsEn extends AppStrings {
   @override
   String get introTileVisitsText => 'Log inspections and write down everything you need about a hive.';
   @override
-  String get introTileModules => 'Modules';
+  String get introTileModules => 'Stock and finances';
   @override
   String get introAppSlogan => 'Fewest taps - most value.';
   @override
   String get introTitle => 'Getting started';
   @override
-  String get introAppModulesLead => 'Want more features - add modules. Details in the "Modules" tutorial section.';
+  String get introAppModulesLead => 'Separate parts of the app: switch between them at the bottom of the screen. Hide what you do not need in settings.';
   @override
   String get navMenu => 'Navigation menu';
   @override
@@ -882,6 +882,24 @@ class AppStringsEn extends AppStrings {
   String get whatsNew => 'What\'s new';
   @override
   String get start => 'Start';
+  @override
+  String get startRound => 'Start inspecting';
+  @override
+  String get finTransfersMenu => 'Transfers';
+  @override
+  String get partRounds => 'Hives';
+  @override
+  String get partRoundsDesc => 'Apiary map, hive inspections, QR codes';
+  @override
+  String get partStockDesc => 'What you have, what to buy, receipts and write-offs';
+  @override
+  String get partFinDesc => 'Expenses, income, accounts, receipts';
+  @override
+  String get partChoiceTitle => 'What are we doing today?';
+  @override
+  String get partChoiceHint => 'You can switch at any time - at the bottom of the screen';
+  @override
+  String get qrTile => 'QR codes';
   @override
   String get feedbackShort => 'Feedback';
   @override
@@ -1579,8 +1597,6 @@ class AppStringsEn extends AppStrings {
   String get finCategories => 'Categories';
   @override
   String get finOps => 'Operations';
-  @override
-  String get finBackToApiary => 'Back to the apiary';
   @override
   String get finAccounts => 'Accounts';
   @override
@@ -3070,7 +3086,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get settingsSecModules => 'Modules';
   @override
-  String get modulesCoreNote => 'Always here: the apiary map, inspections, hive records. A module is added once and then works offline.';
+  String get modulesCoreNote => 'Always here: the apiary map, inspections, hive records. Stock and Finances are separate parts: remove one and it leaves the switcher at the bottom.';
   @override
   String get moduleDescStock => 'Stock levels, receipts and issues, reminders to restock.';
   @override
@@ -3186,17 +3202,13 @@ class AppStringsEn extends AppStrings {
   @override
   String get basicsCoreC => ': the map, hives and inspections. Add the rest when you need it.';
   @override
-  String get tutorialGroupBasics => 'Inspections';
-  @override
-  String get tutorialGroupSettings => 'Settings';
-  @override
   String tutorialSectionCount(int done, int total) => '$done of $total';
   @override
-  String get tutorialGroupModules => 'Modules';
+  String get tutorialGroupCommon => 'General';
   @override
   String get tutorialAddModule => 'Add a module';
   @override
-  String get tutorialModulesNote => 'Only lessons for installed modules are here. Add a module and its lesson appears.';
+  String get tutorialModulesNote => 'Add a module and its lesson appears.';
   @override
   String assistantModuleOffer(String a) => 'There is a module “$a” for this. Want to add it? Open Settings → Modules.';
 }

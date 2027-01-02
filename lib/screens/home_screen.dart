@@ -34,10 +34,10 @@ import 'map_screen.dart';
 import 'settings_screen.dart';
 import 'splash_screen.dart';
 import 'telegram_login_screen.dart';
-import 'fin_add_screen.dart';
-import 'finance_screen.dart';
-import 'stock_screen.dart';
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../ui/pill_choice.dart';
+import '../ui/qr_actions.dart';
 import '../ui/scan_hive_button.dart';
 import '../ui/text_scale.dart';
 import '../tutorial/auto_lessons.dart';
@@ -87,6 +87,9 @@ Future<void> openStart(NavigatorState nav, Repository repo, {bool instant = fals
       await repo.setMeta(kIntroReplayKey, null);
     }
     if (learn) return; // урок уже відкрито замість сторінки вибору
+    final p = await AppParts.askFirst(nav, repo);
+    if (!nav.mounted) return;
+    if (p != null && p != AppPart.rounds) return AppParts.open(nav, repo, p, instant: true);
   }
   final a = await repo.startApiary();
   if (!nav.mounted) return;
@@ -160,7 +163,11 @@ class _HomeScreenState extends State<HomeScreen> {
     InviteLink.pending.addListener(_joinPending);
     WidgetsBinding.instance.addPostFrameCallback((_) => _joinPending());
     // початковий екран з налаштувань - поверх головної («назад» - на неї)
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openStartScreen());
+    // (і лише тоді «Що нового» - інакше воно лягло б під неї)
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _openStartScreen();
+      if (mounted) await WhatsNewScreen.maybeShow(context, repo);
+    });
     // перший вхід: знайомство починається одразу
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoIntro());
   }
@@ -181,26 +188,29 @@ class _HomeScreenState extends State<HomeScreen> {
     if (AppStartScreen.opened) return;
     AppStartScreen.opened = true;
     final s = await AppStartScreen.load(repo);
-    if (s == StartScreen.home || !mounted) return;
-    if (Server.choice.value != null ||
+    if (!mounted ||
+        Server.choice.value != null ||
         InviteLink.pending.value != null ||
         ReminderService.instance.openHiveRequest.value != null ||
         ReminderService.instance.openFeedbackRequest.value) {
       return;
     }
     final nav = Navigator.of(context);
-    void push(Widget w) => nav.push(MaterialPageRoute(builder: (_) => w));
     switch (s) {
       case StartScreen.home:
-        break;
+        // там, де були востаннє; ще не обирали - вибір (новачок спершу проходить знайомство)
+        if (await introPending(repo) || !nav.mounted) return;
+        final p = await AppParts.askFirst(nav, repo) ?? await AppParts.last(repo);
+        if (!nav.mounted || p == null || p == AppPart.rounds || !AppParts.visible.contains(p)) return;
+        AppParts.open(nav, repo, p, instant: true);
       case StartScreen.scanner:
-        if (Modules.has(AppModule.qr)) await AppDrawer.openHiveByQr(nav, repo);
+        if (Modules.has(AppModule.qr)) unawaited(AppDrawer.openHiveByQr(nav, repo));
       case StartScreen.apiary:
-        await openStart(nav, repo);
+        unawaited(openStart(nav, repo));
       case StartScreen.stock:
-        if (Modules.has(AppModule.stock)) push(StockScreen(repo: repo));
+        if (Modules.has(AppModule.stock)) AppParts.open(nav, repo, AppPart.stock);
       case StartScreen.finances:
-        if (Modules.has(AppModule.fin)) push(FinanceScreen(repo: repo));
+        if (Modules.has(AppModule.fin)) AppParts.open(nav, repo, AppPart.fin);
     }
   }
 
@@ -323,6 +333,31 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  /// Плитка «QR-коди»: ті самі дії, що в меню під «QR-кодом».
+  Future<void> _qrMenu(BuildContext context) async {
+    final actions = qrActions(context, repo);
+    final pick = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.popupBg,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            for (final (i, a) in actions.indexed)
+              ListTile(
+                key: ValueKey('home-qr-$i'),
+                leading: Icon(a.icon, color: AppColors.create, size: 26),
+                title: Text(a.label, style: TextStyle(color: AppColors.text, fontSize: 16)),
+                onTap: () => Navigator.pop(ctx, i),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (pick != null && mounted) actions[pick].onTap();
+  }
+
   /// Гість входить пізніше: дані на пристрої лишаються, на головному
   /// екрані - лист «Вхід виконано».
   Future<void> _signIn(BuildContext context) async {
@@ -385,7 +420,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final start = ValueListenableBuilder<bool>(
       valueListenable: _learnOffer,
       builder: (context, offer, _) => PillButton(
-        text: tr.start,
+        text: tr.startRound,
         bg: offer ? AppColors.neutralBtn : AppColors.accent,
         fg: offer ? AppColors.text : Colors.white,
         width: double.infinity,
@@ -398,31 +433,31 @@ class _HomeScreenState extends State<HomeScreen> {
     final tiles = ValueListenableBuilder<Set<AppModule>>(
       valueListenable: Modules.notifier,
       builder: (context, mods, _) => _TileRows(compact: compact, tiles: [
-      if (mods.contains(AppModule.fin))
+      // лише «Обходи»: склад і фінанси - окремі частини (перемикач унизу)
       _Tile(
           row: compact,
-          icon: Icon(TablerIcons.wallet, size: 30, color: AppColors.text),
-          label: tr.finances,
-          onTap: () => push(FinanceScreen(repo: repo)),
-          // швидка витрата: після збереження лишаємось у фінансах, а не на головному
-          onLongPress: () async {
-            final msg = await nav.push<String>(
-                MaterialPageRoute(builder: (_) => FinAddScreen(repo: repo)));
-            if (msg == null || !context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: SnackText(msg)));
-            nav.push(MaterialPageRoute(builder: (_) => FinanceScreen(repo: repo)));
-          }),
-      if (mods.contains(AppModule.stock))
+          icon: AppIcon('apiaries', size: 28, color: AppColors.text),
+          label: tr.myApiaries,
+          onTap: () => push(ApiaryListScreen(repo: repo))),
+      if (mods.contains(AppModule.qr))
       _Tile(
           row: compact,
-          icon: AppIcon('box', size: 28, color: AppColors.text),
-          label: tr.stock,
-          onTap: () => push(StockScreen(repo: repo))),
+          icon: AppIcon('qr', size: 28, color: AppColors.text),
+          label: tr.qrTile,
+          onTap: () => _qrMenu(context)),
+      if (mods.contains(AppModule.ai))
+      _Tile(
+          row: compact,
+          icon: Icon(TablerIcons.robot, size: 30, color: AppColors.text),
+          label: tr.aiAssistant,
+          onTap: () => unawaited(AssistantChatScreen.open(nav, repo))),
       _Tile(
           row: compact,
           icon: Icon(TablerIcons.school, size: 30, color: AppColors.text),
           label: tr.tutorial,
           onTap: () => push(TutorialScreen(realRepo: repo))),
+      // парне число плиток; відгук завжди є в меню
+      if (mods.contains(AppModule.qr) != mods.contains(AppModule.ai))
       _Tile(
           row: compact,
           icon: AppIcon('feedback', size: 28, color: AppColors.text),
@@ -507,6 +542,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ])),
     ]);
     return Scaffold(
+      bottomNavigationBar: PartBar(repo: repo, part: AppPart.rounds),
       body: SafeArea(
         // на весь екран: усі шари - Positioned (інакше Stack стискається до нуля)
         child: Stack(fit: StackFit.expand, children: [
@@ -586,7 +622,6 @@ class _HomeScreenState extends State<HomeScreen> {
               child: ScanHiveButton(due: _scanDue, onTap: () => AppDrawer.openHiveByQr(nav, repo)),
             ),
           const Positioned.fill(child: ScreenFrame()),
-          _StartupPrompts(repo: repo),
         ]),
       ),
     );
@@ -638,11 +673,9 @@ class _Tile extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  /// Утримання - швидка дія розділу (напр., «Фінанси» - одразу нова витрата).
-  final VoidCallback? onLongPress;
   /// Компактно (головний без прокрутки на великому шрифті): значок поруч із назвою.
   final bool row;
-  const _Tile({required this.icon, required this.label, required this.onTap, this.onLongPress, this.row = false});
+  const _Tile({required this.icon, required this.label, required this.onTap, this.row = false});
   static const labelStyle = TextStyle(fontSize: 12);
 
   /// Значок поруч із назвою вміщується в половину рядка (інакше - значок над назвою).
@@ -661,7 +694,6 @@ class _Tile extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: onTap,
-              onLongPress: onLongPress,
               child: row && _fitsRow(context)
                   ? Container(
                       constraints: const BoxConstraints(minHeight: 54),
@@ -1026,8 +1058,7 @@ class _AdvisorState extends State<_Advisor> {
         if (_low.isNotEmpty && Modules.has(AppModule.stock))
           (
             text: tr.timeToBuy(_low.join(', ')),
-            action: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => StockScreen(repo: widget.repo))),
+            action: () => AppParts.open(Navigator.of(context), widget.repo, AppPart.stock),
           ),
         // телефон боком: на картку місця немає - рядком
         if (_learn && widget.compact) (text: tr.learnOffer, action: _openLearn),
@@ -1143,29 +1174,6 @@ class _AdvisorState extends State<_Advisor> {
     ]);
   }
 }
-
-class _StartupPrompts extends StatefulWidget {
-  final Repository repo;
-  const _StartupPrompts({required this.repo});
-  @override
-  State<_StartupPrompts> createState() => _StartupPromptsState();
-}
-
-class _StartupPromptsState extends State<_StartupPrompts> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      // підказки головного екрана немає: новачка зустрічає пасічник із вибором
-      await WhatsNewScreen.maybeShow(context, widget.repo);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
-}
-
 
 /// Дотик: [child] коротко стискається й пружно повертається (пульс), потім
 /// [onTap]. Повторні дотики під час пульсу ігноруються (не відкриє двічі).
