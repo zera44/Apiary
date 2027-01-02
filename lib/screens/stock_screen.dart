@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
@@ -487,7 +489,12 @@ class _StockScreenState extends State<StockScreen> {
         ? all
         : [for (final it in all) if (it.name.toLowerCase().contains(_query)) it];
     return Scaffold(
-      drawer: NavDrawer(repo: widget.repo, current: NavSection.stock),
+      drawer: NavDrawer(
+          repo: widget.repo,
+          current: NavSection.stock,
+          stockOp: _op,
+          onStockOp: (op) => setState(() => _op = op)),
+      bottomNavigationBar: PartBar(repo: repo, part: AppPart.stock),
       body: SafeArea(
         child: Stack(children: [
           // урок «Склад»: перший крок підсвічує весь екран складу
@@ -506,7 +513,9 @@ class _StockScreenState extends State<StockScreen> {
                 _tab(tr.stocktake, StockOp.inventory),
               ]),
             ),
-            if (_op == StockOp.receive && (all?.length ?? 0) > 5) _searchBar(),
+            // на обох вкладках: інакше вписане в «Приході» далі відбирало б позиції й у «Переобліку», а
+            // поля вже не видно
+            if ((all?.length ?? 0) > 5 || _query.isNotEmpty) _searchBar(),
             Expanded(
               child: TabSwipe(
               index: _op == StockOp.inventory ? 1 : 0,
@@ -926,6 +935,7 @@ class _ItemDialogState extends State<_ItemDialog> {
       final path = await StockPhotos.pick(camera: camera);
       if (path == null || !mounted) return;
       if (_fresh != null) await StockPhotos.remove(_fresh);
+      if (!mounted) return;
       setState(() {
         _photo = path;
         _fresh = path;
@@ -999,10 +1009,12 @@ class _ItemDialogState extends State<_ItemDialog> {
     final rest = [for (final u in kStockUnits) if (!_quick.contains(u)) u];
     final v = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tr.unit, style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -1012,7 +1024,7 @@ class _ItemDialogState extends State<_ItemDialog> {
                     child: _chipFor(ctx, stockUnit(u), u)),
               SizedBox(height: 48, child: _chipFor(ctx, tr.unitOther, '')),
             ]),
-          ]),
+          ])),
         ),
       ),
     );
@@ -1102,8 +1114,29 @@ class _ItemDialogState extends State<_ItemDialog> {
   @override
   Widget build(BuildContext context) {
     final edit = widget.item != null;
+    // телефон боком: назва вікна й кнопки гортаються разом з полями - окремо вони не вміщались
+    final low = MediaQuery.sizeOf(context).height < 480;
+    final title = Text(edit ? tr.stockItem : tr.stockItemNew);
+    final actions = [
+      if (edit)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: PillButton(
+            text: tr.delete,
+            bg: AppColors.danger,
+            width: double.infinity,
+            onPressed: () => Navigator.pop(
+                context, _ItemResult(widget.item!.name, widget.item!.unit, null, delete: true)),
+          ),
+        ),
+      _buttons([
+        TourTarget('lesson-cancel',
+            child: PillButton(text: tr.cancel, bg: AppColors.neutralBtn, fg: AppColors.text, onPressed: _cancel)),
+        TourRing('stock-item-save', radius: 14, child: PillButton(text: tr.save, bg: AppColors.accent, onPressed: _save)),
+      ]),
+    ];
     return AlertDialog(
-      title: Text(edit ? tr.stockItem : tr.stockItemNew),
+      title: low ? null : title,
       scrollable: false,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       content: SizedBox(
@@ -1112,6 +1145,10 @@ class _ItemDialogState extends State<_ItemDialog> {
           // відступ зверху — щоб підпис поля «Назва» не обрізався краєм прокрутки
           padding: const EdgeInsets.only(top: 10, bottom: 4),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (low) ...[
+              DefaultTextStyle(style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w700), child: title),
+              const SizedBox(height: 10),
+            ],
             // підпис «Назва» - над полем (як «Одиниця виміру» нижче): ободок уроку його не закриває
             Text(_nameWrong ? tr.lessonEnterIt(tr.lessonStockItem) : tr.name,
                 style: TextStyle(color: _nameWrong ? AppColors.danger : AppColors.textMuted, fontSize: 13)),
@@ -1122,6 +1159,7 @@ class _ItemDialogState extends State<_ItemDialog> {
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               style: TextStyle(color: AppColors.text),
+              decoration: InputDecoration(hintText: _inLesson ? tr.lessonTypeHere : null),
               onChanged: _nameChanged,
               onSubmitted: (_) {
                 if (_inLesson) setState(() => _nameWrong = !_nameDone);
@@ -1217,26 +1255,11 @@ class _ItemDialogState extends State<_ItemDialog> {
               const SizedBox(height: 10),
               Text(_error!, style: TextStyle(color: AppColors.danger, fontSize: 13)),
             ],
+            if (low) ...[const SizedBox(height: 14), ...actions],
           ]),
         ),
       ),
-      actions: [
-        if (edit)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: PillButton(
-              text: tr.delete,
-              bg: AppColors.danger,
-              width: double.infinity,
-              onPressed: () => Navigator.pop(
-                  context, _ItemResult(widget.item!.name, widget.item!.unit, null, delete: true)),
-            ),
-          ),
-        _buttons([
-          PillButton(text: tr.cancel, bg: AppColors.neutralBtn, fg: AppColors.text, onPressed: _cancel),
-          TourRing('stock-item-save', radius: 14, child: PillButton(text: tr.save, bg: AppColors.accent, onPressed: _save)),
-        ]),
-      ],
+      actions: low ? null : actions,
     );
   }
 }
@@ -1561,11 +1584,12 @@ class _MoveDialogState extends State<_MoveDialog> {
       ),
       actions: [
         _buttons([
-          PillButton(
-              text: tr.cancel,
-              bg: AppColors.neutralBtn,
-              fg: AppColors.text,
-              onPressed: () => Navigator.pop(context)),
+          TourTarget('lesson-cancel',
+              child: PillButton(
+                  text: tr.cancel,
+                  bg: AppColors.neutralBtn,
+                  fg: AppColors.text,
+                  onPressed: () => Navigator.pop(context))),
           // урок «Склад» підсвічує «Списати» прямо у вікні
           TourRing('stock-move-save', radius: 14, child: PillButton(text: button, bg: color, onPressed: _save)),
         ]),

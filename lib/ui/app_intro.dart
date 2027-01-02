@@ -41,7 +41,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
     final tiles = [
       (TablerIcons.map_pin, tr.introTileMap, tr.introTileMapText),
       (TablerIcons.clipboard_check, tr.introTileVisits, tr.introTileVisitsText),
-      (TablerIcons.puzzle, tr.introTileModules, tr.introAppModulesLead),
+      (TablerIcons.wallet, tr.introTileModules, tr.introAppModulesLead),
     ];
     return Scaffold(
       body: SafeArea(

@@ -125,6 +125,7 @@ class _FinCategoryScreenState extends State<FinCategoryScreen> {
           ScreenColumn(children: [
             TopBar(
                 title: _editing ? tr.category : tr.categoryNew,
+                decorateBack: (w) => TourTarget('lesson-cancel', child: w),
                 onBack: () => Navigator.pop(context)),
             Expanded(
               child: LessonCalmScroll(child: ListView(padding: const EdgeInsets.only(bottom: 12), children: [
@@ -144,7 +145,7 @@ class _FinCategoryScreenState extends State<FinCategoryScreen> {
                           autofocus: _inLesson && !widget.lessonFilled,
                           style: TextStyle(color: AppColors.text, fontSize: 16),
                           textCapitalization: TextCapitalization.sentences,
-                          decoration: InputDecoration(labelText: label),
+                          decoration: InputDecoration(labelText: label, hintText: label == null ? tr.lessonTypeHere : null),
                           onChanged: _nameTyped,
                           onSubmitted: (_) {
                             if (_inLesson) setState(() => _nameWrong = !_nameDone);

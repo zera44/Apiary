@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../ui/fin_drawer.dart';
+import '../ui/nav_drawer.dart';
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../data/fin_accounts.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
@@ -22,7 +26,11 @@ import '../ui/whole_words.dart';
 /// кошик - видалити переказ.
 class FinTransfersScreen extends StatefulWidget {
   final Repository repo;
-  const FinTransfersScreen({super.key, required this.repo});
+
+  /// Відкрито з меню «Фінансів» - головний екран підрозділу (плашка меню, перемикач частин), а не
+  /// історія поверх «Рахунків» зі стрілкою «назад».
+  final bool section;
+  const FinTransfersScreen({super.key, required this.repo, this.section = false});
 
   @override
   State<FinTransfersScreen> createState() => _FinTransfersScreenState();
@@ -85,10 +93,16 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+        drawer: widget.section
+            ? NavDrawer(repo: widget.repo, current: NavSection.finances, finSection: FinSection.transfers)
+            : null,
+        bottomNavigationBar: widget.section ? PartBar(repo: widget.repo, part: AppPart.fin) : null,
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [
-              TopBar(title: tr.finTransfers, onBack: () => Navigator.pop(context)),
+              widget.section
+                  ? NavTopBar(title: tr.finTransfersMenu)
+                  : TopBar(title: tr.finTransfers, onBack: () => Navigator.pop(context)),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 IconButton(
                     tooltip: tr.earlier,
@@ -278,7 +292,11 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
     // свіжі курси НБУ, якщо є інтернет
     await widget.repo.refreshFinRates();
     final fresh = await widget.repo.finRates();
-    if (mounted) setState(() => _rates = fresh);
+    if (!mounted) return;
+    setState(() {
+      _rates = fresh;
+      _autoTo(); // суму вже вписали, а курсу ще не було
+    });
   }
 
   /// Найповніший вигляд, що вміщується в [height] без прокрутки (нічого не ховається наполовину).
@@ -422,7 +440,7 @@ class _FinTransferScreenState extends State<FinTransferScreen> {
   String get _dateText {
     final now = DateTime.now();
     if (_sameDay(_date, now)) return tr.today;
-    if (_sameDay(_date, now.subtract(const Duration(days: 1)))) return tr.yesterday;
+    if (_sameDay(_date, daysAgo(now, 1))) return tr.yesterday;
     return _date.year == now.year ? finDay(_date) : formatDdMmYyyy(_date);
   }
 

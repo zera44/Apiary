@@ -98,10 +98,10 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(ApiaryApp(repo: repo, auth: FakeAuth(configured: false)));
     await settle(tester);
-    expect(find.text('Почати'), findsOneWidget);
+    expect(find.text('Почати обхід'), findsOneWidget);
 
     // Налаштування поверх головного екрана
-    Navigator.of(tester.element(find.text('Почати')))
+    Navigator.of(tester.element(find.text('Почати обхід')))
         .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(repo: repo)));
     await settle(tester);
     expect(find.text('🇺🇦'), findsOneWidget);
@@ -123,11 +123,11 @@ void main() {
     // головний екран під ними теж перебудувався
     Navigator.of(tester.element(find.byType(SettingsScreen))).pop();
     await settle(tester);
-    expect(find.text('Start'), findsOneWidget);
-    expect(find.text('Почати'), findsNothing);
+    expect(find.text('Start inspecting'), findsOneWidget);
+    expect(find.text('Почати обхід'), findsNothing);
 
     // і назад українською
-    Navigator.of(tester.element(find.text('Start')))
+    Navigator.of(tester.element(find.text('Start inspecting')))
         .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(repo: repo)));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('language-change')));

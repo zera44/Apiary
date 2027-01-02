@@ -6,14 +6,14 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../assistant/assistant_chat_screen.dart';
 import '../data/repository.dart';
+import '../logic/app_part.dart';
 import '../logic/modules.dart';
 import '../l10n/l10n.dart';
 import '../screens/apiary_list_screen.dart';
 import '../screens/feedback_chat_screen.dart';
-import '../screens/finance_screen.dart';
 import '../screens/history_hub_screen.dart';
 import '../screens/settings_screen.dart';
-import '../screens/stock_screen.dart';
+import '../screens/stock_screen.dart' show StockOp;
 import '../screens/tutorial_screen.dart';
 import '../tutorial/guided.dart';
 import '../tutorial/lesson.dart' show kLessonReserve;
@@ -41,15 +41,19 @@ enum NavSection {
 }
 
 /// Спільне меню головних екранів (плашка «≡ назва ⌄» замість стрілки «назад»):
-/// той самий вигляд, що в Фінансів, поточний розділ підсвічено. Фінанси й QR-код
-/// мають ще й своє меню з розділами. «Назад» - системною кнопкою телефона.
+/// у кожної частини застосунку ([AppPart]) - свої розділи: «Обходи» - пасіки й QR-код, «Склад» - склад і
+/// переоблік, «Фінанси» - одразу всі підрозділи; далі спільні (помічник, навчання, налаштування, зв'язок).
+/// Поточний розділ підсвічено. «Назад» - системною кнопкою телефона.
 class NavDrawer extends StatefulWidget {
   final Repository repo;
   final NavSection current;
 
-  /// Поточний підрозділ Фінансів (лише для екранів Фінансів): «Фінанси» в меню
-  /// розкриваються списком підрозділів, а розділи нижче ховаються.
+  /// Поточний підрозділ Фінансів (лише для екранів Фінансів).
   final FinSection? finSection;
+
+  /// Поточна вкладка «Складу» й перехід на іншу (екран складу сам міняє вміст).
+  final StockOp? stockOp;
+  final ValueChanged<StockOp>? onStockOp;
 
   /// Поточний розділ «Налаштувань» і вибір іншого (екран Налаштувань сам міняє вміст).
   final SettingsPart? settingsPart;
@@ -67,6 +71,8 @@ class NavDrawer extends StatefulWidget {
     required this.repo,
     required this.current,
     this.finSection,
+    this.stockOp,
+    this.onStockOp,
     this.settingsPart,
     this.onSettingsPart,
     this.lessonOverlay = false,
@@ -80,12 +86,22 @@ class NavDrawer extends StatefulWidget {
 class _NavDrawerState extends State<NavDrawer> {
   Repository get repo => widget.repo;
   NavSection get current => widget.current;
-  /// Розкритий розділ із підрозділами (Фінанси, Налаштування, QR-код) або null -
+
+  /// Частина застосунку, чиї розділи показує меню: екрани складу, фінансів і пасік знають свою, спільні
+  /// («Навчання», «Налаштування») - ту, з якої відкриті. Урок - завжди в «Обходах».
+  AppPart get _part => switch (current) {
+        NavSection.stock => AppPart.stock,
+        NavSection.finances => AppPart.fin,
+        NavSection.apiaries || NavSection.qr || NavSection.history => AppPart.rounds,
+        _ => widget.lessonOverlay || context.findAncestorStateOfType<GuideHostState>() != null
+            ? AppPart.rounds
+            : AppParts.current.value,
+      };
+
+  /// Розкритий розділ із підрозділами (Налаштування, QR-код) або null -
   /// тоді видно всі розділи. Коли щось розкрито, решта ховається за рядком
   /// «Інші функції».
-  late NavSection? _open = widget.finSection != null
-      ? NavSection.finances
-      : widget.settingsPart != null || widget.lessonOverlay
+  late NavSection? _open = widget.settingsPart != null || widget.lessonOverlay
       ? NavSection.settings
       : widget.current == NavSection.qr
       ? NavSection.qr
@@ -135,8 +151,7 @@ class _NavDrawerState extends State<NavDrawer> {
   }
 
   void _go(BuildContext context, NavSection target) {
-    if (target == NavSection.finances ||
-        target == NavSection.qr ||
+    if (target == NavSection.qr ||
         target == NavSection.settings) {
       // розділ із підрозділами: розкрити (решта ховається) або згорнути
       setState(() => _open = _open == target ? null : target);
@@ -149,21 +164,15 @@ class _NavDrawerState extends State<NavDrawer> {
       return;
     }
     if (target == current) return;
-    // розділи лежать просто над головним екраном і замінюють один одного
-    nav.popUntil((r) => r.isFirst);
+    // розділи лежать просто над головним екраном своєї частини і замінюють один одного
+    nav.popUntil(target == NavSection.apiaries ? (r) => r.isFirst : AppParts.isBase);
     switch (target) {
       case NavSection.apiaries:
         nav.push(
           MaterialPageRoute<void>(builder: (_) => ApiaryListScreen(repo: repo)),
         );
-      case NavSection.stock:
-        nav.push(
-          MaterialPageRoute<void>(builder: (_) => StockScreen(repo: repo)),
-        );
-      case NavSection.finances:
-        nav.push(
-          MaterialPageRoute<void>(builder: (_) => FinanceScreen(repo: repo)),
-        );
+      case NavSection.stock || NavSection.finances:
+        break; // свої рядки меню ([_stockRow], [_finRow])
       case NavSection.history:
         // пасік може ще не бути - історія відкривається й без звіту по пасіці
         unawaited(
@@ -198,37 +207,6 @@ class _NavDrawerState extends State<NavDrawer> {
 
   @override
   Widget build(BuildContext context) {
-    Widget sub(FinSection s, IconData icon, String label) {
-      final on = s == widget.finSection;
-      final color = on ? AppColors.text : AppColors.textMuted;
-      // ціль уроку «Фінанси»: підрозділ меню
-      return TourTarget('nav-fin-${s.name}', child: Padding(
-        padding: const EdgeInsets.fromLTRB(40, 2, 12, 2),
-        child: Material(
-          color: on ? AppColors.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          child: ListTile(
-            dense: true,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            leading: Icon(icon, color: color, size: 24),
-            title: Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 16,
-                fontWeight: on ? FontWeight.w700 : FontWeight.w400,
-              ),
-            ),
-            onTap: () => widget.finSection != null
-                ? FinDrawer.goSection(context, repo, widget.finSection!, s)
-                : FinDrawer.openFrom(context, repo, s),
-          ),
-        ),
-      ));
-    }
-
     Widget actionSub(NavAction a) => Padding(
       padding: const EdgeInsets.fromLTRB(40, 2, 12, 2),
       child: ListTile(
@@ -282,7 +260,7 @@ class _NavDrawerState extends State<NavDrawer> {
                 return;
               }
               // з іншого екрана: відкрити Налаштування одразу на цьому розділі
-              nav.popUntil((r) => r.isFirst);
+              nav.popUntil(AppParts.isBase);
               nav.push(MaterialPageRoute<void>(
                   builder: (_) => SettingsScreen(repo: repo, part: p)));
             },
@@ -291,8 +269,7 @@ class _NavDrawerState extends State<NavDrawer> {
       )));
     }
 
-    Widget item(NavSection s, String label, {String? icon, IconData? data}) {
-      final on = s == current;
+    Widget row(String label, {required bool on, required VoidCallback onTap, String? icon, IconData? data, Widget? trailing}) {
       final color = on ? AppColors.create : AppColors.text;
       return Container(
         decoration: BoxDecoration(
@@ -320,33 +297,45 @@ class _NavDrawerState extends State<NavDrawer> {
                 fontWeight: on ? FontWeight.w700 : FontWeight.w400,
               ),
             ),
-            trailing: s == NavSection.finances
-                ? Icon(
-                    _open == NavSection.finances
-                        ? TablerIcons.chevron_up
-                        : TablerIcons.chevron_down,
-                    color: color,
-                  )
-                : s == NavSection.settings
-                ? Icon(
-                    _open == NavSection.settings
-                        ? TablerIcons.chevron_up
-                        : TablerIcons.chevron_down,
-                    color: color,
-                  )
-                : s == NavSection.qr
-                ? Icon(
-                    _open == NavSection.qr
-                        ? TablerIcons.chevron_up
-                        : TablerIcons.chevron_down,
-                    color: color,
-                  )
-                : null,
-            onTap: () => _go(context, s),
+            trailing: trailing,
+            onTap: onTap,
           ),
         ),
       );
     }
+
+    Widget item(NavSection s, String label, {String? icon, IconData? data}) => row(label,
+        on: s == current,
+        icon: icon,
+        data: data,
+        trailing: s == NavSection.settings || s == NavSection.qr
+            ? Icon(_open == s ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                color: s == current ? AppColors.create : AppColors.text)
+            : null,
+        onTap: () => _go(context, s));
+
+    // «Склад»: його вкладки - рядками меню
+    NavRow stockRow(StockOp op, String label, {String? icon, IconData? data}) => (
+          key: 'stock-${op.name}',
+          widget: TourTarget('nav-stock-${op.name}', child: row(label,
+              on: current == NavSection.stock && widget.stockOp == op, icon: icon, data: data, onTap: () {
+            final nav = Navigator.of(context);
+            nav.pop(); // закрити меню
+            if (widget.onStockOp != null) return widget.onStockOp!(op);
+            AppParts.open(nav, repo, AppPart.stock, stockOp: op);
+          })),
+        );
+
+    // «Фінанси»: підрозділи одразу рядками меню (ціль уроку - nav-fin-…)
+    NavRow finRow(FinSection s, IconData icon, String label) => (
+          key: 'fin-${s.name}',
+          widget: TourTarget('nav-fin-${s.name}', child: row(label,
+              on: s == widget.finSection,
+              data: icon,
+              onTap: () => widget.finSection != null
+                  ? FinDrawer.goSection(context, repo, widget.finSection!, s)
+                  : FinDrawer.openFrom(context, repo, s))),
+        );
 
     final open = _open;
 
@@ -378,19 +367,30 @@ class _NavDrawerState extends State<NavDrawer> {
                 children: [
                   ...navWithOther(
                     open: switch (open) {
-                      NavSection.finances => 'fin',
                       NavSection.qr => 'qr',
                       NavSection.settings => 'set',
                       _ => null,
                     },
                     items: [
-                      (key: 'apiaries', widget: item(NavSection.apiaries, tr.myApiaries, icon: 'apiaries')),
-                      if (Modules.has(AppModule.stock))
-                      (key: 'stock', widget: item(NavSection.stock, tr.stock, icon: 'box')),
-                      if (Modules.has(AppModule.fin))
-                      (key: 'fin', widget: item(NavSection.finances, tr.finances, data: TablerIcons.wallet)),
-                      if (Modules.has(AppModule.qr))
-                      (key: 'qr', widget: item(NavSection.qr, tr.qrCode, icon: 'qr')),
+                      ...switch (_part) {
+                        AppPart.rounds => [
+                            (key: 'apiaries', widget: item(NavSection.apiaries, tr.myApiaries, icon: 'apiaries')),
+                            if (Modules.has(AppModule.qr))
+                              (key: 'qr', widget: item(NavSection.qr, tr.qrCode, icon: 'qr')),
+                          ],
+                        AppPart.stock => [
+                            stockRow(StockOp.receive, tr.stock, icon: 'box'),
+                            stockRow(StockOp.inventory, tr.stocktake, data: TablerIcons.clipboard_check),
+                          ],
+                        AppPart.fin => [
+                            finRow(FinSection.home, TablerIcons.chart_donut, tr.finHome),
+                            finRow(FinSection.accounts, TablerIcons.building_bank, tr.finAccounts),
+                            finRow(FinSection.stats, TablerIcons.chart_bar, tr.finStats),
+                            finRow(FinSection.transfers, TablerIcons.arrows_exchange, tr.finTransfersMenu),
+                            finRow(FinSection.categories, TablerIcons.category, tr.finCategories),
+                            finRow(FinSection.ops, TablerIcons.receipt, tr.finOps),
+                          ],
+                      },
                       if (Modules.has(AppModule.ai))
                       (key: 'ai', widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
                       (key: 'tutorial', widget: TourTarget('nav-tutorial', child: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school))),
@@ -398,13 +398,6 @@ class _NavDrawerState extends State<NavDrawer> {
                       (key: 'feedback', widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
                     ],
                     subs: switch (open) {
-                      NavSection.finances => [
-                          sub(FinSection.home, TablerIcons.chart_donut, tr.finHome),
-                          sub(FinSection.accounts, TablerIcons.building_bank, tr.finAccounts),
-                          sub(FinSection.stats, TablerIcons.chart_bar, tr.finStats),
-                          sub(FinSection.categories, TablerIcons.list, tr.finCategories),
-                          sub(FinSection.ops, TablerIcons.receipt, tr.finOps),
-                        ],
                       NavSection.qr => [for (final a in qrActions(context, repo)) actionSub(a)],
                       NavSection.settings => [for (final p in SettingsPart.visible) setSub(p)],
                       _ => const <Widget>[],

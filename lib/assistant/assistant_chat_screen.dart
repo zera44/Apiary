@@ -388,7 +388,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
     try {
       await u.undo();
       widget.queue.noteUndone(u.label);
-      setState(() => _undone.add(c.id));
+      if (mounted) setState(() => _undone.add(c.id));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: SnackText('$e', kind: SnackKind.error)));
     }
@@ -514,7 +514,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
       );
       _say(tr.assistantVoiceReady);
     } catch (e) {
-      _say('$e');
+      if (!isVoiceDownloadCancelled(e)) _say(voiceDownloadError(e));
     } finally {
       if (mounted) setState(() => _download = null);
     }
@@ -548,10 +548,13 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
-        child: Column(
+        child: LayoutBuilder(builder: (context, box) {
+          _lines = chatInputLines(context, box.maxHeight, 4);
+          _low = box.maxHeight < 280;
+          return MinHeight(300, child: Column(
           children: [
             _header(),
-            if (!widget.queue.model.isRemote)
+            if (!widget.queue.model.isRemote && !_low)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: CapsuleLabel(tr.assistantDemo),
@@ -601,7 +604,8 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
             _contextBar(),
             _inputBar(),
           ],
-        ),
+        ));
+        }),
       ),
     );
   }
@@ -1206,6 +1210,10 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
     );
   }
 
+  /// Скільки рядків може зайняти поле; [_low] - екран зовсім низький (клавіатура на невисокому телефоні).
+  int _lines = 4;
+  bool _low = false;
+
   Widget _inputBar() => Container(
     color: AppColors.panel,
     padding: const EdgeInsets.fromLTRB(12, 8, 8, 6),
@@ -1221,14 +1229,14 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
                 controller: _input,
                 focusNode: _inputFocus,
                 minLines: 1,
-                maxLines: 4,
+                maxLines: _lines,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _send(),
                 style: TextStyle(color: AppColors.text, fontSize: 16),
                 decoration: InputDecoration(
                   hintText: tr.assistantHint,
                   hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
-                  hintMaxLines: 3,
+                  hintMaxLines: _lines.clamp(1, 3),
                   suffixIcon: ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _input,
                     builder: (_, v, _) => v.text.trim().isEmpty || _listening
@@ -1266,10 +1274,13 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        Align(
-            alignment: Alignment.centerLeft,
-            child: TourTarget('assistant-chooser', child: _chooserChip())),
+        // невисокий екран із клавіатурою: місце - полю, плашка вернеться разом з усім екраном
+        if (!_low) ...[
+          const SizedBox(height: 6),
+          Align(
+              alignment: Alignment.centerLeft,
+              child: TourTarget('assistant-chooser', child: _chooserChip())),
+        ],
       ],
     ),
   );

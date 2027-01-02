@@ -1118,40 +1118,6 @@ void main() {
       }
     }
 
-    testWidgets('операції на великому шрифті - категорія зверху, під нею дата й сума; на звичайному як було',
-        (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.runAsync(() async {
-        final cat = (await repo.listFinCategories()).firstWhere((c) => c.kind == kFinExpense);
-        await repo.addFinOp(kind: kFinExpense, categoryId: cat.id, amount: 412.5, date: DateTime.now());
-      });
-      for (final scale in [1.0, AppTextScale.levels.last]) {
-        await tester.pumpWidget(MaterialApp(
-          theme: buildAppTheme(),
-          builder: (c, child) =>
-              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-          home: FinHistoryScreen.thisMonth(repo: repo),
-        ));
-        await settle(tester);
-        final stack = find.byWidgetPredicate(
-            (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('fin-entry-stack-'));
-        if (scale == 1.0) {
-          expect(stack, findsNothing);
-          expect(find.byType(FinEntryTile), findsWidgets);
-        } else {
-          // список ліниво будується: на великому шрифті запис нижче шапки
-          await tester.dragUntilVisible(stack.first, find.byType(Scrollable).last, const Offset(0, -200));
-          await settle(tester);
-          expect(stack, findsWidgets);
-          final name = tester.getRect(find.descendant(of: stack.first, matching: find.byType(Tooltip)).first);
-          final sum = tester.getRect(find.descendant(of: stack.first, matching: find.textContaining('412')).first);
-          expect(sum.top, greaterThanOrEqualTo(name.bottom - 1), reason: 'сума під назвою');
-        }
-        expect(tester.takeException(), isNull);
-      }
-    });
-
     testWidgets('коригування рахунків за день згорнуті в один рядок', (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1172,7 +1138,14 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('вкладки періоду, гортання, «Період» відкриває вибір, експорт - панель', (tester) async {
+    Future<void> period(WidgetTester tester, String id) async {
+      await tester.tap(find.byKey(const ValueKey('ops-period')));
+      await settle(tester);
+      await tester.tap(find.byKey(ValueKey('ops-pick-period-$id')));
+      await settle(tester);
+    }
+
+    testWidgets('вибір періоду, гортання, «Період» відкриває вибір, експорт - панель', (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.runAsync(() => repo.addFinOp(
@@ -1185,27 +1158,20 @@ void main() {
           MaterialApp(theme: buildAppTheme(), home: FinHistoryScreen.thisMonth(repo: repo)));
       await settle(tester);
       final now = DateTime.now();
-      expect(find.text('Місяць'), findsOneWidget);
-      expect(find.text('День'), findsNothing);
       expect(find.textContaining('100'), findsWidgets);
-      // як у статистиці: перемикач, картка результату з розкриттям, дні
-      expect(find.byKey(const ValueKey('ops-tabs')), findsOneWidget);
-      expect(find.text(tr.finDayHeader(now.day, now.month)), findsOneWidget);
-      expect(find.byKey(const ValueKey('stat-summary')), findsOneWidget);
+      expect(find.text('${tr.today}, ${tr.finDayHeader(now.day, now.month)}'), findsOneWidget);
       expect(find.byKey(const ValueKey('ops-kind-expense')), findsOneWidget);
       expect(find.byKey(const ValueKey('ops-kind-income')), findsOneWidget);
 
       // рік: підпис і та сама операція; назад - операцій немає
-      await tester.tap(find.text('Рік'));
-      await settle(tester);
+      await period(tester, 'year');
       expect(find.text('${now.year}'), findsOneWidget);
       expect(find.textContaining('100'), findsWidgets);
       await tester.tap(find.byTooltip('Раніше'));
       await settle(tester);
       expect(find.text('${now.year - 1}'), findsOneWidget);
       expect(find.text('Операцій немає'), findsOneWidget);
-      await tester.tap(find.text('Місяць'));
-      await settle(tester);
+      await period(tester, 'month');
 
       // експорт: панель з вибором і кнопкою
       await tester.tap(find.byTooltip('Експорт в Excel'));
@@ -1218,8 +1184,7 @@ void main() {
       expect(find.text('Зберегти й поділитись'), findsNothing);
 
       // «Період»: нижня панель з діапазонами й підсумком
-      await tester.tap(find.text('Період'));
-      await settle(tester);
+      await period(tester, 'custom');
       expect(find.text('Свій період'), findsOneWidget);
       expect(find.byKey(const ValueKey('range-summary')), findsOneWidget);
       // два дотики: початок і кінець

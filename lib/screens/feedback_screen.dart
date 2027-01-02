@@ -119,6 +119,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             widget.repo == null
                 ? TopBar(title: tr.feedbackTitle, onBack: () => Navigator.pop(context))
                 : NavTopBar(title: tr.feedbackTitle),
+            // усе гортається: з клавіатурою на невисокому телефоні пояснення, поле й кнопка не вміщуються
+            Expanded(child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: Text(
@@ -129,11 +131,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             ),
             // поле не на весь екран: до 260 заввишки, «Надіслати» - одразу під ним
             // (і в уроці картка пасічника не лягає на поле)
-            Flexible(
-              child: Padding(
+            Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 260),
+                child: SizedBox(
+                  height: (box.maxHeight - 200).clamp(110.0, 260.0),
                   child: TourTarget('feedback-input', child: TextField(
                   controller: _ctrl,
                   autofocus: true,
@@ -151,7 +152,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   },
                 )),
                 ),
-              ),
             ),
             if (_error != null)
               Padding(
@@ -171,7 +171,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             ),
             // урок: поле нижче, «Надіслати» - над карткою пасічника (на малому
             // екрані запас стискається разом із полем, без переповнення)
-            const Flexible(flex: 2, child: LessonSlack()),
+            const LessonSlack(),
+            ])))),
           ]),
           const Positioned.fill(child: ScreenFrame()),
         ]),

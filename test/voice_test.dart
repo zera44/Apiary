@@ -1,7 +1,16 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/logic/spoken_numbers.dart';
+import 'package:apiary/services/voice_input.dart';
 import 'package:apiary/ui/voice_input_bar.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:vosk_flutter/vosk_flutter.dart';
 
 void main() {
@@ -94,5 +103,99 @@ void main() {
     expect(a(true, true), isFalse);
     expect(a(false, false), isTrue); // звичайна робота, навчання не проходили
     expect(a(false, true), isFalse); // «Базові» пройдено - не показуємо
+  });
+
+  group('завантаження моделі голосу', () {
+    final data = Uint8List.fromList([for (var i = 0; i < 300000; i++) i % 251]);
+    final sha = '${sha256.convert(data)}';
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('voice'));
+    tearDown(() => dir.deleteSync(recursive: true));
+    File part() => File('${dir.path}/$kVoskModelName.zip.part');
+
+    Future<File> get(http.Client c, {bool Function()? cancelled}) =>
+        fetchVoiceModel(c, dir, onProgress: (_) {}, cancelled: cancelled ?? () => false, sha: sha);
+
+    test('з початку', () async {
+      final f = await get(MockClient((_) async => http.Response.bytes(data, 200)));
+      expect(f.readAsBytesSync(), data);
+      expect(part().existsSync(), isFalse);
+    });
+    test('перерване докачується з того ж місця', () async {
+      part().writeAsBytesSync(data.sublist(0, 100000));
+      String? range;
+      final f = await get(MockClient((r) async {
+        range = r.headers['Range'];
+        return http.Response.bytes(data.sublist(100000), 206);
+      }));
+      expect(range, 'bytes=100000-');
+      expect(f.readAsBytesSync(), data);
+    });
+    test('сервер не вміє докачувати - з початку, а не дописано вдруге', () async {
+      part().writeAsBytesSync(data.sublist(0, 100000));
+      final f = await get(MockClient((_) async => http.Response.bytes(data, 200)));
+      expect(f.readAsBytesSync(), data);
+    });
+    test('усе вже докачано (416)', () async {
+      part().writeAsBytesSync(data);
+      final f = await get(MockClient((_) async => http.Response('', 416)));
+      expect(f.readAsBytesSync(), data);
+    });
+    test('цілий архів уже є - мережі не чіпає', () async {
+      File('${dir.path}/$kVoskModelName.zip').writeAsBytesSync(data);
+      final f = await get(MockClient((_) async => fail('зайвий запит')));
+      expect(f.readAsBytesSync(), data);
+    });
+    test('пошкоджене не розпаковується й не лишається', () async {
+      Object? err;
+      try {
+        await get(MockClient((_) async => http.Response.bytes(data.sublist(1), 200)));
+      } catch (e) {
+        err = e;
+      }
+      expect(voiceDownloadError(err!), tr.voiceModelBroken);
+      expect(dir.listSync(), isEmpty);
+    });
+    test('зупинили - недокачане лишається', () async {
+      Object? err;
+      try {
+        await get(MockClient((_) async => http.Response.bytes(data, 200)), cancelled: () => true);
+      } catch (e) {
+        err = e;
+      }
+      expect(isVoiceDownloadCancelled(err!), isTrue);
+      expect(part().existsSync(), isTrue);
+    });
+    test('помилки - словами', () {
+      expect(voiceDownloadError(const SocketException('x')), tr.voiceDownloadNoNet);
+      expect(voiceDownloadError(http.ClientException('x')), tr.voiceDownloadNoNet);
+      expect(voiceDownloadError(PlatformException(code: 'NOSPACE')), tr.voiceDownloadNoSpace);
+      expect(voiceDownloadError(const FileSystemException('x')), tr.voiceDownloadNoSpace);
+    });
+  });
+
+  testWidgets('моделі немає: дотик по мікрофону пропонує її завантажити', (tester) async {
+    VoiceInput.instance.debugAvailable = true;
+    VoiceInput.instance.debugModel = false;
+    addTearDown(() {
+      VoiceInput.instance.debugAvailable = null;
+      VoiceInput.instance.debugModel = null;
+      VoiceInput.instance.modelHere.value = false;
+    });
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => VoiceInputHost(child: child!),
+      home: const Scaffold(body: TextField()),
+    ));
+    await tester.pump();
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(find.text(tr.voiceTapSay), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('voice-mic')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(tr.voiceModelOnce(kVoskModelMb)), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }

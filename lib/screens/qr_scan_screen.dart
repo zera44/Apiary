@@ -548,7 +548,8 @@ class _QrScanScreenState extends State<QrScanScreen> {
               padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
               child: SizedBox(
                 height: MediaQuery.sizeOf(ctx).height * 0.75,
-                child: Column(children: [
+                // боком із клавіатурою список гортається разом із пошуком
+                child: MinHeight(260, child: Column(children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Text(tr.bindWithoutLabel(left),
@@ -582,7 +583,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                       },
                     ),
                   ),
-                ]),
+                ])),
               ),
             );
           });
@@ -636,7 +637,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
         ),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          side(_bi - 1, next: false),
+          Flexible(child: side(_bi - 1, next: false)),
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 8),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
@@ -650,7 +651,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                       color: Color(0xFF3A2008), fontWeight: FontWeight.w700, fontSize: 15)),
             ),
           ),
-          side(_bi + 1, next: true),
+          Flexible(child: side(_bi + 1, next: true)),
         ]),
       ]),
     );

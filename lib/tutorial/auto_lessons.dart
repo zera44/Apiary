@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../logic/app_part.dart';
 import '../data/repository.dart';
 import '../logic/modules.dart';
 import '../screens/feedback_chat_screen.dart' show openFeedback;
@@ -60,7 +61,7 @@ Future<bool> introPending(Repository repo) async {
 Future<void> resetTutorial(Repository repo) async {
   await repo.db.delete('app_meta',
       where: "key LIKE 'lesson\\_%' ESCAPE '\\' OR key LIKE 'hint:%'");
-  for (final k in ['intro_done', kTutorialModeKey, 'hints_off']) {
+  for (final k in ['intro_done', kTutorialModeKey, 'hints_off', AppParts.key]) {
     await repo.setMeta(k, null);
   }
   await repo.setMeta(kIntroReplayKey, '1');
@@ -232,7 +233,7 @@ Future<void> runGuidedLesson(
           if (def.id == 'feedback' && !closed) {
             // «Напиши відгук» - одразу справжня розмова, а не назад у «Навчання»
             closed = true;
-            nav.popUntil((r) => r.isFirst);
+            nav.popUntil(AppParts.isBase);
             unawaited(openFeedback(nav, real));
             return;
           }

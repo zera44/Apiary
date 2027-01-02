@@ -16,7 +16,7 @@ bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month 
 String noteDayText(DateTime d) {
   final today = DateTime.now();
   if (_sameDay(d, today)) return tr.today;
-  if (_sameDay(d, today.subtract(const Duration(days: 1)))) return tr.yesterday;
+  if (_sameDay(d, daysAgo(today, 1))) return tr.yesterday;
   return formatDdMmYyyy(d);
 }
 

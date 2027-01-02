@@ -283,7 +283,7 @@ class _StartScreenSection extends StatefulWidget {
   const _StartScreenSection({required this.repo});
 
   static const icons = [
-    TablerIcons.home,
+    TablerIcons.history,
     TablerIcons.scan,
     TablerIcons.map,
     TablerIcons.package,
@@ -562,8 +562,10 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
       }
       final b = await showModalBottomSheet<ServerBackup>(
         context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
         builder: (ctx) => SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
               child: Text(tr.serverRestoreChoose,
@@ -576,7 +578,7 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
                     style: TextStyle(color: AppColors.text)),
                 onTap: () => Navigator.pop(ctx, x),
               ),
-          ]),
+          ])),
         ),
       );
       if (b == null || !mounted) return;

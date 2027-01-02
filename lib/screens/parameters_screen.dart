@@ -1982,6 +1982,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
         textCapitalization: TextCapitalization.sentences,
         style: TextStyle(color: _isBase ? AppColors.textMuted : AppColors.text),
         decoration: InputDecoration(
+            hintText: l == null ? null : tr.lessonTypeHere,
             enabledBorder: _nameError ? redFieldBorder() : null,
             focusedBorder: _nameError ? redFieldBorder() : null),
         onChanged: (v) {
@@ -2057,6 +2058,7 @@ class _ParamFormState extends State<ParamForm> with WidgetsBindingObserver {
             focusNode: _unitFocus,
             textInputAction: TextInputAction.done,
             style: TextStyle(color: AppColors.text),
+            decoration: InputDecoration(hintText: l == null ? null : tr.lessonTypeHere),
             onChanged: (_) {
               if (_unitHint != null) setState(() => _unitHint = null);
               _lessonFilled();

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 
+import '../logic/app_part.dart';
 import '../data/repository.dart';
 import '../logic/receipt_image.dart';
 import '../logic/receipt_parser.dart';
@@ -13,7 +14,6 @@ import '../services/receipt_ocr.dart';
 import '../services/receipt_photo_share.dart';
 import '../ui/common.dart';
 import '../ui/theme.dart';
-import 'stock_screen.dart';
 import '../ui/thousands_input.dart';
 import '../l10n/l10n.dart';
 
@@ -213,7 +213,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       if (!mounted) return;
       final nav = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
-      nav.pushReplacement(MaterialPageRoute(builder: (_) => StockScreen(repo: widget.repo)));
+      AppParts.open(nav, widget.repo, AppPart.stock);
       messenger.showSnackBar(SnackBar(
           content: SnackText(tr.receiptAdded(todo.length, created, topped), kind: SnackKind.done)));
     } catch (e) {

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:apiary/logic/app_part.dart';
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/models.dart';
 import 'package:apiary/data/fin_accounts.dart';
@@ -13,9 +14,14 @@ import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/apiary_list_screen.dart';
 import 'package:apiary/screens/fin_accounts_screen.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
+import 'package:apiary/data/finance.dart';
+import 'package:apiary/screens/fin_pick_category_screen.dart';
+import 'package:apiary/screens/fin_categories_screen.dart';
 import 'package:apiary/screens/fin_transfers_screen.dart';
 import 'package:apiary/screens/fin_stats_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
+import 'package:apiary/logic/fin_period.dart';
+import 'package:apiary/ui/fin_category_row.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/services/receipt_ocr.dart';
 import 'package:apiary/screens/parameters_screen.dart';
@@ -44,6 +50,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../test/widget_test.dart' show FakeAuth;
+import '../test/part_helper.dart';
 
 /// ЗНІМКИ ЕКРАНІВ УРОКІВ ІЗ ПОЛЯМИ: найбільший шрифт, без клавіатури й з нею
 /// (клавіатуру дорисовує tool/lesson_inputs_shots.py сірим прямокутником знизу).
@@ -215,15 +222,12 @@ void main() {
     await settle(tester);
   }
 
+  /// «Навчання» показує уроки своєї частини: перейти в ту, де є плитка [title].
   Future<void> openSectionWith(WidgetTester tester, String title) async {
-    for (final sec in ['rounds', 'settings', 'modules']) {
-      if (find.text(title).evaluate().isNotEmpty) return;
-      final header = find.descendant(of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
-      await tester.scrollUntilVisible(find.byKey(ValueKey('lessons-section-$sec')), 120,
-          scrollable: find.byType(Scrollable).first);
-      await tester.ensureVisible(header.first);
-      await settle(tester, 2);
-      await tester.tap(header.first);
+    AppParts.current.value = partOfLesson(title);
+    await settle(tester, 2);
+    if (find.text(title).evaluate().isEmpty) {
+      await tester.scrollUntilVisible(find.text(title), 120, scrollable: find.byType(Scrollable).first);
       await settle(tester, 2);
     }
   }
@@ -538,6 +542,97 @@ void main() {
       }
     });
 
+    testWidgets('$tag категорії', (tester) async {
+      size = s;
+      await phone(tester);
+      AssistantSlot.shown.value = false;
+      await tester.runAsync(() async {
+        for (final (n, i, c) in const [
+          ('Інші інвестиції', 'bank', 'terra'),
+          ('Продукти харчування', 'cart', 'green'),
+          ('Логістика', 'car', 'honey'),
+          ('Побутові витрати', 'other', 'nut'),
+        ]) {
+          final id = await repo.addFinCategory(n, kFinExpense, icon: i, color: c, sortOrder: -1);
+          if (n == 'Інші інвестиції') continue;
+          for (var k = 0; k < (n == 'Логістика' ? 3 : 2); k++) {
+            await repo.addFinOp(kind: kFinExpense, categoryId: id, amount: 10, date: DateTime.now());
+          }
+        }
+      });
+      final cats = (await tester.runAsync(() => repo.listFinCategories(kind: kFinExpense)))!;
+      final often = (await tester.runAsync(repo.oftenFinCategories))!;
+      for (final (name, w) in [
+        ('cats_pick', FinPickCategoryScreen(categories: cats, selected: cats[1].id, often: often)),
+        ('cats_manage', FinCategoriesScreen(repo: repo)),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(w));
+        await settle(tester, 8);
+        await snap(tester, name);
+        expect(tester.takeException(), isNull, reason: name);
+      }
+    });
+
+    testWidgets('$tag «Операції»: виписка, фільтр, пошук', (tester) async {
+      size = s;
+      await phone(tester);
+      await tester.runAsync(() async {
+        await repo.db.delete('fin_ops');
+        final now = DateTime.now();
+        final cash = await repo.addFinAccount('Гаманець');
+        final card = await repo.addFinAccount('Картка', icon: 'card', color: 'olive');
+        Future<void> op(String kind, String name, String icon, String color, String acc, double sum, int ago, [String? n]) async =>
+            repo.addFinOp(
+                kind: kind,
+                categoryId: await repo.addFinCategory(name, kind, icon: icon, color: color),
+                accountId: acc,
+                amount: sum,
+                date: DateTime(now.year, now.month, now.day - ago),
+                comment: n);
+        await op(kFinExpense, 'Продукти харчування', 'feed', 'sky', card, 430, 0, 'молоко, хліб');
+        await op(kFinExpense, 'Логістика', 'train', 'olive', cash, 100, 0);
+        await op(kFinIncome, 'Продаж пилку', 'drop', 'honey', cash, 12750.5, 1, '5 банок');
+        await op(kFinExpense, 'Мобільний', 'phone', 'olive', card, 200, 1);
+        await op(kFinExpense, 'Побутові витрати', 'repair', 'terra', card, 640, 2);
+      });
+      finSessionSel.setCustom(DateTime.now().subtract(const Duration(days: 6)), DateTime.now());
+      addTearDown(finSessionReset);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(wrap(FinHistoryScreen.thisMonth(repo: repo)));
+      await settle(tester, 8);
+      await snap(tester, 'ops_1');
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await settle(tester, 2);
+        await tester.tap(f);
+        await settle(tester, 8);
+      }
+
+      await tap(find.byKey(const ValueKey('ops-period')));
+      await snap(tester, 'ops_2_period');
+      await tester.tapAt(const Offset(100, 20)); // повз вікно - закрити
+      await settle(tester, 8);
+      await tap(find.byKey(const ValueKey('ops-filter-account')));
+      await snap(tester, 'ops_3_account');
+      await tap(find.widgetWithText(FinCategoryRow, 'Картка').last);
+      await snap(tester, 'ops_4_filtered');
+      await tap(find.byKey(const ValueKey('ops-filter-category')));
+      await snap(tester, 'ops_5_category');
+      await tester.scrollUntilVisible(find.widgetWithText(FinCategoryRow, 'Продукти харчування'), 150,
+          scrollable: find.byType(Scrollable).last);
+      await tap(find.widgetWithText(FinCategoryRow, 'Продукти харчування').last);
+      await snap(tester, 'ops_6_both');
+      await tester.tap(find.byKey(const ValueKey('ops-search')));
+      await keyboard(tester, true);
+      await settle(tester, 8);
+      await tester.enterText(find.byKey(const ValueKey('ops-search-field')), 'про');
+      await settle(tester, 8);
+      await snap(tester, 'ops_7_search', kb: true);
+      expect(tester.takeException(), isNull);
+      await keyboard(tester, false);
+    });
+
     testWidgets('$tag жовтий «+»: порожні й повні списки', (tester) async {
       size = s;
       await phone(tester);
@@ -629,14 +724,7 @@ void main() {
       await phone(tester);
       await openTutorial(tester);
       // «Налаштування» - і назва розділу «Навчання», і назва уроку: спершу розгорнути розділ
-      final header = find.descendant(
-          of: find.byKey(const ValueKey('lessons-section-settings')), matching: find.byType(InkWell));
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('lessons-section-settings')), 120,
-          scrollable: find.byType(Scrollable).first);
-      await tester.ensureVisible(header.first);
-      await settle(tester, 2);
-      await tester.tap(header.first);
-      await settle(tester, 2);
+      await openSectionWith(tester, 'Налаштування');
       await tester.ensureVisible(find.text('Налаштування').last);
       await tester.tap(find.text('Налаштування').last);
       await settle(tester, 12);
@@ -799,6 +887,24 @@ void main() {
       await tester.tap(find.text('Прихід').first);
       await settle(tester, 8);
       await snap(tester, 'stock_receive');
+    });
+
+    testWidgets('$tag голос: моделі ще немає', (tester) async {
+      size = s;
+      await phone(tester);
+      VoiceInput.instance.debugModel = false;
+      addTearDown(() => VoiceInput.instance.debugModel = null);
+      await tester.pumpWidget(wrap(const Scaffold(
+          body: SafeArea(
+              child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: TextField(decoration: InputDecoration(labelText: 'Коментар')))))));
+      await settle(tester);
+      await keyboard(tester, true, field: find.byType(TextField).first);
+      await snap(tester, 'voice_first_hint', kb: true);
+      await tester.tap(find.byKey(const ValueKey('voice-mic')));
+      await settle(tester, 4);
+      await snap(tester, 'voice_offer', kb: true);
     });
 
     testWidgets('$tag «Налаштувати огляд» (Базові поняття)', (tester) async {

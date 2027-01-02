@@ -126,13 +126,8 @@ void main() {
   }
 
   Future<void> startLesson(WidgetTester tester, String title) async {
-    for (final sec in ['rounds', 'settings', 'modules']) {
-      if (find.text(title).evaluate().isNotEmpty) break;
-      final header = find.descendant(of: find.byKey(ValueKey('lessons-section-$sec')), matching: find.byType(InkWell));
-      await tester.ensureVisible(header.first);
-      await settle(tester, 2);
-      await tester.tap(header.first);
-      await settle(tester, 2);
+    if (find.text(title).evaluate().isEmpty) {
+      await tester.scrollUntilVisible(find.text(title), 120, scrollable: find.byType(Scrollable).first);
     }
     await tester.ensureVisible(find.text(title).last);
     await settle(tester, 2);

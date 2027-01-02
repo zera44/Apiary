@@ -353,6 +353,14 @@ abstract class AppStrings {
 
   // ---- Голосовий ввід у полях ----
   String voiceModelOnce(int mb);
+
+  String get voiceDownloadNoNet;
+
+  String get voiceDownloadNoSpace;
+
+  String get voiceDownloadBusy;
+
+  String voiceHintFirst(int mb);
   String get voicePreparing;
   String get voiceNoMic;
   String get voiceModelBroken;
@@ -414,6 +422,15 @@ abstract class AppStrings {
   String get signInFailed;
   String get whatsNew;
   String get start;
+  String get startRound;
+  String get partRounds;
+  String get finTransfersMenu;
+  String get partRoundsDesc;
+  String get partStockDesc;
+  String get partFinDesc;
+  String get partChoiceTitle;
+  String get partChoiceHint;
+  String get qrTile;
   String get feedbackShort;
   String get dataOnlyHere;
   String get signInForSync;
@@ -738,7 +755,6 @@ abstract class AppStrings {
   String get finHome;
   String get finCategories;
   String get finOps;
-  String get finBackToApiary;
   String get finAccounts;
   String get finPickAccountHint;
   String get finChooseAccountHint;
@@ -813,6 +829,9 @@ abstract class AppStrings {
   String get finSplitOf;
   String get finNewOperation;
   String get finNoOperations;
+  String get finAllAccounts;
+  String get finAllCategories;
+  String finFilterClear(String name);
   String get finExportTitle;
   String get finExportAll;
   String get finExportSummarySheet;
@@ -961,6 +980,7 @@ abstract class AppStrings {
   String get error;
   String get categoryDeleteTitle;
   String get categoryDeleteText;
+  String get finCatOften;
   String get categoryNew;
   String get catGoesToStock;
   String get catFromStock;
@@ -1243,6 +1263,9 @@ abstract class AppStrings {
   String get lp5a2;
   String get lp5unitA;
   String get lpEnter;
+  String get lpIntoName;
+  String get lpIntoUnit;
+  String get lessonTypeHere;
   String get lpPickShort;
   String lessonEnterIt(String what);
 
@@ -1508,10 +1531,8 @@ abstract class AppStrings {
   String get basicsCoreA;
   String get basicsCoreB;
   String get basicsCoreC;
-  String get tutorialGroupBasics;
-  String get tutorialGroupSettings;
   String tutorialSectionCount(int done, int total);
-  String get tutorialGroupModules;
+  String get tutorialGroupCommon;
   String get tutorialAddModule;
   String get tutorialModulesNote;
   String assistantModuleOffer(String a);

@@ -237,10 +237,8 @@ class _FinTransferCardState extends State<FinTransferCard> {
               link: _link,
               targetAnchor: Alignment.centerRight,
               followerAnchor: Alignment.centerRight,
-              child: Tooltip(
-                message: tr.swapAccounts,
-                excludeFromSemantics: true,
-                child: TapZone(
+              // без Tooltip: над CompositedTransformFollower він не знає свого місця
+              child: TapZone(
                   key: const ValueKey('fin-transfer-swap'),
                   label: tr.swapAccounts,
                   onTap: widget.onSwap,
@@ -254,7 +252,6 @@ class _FinTransferCardState extends State<FinTransferCard> {
                     child: Icon(TablerIcons.arrows_up_down, color: AppColors.create, size: 22),
                   ),
                 ),
-              ),
             ),
           ),
         ]),

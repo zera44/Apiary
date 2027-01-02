@@ -32,6 +32,10 @@ String moduleName(AppModule m) => switch (m) {
 class Modules {
   static const metaKey = 'modules';
 
+  /// Склад і фінанси стали частинами застосунку з перемикачем унизу: хто починав, коли вони були модулями
+  /// «за бажанням», отримує їх один раз; непотрібне ховають у «Модулях».
+  static const partsKey = 'modules_parts';
+
   static final ValueNotifier<Set<AppModule>> notifier =
       ValueNotifier<Set<AppModule>>(Set.unmodifiable(AppModule.values.toSet()));
 
@@ -48,17 +52,25 @@ class Modules {
 
   /// Запуск застосунку. Немає збереженого набору: хто вже користувався
   /// (пройшов знайомство чи має пасіки) - отримує всі модулі, новий -
-  /// лише ядро (модулі він обере у знайомстві чи в Налаштуваннях).
+  /// склад і фінанси (QR-код і помічника додають у Налаштуваннях).
   static Future<void> load(Repository repo) async {
     final raw = await repo.getMeta(metaKey);
+    final parts = {AppModule.stock, AppModule.fin};
     if (raw != null) {
-      notifier.value = Set.unmodifiable(decode(raw));
+      var set = decode(raw);
+      if (await repo.getMeta(partsKey) == null) {
+        set = {...set, ...parts};
+        await repo.setMeta(metaKey, encode(set));
+        await repo.setMeta(partsKey, '1');
+      }
+      notifier.value = Set.unmodifiable(set);
       return;
     }
     final existing = await repo.getMeta('intro_done') != null ||
         (await repo.listApiaries()).isNotEmpty;
-    final set = existing ? AppModule.values.toSet() : <AppModule>{};
+    final set = existing ? AppModule.values.toSet() : parts;
     await repo.setMeta(metaKey, encode(set));
+    await repo.setMeta(partsKey, '1');
     notifier.value = Set.unmodifiable(set);
   }
 

@@ -107,7 +107,8 @@ FinWindow finWindow(FinPeriodSel sel, {DateTime? now, DateTime? earliest, int? s
           start: st, total: all.length);
     case FinPeriod.custom:
       final (f, t) = sel.range; // t - день після останнього
-      final days = t.difference(f).inDays;
+      // за календарем: на переході на літній час доба 23 години - днів вийшло б на один менше
+      final days = DateTime.utc(t.year, t.month, t.day).difference(DateTime.utc(f.year, f.month, f.day)).inDays;
       final out = <FinBucket>[];
       if (days <= 93) {
         for (var s = f; s.isBefore(t); s = DateTime(s.year, s.month, s.day + 7)) {

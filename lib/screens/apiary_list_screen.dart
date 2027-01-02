@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
@@ -157,6 +159,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
       canPop: !widget.tutorial,
       child: Scaffold(
       drawer: widget.tutorial ? null : NavDrawer(repo: widget.repo, current: NavSection.apiaries),
+      bottomNavigationBar: widget.tutorial ? null : PartBar(repo: widget.repo, part: AppPart.rounds),
       body: SafeArea(
         child: Stack(children: [
           ScreenColumn(children: [
@@ -238,7 +241,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                         )
                   : list.isEmpty
                       ? Center(
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
                             // ведмедик розгубився: пасіки ще немає
                             Image.asset('assets/guide/bear_surprised_mess.webp',
                                 width: 200, filterQuality: FilterQuality.medium),
@@ -246,7 +249,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                             Text('${tr.noApiariesYet}\n${tr.tapPlusToAdd}',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppColors.textMuted)),
-                          ]),
+                          ])),
                         )
                       : MapTileGrid(
                           itemCount: list.length,

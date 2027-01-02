@@ -141,8 +141,10 @@ class _BackupsScreenState extends State<BackupsScreen> {
   Future<void> _export(LocalBackup b) async {
     final share = await showModalBottomSheet<bool>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: Icon(TablerIcons.download, color: AppColors.text),
             title: Text(tr.backupSaveToFile, style: TextStyle(color: AppColors.text)),
@@ -153,7 +155,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
             title: Text(tr.backupShare, style: TextStyle(color: AppColors.text)),
             onTap: () => Navigator.pop(ctx, true),
           ),
-        ]),
+        ])),
       ),
     );
     if (share == null) return;

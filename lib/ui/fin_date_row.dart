@@ -54,7 +54,7 @@ class FinDateRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final days = [for (var i = 0; i < 2; i++) now.subtract(Duration(days: i))];
+    final days = [for (var i = 0; i < 2; i++) daysAgo(now, i)];
     final words = [tr.today, tr.yesterday];
     final custom = !days.any((d) => _sameDay(date, d));
     final dayStyle = TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w700);

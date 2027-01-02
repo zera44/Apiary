@@ -160,7 +160,7 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(StockScreen), findsNothing);
-    expect(find.widgetWithText(PillButton, 'Почати'), findsOneWidget);
+    expect(find.widgetWithText(PillButton, 'Почати обхід'), findsOneWidget);
     // повернення на головну за цей самий запуск склад удруге не відкриває
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
@@ -178,7 +178,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
       await settle(tester);
-      final start = tester.getRect(find.widgetWithText(PillButton, 'Почати'));
+      final start = tester.getRect(find.widgetWithText(PillButton, 'Почати обхід'));
       expect(start.bottom, lessThanOrEqualTo(411), reason: 'шрифт ×$scale');
     }
     AppTextScale.value.value = 1.0;
@@ -197,8 +197,9 @@ void main() {
       expect(find.byKey(const ValueKey('home-assistant')), findsNothing, reason: 'без пасічника');
       // без поштомата; усі плитки видно без прокрутки
       expect(find.byType(HivePostbox), findsNothing);
-      for (final t in ['Почати', 'Навчання', 'Відгук']) {
-        expect(tester.getRect(find.text(t).last).bottom, lessThanOrEqualTo(size.height), reason: '$t ($size)');
+      for (final t in ['Почати обхід', 'Мої пасіки', 'QR-коди', 'ШІ-помічник', 'Навчання']) {
+        expect(tester.getRect(find.text(t).last).bottom,
+            lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('part-bar'))).top), reason: '$t ($size)');
       }
       expect(tester.takeException(), isNull);
     }
@@ -253,9 +254,9 @@ void main() {
         heights.add(tester.getSize(find.text('Vulyk')).height);
         final logo = tester.getRect(find.byKey(const ValueKey('home-logo-row')));
         // прокрутити до кінця: вміст іде під край свого поля, а не під логотип
-        await tester.drag(find.text('Почати'), const Offset(0, -400));
+        await tester.drag(find.text('Почати обхід'), const Offset(0, -400));
         await settle(tester);
-        final view = find.ancestor(of: find.text('Почати'), matching: find.byType(SingleChildScrollView)).first;
+        final view = find.ancestor(of: find.text('Почати обхід'), matching: find.byType(SingleChildScrollView)).first;
         expect(tester.getRect(view).top, greaterThanOrEqualTo(logo.bottom), reason: '$size ×$system');
         expect(tester.takeException(), isNull);
       }

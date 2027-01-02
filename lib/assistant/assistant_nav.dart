@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../logic/app_part.dart';
 import '../data/repository.dart';
 import '../screens/apiary_list_screen.dart';
 import '../screens/backups_screen.dart';
@@ -80,6 +81,9 @@ Future<bool> openAssistantTarget(NavigatorState nav, Repository repo, NavTarget 
   }
   final w = await assistantScreen(repo, t);
   if (w == null || !nav.mounted) return false;
-  unawaited(nav.push(MaterialPageRoute(builder: (_) => w)));
+  // склад і фінанси - головні екрани своїх частин: меню й «назад» звідти - у своїй частині
+  final part = switch (t.screen) { 'stock' => AppPart.stock, 'finance' => AppPart.fin, _ => null };
+  unawaited(nav.push(MaterialPageRoute<void>(
+      settings: part == null ? null : RouteSettings(name: 'part:${part.name}'), builder: (_) => w)));
   return true;
 }

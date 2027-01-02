@@ -714,7 +714,7 @@ class _FillDialogState extends State<_FillDialog> {
     final locked = _lesson != null;
     final now = DateTime.now();
     final today = formatDdMmYyyy(now);
-    final yesterday = formatDdMmYyyy(now.subtract(const Duration(days: 1)));
+    final yesterday = formatDdMmYyyy(daysAgo(now, 1));
     final dateText = _picked[d.id] ?? '';
     final dateValue = dateText == today
         ? tr.today
@@ -891,9 +891,11 @@ class _FillDialogState extends State<_FillDialog> {
   Future<void> _pickDate(Parameter d, String today, String yesterday, String cur) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.card,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
               key: const ValueKey('date-today'),
               leading: Icon(TablerIcons.calendar, color: AppColors.text),
@@ -909,7 +911,7 @@ class _FillDialogState extends State<_FillDialog> {
               leading: Icon(TablerIcons.calendar_event, color: AppColors.text),
               title: Text(tr.fillOtherDate, style: TextStyle(color: AppColors.text)),
               onTap: () => Navigator.pop(ctx, '')),
-        ]),
+        ])),
       ),
     );
     if (!mounted || choice == null) return;
@@ -937,7 +939,7 @@ class _FillDialogState extends State<_FillDialog> {
         final dateText = _picked[p.id] ?? '';
         final now = DateTime.now();
         final today = formatDdMmYyyy(now);
-        final yesterday = formatDdMmYyyy(now.subtract(const Duration(days: 1)));
+        final yesterday = formatDdMmYyyy(daysAgo(now, 1));
         final other = dateText.isNotEmpty && dateText != today && dateText != yesterday;
         // урок: дату вже обрано («Сьогодні») - не міняємо
         final locked = _lesson != null;
@@ -982,7 +984,7 @@ class _FillDialogState extends State<_FillDialog> {
           chip(tr.yesterday, dateText == yesterday, () => setState(() => _picked[p.id] = yesterday)),
           chip(other ? dateText : '', other, () async {
             final r = await showAppDatePicker(context, dateText);
-            if (r != null) setState(() => _picked[p.id] = r);
+            if (r != null && mounted) setState(() => _picked[p.id] = r);
           }, icon: TablerIcons.calendar),
         ]);
         // редагування однієї дати (екран порожній) - календар одразу під кнопками

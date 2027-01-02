@@ -150,11 +150,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get startScreenSection => 'Початковий екран';
   @override
-  String get startScreenHint => 'Що відкривається одразу після запуску. «Назад» - на початкову сторінку.';
+  String get startScreenHint => 'Що відкривається одразу після запуску: остання частина - та, де був минулого разу.';
   @override
   String get startScreenChange => 'Змінити початковий екран';
   @override
-  List<String> get startScreenLevels => const ['Початкова сторінка', 'Сканер вулика', 'Моя пасіка', 'Склад', 'Фінанси'];
+  List<String> get startScreenLevels => const ['Остання частина', 'Сканер вулика', 'Моя пасіка', 'Склад', 'Фінанси'];
   @override
   String get inviteLinkButton => 'Створити посилання-запрошення';
   @override
@@ -700,24 +700,32 @@ class AppStringsUk extends AppStrings {
 
   // ---- Голосовий ввід у полях ----
   @override
-  String voiceModelOnce(int mb) =>
-      'Для голосу один раз завантаж модель ~$mb МБ (краще через Wi-Fi)';
+  String voiceModelOnce(int mb) => 'Завантажити голос · $mb МБ';
+  @override
+  String get voiceDownloadNoNet => 'Немає зв\'язку. Торкнись - докачаю';
+  @override
+  String get voiceDownloadNoSpace => 'Звільни 600 МБ на телефоні й торкнись ще раз';
+  @override
+  String get voiceDownloadBusy => 'Голос уже завантажується';
+  @override
+  String voiceHintFirst(int mb) =>
+      'Можна не друкувати - натисни мікрофон і скажи. Перший раз голос завантажиться ($mb МБ, краще через Wi-Fi).';
   @override
   String get voicePreparing => 'Готую голос, кілька секунд…';
   @override
   String get voiceNoMic => 'Немає дозволу на мікрофон (Налаштування телефону → Дозволи)';
   @override
-  String get voiceModelBroken => 'Модель голосу пошкоджена - завантаж її ще раз';
+  String get voiceModelBroken => 'Голос пошкоджено - завантаж ще раз';
   @override
   String get voiceTryAgain => 'Не вийшло. Перевір вільне місце (450 МБ) і натисни ще раз';
   @override
   String voiceUnavailable(String details) => 'Голосовий ввід недоступний: $details';
   @override
-  String get voiceModelReady => 'Модель готова - натисни мікрофон і говори';
+  String get voiceModelReady => 'Голос готовий - натисни й говори';
   @override
-  String get voiceDownloadPaused => 'Скачування зупинено - наступного разу докачається';
+  String get voiceDownloadPaused => 'Зупинено. Торкнись - докачаю';
   @override
-  String voiceDownloadFailed(String details) => 'Не вдалося скачати модель: $details';
+  String voiceDownloadFailed(String details) => 'Не вдалося завантажити: $details';
   @override
   String voiceRecognitionError(String details) => 'Помилка розпізнавання: $details';
   @override
@@ -725,9 +733,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get voiceSpeak => 'Говори…';
   @override
-  String get voiceUnpacking => 'Розпаковую модель…';
+  String get voiceUnpacking => 'Готую голос…';
   @override
-  String voiceDownloading(int percent) => 'Завантажую модель голосу: $percent %';
+  String voiceDownloading(int percent) => 'Завантажую голос: $percent %';
   @override
   String get voiceSayNumber => 'Скажи число';
   @override
@@ -772,16 +780,16 @@ class AppStringsUk extends AppStrings {
         'Тут усі твої матеріали та інвентар.',
         '[«Час докупити»] - запас дійшов до мінімуму.',
         'Купив щось нове? Натисни [«+»].',
-        'Вкажи [«Корпус 300-й»].',
+        'Введи [«Корпус 300-й»] у поле «Назва».',
         'Обери [«шт»].',
         'Натисни [«Зберегти»].',
         'Позиція на складі!',
         'Пішли ліки на обробку? Виконай [списання].',
-        'Вкажи [5 шт].',
+        'Вкажи [5 шт] у полі «Кількість».',
         'Натисни [«Списати»].',
         'Списано! Залишок зменшився.',
         'Докупив? Натисни [«Прихід»].',
-        'Вкажи [10 шт].',
+        'Вкажи [10 шт] у полі «Кількість».',
         'Натисни [«Зберегти»].',
         'Прихід записано! Залишок зріс.',
         'Раз на сезон звір залишки. Натисни [«Переоблік»].',
@@ -804,24 +812,24 @@ class AppStringsUk extends AppStrings {
         'Наведемо лад у грошах. Відкрий меню [«≡ Фінанси»].',
         'Обери [«Рахунки»].',
         'Рахунок - це де лежать гроші. Натисни [«+»].',
-        'Введи [«Картка»].',
-        'Скільки там зараз? Впиши [1000].',
+        'Введи [«Картка»] у поле «Назва».',
+        'Впиши [1000] у поле «Початкова сума».',
         'Натисни [«Створити»].',
         'Рахунок є! Тепер категорія. Відкрий меню [«≡ Рахунки»].',
         'Обери [«Категорії»].',
-        'Основні вже є. Додай свою: натисни [«Створити»].',
-        'Введи [«Вощина»].',
+        'Основні вже є. Додай свою: натисни [«+»].',
+        'Введи [«Вощина»] у поле «Назва».',
         'Натисни [«Створити»].',
         '[«Вощина»] у списку. Тепер можна записувати гроші.',
         'Мед продано! Натисни [«+»].',
         'Гроші прийшли - обери [«Дохід»].',
-        'Впиши [2000].',
+        'Впиши [2000] у поле «Сума».',
         'Куди прийшли? Торкнись [рахунку].',
         'Обери [«Картка»].',
         'За що? Обери [«Продаж меду»].',
         'Натисни [«Додати»].',
         'Тепер витрата: куплено вощину. Натисни [«+»].',
-        'Впиши [500].',
+        'Впиши [500] у поле «Сума».',
         'Звідки платимо? Торкнись [рахунку].',
         'Обери [«Картка»].',
         'На що? Обери [«Вощина»].',
@@ -852,13 +860,13 @@ class AppStringsUk extends AppStrings {
   @override
   String get introTileVisitsText => 'Відмічай обходи й записуй усе необхідне про вулик.';
   @override
-  String get introTileModules => 'Модулі';
+  String get introTileModules => 'Склад і фінанси';
   @override
   String get introAppSlogan => 'Мінімум дотиків - максимум користі.';
   @override
   String get introTitle => 'Знайомство';
   @override
-  String get introAppModulesLead => 'Хочеш більше можливостей - додай модулі. Детально в розділі навчання «Модулі».';
+  String get introAppModulesLead => 'Окремі частини застосунку: перемикай їх унизу екрана. Непотрібне сховаєш у налаштуваннях.';
   @override
   String get navMenu => 'Меню навігації';
   @override
@@ -877,6 +885,24 @@ class AppStringsUk extends AppStrings {
   String get whatsNew => 'Що нового';
   @override
   String get start => 'Почати';
+  @override
+  String get startRound => 'Почати обхід';
+  @override
+  String get finTransfersMenu => 'Перекази';
+  @override
+  String get partRounds => 'Обходи';
+  @override
+  String get partRoundsDesc => 'Карта пасіки, огляди вуликів, QR-коди';
+  @override
+  String get partStockDesc => 'Що є, що докупити, прихід і списання';
+  @override
+  String get partFinDesc => 'Витрати, дохід, рахунки, чеки';
+  @override
+  String get partChoiceTitle => 'Що робимо сьогодні?';
+  @override
+  String get partChoiceHint => 'Перейти в іншу частину можна будь-коли - унизу екрана';
+  @override
+  String get qrTile => 'QR-коди';
   @override
   String get feedbackShort => 'Відгук';
   @override
@@ -1576,8 +1602,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get finOps => 'Операції';
   @override
-  String get finBackToApiary => 'Назад до пасіки';
-  @override
   String get finAccounts => 'Рахунки';
   @override
   String get finPickAccountHint => 'Обери рахунок';
@@ -1727,6 +1751,12 @@ class AppStringsUk extends AppStrings {
   String get finNewOperation => 'Нова операція';
   @override
   String get finNoOperations => 'Операцій немає';
+  @override
+  String get finAllAccounts => 'Усі рахунки';
+  @override
+  String get finAllCategories => 'Усі категорії';
+  @override
+  String finFilterClear(String name) => 'Скинути фільтр: $name';
   @override
   String get finExportTitle => 'Експорт в Excel';
   @override
@@ -2042,6 +2072,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get categoryDeleteText =>
       'Старі операції збережуть свою категорію, але нову з неї створити не можна.';
+  @override
+  String get finCatOften => 'Часто';
   @override
   String get categoryNew => 'Нова категорія';
   @override
@@ -2598,6 +2630,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get lpEnter => 'Введи ';
   @override
+  String get lpIntoName => ' у поле «Назва».';
+  @override
+  String get lpIntoUnit => ' у поле «Одиниця виміру».';
+  @override
+  String get lessonTypeHere => 'Пиши сюди';
+  @override
   String get lpPickShort => 'Обери ';
   @override
   String lessonEnterIt(String what) => 'Введи «$what»';
@@ -3050,7 +3088,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get settingsSecModules => 'Модулі';
   @override
-  String get modulesCoreNote => 'Завжди є: карта пасіки, обходи, записи про вулик. Модуль додається один раз і далі працює без інтернету.';
+  String get modulesCoreNote => 'Завжди є: карта пасіки, обходи, записи про вулик. Склад і Фінанси - окремі частини: прибереш - зникнуть із перемикача внизу.';
   @override
   String get moduleDescStock => 'Залишки, приходи й видачі, нагадування докупити.';
   @override
@@ -3166,17 +3204,13 @@ class AppStringsUk extends AppStrings {
   @override
   String get basicsCoreC => ': карта, вулики й огляди. Решту додаси, коли знадобиться.';
   @override
-  String get tutorialGroupBasics => 'Обходи';
-  @override
-  String get tutorialGroupSettings => 'Налаштування';
-  @override
   String tutorialSectionCount(int done, int total) => '$done з $total';
   @override
-  String get tutorialGroupModules => 'Модулі';
+  String get tutorialGroupCommon => 'Загальне';
   @override
   String get tutorialAddModule => 'Додати модуль';
   @override
-  String get tutorialModulesNote => 'Тут лише уроки встановлених модулів. Додаси модуль - з\'явиться і його урок.';
+  String get tutorialModulesNote => 'Додаси модуль - з\'явиться і його урок.';
   @override
   String assistantModuleOffer(String a) => 'Для цього є модуль «$a». Додати його? Відкрий Налаштування → Модулі.';
 }

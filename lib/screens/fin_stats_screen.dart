@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../logic/fin_period.dart';
@@ -38,6 +40,7 @@ class _FinStatsScreenState extends State<FinStatsScreen> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: NavDrawer(repo: widget.repo, current: NavSection.finances, finSection: FinSection.stats),
+      bottomNavigationBar: PartBar(repo: widget.repo, part: AppPart.fin),
       body: SafeArea(
         child: Stack(children: [
           ScreenColumn(children: [

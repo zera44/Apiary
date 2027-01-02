@@ -12,19 +12,16 @@ import '../screens/feedback_chat_screen.dart';
 import '../screens/map_screen.dart';
 import '../screens/qr_scan_screen.dart';
 import '../screens/settings_screen.dart';
-import '../screens/stock_screen.dart';
 import '../screens/tutorial_screen.dart';
 import 'common.dart';
 import 'nav_drawer.dart';
 import 'qr_actions.dart';
-import 'fin_drawer.dart';
 import 'icons.dart';
 import 'settings_part.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
 
-/// Меню навігації (три смужки на карті пасіки): Мої пасіки / Склад / Історія
-/// (і звіт Excel) / QR-код ▾ (сканувати, генерувати, прив'язати підряд) /
+/// Меню навігації (три смужки на карті пасіки) - розділи частини «Обходи»: Мої пасіки / QR-код ▾ (сканувати, генерувати, прив'язати підряд) /
 /// Навчання / Налаштування / Зворотний зв'язок. «Що нового» —
 /// лише на головному екрані, туди — кнопкою «назад». Є лише на карті.
 class AppDrawer extends StatefulWidget {
@@ -109,7 +106,7 @@ class AppDrawer extends StatefulWidget {
 }
 
 class _AppDrawerState extends State<AppDrawer> {
-  /// Розкритий розділ меню: 'fin', 'qr' або 'set' (його підрозділи під назвою).
+  /// Розкритий розділ меню: 'qr' або 'set' (його підрозділи під назвою).
   String? _openRow;
 
   void _toggle(String row) => setState(() => _openRow = _openRow == row ? null : row);
@@ -168,13 +165,6 @@ class _AppDrawerState extends State<AppDrawer> {
                 nav.popUntil((r) => r.isFirst);
                 nav.push(MaterialPageRoute(builder: (_) => ApiaryListScreen(repo: repo)));
               })),
-              if (Modules.has(AppModule.stock))
-              (key: 'stock', widget: _item(context, 'box', tr.stock,
-                  () => _open(nav, StockScreen(repo: repo)))),
-              if (Modules.has(AppModule.fin))
-              (key: 'fin', widget: _item(context, '', tr.finances,
-                  () => _toggle('fin'),
-                  iconData: TablerIcons.wallet, trailing: _chev('fin'))),
               // QR-код: тап розкриває Сканувати, Генерувати, Прив'язати
               if (Modules.has(AppModule.qr))
               (key: 'qr', widget: _item(context, 'qr', tr.qrCode,
@@ -198,13 +188,6 @@ class _AppDrawerState extends State<AppDrawer> {
               })),
             ],
             subs: switch (_openRow) {
-              'fin' => [
-                  _sub(TablerIcons.chart_donut, tr.finHome, () => FinDrawer.openFrom(context, repo, FinSection.home), close: false),
-                  _sub(TablerIcons.building_bank, tr.finAccounts, () => FinDrawer.openFrom(context, repo, FinSection.accounts), close: false),
-                  _sub(TablerIcons.chart_bar, tr.finStats, () => FinDrawer.openFrom(context, repo, FinSection.stats), close: false),
-                  _sub(TablerIcons.list, tr.finCategories, () => FinDrawer.openFrom(context, repo, FinSection.categories), close: false),
-                  _sub(TablerIcons.receipt, tr.finOps, () => FinDrawer.openFrom(context, repo, FinSection.ops), close: false),
-                ],
               'qr' => [for (final a in qrActions(context, repo)) _sub(a.icon, a.label, a.onTap)],
               'set' => [
                   for (final p in SettingsPart.visible)

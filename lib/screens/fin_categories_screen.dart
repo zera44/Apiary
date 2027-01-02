@@ -1,14 +1,18 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../data/finance.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../tutorial/fin_lesson.dart';
 import '../tutorial/guided.dart';
 import '../ui/common.dart';
+import '../ui/fin_category_row.dart';
 import '../ui/fin_drawer.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/fin_style.dart';
@@ -16,7 +20,7 @@ import '../ui/theme.dart';
 import 'fin_category_screen.dart';
 
 /// Список категорій фінансів (витрати / дохід): натиснути - змінити,
-/// «+» - додати нову.
+/// «+» - додати нову, ручка ⋮⋮ (чи довгий дотик) - перенести.
 class FinCategoriesScreen extends StatefulWidget {
   final Repository repo;
   const FinCategoriesScreen({super.key, required this.repo});
@@ -83,19 +87,43 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
     await _reload();
   }
 
-  /// Перенести категорію [fromId] на місце [toId] й зберегти порядок.
-  Future<void> _move(String fromId, String toId) async {
-    final from = _cats.indexWhere((c) => c.id == fromId);
-    final to = _cats.indexWhere((c) => c.id == toId);
-    if (from < 0 || to < 0 || from == to) return;
+  /// Перенести категорію на нове місце й зберегти порядок (той самий і у виборі категорії).
+  Future<void> _reorder(int from, int to) async {
+    if (to > from) to--;
+    if (from == to) return;
     setState(() => _cats.insert(to, _cats.removeAt(from)));
     await widget.repo.reorderFinCategories([for (final c in _cats) c.id]);
+  }
+
+  Widget _row(int i) {
+    final c = _cats[i];
+    final row = FinCategoryRow(
+      category: c,
+      first: i == 0,
+      last: i == _cats.length - 1,
+      onTap: () => _open(category: c),
+      // ручка ⋮⋮ - переносить одразу (довгий дотик по рядку - теж)
+      leading: ReorderableDragStartListener(
+        index: i,
+        child: Semantics(
+          label: tr.paramDragHandle(c.name),
+          child: SizedBox(
+              width: 36, height: 48, child: Icon(TablerIcons.grip_vertical, color: AppColors.create, size: 24)),
+        ),
+      ),
+    );
+    return ReorderableDelayedDragStartListener(
+      key: ValueKey('fin-cat-row-${c.id}'),
+      index: i,
+      child: _inLesson && FinLesson.same(c.name, tr.lessonFinCategory) ? TourTarget('fin-cat-new', child: row) : row,
+    );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         key: _scaffoldKey,
         drawer: NavDrawer(repo: widget.repo, current: NavSection.finances, finSection: FinSection.categories),
+        bottomNavigationBar: PartBar(repo: widget.repo, part: AppPart.fin),
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [
@@ -124,73 +152,21 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
                     // урок: запас унизу - на висоту картки пасічника
                     : ValueListenableBuilder<double>(
                         valueListenable: LessonSlack.height,
-                        builder: (context, slack, _) => GridView.builder(
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3, mainAxisSpacing: 14, childAspectRatio: 0.82),
-                        padding: EdgeInsets.fromLTRB(10, 4, 10, 24 + slack),
-                        itemCount: _cats.length + 1,
-                        itemBuilder: (_, i) {
-                          if (i == _cats.length) {
-                            return TourTarget('fin-cat-add', child: InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: () => _open(),
-                              child: _tile(
-                                  Container(
-                                    width: 68,
-                                    height: 68,
-                                    decoration: const BoxDecoration(
-                                        color: Color(0xFFFBC02D), shape: BoxShape.circle),
-                                    child: const Icon(TablerIcons.plus,
-                                        size: 40, color: Color(0xFF1D1611)),
-                                  ),
-                                  tr.create),
-                            ));
-                          }
-                          final c = _cats[i];
-                          final tile = _tile(
-                              FinBadge(icon: c.icon, color: c.color, size: 68), c.name);
-                          // довге натискання - узяти категорію, відпустити на іншій - поміняти місцями
-                          final drag = DragTarget<String>(
-                            onWillAcceptWithDetails: (d) => d.data != c.id,
-                            onAcceptWithDetails: (d) => _move(d.data, c.id),
-                            builder: (_, hover, __) => LongPressDraggable<String>(
-                              data: c.id,
-                              feedback: Material(
-                                  color: Colors.transparent,
-                                  child: SizedBox(width: 110, child: Opacity(opacity: 0.9, child: tile))),
-                              childWhenDragging: Opacity(opacity: 0.3, child: tile),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                    color: hover.isEmpty ? null : AppColors.darkBtn,
-                                    borderRadius: BorderRadius.circular(16)),
-                                child: InkWell(
-                                    borderRadius: BorderRadius.circular(16),
-                                    onTap: () => _open(category: c),
-                                    child: tile),
-                              ),
-                            ),
-                          );
-                          return _inLesson && FinLesson.same(c.name, tr.lessonFinCategory)
-                              ? TourTarget('fin-cat-new', child: drag)
-                              : drag;
-                        },
-                      )),
+                        builder: (context, slack, _) => ReorderableListView.builder(
+                          buildDefaultDragHandles: false,
+                          padding: EdgeInsets.fromLTRB(16, 4, 16, math.max(AddFab.space, 24 + slack)),
+                          onReorder: _reorder,
+                          proxyDecorator: (child, _, _) =>
+                              Material(color: Colors.transparent, elevation: 6, child: child),
+                          itemCount: _cats.length,
+                          itemBuilder: (_, i) => _row(i),
+                        ),
+                      ),
               ),
             ]),
+            AddFab(label: tr.categoryNew, onPressed: () => _open(), wrap: (w) => TourTarget('fin-cat-add', child: w)),
             const Positioned.fill(child: ScreenFrame()),
           ]),
         ),
       );
 }
-
-Widget _tile(Widget badge, String name) => Column(children: [
-      badge,
-      const SizedBox(height: 6),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Text(name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.text, fontSize: 13)),
-      ),
-    ]);

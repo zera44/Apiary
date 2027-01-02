@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 
+import '../logic/app_part.dart';
+import '../ui/part_bar.dart';
 import '../data/fin_accounts.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
@@ -154,10 +156,12 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
         );
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 16, 22, 22),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Center(
                 child: Container(
                     width: 44,
@@ -171,7 +175,7 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
             row(tr.finBalanceAll, all),
             row(tr.finBalanceIncluded, inc, TablerIcons.eye),
             row(tr.finBalanceExcluded, all - inc, TablerIcons.eye_off),
-          ]),
+          ])),
         ),
       ),
     );
@@ -216,6 +220,7 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
   Widget build(BuildContext context) => Scaffold(
         key: _scaffoldKey,
         drawer: NavDrawer(repo: widget.repo, current: NavSection.finances, finSection: FinSection.accounts),
+        bottomNavigationBar: PartBar(repo: widget.repo, part: AppPart.fin),
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [
@@ -554,10 +559,16 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
       await showInfo(context, tr.enterAccountName);
       return;
     }
+    // незрозуміла сума («1-2», «5.5.5») - не мовчазний нуль на рахунку
+    final typed = _sum.text.trim().isEmpty ? 0.0 : parseSignedAmount(_sum.text);
+    if (typed == null) {
+      await showInfo(context, tr.finEnterSum);
+      return;
+    }
     setState(() => _saving = true);
     try {
       final repo = widget.repo;
-      final value = _sum.text.trim().isEmpty ? 0.0 : (parseSignedAmount(_sum.text) ?? 0.0);
+      final value = typed;
       if (_editing) {
         final id = widget.account!.id;
         final old = widget.account!.currency;
@@ -565,7 +576,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
           final r0 = _rates[old], r1 = _rates[_currency];
           if (r0 == null || r1 == null) {
             await showInfo(context, tr.finCurrencyNoRate);
-            setState(() => _saving = false);
+            if (mounted) setState(() => _saving = false);
             return;
           }
           final ok = await showConfirm(context,
@@ -581,7 +592,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
           }
           if (!await repo.changeFinAccountCurrency(id, _currency)) {
             if (mounted) await showInfo(context, tr.finCurrencyNoRate);
-            setState(() => _saving = false);
+            if (mounted) setState(() => _saving = false);
             return;
           }
         }
@@ -621,6 +632,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
             ScreenColumn(children: [
               TopBar(
                   title: _editing ? tr.finAccount : tr.finAccountNew,
+                  decorateBack: (w) => TourTarget('lesson-cancel', child: w),
                   onBack: () => Navigator.pop(context)),
               Expanded(
                 child: LessonCalmScroll(child: ListView(
@@ -645,7 +657,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                                 autofocus: _inLesson && widget.lessonSum == null,
                                 style: TextStyle(color: AppColors.text, fontSize: 16),
                                 textCapitalization: TextCapitalization.sentences,
-                                decoration: InputDecoration(labelText: label),
+                                decoration: InputDecoration(labelText: label, hintText: label == null ? tr.lessonTypeHere : null),
                                 onChanged: _nameTyped,
                                 onSubmitted: (_) {
                                   if (_inLesson) setState(() => _nameWrong = !_nameDone);
@@ -686,6 +698,7 @@ class _FinAccountScreenState extends State<FinAccountScreen> {
                             // валюта: дотик по символу відкриває вибір (₴ / $ / €)
                             suffixIcon: PopupMenuButton<String>(
                               key: const ValueKey('fin-account-currency'),
+                              enabled: !_inLesson, // урок рахує в гривнях: інша валюта - і підсумок не зійшовся б
                               tooltip: tr.finCurrency,
                               onSelected: _pickCurrency,
                               color: AppColors.card,
