@@ -125,7 +125,7 @@ void main() {
     expect(find.text('Обходи'), findsNothing);
 
     // і назад українською
-    Navigator.of(tester.element(find.text('Start inspecting')))
+    Navigator.of(tester.element(find.byType(HomeScreen)))
         .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(repo: repo)));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('language-change')));

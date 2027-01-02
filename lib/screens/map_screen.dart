@@ -330,6 +330,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _snaps.add(_LessonSnap(_lesson, selectMode, _lessonPlaced, _fillSaved, _inspectRead,
         panelOpen, pendingTemplate, _lessonHive, panelElement?.id, repo.dumpAll()));
     if (_snaps.length > 40) _snaps.removeAt(0);
+    // «Назад» з'являється разом із другим знімком
+    if (_snaps.length == 2) setState(() {});
   }
 
   bool get _canLessonBack =>
@@ -601,7 +603,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       _lessonHive = widget.inspectHive!;
     }
     widget.lesson?.addListener(_onLessonStep);
-    widget.lesson?.backWithinStep = _closeLessonMenu;
+    widget.lesson
+      ?..backWithinStep = _closeLessonMenu
+      ..hasBackWithin = () => _lessonMenuOpen;
     if (widget.lesson != null) lessonBubbleTop.addListener(_keepHivesAboveBubble);
     if (!_guided) {
       repo.mapChanges.addListener(_onExternal);

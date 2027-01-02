@@ -151,7 +151,10 @@ class LessonController extends ChangeNotifier {
   void removeBackHandler(bool Function(int to) h) => _backHandlers.remove(h);
 
   /// Чи є «Назад» на поточному кроці.
-  bool get canBack => !_finishing && backPlan?.call(_step) != null;
+  bool get canBack => !_finishing && (backPlan?.call(_step) != null || (hasBackWithin?.call() ?? false));
+
+  /// На цьому кроці екрану є що повернути ([backWithinStep]), хоч крок і перший.
+  bool Function()? hasBackWithin;
 
   /// «Назад»: крок повертається разом із тим, що він відкрив чи змінив.
   /// [context] - шар уроку, з якого натиснули (його вікно й закривається).

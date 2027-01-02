@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../data/repository.dart';
+import 'text_scale.dart';
 
 /// Орієнтація екрана (Налаштування → «Головне»): авто (як повернуто телефон),
 /// лише вертикальна або лише горизонтальна. Налаштування цього телефона:
@@ -17,6 +20,9 @@ abstract final class AppOrientation {
   /// Під час запуску: збережена орієнтація (немає або невідома - авто).
   static Future<void> load(Repository repo) async {
     value.value = _parse(await repo.getMeta(key));
+    AppTextScale.lessons
+      ..removeListener(_lesson)
+      ..addListener(_lesson);
     await _apply(value.value);
   }
 
@@ -24,6 +30,16 @@ abstract final class AppOrientation {
     value.value = o;
     await repo.setMeta(key, o.name);
     await _apply(o);
+  }
+
+  static bool _inLesson = false;
+
+  /// Урок - завжди вертикально: картка пасічника, клавіатура й екран боком разом не вміщаються.
+  static void _lesson() {
+    final on = AppTextScale.lessons.value > 0;
+    if (on == _inLesson) return;
+    _inLesson = on;
+    unawaited(_apply(on ? ScreenOrientation.portrait : value.value));
   }
 
   static ScreenOrientation _parse(String? s) =>

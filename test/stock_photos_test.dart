@@ -315,6 +315,8 @@ void main() {
     expect(shown(find.byType(StockPhoto).first), StockPhotos.thumbPath(name));
     await tester.tap(find.byType(StockPhoto).first);
     await settle();
+    await tester.tap(find.text('Змінити').last); // вікно дій
+    await settle();
     // картка позиції: фото 72×72 - мініатюра
     final small = find.descendant(of: find.byType(AlertDialog), matching: find.byType(StockPhoto));
     expect(tester.widget<StockPhoto>(small).thumb, isTrue);
@@ -378,6 +380,8 @@ void main() {
     // обрали фото й передумали - файлу не лишилось
     await tester.tap(find.text('Цукор').first);
     await settle();
+    await tester.tap(find.text('Змінити').last);
+    await settle();
     await pickAndWait();
     expect(files().length, 2); // повне й мініатюра
     await tester.tap(find.widgetWithText(PillButton, 'Скасувати'));
@@ -386,6 +390,8 @@ void main() {
 
     // обрали й зберегли
     await tester.tap(find.text('Цукор').first);
+    await settle();
+    await tester.tap(find.text('Змінити').last);
     await settle();
     await pickAndWait();
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
@@ -397,6 +403,8 @@ void main() {
     // посилатися резервні копії)
     await tester.tap(find.text('Цукор').first);
     await settle();
+    await tester.tap(find.text('Змінити').last);
+    await settle();
     await pickAndWait();
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
     final second = (await savedPhoto(first))!;
@@ -407,6 +415,8 @@ void main() {
 
     // прибрали фото
     await tester.tap(find.text('Цукор').first);
+    await settle();
+    await tester.tap(find.text('Змінити').last);
     await settle();
     await tester.tap(find.text('Прибрати фото'));
     await settle();

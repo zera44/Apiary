@@ -28,6 +28,9 @@ class LessonPlayer {
   /// Клавіатура телефона (логічні пікселі); 0 - не показувати.
   double keyboard = 0;
 
+  /// Клітинка, куди торкнулись востаннє.
+  (int, int)? _last;
+
   static const home = ValueKey('home-under-lesson');
 
   /// Застосунок, під яким лежить звичайний екран, і урок [id] поверх нього.
@@ -197,8 +200,25 @@ class LessonPlayer {
       await settle(14);
       return 'ціль ${target ?? r.center}';
     }
+    if (target == 'square' && _last != null) {
+      // «заповни квадрат»: решта клітинок 2×2 від першої плитки (у той самий бік, що й екран)
+      final g = find.byType(InfiniteGrid).last;
+      final c = tester.widget<InfiniteGrid>(g).controller;
+      final o = tester.getTopLeft(g), size = tester.getSize(g);
+      final (x, y) = _last!;
+      final at = c.cellRect(x, y).center;
+      final dx = at.dx > size.width / 2 ? -1 : 1, dy = at.dy > size.height / 2 ? -1 : 1;
+      for (final k in [(x + dx, y), (x, y + dy), (x + dx, y + dy)]) {
+        await tester.tapAt(o + c.cellRect(k.$1, k.$2).center);
+        await settle(5);
+      }
+      await settle(10);
+      return 'квадрат';
+    }
     final p = _emptyPlace;
     if (p != null) {
+      final g = find.byType(InfiniteGrid).last;
+      _last = tester.widget<InfiniteGrid>(g).controller.screenToCell(p - tester.getTopLeft(g));
       await tester.tapAt(p);
       await settle(14);
       return 'місце $p';
@@ -225,6 +245,7 @@ class LessonPlayer {
       }
       if (atEnd && !finish) return all;
       final did = await act();
+      if (did == tr.finish) return all;
       if (!closed && text == said && did != '+') {
         await settle(12); // крок іде далі сам за мить
         if (!closed && text == said) throw TestFailure('Урок стоїть на «$said» (зроблено: $did)');

@@ -193,7 +193,7 @@ void main() {
     await p.act();
     await p.act(); // крок «Натисни «Прихід»»
     final now = p.text;
-    await tester.tap(find.text('Апістан').hitTestable().first, warnIfMissed: false);
+    await tester.tapAt(tester.getTopLeft(find.byKey(const ValueKey('lesson-bubble'))) + const Offset(60, 60)); // пасічник, а не кнопка
     await p.settle();
     expect(p.text, now);
     expect(tester.state<GuideHostState>(find.byType(GuideHost)).step, 2);
@@ -203,11 +203,11 @@ void main() {
     expect(p.text, isNot(now));
   });
 
-  // на низькому телефоні, з клавіатурою й боком - жодного вильоту, кожен крок досяжний
+  // на всіх телефонах з клавіатурою - жодного вильоту, кожен крок досяжний (боком уроків немає: екран стає вертикально)
   for (final (size, pad, kb) in const [
     (Size(320, 640), EdgeInsets.only(top: 24, bottom: 48), 250.0),
     (Size(360, 800), EdgeInsets.only(top: 37, bottom: 44), 340.0),
-    (Size(800, 360), EdgeInsets.only(top: 24), 200.0),
+    (Size(430, 932), EdgeInsets.only(top: 37, bottom: 24), 340.0),
   ]) {
     for (final id in all) {
       testWidgets('урок «$id» на ${size.width.round()}×${size.height.round()} з клавіатурою', (tester) async {
