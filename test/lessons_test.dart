@@ -1,6 +1,5 @@
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/fin_accounts.dart';
-import 'package:apiary/data/finance.dart';
 import 'package:apiary/data/repository.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/home_screen.dart';
@@ -130,7 +129,7 @@ void main() {
     await p.settle(10);
     expect(p.text, ask, reason: 'крок чекає саме ту суму, про яку каже');
     await p.play();
-    final ops = (await tester.runAsync(() => repo.listFinOps()))!;
+    final ops = (await tester.runAsync(() => repo.db.query('fin_ops')))!;
     expect(ops, isEmpty, reason: 'у справжні фінанси урок нічого не пише');
     FinLesson.reset();
   });

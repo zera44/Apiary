@@ -69,7 +69,6 @@ void main() {
     const en = AppStringsEn();
     expect(en.syncPending(1), 'Waiting to be sent: 1 change');
     expect(en.syncPending(3), 'Waiting to be sent: 3 changes');
-    expect(en.mapDueHives(2), 'Inspect: 2 hives (red)');
     expect(en.records(1), '1 record');
     expect(en.languageFlag, '🇬🇧');
     expect(L10n.supported['uk']!.languageFlag, '🇺🇦');

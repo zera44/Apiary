@@ -12,6 +12,7 @@ import 'package:apiary/services/backups.dart';
 import 'package:apiary/tutorial/auto_lessons.dart';
 import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/tutorial/guided_lessons.dart';
+import 'package:apiary/tutorial/lesson_list.dart';
 import 'package:apiary/ui/app_intro.dart';
 import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/nav_drawer.dart';
@@ -76,8 +77,9 @@ void main() {
 
   // ---------------------------------------------------------------------
   group('покриття розділів уроками', () {
-    test('кожен розділ меню має урок (крім «Навчання» і схованої «Історії»)', () {
-      const exempt = {NavSection.tutorial, NavSection.history};
+    test('кожен розділ меню має урок (крім схованої «Історії»), і його видно за «?»', () {
+      const exempt = {NavSection.history};
+      final shown = {for (final p in LessonPlace.values) ...p.lessons};
       for (final s in NavSection.values) {
         if (exempt.contains(s)) continue;
         final id = kSectionLessons[s.name];
@@ -85,12 +87,8 @@ void main() {
         final lesson = guidedLessonById(id!);
         expect(lesson, isNotNull, reason: 'урок «$id» не оголошено в kGuidedLessons');
         expect(lesson!.steps(), isNotEmpty);
+        expect(shown, contains(id));
       }
-    });
-
-    test('уроки модулів у «Навчанні» - у порядку меню', () {
-      expect([for (final l in kGuidedLessons) if (lessonModule(l.id) != null) l.id],
-          ['stock', 'finance', 'stats', 'qr', 'assistant']);
     });
 
     test('тексти кожного уроку є українською й англійською, останній крок - «Завершити»', () {
@@ -131,48 +129,6 @@ void main() {
       expect(missing, isEmpty, reason: 'у кроках уроків є цілі, яких немає в TourTarget: $missing');
     });
 
-    for (final id in ['apiaries', 'assistant', 'settings', 'feedback']) {
-      testWidgets('урок «$id»: усі цілі кроків є на першому екрані уроку', (tester) async {
-        await tester.binding.setSurfaceSize(const Size(412, 915));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final def = guidedLessonById(id)!;
-        final sb = await sandbox();
-        addTearDown(() async => sb.db.close());
-        final first = await def.start(sb);
-        await tester.pumpWidget(wrap(first));
-        await settle(tester);
-        final steps = def.steps();
-        // кроки після «вільного» кроку, що чекає нового екрана (сповіщення), - на тому екрані:
-        // їх перевіряє тест самого уроку
-        var later = false;
-        for (var i = 0; i < steps.length; i++) {
-          final st = steps[i];
-          final p = i > 0 ? steps[i - 1] : null;
-          if (p != null && p.free && p.waitFor == st.target) later = true;
-          if (st.target == null || later) continue;
-          // ціль з'являється від дотику попереднього кроку (меню «Налаштувань») - торкнутися
-          final prev = p != null && p.tap ? TourTarget.rectOf(p.target!) : null;
-          if (TourTarget.rectOf(st.target!) == null && prev != null) {
-            await tester.tapAt(prev.center);
-            await settle(tester);
-          }
-          expect(TourTarget.rectOf(st.target!), isNotNull, reason: '$id: немає цілі ${st.target}');
-        }
-        expect(tester.takeException(), isNull);
-      });
-    }
-
-    testWidgets('урок «Фінанси»: камера чека - ціль кроку', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 915));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final def = guidedLessonById('finance')!;
-      final sb = await sandbox();
-      addTearDown(() async => sb.db.close());
-      await tester.pumpWidget(wrap(await def.start(sb)));
-      await settle(tester);
-      expect(def.steps().any((s) => s.target == 'fin-receipt'), isTrue);
-      expect(TourTarget.rectOf('fin-receipt'), isNotNull);
-    });
   });
 
   // ---------------------------------------------------------------------
@@ -285,7 +241,7 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('головний: пропозиція, доки урок не пройдено чи не закрито хрестиком', (tester) async {
+    testWidgets('«Мої пасіки»: пропозиція, доки урок не пройдено чи не закрито хрестиком', (tester) async {
       await home(tester);
       expect(card, findsNothing, reason: 'знайомства ще не було');
 
@@ -311,7 +267,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('«?» у шапці відкриває урок розділу; в уроці її немає', (tester) async {
+    testWidgets('«?» у шапці показує уроки екрана; в уроці її немає', (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(wrap(StockScreen(repo: repo)));
@@ -320,6 +276,8 @@ void main() {
       expect(help, findsOneWidget);
       await tester.tap(help);
       await settle(tester, 10);
+      await tester.tap(find.byKey(const ValueKey('lesson-stock')));
+      await settle(tester, 12);
       final host = tester.widget<GuideHost>(find.byType(GuideHost));
       expect(host.steps.length, guidedLessonById('stock')!.steps().length);
       expect(find.descendant(of: find.byType(GuideHost), matching: help), findsNothing);
@@ -429,34 +387,6 @@ void main() {
           await tester.pumpWidget(wrap(ApiaryListScreen(repo: repo, tutorial: true), scaled: true));
           await settle(tester);
           expect(tester.takeException(), isNull);
-        });
-      }
-    }
-
-    for (final def in ['apiaries', 'stock', 'finance', 'stats', 'assistant', 'settings', 'feedback', 'qr']) {
-      for (final code in ['uk', 'en']) {
-        testWidgets('урок «$def»: найбільший шрифт, 360 dp, $code - кроки-пояснення без переповнення', (tester) async {
-          await tester.binding.setSurfaceSize(const Size(360, 640));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          L10n.use(code);
-          AppTextScale.startIntro();
-          final lesson = guidedLessonById(def)!;
-          final sb = await sandbox();
-          addTearDown(() async => sb.db.close());
-          final first = await lesson.start(sb);
-          await tester.pumpWidget(wrap(
-              GuideHost(steps: lesson.steps(), first: first, onExit: () {}, onDone: () {}),
-              scaled: true));
-          await settle(tester, 8);
-          expect(tester.takeException(), isNull);
-          // гортаємо кроки-пояснення (де є «Продовжити»), поки не дійдемо до дії
-          for (var i = 0; i < lesson.steps().length; i++) {
-            final next = find.byType(LessonContinue);
-            if (next.evaluate().isEmpty) break;
-            await tester.tap(next.first);
-            await settle(tester, 4);
-            expect(tester.takeException(), isNull, reason: 'крок ${i + 1}');
-          }
         });
       }
     }

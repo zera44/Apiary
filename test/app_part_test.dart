@@ -4,14 +4,14 @@ import 'package:apiary/logic/app_part.dart';
 import 'package:apiary/logic/modules.dart';
 import 'package:apiary/main.dart';
 import 'package:apiary/screens/finance_screen.dart';
-import 'package:apiary/screens/fin_transfers_screen.dart';
+import 'package:apiary/screens/fin_accounts_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/part_choice_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
-import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/services/backups.dart';
+import 'package:apiary/tutorial/auto_lessons.dart';
 import 'package:apiary/ui/nav_drawer.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +27,11 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
+    defaultSandboxOpener = () async {
+      final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
+      await r.prepareLikeFreshInstall();
+      return r;
+    };
     await AppIcons.load();
     WhatsNewScreen.enabled = false;
     HomeScreen.autoIntro = false;
@@ -42,7 +47,6 @@ void main() {
     AppParts.ask = true;
     AppParts.repo = repo;
     HomeScreen.partOpened = false;
-    AppStartScreen.value.value = StartScreen.home;
     AppTextScale.value.value = AppTextScale.levels.last;
   });
   tearDown(() async {
@@ -127,37 +131,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('меню «Фінансів»: підрозділи одразу; «Навчання» - свої уроки й назад у «Фінанси»', (tester) async {
+  testWidgets('меню «Фінансів»: лише свої розділи; «назад» - у «Фінанси»; уроків у меню немає', (tester) async {
     await tester.runAsync(() => repo.setMeta(AppParts.key, 'fin'));
     await start(tester);
     await menu(tester, 'Фінанси');
-    for (final t in ['Головна', 'Рахунки', 'Статистика', 'Перекази', 'Категорії', 'Операції']) {
+    for (final t in ['Рахунки', 'Статистика', 'Категорії', 'Операції']) {
       expect(inMenu(t), findsOneWidget, reason: t);
     }
-    for (final t in ['Мої пасіки', 'QR-код', 'Склад']) {
+    for (final t in ['Мої пасіки', 'QR-код', 'Склад', 'Навчання', 'Перекази']) {
       expect(inMenu(t), findsNothing, reason: t);
     }
-    await tester.tap(inMenu('Перекази'));
-    await settle(tester);
-    expect(find.byType(FinTransfersScreen), findsOneWidget);
-    await menu(tester, 'Перекази');
-    await tester.ensureVisible(inMenu('Навчання'));
-    await tester.tap(inMenu('Навчання'));
-    await settle(tester);
-    expect(find.byType(TutorialScreen), findsOneWidget);
-    expect(find.byKey(const ValueKey('lessons-section-fin')), findsOneWidget);
-    expect(AppParts.current.value, AppPart.fin);
-    // меню «Навчання» теж своє; «назад» - у «Фінанси», а не в «Обходи»
-    await menu(tester, 'Навчання');
-    expect(inMenu('Рахунки'), findsOneWidget);
     await tester.tap(inMenu('Рахунки'));
     await settle(tester);
+    expect(find.byType(FinAccountsScreen), findsOneWidget);
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.byType(FinanceScreen), findsOneWidget);
     expect(AppParts.current.value, AppPart.fin);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (p, lessons) in const [
+    (AppPart.rounds, ['basics', 'round', 'inspect', 'params', 'qr', 'templates']),
+    (AppPart.stock, ['stock', 'stock_item', 'inventory']),
+    (AppPart.fin, ['finance', 'accounts', 'categories', 'stats']),
+  ]) {
+    testWidgets('«?» у частині ${p.name}: уроки саме цього екрана, обраний одразу починається', (tester) async {
+      await tester.runAsync(() => repo.setMeta(AppParts.key, p.name));
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('lesson-help')));
+      await settle(tester);
+      final shown = [
+        for (final e in find.descendant(of: find.byKey(const ValueKey('lesson-sheet')), matching: find.byType(InkWell)).evaluate())
+          (e.widget.key! as ValueKey<String>).value.replaceFirst('lesson-', '')
+      ];
+      expect(shown, lessons);
+      await tester.ensureVisible(find.byKey(ValueKey('lesson-${lessons[1]}')));
+      await tester.tap(find.byKey(ValueKey('lesson-${lessons[1]}')));
+      await settle(tester, 16);
+      expect(find.byKey(const ValueKey('lesson-bubble')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('меню «Складу»: «Переоблік» одразу відкриває вкладку', (tester) async {
     await tester.runAsync(() async {
@@ -188,9 +203,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('модулі, вибрані до поділу: склад і фінанси з\'являються один раз', () async {
+  test('модулі, вибрані до поділу: склад, фінанси й QR з\'являються один раз', () async {
     await repo.setMeta(Modules.partsKey, null);
-    await repo.setMeta(Modules.metaKey, 'qr');
+    await repo.setMeta(Modules.scanKey, null);
+    await repo.setMeta(Modules.metaKey, '');
     await Modules.load(repo);
     expect(Modules.installed, {AppModule.stock, AppModule.fin, AppModule.qr});
     await Modules.remove(repo, AppModule.fin);

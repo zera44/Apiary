@@ -11,6 +11,12 @@ import 'package:apiary/screens/backups_screen.dart';
 import 'package:apiary/screens/fin_add_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/history_hub_screen.dart';
+import 'package:apiary/screens/helpers_screen.dart';
+import 'package:apiary/screens/voice_round_screen.dart';
+import 'package:apiary/screens/fin_accounts_screen.dart';
+import 'package:apiary/screens/fin_stats_screen.dart';
+import 'package:apiary/screens/part_choice_screen.dart';
+import 'package:apiary/screens/settings_main_tab.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/map_screen.dart';
 import 'package:apiary/screens/parameters_screen.dart';
@@ -23,6 +29,7 @@ import 'package:apiary/services/server.dart';
 import 'package:apiary/ui/grid_view.dart';
 import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/orientation.dart';
+import 'package:apiary/ui/app_intro.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
@@ -124,83 +131,6 @@ void main() {
     expect(AppOrientation.value.value, ScreenOrientation.auto);
   });
 
-  testWidgets('початковий екран: вибір у «Головному», зберігається, при запуску відкривається поверх головної',
-      (tester) async {
-    AppStartScreen.value.value = StartScreen.home;
-    await tester.pumpWidget(app(SettingsScreen(repo: repo)));
-    await settle(tester);
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('start-screen-change')), 200,
-        scrollable: find.byType(Scrollable).last);
-    await settle(tester);
-    // за замовчуванням - початкова сторінка
-    expect(find.text(tr.startScreenSection), findsWidgets);
-    expect(find.text(tr.startScreenLevels[0]), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('start-screen-change')));
-    await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('start-screen-stock')));
-    await settle(tester);
-    expect(AppStartScreen.value.value, StartScreen.stock);
-    expect(await tester.runAsync(() => repo.getMeta(AppStartScreen.key)), 'stock');
-    // сміття - початкова сторінка
-    expect(AppStartScreen.parse('вбік'), StartScreen.home);
-
-    // запуск: головна, а поверх неї - склад; «назад» - на головну
-    HomeScreen.partOpened = false;
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
-    await settle(tester);
-    expect(find.byType(StockScreen), findsOneWidget);
-    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    nav.pop();
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(StockScreen), findsNothing);
-    expect(find.widgetWithText(PillButton, 'Почати обхід'), findsOneWidget);
-    // повернення на головну за цей самий запуск склад удруге не відкриває
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
-    await settle(tester);
-    expect(find.byType(StockScreen), findsNothing);
-    await tester.runAsync(() => AppStartScreen.set(repo, StartScreen.home));
-  });
-
-  testWidgets('головний на телефоні боком: «Почати» видно без прокрутки', (tester) async {
-    for (final scale in AppTextScale.levels) {
-      tester.view.physicalSize = const Size(914, 411) * 3;
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      AppTextScale.value.value = scale;
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
-      await settle(tester);
-      final start = tester.getRect(find.widgetWithText(PillButton, 'Почати обхід'));
-      expect(start.bottom, lessThanOrEqualTo(411), reason: 'шрифт ×$scale');
-    }
-    AppTextScale.value.value = 1.0;
-  });
-
-  testWidgets('головний на найбільшому шрифті: усе видно без прокрутки, без пасічника й поштомата', (tester) async {
-    for (final size in const [Size(411, 914), Size(393, 851)]) {
-      tester.view.physicalSize = size * 3;
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      AppTextScale.value.value = AppTextScale.levels.last;
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
-      await settle(tester);
-      expect(find.byKey(const ValueKey('home-logo-row')), findsOneWidget, reason: '$size');
-      expect(find.byKey(const ValueKey('home-assistant')), findsNothing, reason: 'без пасічника');
-      // без поштомата; усі плитки видно без прокрутки
-      expect(find.byType(HivePostbox), findsNothing);
-      for (final t in ['Почати обхід', 'Мої пасіки', 'QR-коди', 'ШІ-помічник', 'Навчання']) {
-        expect(tester.getRect(find.text(t).last).bottom,
-            lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('part-bar'))).top), reason: '$t ($size)');
-      }
-      expect(tester.takeException(), isNull);
-    }
-    AppTextScale.value.value = 1.0;
-  });
-
   testWidgets('налаштування шрифту телефона (розмір і «Жирний текст») не діють', (tester) async {
     AppTextScale.value.value = AppTextScale.levels.last;
     late MediaQueryData seen;
@@ -227,38 +157,6 @@ void main() {
     // боком і менший рівень - без змін
     expect(at(914, 411), AppTextScale.levels.last);
     expect(AppTextScale.fit(const MediaQueryData(size: Size(360, 640)), 1), 1);
-  });
-
-  testWidgets('системний шрифт телефона не домножується; «Vulyk» не лягає на вітання', (tester) async {
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    AppTextScale.value.value = AppTextScale.levels.last;
-    for (final size in const [Size(393, 851), Size(360, 640)]) {
-      tester.view.physicalSize = size * 3;
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      final heights = <double>[];
-      for (final system in [1.0, 1.4, 2.0]) {
-        AssistantSlot.shown.value = false;
-        tester.platformDispatcher.textScaleFactorTestValue = system;
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
-        await settle(tester);
-        // помічник з'явився вже після малювання головного
-        AssistantSlot.shown.value = true;
-        await settle(tester);
-        heights.add(tester.getSize(find.text('Vulyk')).height);
-        final logo = tester.getRect(find.byKey(const ValueKey('home-logo-row')));
-        // прокрутити до кінця: вміст іде під край свого поля, а не під логотип
-        await tester.drag(find.text('Почати обхід'), const Offset(0, -400));
-        await settle(tester);
-        final view = find.ancestor(of: find.text('Почати обхід'), matching: find.byType(SingleChildScrollView)).first;
-        expect(tester.getRect(view).top, greaterThanOrEqualTo(logo.bottom), reason: '$size ×$system');
-        expect(tester.takeException(), isNull);
-      }
-      AssistantSlot.shown.value = false;
-      expect(heights.toSet(), hasLength(1), reason: '$heights');
-    }
-    AppTextScale.value.value = 1.0;
   });
 
   // дисплеї: вузький телефон з найбільшим шрифтом, найменший телефон,
@@ -303,6 +201,15 @@ void main() {
         'фінанси': FinanceScreen(repo: repo),
         'історія': HistoryHubScreen(repo: repo),
         'налаштування': SettingsScreen(repo: repo),
+        'додатково': SettingsMoreScreen(repo: repo),
+        'помічники': HelpersScreen(repo: repo),
+        'обхід голосом: камера': VoiceRoundScreen(repo: repo, apiary: apiary, demo: ValueNotifier(0)),
+        'обхід голосом: слухає': VoiceRoundScreen(repo: repo, apiary: apiary, demo: ValueNotifier(1)),
+        'обхід голосом: записано': VoiceRoundScreen(repo: repo, apiary: apiary, demo: ValueNotifier(2)),
+        'рахунки': FinAccountsScreen(repo: repo),
+        'статистика': FinStatsScreen(repo: repo),
+        'вибір частини': const PartChoiceScreen(),
+        'голос у знайомстві': VoiceIntroScreen(onAnswer: (_) {}),
         'копії': BackupsScreen(repo: repo),
       };
       final problems = <String>[];

@@ -270,14 +270,17 @@ void main() {
       await tester.tap(find.text(tr.accessOne));
       await settle(tester);
       expect(find.byType(PickField<String>), findsOneWidget);
-      await tester.tap(find.text(tr.accessStock));
+      // склад дозволено одразу, фінанси - ні: власник вмикає сам
+      await tester.ensureVisible(find.byKey(const ValueKey('right-fin-new')));
+      await tester.tap(find.byKey(const ValueKey('right-fin-new')));
       await settle(tester);
+      await tester.ensureVisible(find.text(tr.sendInvite));
       await tester.tap(find.text(tr.sendInvite));
       await settle(tester);
       expect(find.text(tr.inviteSent('petro@gmail.com')), findsOneWidget);
       final inv = server.invitations.values.single;
       expect(inv.apiaryIds!.length, 1);
-      expect(inv.rights.stock, isTrue);
+      expect(inv.rights, const HelperRights(stock: true, fin: true));
       expect(find.text(tr.invitesSentTitle), findsOneWidget);
 
       // Петро прийняв
@@ -306,13 +309,18 @@ void main() {
       await pump(tester);
       await tester.tap(find.text(tr.accessOne));
       await settle(tester);
-      await tester.tap(find.text(tr.accessStock));
+      // «Видаляти вулики» - лише разом зі зміною карти
+      await tester.ensureVisible(find.byKey(const ValueKey('right-delete-new')));
+      await tester.tap(find.byKey(const ValueKey('right-delete-new')));
       await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('right-map-new')));
+      await settle(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('invite-link')));
       await tester.tap(find.byKey(const ValueKey('invite-link')));
       await settle(tester);
       final link = server.links.values.single;
       expect(link.apiaryIds!.length, 1);
-      expect(link.rights.stock, isTrue);
+      expect(link.rights, const HelperRights(stock: true, map: true));
       // поділитися немає чим (тест) - текст із посиланням на буфері
       expect(copied, contains('https://fake.test/functions/v1/join?t='));
       expect(find.text(tr.inviteLinkCopied), findsOneWidget);

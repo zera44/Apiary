@@ -10,7 +10,7 @@ class _TestStrings extends AppStringsUk {
   @override
   String get languageCode => 'xx';
   @override
-  String get settingsTabMain => 'Main';
+  String get settingsMore => 'More';
   @override
   String get syncDisabled => 'Sync off';
   @override
@@ -46,7 +46,7 @@ void main() {
   group('мова інтерфейсу', () {
     test('за замовчуванням - українська', () {
       expect(tr.languageCode, 'uk');
-      expect(tr.settingsTabMain, 'Головне');
+      expect(tr.settingsMore, 'Додатково');
       expect(L10n.language.value, 'uk');
     });
 
@@ -60,19 +60,19 @@ void main() {
     test('інша мова підміняє всі тексти, зокрема в рядку стану', () {
       L10n.debugOverride(const _TestStrings());
       expect(L10n.language.value, 'xx');
-      expect(tr.settingsTabMain, 'Main');
+      expect(tr.settingsMore, 'More');
       expect(syncStatusText(const SyncInfo(disabled: true)), 'Sync off');
       final now = DateTime(2026, 10, 10, 18);
       expect(formatWhen(DateTime(2026, 10, 10, 9, 5), now: now), 'today 09:05');
       L10n.debugOverride(null);
-      expect(tr.settingsTabMain, 'Головне');
+      expect(tr.settingsMore, 'Додатково');
     });
 
     test('жоден текст української не порожній', () {
       const s = AppStringsUk();
       for (final t in [
         s.settingsTitle,
-        s.settingsTabMain,
+        s.settingsMore,
         s.settingsTabTemplates,
         s.syncSection,
         s.syncDisabled,

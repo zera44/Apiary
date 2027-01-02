@@ -168,16 +168,4 @@ void main() {
     await repo.addFinOp(kind: kFinExpense, categoryId: null, amount: 200, date: DateTime.now());
     expect((await repo.finAccountBalances())[eur], 96); // 200 ₴ / 50
   });
-
-  test('перекази за період: без курсу не рахуються гривнями', () async {
-    final eur = await repo.addFinAccount('Євро', currency: 'EUR');
-    final usd = await repo.addFinAccount('Долари', currency: 'USD');
-    await repo.addFinTransfer(fromId: eur, toId: usd, amount: 20, toAmount: 25, date: DateTime.now());
-    final now = DateTime.now();
-    final list = await repo.listFinTransfers(
-        from: now.subtract(const Duration(days: 1)), to: now.add(const Duration(days: 1)));
-    final acc = await repo.finAccountMap();
-    expect(finTransfersTotal(list, acc, const {'UAH': 1, 'EUR': 50}), 1000);
-    expect(finTransfersTotal(list, acc, const {'UAH': 1}), 0);
-  });
 }

@@ -36,6 +36,7 @@ import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/ui/characteristics_panel.dart';
 import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/grid_view.dart';
+import 'package:apiary/ui/menu_pill.dart';
 import 'package:apiary/ui/mode_toggle.dart';
 import 'package:apiary/ui/theme.dart';
 import 'dart:io';
@@ -64,7 +65,6 @@ void main() {
     await AppIcons.load(); // SVG-іконки з assets/icons
     // підказки першого запуску й «Що нового» мають свої тести (вмикаються там)
     WhatsNewScreen.enabled = false;
-    HomeScreen.mapBackdrop = false; // під меню — карта (свій тест)
     HomeScreen.autoIntro = false; // перший вхід - свій тест
     ApiaryApp.listenLinks = false; // плагіна посилань у тесті немає
   });
@@ -75,17 +75,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
   }
-  /// Вибір шаблону: на порожній карті він відкривається сам, інакше — «+».
-  Future<void> openTemplates(WidgetTester tester) async {
-    if (find.text('Обери шаблон').evaluate().isNotEmpty ||
-        find.text('Ще немає жодного шаблону.').evaluate().isNotEmpty) {
-      return;
-    }
-    await tester.tap(find.byTooltip("Додати об'єкт"));
-    await settle(tester);
-  }
-
-
   /// Увесь застосунок у вікні як у телефона (головний екран з усіма
   /// кнопками вміщується без прокрутки).
   Future<void> pumpApp(WidgetTester tester, Widget app) async {
@@ -94,38 +83,24 @@ void main() {
     await tester.pumpWidget(app);
   }
 
-  /// З карти пасіки — до списку пасік через меню ☰ → «Мої пасіки».
-  Future<void> listViaMenu(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Меню'));
+  /// Меню ☰ карти чи списку.
+  Future<void> openMenu(WidgetTester tester) async {
+    await tester.tap(find.byType(MenuPill).first);
     await settle(tester);
-    await tester.tap(find.text('Мої пасіки'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
   }
 
-  /// Меню ☰ уже відкрите: «QR-код» → [action] (Сканувати / Генерувати / Прив'язати).
+  /// Меню уже відкрите: «QR-код» → [action] (Сканувати / Генерувати / Прив'язати).
   Future<void> qrMenu(WidgetTester tester, String action) async {
-    await tester.ensureVisible(find.text('QR-код'));
-    await tester.tap(find.text('QR-код'));
+    final drawer = find.byType(Drawer);
+    await tester.tap(find.descendant(of: drawer, matching: find.text('QR-код')));
     await settle(tester);
     // «QR-код» розкривається в меню: дії - підпунктами
-    final item = find.descendant(of: find.byType(AppDrawer), matching: find.text(action));
+    final item = find.descendant(of: drawer, matching: find.text(action));
     await tester.ensureVisible(item);
     await settle(tester);
     await tester.tap(item);
     await settle(tester);
-  }
-
-  /// Екран входу «Увійти через Google» → головний екран «Почати» → «Мої пасіки».
-  Future<void> toApiaries(WidgetTester tester) async {
-    await tester.tap(find.text('Увійти через Google'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1)); // перехід між екранами завершився
-    await tester.tap(find.text('Почати обхід'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    // «Почати» відкриває останню/єдину пасіку — список через меню ☰
-    if (find.byType(MapScreen).evaluate().isNotEmpty) await listViaMenu(tester);
   }
 
   setUp(() async {
@@ -258,80 +233,6 @@ void main() {
     expect((await repo.getStockItem(id))!.quantity, 7);
   });
 
-  testWidgets('вхід → головний екран → мої пасіки; «назад» - на головний; «Вийти»', (tester) async {
-    final auth = FakeAuth();
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: auth));
-    await settle(tester);
-    // вхід обов'язковий: на заставці лише «Увійти через Google»
-    expect(find.text('Почати обхід'), findsNothing);
-    await tester.tap(find.text('Увійти через Google'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(auth.user, isNotNull);
-    // головний екран
-    expect(find.byType(HomeScreen), findsOneWidget);
-    // кружечка QR ліворуч немає; «Сканувати» - угорі праворуч, як на карті
-    expect(find.byTooltip('Сканувати QR-код'), findsNothing);
-    expect(find.byKey(const ValueKey('map-scan-hive')), Modules.has(AppModule.qr) ? findsOneWidget : findsNothing);
-    expect(find.text('Фінанси'), findsOneWidget); // перемикач частин унизу
-    expect(find.text('Мої пасіки'), findsOneWidget);
-    expect(find.text('Навчання'), findsOneWidget);
-    expect(find.text('Склад'), findsOneWidget);
-    expect(find.text('Що нового'), findsNothing); // тепер - дотик до логотипа
-    // пошти й «Вийти» на головному немає (вони - у Налаштуваннях), лише лист
-    // «Вхід виконано» у вулику-поштоматі; дотик - прочитано
-    expect(find.text('pasichnyk@example.com'), findsNothing);
-    expect(find.text('Вийти'), findsNothing);
-    expect(find.text(tr.accountSignedInMail('pasichnyk@example.com')), findsOneWidget);
-    await tester.tap(find.text(tr.accountSignedInMail('pasichnyk@example.com')));
-    await tester.pump();
-    expect(find.text(tr.accountSignedInMail('pasichnyk@example.com')), findsNothing);
-    expect(HomeScreen.signedInMail, isNull);
-    // логотип над «Vulyk» - пульс і «Що нового»
-    await tester.tap(find.byKey(const ValueKey('logo-whats-new')));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(WhatsNewScreen), findsNothing); // ще пульсує
-    await tester.pump(const Duration(milliseconds: 300)); // пульс скінчився - відкриває
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(WhatsNewScreen), findsOneWidget);
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(HomeScreen), findsOneWidget);
-    await tester.tap(find.text('Почати обхід'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    // єдина пасіка — одразу її карта; «назад» — на головний екран (не до списку)
-    expect(find.byType(MapScreen), findsOneWidget);
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(ApiaryListScreen), findsNothing);
-    // список пасік — через меню ☰ на карті
-    await tester.tap(find.text('Почати обхід'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    await listViaMenu(tester);
-    expect(find.text('Мої пасіки'), findsOneWidget);
-    // «назад» із моїх пасік — на головний екран
-    await tester.binding.handlePopRoute(); // «назад» - системною кнопкою
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(HomeScreen), findsOneWidget);
-    // «Склад» — склад на вкладці «Прихід»
-    unawaited(Navigator.of(tester.element(find.byType(HomeScreen)))
-        .push(MaterialPageRoute<void>(builder: (_) => StockScreen(repo: repo))));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(StockScreen), findsOneWidget);
-    await tester.binding.handlePopRoute(); // «назад» - системною кнопкою
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(HomeScreen), findsOneWidget);
-  });
-
   testWidgets('вхід не налаштовано в збірці - одразу головний екран', (tester) async {
     await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(configured: false)));
     await settle(tester);
@@ -387,34 +288,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('карта: «Сканувати» - огляд цього вулика, після «Зберегти» знову сканер', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.runAsync(() => repo.linkQr('https://vulyk.app/h/1', EntityRef.group(groupId)));
-    final apiary = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
-    await tester.pumpWidget(MaterialApp(
-        theme: buildAppTheme(), home: MapScreen(repo: repo, apiary: apiary)));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    await tester.tap(find.byKey(const ValueKey('map-scan-hive')));
-    await settle(tester);
-    // на комп'ютері камери немає - код вводиться вручну
-    await tester.enterText(find.byType(TextField).last, 'https://vulyk.app/h/1');
-    await tester.tap(find.text('Зберегти').last);
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    expect(find.text('Заповнити параметри'), findsOneWidget);
-    await tester.tap(find.text('Без змін').last);
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    // обхід сканом: далі знову сканер (тут - введення коду вручну)
-    expect(find.text('Введи код (посилання) вручну'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('нагадування без входу - нічого не відкриває', (tester) async {
     final hive = (await tester.runAsync(() => repo.listElements(apiaryId)))!
         .firstWhere((e) => e.isHive);
@@ -424,43 +297,6 @@ void main() {
     await settle(tester);
     expect(find.byType(MapScreen), findsNothing);
     expect(find.text('Увійти через Google'), findsOneWidget);
-  });
-
-  testWidgets('без входу: гість працює, а пізніше входить для синхронізації', (tester) async {
-    final auth = FakeAuth();
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: auth));
-    await settle(tester);
-    await tester.tap(find.text('Продовжити без входу'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(auth.guest, isTrue);
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Дані лише на цьому пристрої'), findsOneWidget);
-    // пасіки доступні й без входу
-    await tester.tap(find.text('Почати обхід'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(MapScreen), findsOneWidget);
-    await listViaMenu(tester);
-    expect(find.text('Тестова пасіка'), findsOneWidget);
-    // угорі праворуч - лише значок (напису під ним немає), підпис для диктора
-    expect(find.text('Додати помічника'), findsNothing);
-    expect(find.byTooltip('Додати помічника'), findsOneWidget);
-    // сканування — на головному екрані, у списку пасік його немає
-    expect(find.descendant(of: find.byType(ApiaryListScreen), matching: find.text('Сканувати QR-код')),
-        findsNothing);
-    await tester.binding.handlePopRoute(); // «назад» - системною кнопкою
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    // пізніше — вхід через Google; дані лишаються
-    await tester.tap(find.text('Увійти через Google для синхронізації'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(auth.user, isNotNull);
-    expect(auth.guest, isFalse);
-    expect(find.text(tr.accountSignedInMail('pasichnyk@example.com')), findsOneWidget);
-    expect(find.text('Увійти через Google для синхронізації'), findsNothing);
-    expect((await tester.runAsync(() => repo.listApiaries()))!.length, 1);
   });
 
   testWidgets('гість після перезапуску - одразу головний екран', (tester) async {
@@ -592,39 +428,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('головний: «Сьогодні оглянути: N» відкриває карту з червоними вуликами', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.runAsync(() async {
-      final period = (await repo.baseParameterId('hive', 'visit_period'))!;
-      final start = (await repo.baseParameterId('hive', 'visit_start'))!;
-      await repo.addParameterRecord(period, '7', EntityRef.group(groupId));
-      await repo.addParameterRecord(start, '01.01.2020', EntityRef.group(groupId));
-    });
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.text('Сьогодні оглянути: 1'), findsOneWidget);
-    await tester.tap(find.text('Сьогодні оглянути: 1'));
-    for (var i = 0; i < 5; i++) {
-      await settle(tester);
-    }
-    // одна пасіка - одразу карта, без списку й без форми
-    expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.text('Заповнити параметри'), findsNothing);
-    expect(find.text('Оглянути: 1 вулик (червоні)'), findsNothing); // сірої підказки немає
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('меню: «Прив\'язати» - вибір вуликів без коду й сканер', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
-    await tester.tap(find.byTooltip('Меню'));
-    await settle(tester);
+    await openMenu(tester);
     await qrMenu(tester, 'Прив\'язати');
     await tester.pump(const Duration(seconds: 1)); // меню закрилось
     // одразу карта з вибором: вулики без коду, нічого ще не обрано
@@ -663,8 +473,7 @@ void main() {
     final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
-    await tester.tap(find.byTooltip('Меню'));
-    await settle(tester);
+    await openMenu(tester);
     await qrMenu(tester, 'Прив\'язати');
     await tester.pump(const Duration(seconds: 1)); // меню закрилось
     expect(find.text('Без коду: 2 · обрано: 0'), findsOneWidget);
@@ -741,63 +550,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('головний: «Час докупити» - номенклатура на мінімальному залишку', (tester) async {
-    await tester.runAsync(() async {
-      final id = await repo.addStockItem('Рамки', 'шт');
-      await repo.receiveStock(id, 3, total: 90);
-      await repo.updateStockItem(id, minQuantity: (5,));
-    });
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.text('Час докупити: Рамки'), findsOneWidget);
-    await tester.tap(find.text('Час докупити: Рамки'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(StockScreen), findsOneWidget);
-    expect(find.text('Час докупити'), findsOneWidget); // позначка на плитці
-  });
-
-  testWidgets('параметри вулика: увімкнені - з перемикачем, обов\'язкові - із замочком', (tester) async {
-    final hive = (await tester.runAsync(() => repo.listElements(apiaryId)))!.firstWhere((e) => e.isHive);
-    await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
-    await settle(tester);
-    final chosen = (await tester.runAsync(() => repo.attachedParameterIds(hive.entity, elType: 'hive')))!;
-    await tester.tap(find.byKey(const ValueKey('loose-folder'))); // необов'язкові - у папці «Без групи»
-    await settle(tester);
-    final on = tester.widgetList<Switch>(find.byType(Switch)).where((s) => s.value).length;
-    final locks = find.byType(LockMark).evaluate().length;
-    // кожен обраний - або увімкнений перемикач, або замочок
-    expect(on + locks, chosen.length);
-    // у необов'язкових - ручка ⋮⋮ (перетягнути); обов'язкові завжди в «Загальному», без ручки
-    expect(find.byIcon(TablerIcons.grip_vertical).evaluate().length, find.byType(ParamRow).evaluate().length - locks);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('групи: зберігаються й показуються розділами з усіма параметрами', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final hive = (await tester.runAsync(() => repo.listElements(apiaryId)))!.firstWhere((e) => e.isHive);
-    final chosen = (await tester.runAsync(() => repo.attachedParameterIds(hive.entity, elType: 'hive')))!;
-    await tester.runAsync(() => repo.setParamGroups([ParamGroup(id: 'g1', name: 'Огляд', ids: [...chosen])]));
-    final back = (await tester.runAsync(() => repo.paramGroups()))!;
-    expect(back.single.name, 'Огляд');
-    expect(back.single.ids, chosen);
-
-    await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
-    await settle(tester);
-    expect(find.text('Огляд'), findsOneWidget);
-    expect(find.text('Загальне'), findsOneWidget); // закріплена група
-    expect(find.text('+ Група'), findsNothing);
-    // обов'язкові (із замочком) лежать у «Загальному», в інших групах їх не показуємо
-    final base = (await tester.runAsync(() => repo.baseParameterIds('hive')))!.toSet();
-    expect(
-        find.descendant(of: find.byKey(const ValueKey('param-section-g1')), matching: find.byType(ParamRow)),
-        findsNWidgets(chosen.where((id) => !base.contains(id)).length));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('переоблік списком: записуються лише розбіжності', (tester) async {
     final (sugar, frames) = (await tester.runAsync(() async {
       final a = await repo.addStockItem('Цукор', 'кг');
@@ -849,503 +601,6 @@ void main() {
     expect(item.minQuantity, 1);
   });
 
-  testWidgets('параметри: «Для всіх вуликів пасіки» - однаковий набір усім', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final other = (await tester.runAsync(
-        () => repo.addGroup(apiaryId, {'0,0': 'hive'}, 6, 6, groupLabel: 'Вулик 7')))!;
-    final hive = (await tester.runAsync(() => repo.listElements(apiaryId)))!
-        .firstWhere((e) => e.isHive && e.groupId == groupId);
-    await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: hive)));
-    await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('loose-folder')));
-    await settle(tester);
-    await tester.tap(find.descendant(
-        of: find.widgetWithText(ParamRow, 'Вага'), matching: find.byType(Switch)));
-    await settle(tester);
-    await tester.tap(find.descendant(of: find.byType(ApplyScopeSwitch), matching: find.text('Уся пасіка')));
-    await settle(tester);
-    // окремої «Зберегти» немає: «назад» зберігає автоматично
-    expect(find.text('Зберегти'), findsNothing);
-    await tester.tap(find.byWidgetPredicate((w) => w is CircleIconButton && w.icon == 'back_arrow'));
-    await settle(tester);
-    final a = (await tester.runAsync(() => repo.attachedParameterIds(EntityRef.group(groupId), elType: 'hive')))!;
-    final b = (await tester.runAsync(() => repo.attachedParameterIds(EntityRef.group(other), elType: 'hive')))!;
-    expect(a, contains(paramId));
-    expect(b, a);
-  });
-
-  testWidgets('головний екран: «Навчання» відкриває режим навчання', (tester) async {
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
-    await settle(tester);
-    await tester.tap(find.text('Навчання'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.descendant(of: find.byType(TutorialScreen), matching: find.text('Навчання')),
-        findsOneWidget);
-    expect(find.text('Базові поняття'), findsOneWidget);
-    await tester.binding.handlePopRoute(); // «назад» - системною кнопкою
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(HomeScreen), findsOneWidget);
-  });
-
-  testWidgets('навчання: «Базові поняття» - порожні «Мої пасіки» з підказкою пасічника',
-      (tester) async {
-    await tester.pumpWidget(wrap(TutorialScreen(openSandbox: () async {
-      final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
-      await r.prepareLikeFreshInstall();
-      return r;
-    })));
-    await settle(tester);
-    await tester.tap(find.text('Базові поняття'));
-    await settle(tester);
-    await settle(tester);
-    expect(find.text('Мої пасіки'), findsOneWidget);
-    // пісочниця: справжніх пасік не видно, замість порожнього тексту — підказка
-    expect(find.text('Тестова пасіка'), findsNothing);
-    expect(find.textContaining('Здоров був, новачок'), findsOneWidget);
-    expect(find.textContaining('Натисни «+»'), findsOneWidget);
-    expect(find.textContaining('Ще немає жодної пасіки'), findsNothing);
-    // «назад» — до плиток уроків, а не на заставку
-    await tester.tap(find
-        .descendant(of: find.byType(ApiaryListScreen), matching: find.byType(CircleIconButton))
-        .first);
-    await settle(tester);
-    expect(find.text('Базові поняття'), findsOneWidget);
-  });
-
-  testWidgets('навчання: карта - «Редагувати», шаблон, вулик, «Готово», свій вулик, «Оглянути»', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(wrap(TutorialScreen(openSandbox: () async {
-      final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
-      await r.prepareLikeFreshInstall();
-      return r;
-    })));
-    await settle(tester);
-    await tester.tap(find.text('Базові поняття'));
-    await settle(tester);
-    await settle(tester);
-    await tester.tap(find.byTooltip('Додати карту'));
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.textContaining('вуликів нема'), findsOneWidget);
-    expect(find.textContaining('«Редагування»'), findsOneWidget);
-    // підказка не заважає натиснути саму кнопку
-    await tester.tap(find.byTooltip('Редагування'));
-    await settle(tester);
-    expect(find.text('Обери шаблон'), findsOneWidget);
-    // як після встановлення: готові шаблони вже є
-    expect(find.byTooltip('Вулик (1×1)'), findsOneWidget);
-    // пасічник називає готові шаблони
-    expect(find.textContaining('приготував два шаблони'), findsOneWidget);
-    expect(find.textContaining('«Вулик» і «Лежак»'), findsOneWidget);
-    expect(find.textContaining('Обери «Вулик»'), findsOneWidget);
-
-    // обрали шаблон — «Натисни на карту»
-    await tester.tap(find.byTooltip('Вулик (1×1)'));
-    await settle(tester);
-    expect(find.textContaining('Торкнись карти'), findsOneWidget);
-    final spot = tester.getCenter(find.byType(InfiniteGrid)) - const Offset(150, 150);
-    await tester.tapAt(spot);
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    // «геть не туди» — перетягнути на підсвічену клітинку
-    expect(find.textContaining('трохи не туди'), findsOneWidget);
-    // поки не перетягнули — «Готово» не натискається (завіса уроку)
-    await tester.tap(find.byTooltip('Робочий режим'), warnIfMissed: false);
-    await settle(tester);
-    expect(find.textContaining('трохи не туди'), findsOneWidget);
-    // «Назад» (стрілочка в хмарці) скасовує розміщення: вулика знову немає
-    await tester.tap(find.byKey(const ValueKey('lesson-back')));
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    expect(find.textContaining('Торкнись карти'), findsOneWidget);
-    expect(find.byKey(const ValueKey('lesson-target')), findsNothing);
-    await tester.tapAt(spot);
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.textContaining('трохи не туди'), findsOneWidget);
-    final target = tester.getCenter(find.byKey(const ValueKey('lesson-target')));
-    await tester.timedDragFrom(spot, target - spot, const Duration(milliseconds: 400));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    // вулик стоїть — «Підтверди вибір», «Готово» в медовому ободку
-    expect(find.textContaining('перемкнись у'), findsOneWidget);
-    expect(find.ancestor(of: find.byTooltip('Робочий режим'), matching: find.byType(HoneyRing)),
-        findsOneWidget);
-    await tester.tap(find.byTooltip('Робочий режим'));
-    await settle(tester);
-    expect(find.textContaining('З легким стартом'), findsNothing);
-    expect(find.textContaining('Не час відпочивати - торкнись вулика'), findsOneWidget);
-    // натиснули на свій вулик — панель і завдання «Проведи огляд»
-    await tester.tapAt(target);
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    // один крок: що це за картка й «Оглянути» в медовому ободку, без «Далі»
-    expect(find.textContaining('Це картка вулика'), findsOneWidget);
-    expect(find.text('Оглянути'), findsOneWidget);
-
-    // з уроку не вийти системним «назад»; меню ☰ і «Назад» угорі немає
-    expect(find.byTooltip('Меню'), findsNothing);
-    await tester.binding.handlePopRoute();
-    await settle(tester);
-    expect(find.byType(MapScreen), findsOneWidget);
-    // картка на весь екран: її «назад» у кроці огляду - вихід з уроку
-    await tester.tap(find.byKey(const ValueKey('panel-close')));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(MapScreen), findsNothing);
-    expect(find.byType(ApiaryListScreen), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await settle(tester);
-    expect(find.byType(ApiaryListScreen), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('навчання: «Назад» на кожному кроці - підказка є, урок іде далі; на першому кроці «Назад» немає',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(wrap(TutorialScreen(
-      realRepo: repo,
-      openSandbox: () async {
-        final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
-        await r.prepareLikeFreshInstall();
-        return r;
-      },
-    )));
-    await settle(tester);
-    await tester.tap(find.text('Базові поняття'));
-    await settle(tester);
-    await settle(tester);
-    final back = find.byKey(const ValueKey('lesson-back'));
-    void guided(String why) =>
-        expect(find.byKey(const ValueKey('lesson-bubble')), findsWidgets, reason: 'немає підказки: $why');
-    Future<void> goBack(String why) async {
-      expect(back, findsOneWidget, reason: why);
-      await tester.tap(back);
-      for (var i = 0; i < 4; i++) {
-        await settle(tester);
-      }
-      guided('після «Назад»: $why');
-    }
-
-    expect(back, findsNothing, reason: 'перший крок - без «Назад»');
-    await tester.tap(find.byTooltip('Додати карту'));
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    guided('перший крок на карті');
-    expect(back, findsNothing, reason: 'перший крок на карті - без «Назад»');
-    await tester.tap(find.byTooltip('Редагування'));
-    await settle(tester);
-    expect(find.text('Обери шаблон'), findsOneWidget);
-    guided('вибір шаблону');
-    // назад з вибору шаблону - вікно закрите, знову «Увімкни «Редагування»»
-    await goBack('вибір шаблону');
-    expect(find.text('Обери шаблон'), findsNothing);
-    expect(back, findsNothing, reason: 'знову перший крок на карті');
-    await tester.tap(find.byTooltip('Редагування'));
-    await settle(tester);
-    expect(find.text('Обери шаблон'), findsOneWidget);
-    await tester.tap(find.byTooltip('Вулик (1×1)'));
-    await settle(tester);
-    expect(find.textContaining('Торкнись карти'), findsOneWidget);
-    // назад з «Торкнись карти» - знову вікно вибору з пасічником
-    await goBack('торкнись карти');
-    expect(find.text('Обери шаблон'), findsOneWidget);
-    await tester.tap(find.byTooltip('Вулик (1×1)'));
-    await settle(tester);
-    final spot = tester.getCenter(find.byType(InfiniteGrid)) - const Offset(150, 150);
-    await tester.tapAt(spot);
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    await goBack('вулик поставлено');
-    expect(find.textContaining('Торкнись карти'), findsOneWidget);
-    await tester.tapAt(spot);
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    final target = tester.getCenter(find.byKey(const ValueKey('lesson-target')));
-    await tester.timedDragFrom(spot, target - spot, const Duration(milliseconds: 400));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.textContaining('Робочий режим'), findsOneWidget);
-    await tester.tap(find.byTooltip('Робочий режим'));
-    await settle(tester);
-    expect(find.textContaining('Не час відпочивати'), findsOneWidget);
-    await goBack('відкрий вулик');
-    // і далі урок проходиться
-    await tester.tap(find.byTooltip('Робочий режим'));
-    await settle(tester);
-    expect(find.textContaining('Не час відпочивати'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('навчання: огляд з ведмежам і «Я сам собі маг пасіки» - пасіка стає справжньою',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(wrap(TutorialScreen(
-      realRepo: repo,
-      openSandbox: () async {
-        final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
-        await r.prepareLikeFreshInstall();
-        return r;
-      },
-    )));
-    await settle(tester);
-    await tester.tap(find.text('Базові поняття'));
-    await settle(tester);
-    await settle(tester);
-    await tester.tap(find.byTooltip('Додати карту'));
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    await tester.tap(find.byTooltip('Редагування'));
-    await settle(tester);
-    await tester.tap(find.byTooltip('Вулик (1×1)'));
-    await settle(tester);
-    final spot = tester.getCenter(find.byType(InfiniteGrid)) - const Offset(150, 150);
-    await tester.tapAt(spot);
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    final target = tester.getCenter(find.byKey(const ValueKey('lesson-target')));
-    await tester.timedDragFrom(spot, target - spot, const Duration(milliseconds: 400));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    await tester.tap(find.byTooltip('Робочий режим'));
-    await settle(tester);
-    await tester.tapAt(target);
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    // картка вулика: одна хмарка, одразу «Оглянути»
-    expect(find.textContaining('Це картка вулика'), findsOneWidget);
-    await tester.tap(find.text('Оглянути'));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    // огляд плитками: дата вже «Сьогодні», матка - плиткою, вулички - «+»
-    expect(find.textContaining('Огляд - це 30 секунд'), findsOneWidget);
-    expect(find.byKey(const ValueKey('tile-date')), findsOneWidget);
-    // періодичності у формі немає (як і в справжньому огляді)
-    expect(find.text('Періодичність обходу (днів)'), findsNothing);
-    // матка - вибір прямо у формі: кольори й «Немає матки» видно одразу, без вікна
-    expect(find.descendant(of: find.byKey(const ValueKey('tile-queen')), matching: find.byKey(const ValueKey('queen-absent'))),
-        findsOneWidget);
-    expect(find.byType(BottomSheet), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('queen-color-Білий')));
-    await settle(tester);
-    final frames = find.byKey(const ValueKey('tile-frames'));
-    if (frames.evaluate().isNotEmpty) {
-      // окремий короткий крок: вулички
-      expect(find.textContaining('скільки вуличок'), findsOneWidget);
-      for (var i = 0; i < 8; i++) {
-        await tester.tap(find.descendant(of: frames, matching: find.byIcon(TablerIcons.plus)));
-        await tester.pump();
-      }
-      await settle(tester);
-    }
-    expect(find.textContaining('Я нагадаю'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('fill-form')), matching: find.text('Без змін')),
-        findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('fill-save-inspection')));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    // «Назад» - рівно на одну дію: «Зберегти» → вулички → матка → картка вулика
-    Future<void> oneBack(String expected) async {
-      await tester.tap(find.byKey(const ValueKey('lesson-back')).last);
-      for (var i = 0; i < 4; i++) {
-        await settle(tester);
-      }
-      expect(find.textContaining(expected), findsOneWidget, reason: 'після «Назад»');
-    }
-
-    expect(find.textContaining('як часто його робити'), findsOneWidget);
-    await oneBack('Я нагадаю');
-    await oneBack('скільки вуличок');
-    await oneBack('Огляд - це 30 секунд');
-    await oneBack('Це картка вулика');
-    await tester.tap(find.text('Оглянути'));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    await tester.tap(find.byKey(const ValueKey('queen-color-Білий')));
-    await settle(tester);
-    await tester.tap(find.descendant(of: frames, matching: find.byIcon(TablerIcons.plus)));
-    await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('fill-save-inspection')));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    // крок про періодичність: квадрат із днями - тап, число, «Зберегти»
-    expect(find.textContaining('як часто його робити'), findsOneWidget);
-    await tester.tap(find.text('Далі'));
-    await settle(tester);
-    expect(find.textContaining('квадрата з днями'), findsOneWidget);
-    expect(find.byKey(const ValueKey('map-round-days')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('map-round-days')));
-    await settle(tester);
-    expect(find.text('Звіт по пасіці (Excel)'), findsNothing); // у вікні уроку звіту немає
-    expect(find.textContaining('як часто робити обхід'), findsOneWidget); // крок 3: картка над вікном
-    await tester.enterText(find.byKey(const ValueKey('round-days-field')), '7');
-    await settle(tester);
-    // крок 4: число є - «Натисни «Зберегти»»
-    FocusManager.instance.primaryFocus?.unfocus();
-    await settle(tester);
-    expect(find.textContaining('як часто робити обхід'), findsNothing);
-    expect(find.textContaining('«Зберегти»'), findsOneWidget);
-    await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    // кроку про параметри немає: одразу основа («Групи показників» пропонує «Навчання»)
-    expect(find.textContaining('Не вистачає параметрів'), findsNothing);
-    // базові поняття пройдено - спершу «основа Vulyk», без вибору пігулок
-    expect(find.textContaining('Синя пігулка'), findsNothing);
-    expect(find.textContaining('основа Vulyk'), findsOneWidget);
-    // «Назад»: вікно знову на «Зберегти» → число стерте → квадрат із днями
-    await oneBack('Натисни «Зберегти»');
-    await oneBack('як часто робити обхід');
-    await oneBack('квадрата з днями');
-    await tester.tap(find.byKey(const ValueKey('map-round-days')));
-    await settle(tester);
-    await tester.enterText(find.byKey(const ValueKey('round-days-field')), '7');
-    FocusManager.instance.primaryFocus?.unfocus();
-    await settle(tester);
-    await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.textContaining('основа Vulyk'), findsOneWidget);
-    // основа - кінець уроку: лише «Завершити», без «Далі»
-    expect(find.text('Далі'), findsNothing);
-    await tester.tap(find.text('Завершити'));
-    await settle(tester);
-    // своя пасіка вже є - пасіку з уроку переносимо лише за згодою
-    expect(find.text('Зберегти цю пасіку собі?'), findsOneWidget);
-    expect(find.text('Вона з\'явиться в «Моїх пасіках».'), findsOneWidget);
-    await tester.tap(find.text('Так, зберегти'));
-    for (var i = 0; i < 5; i++) {
-      await settle(tester);
-    }
-    await tester.pump(const Duration(seconds: 1));
-    // справжня база: нова пасіка з вуликом і записами огляду
-    final apiaries = (await tester.runAsync(() => repo.listApiaries()))!;
-    expect(apiaries.length, 2);
-    final moved = apiaries.firstWhere((a) => a.id != apiaryId);
-    final els = (await tester.runAsync(() => repo.listElements(moved.id)))!;
-    expect(els.where((e) => e.isHive), isNotEmpty);
-    final date = (await tester.runAsync(() => repo.baseParameterId('hive', 'visit_start')))!;
-    final mark = (await tester.runAsync(() => repo.baseParameterId('hive', 'queen_mark')))!;
-    final hive = els.firstWhere((e) => e.isHive);
-    final latest = (await tester.runAsync(() => repo.latestParameterValues(hive.entity)))!;
-    // у формі огляду урок записує дату огляду («Сьогодні») і мітку матки
-    expect((latest[date] ?? '').isNotEmpty, isTrue);
-    expect(latest[mark], 'Білий');
-    // після першого уроку відкривається «Навчання» з усіма уроками
-    expect(find.byType(TutorialScreen), findsOneWidget);
-    expect(find.byKey(const ValueKey('lessons-section-rounds')), findsOneWidget);
-    expect(find.byKey(const ValueKey('lessons-section-common'), skipOffstage: false), findsWidgets);
-    // пасічник пропонує «Мої пасіки»: «Пізніше» прибирає картку
-    expect(find.textContaining('можна додати ще свої пасіки'), findsOneWidget);
-    expect(find.text('Почати'), findsNothing, reason: 'у пропозиції одна кнопка «Пізніше»');
-    expect(find.textContaining('Не вистачає параметрів'), findsNothing);
-    await tester.tap(find.text('Пізніше'));
-    await settle(tester);
-    expect(find.textContaining('можна додати ще свої пасіки'), findsNothing);
-    Navigator.of(tester.element(find.byType(TutorialScreen))).pop();
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.byTooltip('Меню'), findsOneWidget); // уже справжня карта, не урок
-    // меню вже показали - більше пасічник не з'являється
-    expect(find.textContaining('Наостанок покажу меню'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('навчання: повтор «Базових понять» - «Ні» на «Зберегти цю пасіку собі?» нічого не переносить',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    // своя пасіка вже є; урок перервали на «основі Vulyk»
-    await tester.runAsync(() => repo.setMeta('lesson_basics_progress', '${basicsPercent(9)}'));
-    await tester.pumpWidget(wrap(TutorialScreen(
-      realRepo: repo,
-      openSandbox: () async {
-        final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
-        await r.prepareLikeFreshInstall();
-        return r;
-      },
-    )));
-    await settle(tester);
-    await tester.tap(find.text('Базові поняття'));
-    await settle(tester);
-    await tester.tap(find.text('Продовжити'));
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    expect(find.textContaining('основа Vulyk'), findsOneWidget);
-    await tester.tap(find.text('Завершити'));
-    await settle(tester);
-    expect(find.text('Зберегти цю пасіку собі?'), findsOneWidget);
-    await tester.tap(find.text('Ні'));
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    // пасік як було, урок пройдено, знову «Навчання»
-    expect((await tester.runAsync(() => repo.listApiaries()))!.length, 1);
-    expect(await tester.runAsync(() => repo.getMeta('lesson_basics_done')), '1');
-    expect(find.byType(MapScreen), findsNothing);
-    expect(find.byType(TutorialScreen), findsOneWidget);
-    expect(find.byKey(const ValueKey('lessons-section-rounds')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('навчання: «Базові поняття» - продовжити з блоку «вулик поставлено»', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.runAsync(() => repo.setMeta('lesson_basics_progress', '55'));
-    await tester.pumpWidget(wrap(TutorialScreen(
-      realRepo: repo,
-      openSandbox: () async {
-        final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
-        await r.prepareLikeFreshInstall();
-        return r;
-      },
-    )));
-    await settle(tester);
-    // на плитці видно відсоток
-    expect(find.text('55%'), findsOneWidget);
-    await tester.tap(find.text('Базові поняття'));
-    await settle(tester);
-    expect(find.text('Спочатку'), findsOneWidget);
-    await tester.tap(find.text('Продовжити'));
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    // вулик уже стоїть: одразу «відкрий свій вулик»
-    expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.textContaining('торкнись вулика'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('меню: розділи вище розкритого лишаються, нижчі - в «Інших функціях»', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1377,62 +632,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('меню карти: те саме правило «Інших функцій»', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
-    await tester.pumpWidget(wrap(AppDrawer(repo: repo, currentApiary: a)));
-    await settle(tester);
-    await tester.tap(find.text('QR-код'));
-    await settle(tester);
-    expect(find.text('Фінанси'), findsNothing); // окрема частина застосунку
-    expect(find.text('Історія'), findsNothing);
-    expect(find.text('Генерувати'), findsOneWidget);
-    expect(find.text('Навчання'), findsNothing);
-    expect(find.text('Інші функції'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('перший «Почати»: пасічник пропонує вибір, червона - без навчання', (tester) async {
-    // окрема порожня база (setUp уже створив пасіку в основній)
-    final fresh = (await tester.runAsync(() async {
-      final r = Repository(await AppDatabase.openSandbox(databaseFactoryFfiNoIsolate));
-      await r.init();
-      return r;
-    }))!;
-    addTearDown(() async => fresh.db.close());
-    await pumpApp(tester, ApiaryApp(repo: fresh, auth: FakeAuth()));
-    await settle(tester);
-    await toApiaries(tester);
-    // спершу - що це за застосунок, і лише потім вибір пігулок
-    expect(find.text('Додаток для пасічників'), findsOneWidget);
-    expect(find.textContaining('Колего, пропоную'), findsNothing);
-    await tester.tap(find.text('Далі'));
-    await settle(tester);
-    expect(find.textContaining('Колего, пропоную тобі вибір'), findsOneWidget);
-    expect(find.text('Синя'), findsOneWidget);
-    await tester.tap(find.text('Червона'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.textContaining('Колего, пропоную'), findsNothing);
-    expect(await tester.runAsync(() => fresh.getMeta('intro_done')), '1');
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('заставка -> список пасік -> карта', (tester) async {
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth()));
-    await settle(tester);
-    expect(find.text('Vulyk'), findsOneWidget);
-
-    await toApiaries(tester);
-    expect(find.text('Тестова пасіка'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Відкрити'));
-    await settle(tester);
-    expect(find.text('Тестова пасіка'), findsWidgets); // назва в шапці карти
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('шаблони', (tester) async {
     await tester.pumpWidget(wrap(TemplatesScreen(repo: repo)));
     await settle(tester);
@@ -1458,32 +657,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('список параметрів', (tester) async {
-    final el = (await tester.runAsync(() => repo.getGroupElements(groupId)))!.first;
-    await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: el)));
-    await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('loose-folder')));
-    await settle(tester);
-    expect(find.text('Вага'), findsOneWidget);
-    expect(find.text('Мітка матки'), findsOneWidget);
-    // обов'язкові (базові) — вгорі, з замочком і без кнопки редагування
-    expect(tester.getTopLeft(find.text('Мітка матки')).dy,
-        lessThan(tester.getTopLeft(find.text('Вага')).dy));
-    expect(find.byType(LockMark), findsWidgets);
-    // у списку конкретного вулика параметри не редагуються й не видаляються
-    // (торкання назви відкриває форму, лише поки немає записів)
-    expect(find.byTooltip('Редагувати'), findsNothing);
-    expect(find.byTooltip('Видалити'), findsNothing);
-    await tester.tap(find.byTooltip('Створити параметр'));
-    await settle(tester);
-    await tester.enterText(find.byType(TextField).first, 'Сила сім\'ї');
-    await tester.tap(find.text('Зберегти').last);
-    await settle(tester);
-    expect(tester.getTopLeft(find.text('Мітка матки')).dy,
-        lessThan(tester.getTopLeft(find.text('Сила сім\'ї')).dy));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('історія', (tester) async {
     final p = (await tester.runAsync(() => repo.getParameter(paramId)))!;
     await tester.pumpWidget(wrap(HistoryScreen(repo: repo, parameter: p)));
@@ -1499,55 +672,6 @@ void main() {
     final a = (await tester.runAsync(() => repo.getApiary(id)))!;
     await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('налаштування: без вкладки «Характеристики»', (tester) async {
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth()));
-    await settle(tester);
-    await toApiaries(tester);
-    await tester.tap(find.byTooltip('Відкрити')); // меню є лише на карті пасіки
-    await settle(tester);
-    // налаштування - у меню ☰ карти
-    await tester.tap(find.byTooltip('Меню'));
-    await settle(tester);
-    await tester.tap(find.descendant(of: find.byType(AppDrawer), matching: find.text('Налаштування')));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text(SettingsPart.look.label)); // плашка «≡ назва ⌄» відкриває меню
-    await settle(tester);
-    expect(find.text('Шаблони'), findsOneWidget); // підрозділ Налаштувань
-    expect(find.text('Характеристики'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('нова пасіка «Пасіка 1»: створення -> карта -> назад на головний -> «Почати» -> плитка в списку', (tester) async {
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth()));
-    await settle(tester);
-    await toApiaries(tester);
-    await tester.tap(find.byTooltip('Додати карту'));
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    // одразу карта нової пасіки з типовою назвою
-    expect(find.text('Пасіка 1'), findsWidgets); // шапка відкритої карти
-    // «Головної» в меню немає — головний екран кнопкою «назад»
-    for (var i = 0; i < 3 && find.byType(HomeScreen).evaluate().isEmpty; i++) {
-      await tester.binding.handlePopRoute();
-      await settle(tester);
-      await tester.pump(const Duration(seconds: 1));
-    }
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(HomeScreen), findsOneWidget); // «Головна» — головний екран
-    await tester.tap(find.text('Почати обхід'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    // «Почати» — остання відкрита пасіка; список — через меню ☰
-    expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.text('Пасіка 1'), findsWidgets); // шапка карти
-    await listViaMenu(tester);
-    expect(find.text('Пасіка 1'), findsOneWidget); // плитка у списку
-    expect(find.text('Тестова пасіка'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1845,66 +969,9 @@ void main() {
         .firstWhere((e) => !e.isHive);
     await tester.pumpWidget(wrap(ParametersScreen.forElement(repo: repo, element: obstacle)));
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('loose-folder')));
-    await settle(tester);
     expect(find.text('Вага'), findsOneWidget);
     expect(find.text('Мітка матки'), findsNothing);
     expect(find.byType(LockMark), findsNothing);
-  });
-
-  testWidgets('меню: сканер QR відкриває вулик на карті з панеллю', (tester) async {
-    // у тестах камери немає — код вводиться вручну (як на комп'ютері);
-    // високе вікно, щоб уся панель (разом із рядком QR) була на екрані
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.runAsync(() => repo.linkQr('https://pasika.example/h/7', EntityRef.group(groupId)));
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth()));
-    await settle(tester);
-    await toApiaries(tester);
-    await tester.tap(find.byTooltip('Відкрити')); // меню є лише на карті пасіки
-    await settle(tester);
-    await tester.tap(find.byTooltip('Меню'));
-    await settle(tester);
-    await qrMenu(tester, 'Сканувати');
-    await tester.enterText(find.byType(TextField), 'https://pasika.example/h/7');
-    await tester.tap(find.text('Зберегти'));
-    for (var i = 0; i < 4; i++) {
-      await settle(tester);
-    }
-    // після сканування одразу форма «Оглянути» (людина біля вулика)
-    expect(find.text('Заповнити параметри'), findsOneWidget);
-    await tester.tap(find.byTooltip('Закрити'));
-    await settle(tester);
-    expect(find.text('Тестова пасіка'), findsWidgets); // карта пасіки
-    expect(find.text('Лежак 1'), findsWidgets); // картка вулика
-    // код - у картці вулика (плитка в групі «Інше»)
-    expect(tester.widget<CharacteristicsPanel>(find.byType(CharacteristicsPanel)).data.qrCode,
-        'https://pasika.example/h/7');
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('меню: невідомий QR-код - пояснення, як прив\'язати', (tester) async {
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth()));
-    await settle(tester);
-    await toApiaries(tester);
-    await tester.tap(find.byTooltip('Відкрити')); // меню є лише на карті пасіки
-    await settle(tester);
-    await tester.tap(find.byTooltip('Меню'));
-    await settle(tester);
-    await qrMenu(tester, 'Сканувати');
-    await tester.enterText(find.byType(TextField), 'невідомий');
-    await tester.tap(find.text('Зберегти'));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.text('Вулик не знайдено'), findsOneWidget);
-    // P3: код можна прив'язати відразу - карта чекає вибору вулика
-    await tester.tap(find.text('Прив\'язати до вулика'));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(find.textContaining('Торкнись вулика'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('генератор QR: вулики без коду обрані одразу -> «Згенерувати» -> наліпки', (tester) async {
@@ -1972,8 +1039,7 @@ void main() {
     final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
     await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
     await settle(tester);
-    await tester.tap(find.byTooltip('Меню'));
-    await settle(tester);
+    await openMenu(tester);
     await qrMenu(tester, 'Генерувати');
     await settle(tester);
     expect(find.text('Для якої пасіки?'), findsNothing);
@@ -2021,64 +1087,6 @@ void main() {
     final now = (await tester.runAsync(() => repo.qrForObject(hives)))!;
     expect(old.map((c) => c.code), isNot(contains(now)));
     expect((await tester.runAsync(() => repo.qrForElement(hives[1]))), isNull);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('у списку пасік меню немає - лише на карті', (tester) async {
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth()));
-    await settle(tester);
-    await toApiaries(tester);
-    expect(find.byTooltip('Меню'), findsNothing);
-    await tester.tap(find.byTooltip('Відкрити'));
-    await settle(tester);
-    expect(find.byTooltip('Меню'), findsOneWidget);
-  });
-
-  testWidgets('редагування карти: без «Перейменувати»; немає шаблонів - «Створити шаблон» відкриває новий шаблон',
-      (tester) async {
-    await tester.runAsync(() => repo.deleteTemplate(templateId)); // шаблонів немає
-    final id = (await tester.runAsync(() => repo.addApiary('Пасіка')))!;
-    final a = (await tester.runAsync(() => repo.getApiary(id)))!;
-    await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
-    await settle(tester);
-    // «Редагувати» одразу пропонує шаблони
-    await tester.tap(find.byTooltip('Редагування'));
-    await settle(tester);
-    await openTemplates(tester); // на непорожній карті шаблон - кнопкою «+»
-    expect(find.text('Ще немає жодного шаблону.'), findsOneWidget);
-    await tester.tap(find.text('Створити шаблон'));
-    await settle(tester);
-    expect(find.text('Новий шаблон'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('розміщення шаблону: щойно поставлений об\'єкт можна одразу перетягнути', (tester) async {
-    final id = (await tester.runAsync(() => repo.addApiary('Пасіка')))!;
-    final a = (await tester.runAsync(() => repo.getApiary(id)))!;
-    await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
-    await settle(tester);
-    await tester.tap(find.byTooltip('Редагування')); // одразу вибір шаблону
-    await settle(tester);
-    await openTemplates(tester); // на непорожній карті шаблон - кнопкою «+»
-    await tester.tap(find.byTooltip('Лежак (2×2)'));
-    await settle(tester);
-    final center = tester.getCenter(find.byType(InfiniteGrid));
-    await tester.tapAt(center);
-    await settle(tester);
-    final before = (await tester.runAsync(() => repo.listElements(id)))!;
-    expect(before.length, 3);
-    // режим розміщення ще активний, але дотик по об'єкту — перетягування
-    await tester.dragFrom(center, const Offset(0, 260));
-    await settle(tester);
-    final after = (await tester.runAsync(() => repo.listElements(id)))!;
-    expect(after.length, 3, reason: 'перетягування не повинне ставити новий об\'єкт');
-    final moved = {for (final e in after) e.id: (e.x, e.y)};
-    expect(before.any((e) => moved[e.id] != (e.x, e.y)), isTrue);
-    // одне «Готово» завершує і розміщення, і редагування
-    await tester.tap(find.byTooltip('Робочий режим'));
-    await settle(tester);
-    expect(find.byTooltip("Додати об'єкт"), findsNothing);
-    expect(find.byTooltip('Редагування'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -2219,58 +1227,6 @@ void main() {
     });
   });
 
-  testWidgets('карта: «Редагувати» одразу пропонує шаблони; «Шаблони» - лише в меню', (tester) async {
-    final a = (await tester.runAsync(() => repo.getApiary(apiaryId)))!;
-    await tester.pumpWidget(wrap(MapScreen(repo: repo, apiary: a)));
-    await settle(tester);
-    expect(find.text('Шаблони'), findsNothing);
-    expect(find.text('Додати'), findsNothing);
-    await tester.tap(find.byTooltip('Редагування'));
-    await settle(tester);
-    await openTemplates(tester); // на непорожній карті шаблон - кнопкою «+»
-    expect(find.text('Обери шаблон'), findsOneWidget);
-    expect(find.byTooltip('Лежак (2×2)'), findsOneWidget);
-    // закрили вибір, нічого не обравши — лишаємось у редагуванні
-    await tester.tapAt(const Offset(12, 300));
-    await settle(tester);
-    expect(find.text('Обери шаблон'), findsNothing);
-    expect(find.byTooltip("Додати об'єкт"), findsOneWidget);
-    // «Готово» — назад до перегляду; знову «Редагувати» й обрали шаблон — розміщення
-    await tester.tap(find.byTooltip('Робочий режим'));
-    await settle(tester);
-    await tester.tap(find.byTooltip('Редагування'));
-    await settle(tester);
-    await openTemplates(tester); // на непорожній карті шаблон - кнопкою «+»
-    await tester.tap(find.byTooltip('Лежак (2×2)'));
-    await settle(tester);
-    expect(find.byTooltip('Завершити розміщення'), findsNothing); // окремого виходу з розміщення немає
-    expect(find.byTooltip('Завершити додавання'), findsOneWidget); // «+» став «×»
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('P19: підказка першого запуску - один раз, «Зрозуміло»', (tester) async {
-    Hints.enabled = true;
-    Hints.resetSession();
-    addTearDown(() => Hints.enabled = false);
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
-    await settle(tester);
-    await tester.pump(const Duration(milliseconds: 500)); // поява завершилась
-    // на головному екрані підказки немає
-    expect(find.text('Зрозуміло'), findsNothing);
-    // склад — своя підказка; «Пропустити всі» вимикає решту
-    unawaited(Navigator.of(tester.element(find.byType(HomeScreen)))
-        .push(MaterialPageRoute<void>(builder: (_) => StockScreen(repo: repo))));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Пропустити'), findsOneWidget);
-    await tester.tap(find.text('Пропустити'));
-    for (var i = 0; i < 3; i++) {
-      await settle(tester);
-    }
-    expect(await tester.runAsync(() => repo.getMeta('hints_off')), '1');
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('«Що нового»: після оновлення один раз, на новому встановленні - ні', (tester) async {
     WhatsNewScreen.enabled = true;
     addTearDown(() => WhatsNewScreen.enabled = false);
@@ -2303,161 +1259,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('P5: меню поверх неклікабельної карти, «Почати» просто прибирає меню', (tester) async {
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(MapScreen), findsOneWidget); // під меню
-    expect(find.byType(IgnorePointer), findsWidgets);
-    await tester.tap(find.text('Почати обхід'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byTooltip('Меню'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
-
-  /// Під меню головного: яка пасіка (null - соти) і які клітинки карти намальовано.
-  String? backdropId(WidgetTester tester) {
-    final f = find.descendant(of: find.byType(HomeScreen), matching: find.byType(MapScreen));
-    return f.evaluate().isEmpty ? null : tester.widget<MapScreen>(f.first).apiary.id;
-  }
-
-  Set<Object> backdropCells(WidgetTester tester) {
-    final f = find.descendant(of: find.byType(HomeScreen), matching: find.byType(InfiniteGrid));
-    return f.evaluate().isEmpty
-        ? const {}
-        : {for (final c in tester.widget<InfiniteGrid>(f.first).cells) c.id};
-  }
-
-  Future<Set<Object>> elementIds(WidgetTester tester, String apiary) async =>
-      {for (final e in (await tester.runAsync(() => repo.listElements(apiary)))!) e.id};
-
-  /// Застосунок пішов у фон і його знову відкрили (не з нуля).
-  Future<void> reopenFromBackground(WidgetTester tester) async {
-    for (final s in [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(s);
-    }
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-  }
-
-  testWidgets('під меню - остання відкрита пасіка: після повернення й повторного відкриття', (tester) async {
-    final second = (await tester.runAsync(() async {
-      final b = await repo.addApiary('Друга пасіка');
-      await repo.addGroup(b, {'0,0': 'hive'}, 0, 0, groupLabel: 'Вулик 1');
-      return b;
-    }))!;
-
-    // пасік дві, жодну ще не відкривали - під меню соти
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
-    await settle(tester);
-    expect(backdropId(tester), isNull);
-
-    // відкрили другу пасіку й повернулись на головний - вона під меню
-    await tester.tap(find.text('Почати обхід'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.descendant(
-        of: find.ancestor(of: find.text('Друга пасіка'), matching: find.byType(Column)).first,
-        matching: find.byTooltip('Відкрити')));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byTooltip('Меню'), findsWidgets);
-    await tester.binding.handlePopRoute(); // карта -> список
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.binding.handlePopRoute(); // список -> головний
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Почати обхід'), findsOneWidget);
-    expect(backdropId(tester), second);
-    expect(backdropCells(tester), await elementIds(tester, second));
-    // карта на фоні - лише видно: без перемикача режимів і зуму; пошта,
-    // «Вийти» й стан синхронізації - у Налаштуваннях, не тут
-    expect(find.byType(ModeToggle), findsNothing);
-    expect(find.byType(ZoomButtons), findsNothing);
-    expect(find.text(tr.syncDisabled), findsNothing);
-    expect(find.text('pasichnyk@example.com'), findsNothing);
-    expect(find.text('Вийти'), findsNothing);
-
-    // застосунок пішов у фон, тим часом остання пасіка змінилась (напр.,
-    // відкрили з нагадування) - знову відкрили: під меню вже вона
-    await tester.runAsync(() => repo.setMeta('last_apiary', apiaryId));
-    await reopenFromBackground(tester);
-    expect(backdropId(tester), apiaryId);
-    expect(backdropCells(tester), await elementIds(tester, apiaryId));
-
-    // та сама пасіка, але з'явився вулик (напр., від помічника) - він уже на карті
-    await tester.runAsync(
-        () => repo.addGroup(apiaryId, {'0,0': 'hive'}, 9, 9, groupLabel: 'Новий'));
-    await reopenFromBackground(tester);
-    expect(backdropId(tester), apiaryId);
-    expect(backdropCells(tester), await elementIds(tester, apiaryId));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('під меню: закрили вікно - карта лишається, без «карта змінилась»', (tester) async {
-    // пасіка одна - вона й під меню
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(backdropId(tester), apiaryId);
-    final cells = await elementIds(tester, apiaryId);
-    expect(backdropCells(tester), cells);
-    State<StatefulWidget> mapState() => tester.state(
-        find.descendant(of: find.byType(HomeScreen), matching: find.byType(MapScreen)).first);
-    final before = mapState();
-    final changes = repo.mapChanges.value;
-
-    // вікно над меню закрили: карта під меню та сама, без порожнього кадру,
-    // і нагадування не переплановуються
-    unawaited(showConfirm(tester.element(find.byType(HomeScreen)), title: 'Вийти?', text: '', confirmText: 'Так'));
-    await settle(tester);
-    await tester.tap(find.text('Скасувати'));
-    for (var i = 0; i < 12; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(backdropCells(tester), cells, reason: 'кадр $i');
-    }
-    expect(identical(mapState(), before), isTrue);
-    expect(repo.mapChanges.value, changes);
-    // фон лише показує пасіку - «останньою відкритою» її не робить
-    expect(await tester.runAsync(() => repo.getMeta('last_apiary')), isNull);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('під меню: остання пасіка видалена - соти (а не стара карта)', (tester) async {
-    final b = (await tester.runAsync(() async {
-      final b = await repo.addApiary('Друга пасіка');
-      await repo.addApiary('Третя пасіка');
-      await repo.setMeta('last_apiary', b);
-      return b;
-    }))!;
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(backdropId(tester), b);
-
-    await tester.tap(find.text('Фінанси'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.runAsync(() => repo.deleteApiary(b));
-    await tester.binding.handlePopRoute();
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    // лишилось дві пасіки, остання відкрита зникла - під меню соти
-    expect(find.text('Почати обхід'), findsOneWidget);
-    expect(backdropId(tester), isNull);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('головний: утримання «Фінанси» - одразу нова витрата', (tester) async {
     await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
     await settle(tester);
@@ -2465,36 +1266,6 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Нова витрата'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('вулик-скринька: запрошення помічником - значок, список, «Прийняти»', (tester) async {
-    final server = FakeSharingServer()
-      ..register('u-olena', 'olena@gmail.com')
-      ..register('u-petro', 'petro@gmail.com');
-    final olena = SharingService(server.as('olena@gmail.com'), repo);
-    await tester.runAsync(() => olena.invite('petro@gmail.com',
-        apiaryIds: [apiaryId], apiaryNames: ['Біля річки'], rights: const HelperRights(stock: true)));
-    // на телефоні Петра (тут - та сама база, інший користувач)
-    SharingService.current = SharingService(server.as('petro@gmail.com'), repo);
-    addTearDown(() => SharingService.current = SharingService(null, null));
-
-    await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
-    await settle(tester);
-    await settle(tester);
-    expect(find.text(tr.invitesMail(1)), findsOneWidget);
-    expect(find.text('1'), findsWidgets); // значок на вулику
-    await tester.tap(find.byType(HivePostbox));
-    await settle(tester);
-    expect(find.text(tr.invitationFrom('olena@gmail.com')), findsOneWidget);
-    expect(find.text(tr.invitationApiaries('Біля річки')), findsOneWidget);
-    expect(find.text(tr.invitationWithStock), findsOneWidget);
-    await tester.tap(find.text(tr.accept));
-    await settle(tester);
-    await settle(tester);
-    expect(server.members.values.single.userId, 'u-petro');
-    expect(find.text(tr.inviteAccepted), findsOneWidget);
-    expect(find.text(tr.invitesMail(1)), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

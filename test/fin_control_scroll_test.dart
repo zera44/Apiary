@@ -1,4 +1,3 @@
-import 'package:apiary/logic/fin_analytics.dart';
 import 'package:apiary/ui/fin_control_chart.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
@@ -19,7 +18,6 @@ void main() {
           child: FinControlChart(
             values: values,
             labels: labels,
-            stats: finControlStats(values),
             color: Colors.blue,
             selected: const {},
             onTap: onTap ?? (_) {},

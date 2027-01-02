@@ -1,4 +1,3 @@
-import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/qr_scan_screen.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/material.dart';
@@ -6,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// «Сканувати чек»: готове фото чека - кнопкою «З галереї» поруч зі «Зняти».
 void main() {
-  final codes = <String>[];
-  setUp(codes.clear);
   tearDown(() => QrScanScreen.debugGallery = null);
 
   Future<List<String?>> open(WidgetTester tester, Size size) async {
@@ -21,7 +18,7 @@ void main() {
         builder: (context) => TextButton(
           onPressed: () async => out.add(await Navigator.of(context)
               .push<String>(MaterialPageRoute(
-                  builder: (_) => QrScanScreen(receiptPick: true, onHiveCode: codes.add)))),
+                  builder: (_) => QrScanScreen(receiptPick: true)))),
           child: const Text('відкрити'),
         ),
       ),
@@ -47,29 +44,10 @@ void main() {
     expect(find.byType(QrScanScreen), findsNothing);
   });
 
-  testWidgets('із «Фінансів» угорі є «Код вулика / Чек»; код вулика не йде замість фото', (tester) async {
-    final out = await open(tester, const Size(360, 800));
-    expect(find.text('Сканувати'), findsOneWidget);
-    expect(find.text('Чек'), findsOneWidget);
-    await tester.tap(find.text('Код вулика'));
-    await tick(tester);
-    expect(find.text('З галереї'), findsNothing);
-    expect(find.text('Зняти'), findsNothing);
-    await tester.tap(find.text('Чек'));
-    await tick(tester);
-    expect(find.text('З галереї'), findsOneWidget);
+  testWidgets('це лише чек: перемикача «Код вулика» тут немає', (tester) async {
+    await open(tester, const Size(360, 800));
+    expect(find.text('Код вулика'), findsNothing);
     expect(find.text('Зняти'), findsOneWidget);
-    await tester.tap(find.text('Код вулика'));
-    await tick(tester);
-    await tester.tap(find.text(tr.qrEnterManually));
-    await tick(tester);
-    await tester.enterText(find.byType(TextField), 'VULYK-7');
-    await tester.tap(find.text(tr.save).last);
-    await tick(tester);
-    await tick(tester);
-    expect(find.byType(QrScanScreen), findsNothing);
-    expect(codes, ['VULYK-7']);
-    expect(out, [null]);
   });
 
   testWidgets('вибір скасовано чи галерея не відкрилась - екран камери лишається', (tester) async {
@@ -93,7 +71,7 @@ void main() {
   testWidgets('кнопки цілі на всіх розмірах', (tester) async {
     for (final s in const [Size(320, 640), Size(360, 640), Size(360, 800), Size(412, 915), Size(430, 932)]) {
       await open(tester, s);
-      for (final t in const ['З галереї', 'Зняти', 'Код вулика', 'Чек']) {
+      for (final t in const ['З галереї', 'Зняти']) {
         final r = tester.getRect(find.text(t));
         expect(r.left, greaterThanOrEqualTo(0), reason: '$s $t');
         expect(r.right, lessThanOrEqualTo(s.width), reason: '$s $t');
