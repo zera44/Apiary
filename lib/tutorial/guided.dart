@@ -336,6 +336,8 @@ class TourTarget extends StatefulWidget {
       final view = sc?.context.findRenderObject();
       if (view is RenderBox && view.attached) {
         final viewTop = view.localToGlobal(Offset.zero).dy;
+        // список коротший за місце над карткою (вікно з кнопками внизу) - ціль має бути над його краєм
+        by = math.max(by, r.bottom + 8 - (viewTop + view.size.height));
         if (r.bottom < viewTop + 24) {
           by = r.top - viewTop - 12;
           up = true;
@@ -821,7 +823,8 @@ class GuideHostState extends State<GuideHost>
       final top = self.localToGlobal(r.center).dy;
       final view = sc?.context.findRenderObject();
       final from = view is RenderBox && view.attached ? view.localToGlobal(Offset.zero).dy : 0.0;
-      if (sc == null || (top > from && (card <= 0 || top < card))) {
+      final to = view is RenderBox && view.attached ? from + view.size.height : double.infinity;
+      if (sc == null || (top > from && top < to && (card <= 0 || top < card))) {
         _outOfSight = null;
         if (sc != null && !sc.position.isScrollingNotifier.value) _sight[_step] = (sc, sc.position.pixels);
         return;
@@ -834,9 +837,10 @@ class GuideHostState extends State<GuideHost>
     final pos = was.$1.position;
     if (!pos.hasPixels || pos.isScrollingNotifier.value) return;
     _outOfSight ??= now;
-    if (now - _outOfSight! < const Duration(milliseconds: 900)) return;
+    if (now - _outOfSight! < const Duration(milliseconds: 700)) return;
     _outOfSight = null;
-    if ((pos.pixels - was.$2).abs() < 1) return;
+    // стоїть, де й стояв, а цілі не видно (вікно стало нижчим) - підвести її саму
+    if ((pos.pixels - was.$2).abs() < 1) return TourTarget.scrollAbove(name, card > 0 ? card : double.infinity);
     unawaited(pos.animateTo(was.$2.clamp(pos.minScrollExtent, pos.maxScrollExtent),
         duration: const Duration(milliseconds: 260), curve: Curves.easeInOutCubic));
   }

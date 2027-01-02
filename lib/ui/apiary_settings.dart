@@ -54,7 +54,8 @@ Future<bool> editApiarySettings(BuildContext context, Repository repo, Apiary a,
           scrollable: true,
           // урок: на невисокому екрані вікну над карткою пасічника потрібен кожен піксель
           insetPadding: lesson ? const EdgeInsets.symmetric(horizontal: 40, vertical: 8) : null,
-          title: Text(tr.apiarySettings),
+          // урок на низькому телефоні: місце - полю й кнопкам
+          title: lesson && MediaQuery.sizeOf(ctx).height < 720 ? null : Text(tr.apiarySettings),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // підпис над полем: на великому шрифті не обрізається
             Padding(

@@ -19,6 +19,7 @@ import '../services/reminders.dart';
 import '../services/round_voice.dart';
 import '../tutorial/guided.dart';
 import '../ui/common.dart';
+import '../ui/guide_bubble.dart' show lessonBubbleTop;
 import '../ui/icons.dart' show kQueenAbsent, kQueenMarkKey;
 import '../ui/theme.dart';
 import '../ui/voice_offer.dart';
@@ -428,13 +429,26 @@ class VoiceRoundScreenState extends State<VoiceRoundScreen> with WidgetsBindingO
         },
         child: Scaffold(
           backgroundColor: stage == RoundStage.scan ? Colors.black : AppColors.bg,
-          body: SafeArea(
-            child: switch (stage) {
-              RoundStage.scan => _scanView(),
-              RoundStage.listen => _listenView(),
-              RoundStage.saved => _savedView(),
-            },
-          ),
+          body: SafeArea(child: _demo ? _demoView() : _stageView()),
+        ),
+      );
+
+  Widget _stageView() => switch (stage) {
+        RoundStage.scan => _scanView(),
+        RoundStage.listen => _listenView(),
+        RoundStage.saved => _savedView(),
+      };
+
+  /// Урок: екран обходу - над карткою пасічника, без кнопок (вони лише для вигляду).
+  Widget _demoView() => LayoutBuilder(
+        builder: (context, box) => ValueListenableBuilder<double>(
+          valueListenable: lessonBubbleTop,
+          builder: (context, top, _) {
+            final bottom = MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).bottom;
+            final card = top > 0 ? bottom - top + 12 : 190.0;
+            return Padding(
+                padding: EdgeInsets.only(bottom: card.clamp(0, math.max(0, box.maxHeight - 120)).toDouble()), child: _stageView());
+          },
         ),
       );
 
@@ -478,8 +492,8 @@ class VoiceRoundScreenState extends State<VoiceRoundScreen> with WidgetsBindingO
                     ),
                   ),
                   _voiceRow(),
-                  const SizedBox(height: 10),
-                  BigButton(
+                  if (!_demo) const SizedBox(height: 10),
+                  if (!_demo) BigButton(
                       key: const ValueKey('round-finish'),
                       text: tr.roundFinish,
                       bg: AppColors.neutralBtn,
@@ -560,8 +574,7 @@ class VoiceRoundScreenState extends State<VoiceRoundScreen> with WidgetsBindingO
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              bottom,
+              if (!_demo) ...[const SizedBox(height: 8), bottom],
             ]),
           ),
         ),

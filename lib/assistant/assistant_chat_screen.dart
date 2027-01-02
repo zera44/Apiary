@@ -186,7 +186,10 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
       } else {
         _toBottom();
         // одразу писати; є непрочитане - клавіатура його не закриває
-        if (mounted && !widget.docked && !_listening) _inputFocus.requestFocus();
+        // в уроці клавіатура закрила б те, про що він розповідає
+        if (mounted && !widget.docked && !_listening && context.findAncestorStateOfType<GuideHostState>() == null) {
+          _inputFocus.requestFocus();
+        }
       }
     });
     unawaited(widget.queue.process());
