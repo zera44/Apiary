@@ -465,10 +465,10 @@ class VoiceRoundScreenState extends State<VoiceRoundScreen> with WidgetsBindingO
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(children: [
-                  if (_hives.isNotEmpty)
+                  if (_hives.isNotEmpty && !_demo)
                     Text(tr.roundProgress(_done.length, _hives.length),
                         key: const ValueKey('round-progress'), style: _onCamera(14, FontWeight.w600)),
-                  const SizedBox(height: 6),
+                  if (!_demo) const SizedBox(height: 6),
                   Text(tr.roundPoint, textAlign: TextAlign.center, style: _onCamera(20, FontWeight.w800)),
                   Expanded(
                     child: Center(
