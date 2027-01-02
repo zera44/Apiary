@@ -193,7 +193,8 @@ class LessonPlayer {
         return 'перешкода';
       }
       if (target == 'picker-tabs') {
-        await tester.tap(find.text(tr.obstacles).hitTestable().last);
+        final tab = find.text(tr.obstacles).hitTestable();
+        tab.evaluate().isEmpty ? await tester.tapAt(r.center) : await tester.tap(tab.last);
       } else {
         await tester.tapAt(r.center);
       }

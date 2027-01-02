@@ -172,7 +172,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
     return Material(
       color: AppColors.panel,
       child: SafeArea(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: MinHeight(320, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
             // ліворуч «назад», по центру плашка вулика (значок, назва, тип і колір),
@@ -305,7 +305,7 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
                 ],
               ]),
             ),
-        ]),
+        ])),
       ),
     );
   }

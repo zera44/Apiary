@@ -352,9 +352,11 @@ void main() {
               // картка уроку є завжди; те, про що вона каже, - на екрані
               bool dead() {
                 if (p.closed || find.byType(AlertDialog).evaluate().isNotEmpty) return false;
-                if (p.text == null) return true;
+                // клавіатура у формі огляду ховає картку; «Зворотний зв'язок» після уроку - справжня розмова
+                if (p.text == null) return tester.testTextInput.isVisible == false && id != 'feedback';
                 final t = p.target;
-                return t != null && p.targetRect == null;
+                // «square» - вільні клітинки полотна, а не кнопка
+                return t != null && t != 'square' && p.targetRect == null;
               }
 
               if (dead()) {

@@ -464,42 +464,65 @@ class VoiceRoundScreenState extends State<VoiceRoundScreen> with WidgetsBindingO
               constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
               child: Padding(
                 padding: const EdgeInsets.all(14),
-                child: Column(children: [
-                  if (_hives.isNotEmpty && !_demo)
-                    Text(tr.roundProgress(_done.length, _hives.length),
-                        key: const ValueKey('round-progress'), style: _onCamera(14, FontWeight.w600)),
-                  if (!_demo) const SizedBox(height: 6),
-                  Text(tr.roundPoint, textAlign: TextAlign.center, style: _onCamera(20, FontWeight.w800)),
-                  Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: TourTarget('round-frame',
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 260, maxHeight: 260),
-                              child: AspectRatio(
-                                aspectRatio: 1,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(26),
-                                    border: Border.all(color: AppColors.create, width: 4),
-                                  ),
-                                  child: _demo ? const Icon(TablerIcons.qrcode, size: 120, color: Colors.white38) : null,
-                                ),
-                              ),
-                            )),
+                child: LayoutBuilder(builder: (context, box) {
+                  final count = [
+                    if (_hives.isNotEmpty && !_demo) ...[
+                      Text(tr.roundProgress(_done.length, _hives.length),
+                          key: const ValueKey('round-progress'), style: _onCamera(14, FontWeight.w600)),
+                      const SizedBox(height: 6),
+                    ],
+                    Text(tr.roundPoint, textAlign: TextAlign.center, style: _onCamera(20, FontWeight.w800)),
+                  ];
+                  final frame = TourTarget('round-frame',
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 260, maxHeight: 260),
+                        child: AspectRatio(
+                          aspectRatio: 1,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(26),
+                              border: Border.all(color: AppColors.create, width: 4),
+                            ),
+                            child: _demo ? const Icon(TablerIcons.qrcode, size: 120, color: Colors.white38) : null,
+                          ),
+                        ),
+                      ));
+                  final finish = [
+                    if (!_demo) ...[
+                      const SizedBox(height: 10),
+                      BigButton(
+                          key: const ValueKey('round-finish'),
+                          text: tr.roundFinish,
+                          bg: AppColors.neutralBtn,
+                          fg: AppColors.text,
+                          onPressed: _finish),
+                    ],
+                  ];
+                  // телефон боком: рамка ліворуч, слова й кнопка - праворуч
+                  if (!_demo && box.maxWidth > box.maxHeight * 1.3) {
+                    return Row(children: [
+                      Expanded(child: Center(child: frame)),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Center(
+                          child: SingleChildScrollView(
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [...count, const SizedBox(height: 10), _voiceRow(), ...finish]),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  _voiceRow(),
-                  if (!_demo) const SizedBox(height: 10),
-                  if (!_demo) BigButton(
-                      key: const ValueKey('round-finish'),
-                      text: tr.roundFinish,
-                      bg: AppColors.neutralBtn,
-                      fg: AppColors.text,
-                      onPressed: _demo ? null : _finish),
-                ]),
+                    ]);
+                  }
+                  return Column(children: [
+                    ...count,
+                    Expanded(
+                        child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10), child: Center(child: frame))),
+                    _voiceRow(),
+                    ...finish,
+                  ]);
+                }),
               ),
             ),
           ),

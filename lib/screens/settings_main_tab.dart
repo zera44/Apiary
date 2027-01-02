@@ -884,7 +884,7 @@ class _AccountCard extends StatelessWidget {
             Row(children: [
               Icon(TablerIcons.shield_check, size: 14, color: AppColors.create),
               const SizedBox(width: 4),
-              Text(tr.accountSignedInVia, style: TextStyle(color: AppColors.create, fontSize: 12)),
+              Expanded(child: Text(tr.accountSignedInVia, style: TextStyle(color: AppColors.create, fontSize: 12))),
             ]),
           ]),
         ),
