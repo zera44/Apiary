@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:apiary/data/database.dart';
@@ -139,7 +140,9 @@ void main() {
       await settle(2);
       final r = TourTarget.rectOf(name);
       expect(r, isNotNull, reason: name);
-      await tester.tapAt(r!.center);
+      // плитка, вища за екран (телефон боком), - по видимій частині
+      final h = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      await tester.tapAt(Offset(r!.center.dx, r.height > h * .6 ? math.min(r.center.dy, h * .55) : r.center.dy));
       await settle(6);
     }
 
