@@ -1321,19 +1321,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             )),
           ),
         );
-    return Material(
-      key: _actionBarKey,
-      color: AppColors.popupBg,
-      elevation: 8,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 6),
-            child: Text(tr.mapWhatToPlace, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-          ),
-          IntrinsicHeight(
+    final tiles = IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (hive != null) ...[
                 tile('tray-hive', TablerIcons.home_2, hive.name, pending?.id == hive.id,
@@ -1347,9 +1335,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               tile('tray-more', TablerIcons.dots, other?.name ?? tr.moreCategories, other != null,
                   () => unawaited(_onAddObject())),
             ]),
-          ),
-          const SizedBox(height: 10),
-          HoneyRing(
+          );
+    final done = HoneyRing(
             on: _lessonConfirm,
             radius: 18,
             child: KeyedSubtree(
@@ -1361,8 +1348,27 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   bg: AppColors.accent,
                   onPressed: can ? _exitEdit : null),
             ),
-          ),
-        ]),
+          );
+    // телефон боком: усе в один ряд, щоб карту було видно
+    final low = MediaQuery.sizeOf(context).height < 430;
+    return Material(
+      key: _actionBarKey,
+      color: AppColors.popupBg,
+      elevation: 8,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: low
+            ? Row(children: [Expanded(child: tiles), const SizedBox(width: 10), SizedBox(width: 190, child: done)])
+            : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 6),
+                  child: Text(tr.mapWhatToPlace, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                ),
+                tiles,
+                const SizedBox(height: 10),
+                done,
+              ]),
       ),
     );
   }
@@ -2866,8 +2872,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 ),
               ),
             const Positioned.fill(child: ScreenFrame()),
-            // зум
-            Positioned(
+            // зум (телефон боком: місця немає - масштаб двома пальцями)
+            if (box.maxHeight >= 430) Positioned(
               right: 14,
               top: box.maxHeight / 2 - 46,
               child: ZoomButtons(key: _zoomKey, controller: grid),
