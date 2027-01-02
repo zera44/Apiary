@@ -12,6 +12,7 @@ import 'common.dart';
 import 'icons.dart';
 import 'theme.dart';
 import 'keyboard_dialog.dart';
+import 'voice_offer.dart';
 
 String moduleDesc(AppModule m) => switch (m) {
       AppModule.stock => tr.moduleDescStock,
@@ -56,9 +57,6 @@ class _ModulesTabState extends State<ModulesTab> {
 
   /// Модель голосу вкладена в застосунок або вже скачана раніше - про завантаження мовчимо.
   bool _voiceBuiltIn = false;
-  bool _voiceLoading = false;
-  double _voiceProgress = 0;
-  bool _voiceFailed = false;
 
   @override
   void initState() {
@@ -78,27 +76,6 @@ class _ModulesTabState extends State<ModulesTab> {
         _voiceOnPhone = on;
         _voiceBuiltIn = on;
       });
-    }
-  }
-
-  Future<void> _downloadVoice() async {
-    setState(() {
-      _voiceLoading = true;
-      _voiceFailed = false;
-      _voiceProgress = 0;
-    });
-    try {
-      await VoiceInput.instance.download(
-        onProgress: (p) {
-          if (mounted) setState(() => _voiceProgress = p);
-        },
-        cancelled: () => !mounted,
-      );
-      if (mounted) setState(() => _voiceOnPhone = true);
-    } catch (_) {
-      if (mounted) setState(() => _voiceFailed = true);
-    } finally {
-      if (mounted) setState(() => _voiceLoading = false);
     }
   }
 
@@ -147,7 +124,6 @@ class _ModulesTabState extends State<ModulesTab> {
 
   Widget _voiceBox() {
     if (_voiceBuiltIn) return const SizedBox.shrink();
-    final mb = (kVoskModelMb * _voiceProgress).round();
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -168,23 +144,10 @@ class _ModulesTabState extends State<ModulesTab> {
           Text('✓ ${tr.modulesDownloaded}',
               key: const ValueKey('voice-downloaded'),
               style: TextStyle(color: AppColors.grass, fontSize: 14, fontWeight: FontWeight.w700))
-        else if (_voiceLoading) ...[
-          LinearProgressIndicator(value: _voiceProgress > 0 ? _voiceProgress : null),
-          const SizedBox(height: 4),
-          Text(tr.modulesDownloading('$mb', '$kVoskModelMb'),
-              style: TextStyle(color: AppColors.text, fontSize: 13)),
-        ] else ...[
-          if (_voiceFailed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(tr.modulesDownloadFailed, style: TextStyle(color: AppColors.danger, fontSize: 13)),
-            ),
-          PillButton(
-              key: const ValueKey('voice-download'),
-              text: tr.modulesDownloadBtn,
-              bg: AppColors.accent,
-              onPressed: _downloadVoice),
-        ],
+        else
+          VoiceOffer(onReady: () {
+            if (mounted) setState(() => _voiceOnPhone = true);
+          }),
       ]),
     );
   }

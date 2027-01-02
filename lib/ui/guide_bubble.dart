@@ -190,7 +190,6 @@ List<Widget> lessonScene({
   Widget? below,
   VoidCallback? onTap,
   double bottomInset = 0,
-  bool? toggleEditing,
   VoidCallback? onFinish,
 
   /// «Далі» в хмарці, поруч - менша «Завершити»;
@@ -234,13 +233,6 @@ List<Widget> lessonScene({
   return [
     // решта екрана притемнена, крім цілей у медовому ободку
     const Positioned.fill(child: LessonScrim()),
-    // у вікнах уроку перемикача карти не видно — малюємо його копію
-    if (toggleEditing != null && pose != LessonPose.onButton && overBottom == null)
-      Positioned(
-        left: kToggleLeft,
-        bottom: kToggleLessonBottom + bottomInset,
-        child: IgnorePointer(child: ModeToggle(editing: toggleEditing, decorative: true)),
-      ),
     if (text != null || buttons.isNotEmpty)
       Builder(
         builder: (context) => ValueListenableBuilder<int>(

@@ -316,7 +316,8 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
 
   void _onEvent(VoskEvent e) {
     final t = _target;
-    if (!mounted) return;
+    // слухають не для поля (обхід голосом, чат помічника)
+    if (!mounted || t == null) return;
     if (e.isPartial) {
       setState(() => _partial = e.text);
       return;
@@ -329,7 +330,7 @@ class _VoiceInputHostState extends State<VoiceInputHost> with WidgetsBindingObse
       });
       return;
     }
-    if (t != null && t.mounted && e.text.isNotEmpty) _insert(t, e.text);
+    if (t.mounted && e.text.isNotEmpty) _insert(t, e.text);
     if (e.isFinal) _limit?.cancel();
     setState(() {
       _partial = '';

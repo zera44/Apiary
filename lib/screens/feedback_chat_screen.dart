@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../tutorial/lesson_list.dart';
+import '../ui/lesson_help_button.dart';
 import '../data/repository.dart';
 import '../services/feedback_chat.dart';
 import '../ui/common.dart';
@@ -110,7 +112,8 @@ class _FeedbackChatScreenState extends State<FeedbackChatScreen> {
           return MinHeight(300, child: Column(children: [
           repo == null
               ? TopBar(title: tr.feedbackTitle, onBack: () => Navigator.pop(context))
-              : NavTopBar(title: tr.feedbackTitle),
+              : NavTopBar(
+                  title: tr.feedbackTitle, help: LessonHelpButton(repo: repo, place: LessonPlace.feedback)),
           Expanded(
             child: ListView(
               controller: _scroll,

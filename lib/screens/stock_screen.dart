@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 
+import '../tutorial/lesson_list.dart';
 import '../logic/app_part.dart';
 import '../ui/part_bar.dart';
 import '../data/models.dart';
@@ -371,7 +372,7 @@ class _StockScreenState extends State<StockScreen> {
             NavTopBar(
                 title: _inventory ? tr.stocktake : tr.stock,
                 decorateTitle: (w) => TourTarget('stock-menu', child: w),
-                help: LessonHelpButton(repo: repo, lessonId: _inventory ? 'inventory' : 'stock')),
+                help: LessonHelpButton(repo: repo, place: LessonPlace.stock)),
             if ((all?.length ?? 0) > 5 || _query.isNotEmpty) _searchBar(),
             Expanded(
               child: list == null

@@ -25,6 +25,7 @@ import 'services/auth.dart';
 import 'services/background.dart';
 import 'services/backups.dart';
 import 'services/feedback_chat.dart';
+import 'services/round_widget.dart';
 import 'services/reminders.dart';
 import 'services/server.dart';
 import 'services/stock_photos.dart';
@@ -212,8 +213,19 @@ class _ApiaryAppState extends State<ApiaryApp> {
   }
 
   void _onLink(Uri? uri) {
+    if (RoundWidgetText.isRound(uri)) return _openRoundFromWidget();
     final t = uri == null ? null : InviteLink.tokenFrom(uri);
     if (t != null) InviteLink.pending.value = t;
+  }
+
+  /// Віджет «Почати обхід»: одразу камера (застосунок щойно запустили - після першого кадру).
+  void _openRoundFromWidget() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final nav = _nav.currentState;
+      if (nav == null || !mounted || !canUseApp(widget.auth)) return;
+      unawaited(AppDrawer.startRound(nav, widget.repo));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override

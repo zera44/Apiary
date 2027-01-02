@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vulyk_widget_name">Почати обхід</string>
+    <string name="vulyk_widget_about">Відкриває камеру: наведи на наліпку вулика й говори</string>
+</resources>

@@ -31,7 +31,7 @@ List<NavAction> qrActions(BuildContext context, Repository repo) {
       icon: TablerIcons.scan,
       label: tr.scan,
       onTap: () async {
-        if (nav.mounted) await AppDrawer.openHiveByQr(nav, repo);
+        if (nav.mounted) await AppDrawer.startRound(nav, repo);
       },
     ),
     (

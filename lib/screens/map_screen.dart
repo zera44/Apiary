@@ -9,6 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../data/models.dart';
 import '../data/notes.dart';
 import '../data/repository.dart';
+import '../data/visit_save.dart';
 import '../l10n/l10n.dart';
 import '../logic/cell_value.dart' show parseCellKey;
 import '../logic/geometry.dart';
@@ -18,6 +19,7 @@ import '../logic/visit_reminders.dart';
 import '../services/reminders.dart';
 import '../ui/apiary_settings.dart';
 import '../tutorial/auto_lessons.dart';
+import '../tutorial/lesson_list.dart';
 import '../ui/app_drawer.dart';
 import '../ui/characteristics_panel.dart';
 import '../ui/common.dart';
@@ -43,6 +45,7 @@ import 'qr_scan_screen.dart';
 import 'template_editor_screen.dart';
 import 'templates_screen.dart' show TemplateTile;
 import '../ui/keyboard_dialog.dart';
+import '../ui/lesson_help_button.dart';
 
 /// Головний екран: карта пасіки (порт map_screen.py).
 ///
@@ -217,7 +220,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   bool _lessonPlaced = false; // у цьому редагуванні вже поставили шаблон
   bool _fillSaved = false; // форму «Заповнити параметри» збережено
   bool _lessonFormOpen = false; // відкрита форма огляду (у ній свій пасічник)
-  bool _chooserOpen = false; // відкрите вікно «Оберіть шаблон» (у ньому свій пасічник)
   final List<_LessonSnap> _snaps = [];
   String? _snapKey;
   bool _restoring = false;
@@ -232,6 +234,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   final _editKey = GlobalKey();
   final _fillKey = GlobalKey();
   final _actionBarKey = GlobalKey();
+  final _trayHiveKey = GlobalKey(), _trayDoneKey = GlobalKey();
+
+  /// Шаблони для панелі «Що ставимо?».
+  List<ApiaryTemplate> _templates = const [];
   final _zoomKey = GlobalKey();
   final _panelBoxKey = GlobalKey();
   bool _inspectRead = false; // урок: перша хмарка про панель прочитана
@@ -251,14 +257,14 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
     if (inKey(_backKey)) return true; // вийти з уроку можна завжди
     if (selectMode) {
-      if (pendingTemplate == null) return false; // вибір шаблону — у вікні
+      if (!_lessonPlaced && pendingTemplate == null) return inKey(_trayHiveKey);
       if (!_lessonPlaced) {
         // будь-де на карті, але не кнопки й не під хмаркою пасічника
         final bubble = lessonBubbleTop.value;
         if (bubble > 0 && p.dy >= ref.globalToLocal(Offset(0, bubble - 56)).dy) return false;
         return !inKey(_actionBarKey) && !inKey(_editKey) && !inKey(_zoomKey) && !inKey(_topKey);
       }
-      return inKey(_editKey); // підтвердити — перемкнути в робочий режим
+      return inKey(_trayDoneKey); // підтвердити — «Готово»
     }
     switch (_lesson) {
       case _Lesson.place:
@@ -368,12 +374,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         }
       }
       _snapKey = _stepKey();
-      // крок повертається повністю: на кроці вибору шаблону знову відкрито вікно
-      if (mounted && target.selectMode && target.pending == null && !elements.any((e) => e.isHive)) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && !_chooserOpen) _onAddObject();
-        });
-      }
     } finally {
       _restoring = false;
       if (mounted) setState(() {});
@@ -438,10 +438,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// Підказка пасічника для поточного кроку уроку.
   List<Widget> _lessonOverlay() {
     if (!widget.tutorial) return const [];
-    // поки відкрите вікно «Оберіть шаблон» чи форма огляду — пасічник у ньому,
-    // на тому ж місці (а не двоє одночасно). Саме відкрите (позначка), а не
-    // «мало б бути відкритим»: інакше після «Назад» лишався екран без підказки.
-    if (_chooserOpen) return const [];
+    // поки відкрита форма огляду — пасічник у ній, на тому ж місці (а не двоє одночасно)
     if (_lessonFormOpen) return const [];
     // увесь урок пасічник спирається на перемикач режимів
     const pose = LessonPose.leaning;
@@ -452,7 +449,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     // картка вулика на весь екран: хмарка над її кнопками «Оглянути / Без змін»
     final double? over = panelOpen && panelData != null
         ? kCardActionsHeight
-        : null;
+        // редагування: картка над панеллю «Що ставимо?»
+        : selectMode
+            ? _trayHeight + 8
+            : null;
     // «Завершити» - під кнопкою «Продовжити»
     final VoidCallback finish = _finishLesson;
     if (msg == null) {
@@ -501,10 +501,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   (List<InlineSpan>, VoidCallback?)? _lessonMessage() {
     final hasHive = elements.any((e) => e.isHive);
     if (selectMode) {
-      // редагування увімкнено, шаблон ще не обрано (вікно закрили) - натиснути «+»
-      if (pendingTemplate == null && !hasHive) {
-        return ([TextSpan(text: tr.mapTapPlusA), GuideBubble.highlight('«+»'), TextSpan(text: tr.mapTapPlusB)], null);
-      }
+      // панель «Що ставимо?» відкрита, нічого ще не обрано
+      if (pendingTemplate == null && !_lessonPlaced) return ([TextSpan(text: tr.mapPickHive)], null);
       if (!_lessonPlaced) {
         return ([TextSpan(text: tr.mapTapAnywhere)], null);
       }
@@ -1013,7 +1011,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     }
     setState(() => _busy = true);
     try {
-      final (gx, gy) = p.cell;
+      var (gx, gy) = p.cell;
+      // довгий ряд стає серединою під палець, а не вправо за край екрана
+      if (tpl.width > 3) gx -= tpl.width ~/ 2;
       // заборонити розміщення поверх існуючого об'єкта
       final occupied = {for (final e in elements) (e.x, e.y)};
       for (final key in tpl.cells.keys) {
@@ -1026,7 +1026,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         }
       }
       // одна дія — кілька окремих об'єктів (кожен вулик і перешкода окремо)
-      final gids = await repo.placeTemplate(widget.apiary.id, tpl.cells, gx, gy, name: tpl.name);
+      final row = tpl.id == 'row10';
+      final gids = await repo.placeTemplate(widget.apiary.id, tpl.cells, gx, gy,
+          name: row ? _hiveTemplate?.name ?? tr.hive : tpl.name, separate: row);
       if (gids.isEmpty) return;
       _pushUndo(_Undo.deleteGroups(gids));
       selectedId = null;
@@ -1194,6 +1196,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       selectedGroupId = null;
       _placedGids = const {};
     });
+    unawaited(_loadTray());
+  }
+
+  /// Заготовки для панелі; порожня карта - «Вулик» уже обрано, лишається торкнутись поля (в уроці обирають самі).
+  Future<void> _loadTray() async {
+    final list = await repo.listTemplates();
+    if (!mounted) return;
+    setState(() {
+      _templates = list;
+      if (selectMode && !_guided && elements.isEmpty && pendingTemplate == null) pendingTemplate = _hiveTemplate;
+    });
   }
 
   void _exitEdit() {
@@ -1221,67 +1234,119 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   static final ApiaryTemplate _createTemplate =
       ApiaryTemplate(id: '', name: '', width: 0, height: 0, cells: const {});
 
-  /// Урок: під вікном вибору шаблону — пасічник: «Я трохи про тебе
-  /// потурбувався. Створив «Вулик» і «Лежак». Обери «Вулик»» (назви
-  /// шаблонів — жирним медовим).
-  Widget _withTutorialGuide(List<ApiaryTemplate> templates, Widget dialog, {VoidCallback? onBack}) {
-    if (!widget.tutorial || templates.isEmpty) return dialog;
-    final names = [for (final t in templates) t.name];
-    final pick = names.contains('Вулик') ? 'Вулик' : names.first;
-    // радимо перший — його й називаємо першим
-    names
-      ..remove(pick)
-      ..insert(0, pick);
-    final spans = <InlineSpan>[
-      TextSpan(text: tr.mapTemplatesCreatedA),
-      for (var i = 0; i < names.length; i++) ...[
-        if (i > 0) TextSpan(text: i == names.length - 1 ? tr.and : ', '),
-        GuideBubble.highlight(tr.quoted(names[i])),
-      ],
-      TextSpan(text: tr.mapTemplatesCreatedB),
-      GuideBubble.highlight(tr.quoted(pick)),
-    ];
-    return Stack(children: [
-      // вікно вибору — вище, щоб пасічник унизу його не закривав
-      Positioned.fill(child: Padding(padding: const EdgeInsets.only(bottom: 300), child: dialog)),
-      // те саме місце, що й на карті: і карта, і вікно (showDialog) — у SafeArea,
-      // тож системний відступ знизу вже врахований
-      ...lessonScene(
-          pose: LessonPose.leaning, text: spans, onFinish: _finishLesson,
-          // «Назад»: вікно закривається, урок - на крок раніше (знову «Увімкни «Редагування»»)
-          // (вибір шаблону - ніколи не перший крок: перед ним «Увімкни «Редагування»»)
-          onBack: onBack),
-    ]);
+  /// «Ряд із 10»: десять окремих вуликів одним дотиком - не шаблон у базі, а готова заготовка в панелі.
+  static ApiaryTemplate get _rowOfTen => ApiaryTemplate(
+      id: 'row10', name: tr.tplRowOfTen, width: 10, height: 1, cells: {for (var i = 0; i < 10; i++) '$i,0': 'hive'});
+
+  ApiaryTemplate? get _hiveTemplate =>
+      _templates.where((t) => t.name == 'Вулик').firstOrNull ?? _templates.firstOrNull;
+
+  void _arm(ApiaryTemplate? t) => setState(() {
+        pendingTemplate = t;
+        selectedId = null;
+        selectedGroupId = null;
+        _placedGids = const {};
+      });
+
+  double get _trayHeight {
+    final b = _actionBarKey.currentContext?.findRenderObject();
+    return b is RenderBox && b.hasSize ? b.size.height : 170;
   }
 
+  /// Панель редагування карти: «Що ставимо?» - вулик, цілий ряд чи своя заготовка («Більше»), і «Готово».
+  /// Обране ще раз торкнули - знято: вулики можна пересувати.
+  Widget _tray() {
+    final hive = _hiveTemplate, row = _rowOfTen;
+    final pending = pendingTemplate;
+    final other = pending != null && pending.id != hive?.id && pending.id != row.id ? pending : null;
+    final can = !_busy && _drag == null;
+    Widget tile(String key, IconData icon, String text, bool on, VoidCallback onTap, {GlobalKey? gate}) => Expanded(
+          child: HoneyRing(
+            on: gate != null && widget.tutorial && pending == null && !_lessonPlaced,
+            radius: 16,
+            child: Material(
+              key: gate,
+              color: AppColors.card,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: on ? AppColors.create : AppColors.darkBtn, width: 2)),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: ValueKey(key),
+                onTap: can ? onTap : null,
+                child: Semantics(
+                  selected: on,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                    child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(icon, size: 28, color: AppColors.create),
+                      const SizedBox(height: 4),
+                      Text(text,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: AppColors.text, fontSize: 13, height: 1.1, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    return Material(
+      key: _actionBarKey,
+      color: AppColors.popupBg,
+      elevation: 8,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 6),
+            child: Text(tr.mapWhatToPlace, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+          ),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (hive != null) ...[
+                tile('tray-hive', TablerIcons.home_2, hive.name, pending?.id == hive.id,
+                    () => _arm(pending?.id == hive.id ? null : hive),
+                    gate: _trayHiveKey),
+                const SizedBox(width: 8),
+              ],
+              tile('tray-row', TablerIcons.grid_dots, row.name, pending?.id == row.id,
+                  () => _arm(pending?.id == row.id ? null : row)),
+              const SizedBox(width: 8),
+              tile('tray-more', TablerIcons.dots, other?.name ?? tr.moreCategories, other != null,
+                  () => unawaited(_onAddObject())),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          HoneyRing(
+            on: _lessonConfirm,
+            radius: 18,
+            child: KeyedSubtree(
+              key: _trayDoneKey,
+              child: BigButton(
+                  key: const ValueKey('tray-done'),
+                  icon: TablerIcons.check,
+                  text: tr.done,
+                  bg: AppColors.accent,
+                  onPressed: can ? _exitEdit : null),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// «Більше»: усі заготовки й «Створити шаблон».
   Future<void> _onAddObject() async {
     final templates = await repo.listTemplates();
     if (!mounted) return;
-    // урок: вибрати можна лише запропонований шаблон, закрити вікно — ні
-    final lessonPick = widget.tutorial && templates.isNotEmpty
-        ? (templates.where((t) => t.name == 'Вулик').firstOrNull ?? templates.first)
-        : null;
-    if (mounted) setState(() => _chooserOpen = true);
     final picked = await showAppDialog<ApiaryTemplate>(
       context: context,
-      barrierDismissible: lessonPick == null,
-      builder: (ctx) => PopScope(
-          canPop: lessonPick == null,
-          child: _withTutorialGuide(
-          onBack: () {
-            Navigator.pop(ctx);
-            if (_canLessonBack) {
-              _lessonBack();
-            } else {
-              // знімок кроку вибору ще не зроблено - просто знову перегляд
-              setState(() {
-                selectMode = false;
-                pendingTemplate = null;
-              });
-            }
-          },
-          templates,
-          AlertDialog(
+      builder: (ctx) => AlertDialog(
         // ширше за звичайне вікно — щоб плитки шаблонів по 2 в ряд були більшими
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text(tr.mapChooseTemplate),
@@ -1310,26 +1375,14 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                       SizedBox(
                         width: (274 - 8) / 2,
                         height: MediaQuery.textScalerOf(ctx).scale(13) * 1.25 * 2 + 5 + (274 - 8) / 2,
-                        // урок: потрібну плитку обведено медовим
-                        child: HoneyRing(
-                          on: lessonPick != null && t.id == lessonPick.id,
-                          radius: 20,
-                          child: TemplateTile(
-                            template: t,
-                            onTap: lessonPick != null && t.id != lessonPick.id
-                                ? null
-                                : () => Navigator.pop(ctx, t),
-                          ),
-                        ),
+                        child: TemplateTile(template: t, onTap: () => Navigator.pop(ctx, t)),
                       ),
                   ]),
                 ),
         ),
-      ))),
-    ).whenComplete(() {
-      if (mounted) setState(() => _chooserOpen = false);
-    });
-    if (picked == null) return;
+      ),
+    );
+    if (picked == null || !mounted) return;
     if (identical(picked, _createTemplate)) {
       // "Створити шаблон" → екран "Новий шаблон"; якщо шаблон з'явився —
       // одразу знову показуємо вибір, щоб його можна було поставити на карту
@@ -1340,12 +1393,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       if ((await repo.listTemplates()).isNotEmpty && mounted) await _onAddObject();
       return;
     }
-    setState(() {
-      pendingTemplate = picked;
-      selectedId = null;
-      selectedGroupId = null;
-      _placedGids = const {};
-    });
+    _arm(picked);
   }
 
   Future<void> _onRotate() async {
@@ -1813,7 +1861,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     final first = formPage(first0);
     final skipped = <String>{}; // «Пропустити» в цьому обході — не пропонувати знову
     var done = 0; // скільки вуликів записано в цьому обході
-    _FillUndo? last; // останнє збереження - для «Відмінити»
+    VisitUndo? last; // останнє збереження - для «Відмінити»
     if (!mounted) return;
     if (lesson != null) setState(() => _lessonFormOpen = true);
     // групи параметрів («Обхід», «Корпус 1»…) - як на панелі «Характеристики»
@@ -1948,61 +1996,34 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   /// Записати результат форми для вулика [el]. Повертає, що треба зробити,
   /// щоб це збереження відмінити.
-  Future<_FillUndo> _saveFill(MapElement el, FillResult result) async {
-    final entity = el.entity;
-    final values = result.values;
-    final before = await repo.latestParameterValues(entity);
-    String? moveId;
-    String? noteId;
-    for (final e in values.entries) {
-      await repo.addParameterRecord(e.key, e.value, entity);
-    }
-    // підгодівля: списати зі складу з назвою вулика в коментарі
+  Future<VisitUndo> _saveFill(MapElement el, FillResult result) async {
     final feed = result.feed;
-    if (feed != null) {
-      try {
-        await repo.writeOffStock(feed.itemId, feed.amount,
-            reason: 'Підгодівля',
-            comment: (panelElement?.id == el.id ? panelData?.title : null) ?? el.label ?? tr.hive);
-        moveId = await repo.lastStockMoveId(feed.itemId);
-      } on StateError catch (e) {
-        if (mounted) await showInfo(context, e.message, title: tr.notWrittenOff);
-      }
-    }
-    final note = result.note;
-    if (note != null && el.isHive) noteId = await repo.addInspectionNote(entity, note);
-    if (el.isHive) {
-      // обхід зроблено: дата останнього обходу = сьогодні, якщо її самі
-      // не змінювали в цій формі
-      final visitId = await repo.baseParameterId(el.type, 'visit_start');
-      if (visitId != null && !values.containsKey(visitId)) {
-        await repo.markVisited(entity, elType: el.type);
-      }
-    }
-    final after = await repo.latestParameterValues(entity);
+    final undo = await saveVisit(repo, el.entity, result.values,
+        elType: el.type,
+        note: result.note,
+        // підгодівля: списати зі складу з назвою вулика в коментарі
+        feed: feed == null
+            ? null
+            : () async {
+                try {
+                  await repo.writeOffStock(feed.itemId, feed.amount,
+                      reason: 'Підгодівля',
+                      comment: (panelElement?.id == el.id ? panelData?.title : null) ?? el.label ?? tr.hive);
+                  return await repo.lastStockMoveId(feed.itemId);
+                } on StateError catch (e) {
+                  if (mounted) await showInfo(context, e.message, title: tr.notWrittenOff);
+                  return null;
+                }
+              });
     _rescheduleReminders();
     await _refreshPanel();
     await _refreshOverdue();
-    return _FillUndo(
-      entity: entity,
-      restore: {
-        for (final k in after.keys)
-          if (after[k] != before[k]) k: before[k] ?? '',
-      },
-      noteId: noteId,
-      moveId: moveId,
-    );
+    return undo;
   }
 
-  /// Відмінити збереження огляду: попередні значення - новими записами
-  /// (історія не стирається, як і зі сторнуванням на складі), нотатка
-  /// видаляється, підгодівля повертається на склад.
-  Future<void> _undoFill(_FillUndo u) async {
-    for (final e in u.restore.entries) {
-      await repo.addParameterRecord(e.key, e.value, u.entity);
-    }
-    final note = u.noteId;
-    if (note != null) await repo.deleteHiveNote(note);
+  /// Відмінити збереження огляду ([undoVisit]); підгодівля повертається на склад.
+  Future<void> _undoFill(VisitUndo u) async {
+    await undoVisit(repo, u);
     final move = u.moveId;
     if (move != null) {
       try {
@@ -2588,34 +2609,36 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   int get _dueHere =>
       {for (final e in elements) if (e.isHive && _overdue.contains(ownerKeyOf(e))) ownerKeyOf(e)}.length;
 
-  /// «Сканувати»: пасічник підійшов, сканує наліпку - огляд цього
-  /// вулика; після «Зберегти» камера знову, для наступного.
+  /// «Сканувати»: обхід голосом. Вулик цієї пасіки, який записують рукою, відкривається тут же формою огляду; після
+  /// «Зберегти» камера знову, для наступного.
   Future<void> _scanHive() async {
     if (_qrBusy) return;
-    final code = await scanQrCode(context, title: tr.scanHive);
-    if (code == null || !mounted) return;
-    final found = await repo.findByQr(code);
+    await AppDrawer.startRound(Navigator.of(context), repo,
+        apiary: widget.apiary,
+        onDone: _roundDone,
+        openHere: (a, id) {
+          final el = a.id == widget.apiary.id ? elements.where((e) => e.id == id).firstOrNull : null;
+          if (el == null || !mounted) return false;
+          setState(() {
+            _next = NextHive.qr;
+            panelOpen = false;
+          });
+          unawaited(_fillThenPanel(el));
+          return true;
+        },
+        bindHere: (code) {
+          if (!mounted) return;
+          setState(() => _bindCode = code);
+          _showWarning(tr.mapTapHiveToBind);
+        });
+  }
+
+  /// Обхід голосом скінчився: вулики на карті - вже з новими датами.
+  Future<void> _roundDone(int done) async {
     if (!mounted) return;
-    if (found == null) {
-      final why = await repo.qrProblem(code);
-      if (!mounted) return;
-      await showInfo(
-          context,
-          tr.qrNotBoundHowTo(why ?? tr.qrNotBound, code),
-          title: tr.qrHiveNotFound);
-      return;
-    }
-    if (found.apiary.id != widget.apiary.id) {
-      AppDrawer.openHive(Navigator.of(context), repo, found.apiary, found.element.id,
-          fill: true, next: NextHive.qr);
-      return;
-    }
-    final el = elements.where((e) => e.id == found.element.id).firstOrNull ?? found.element;
-    setState(() {
-      _next = NextHive.qr;
-      panelOpen = false;
-    });
-    await _fillThenPanel(el);
+    await _refreshPanel();
+    await _refreshOverdue();
+    if (done > 0) _showWarning(tr.roundDoneCount(done), duration: const Duration(seconds: 3));
   }
 
   /// З сповіщення / QR: спершу лише форма «Заповнити параметри»,
@@ -2744,13 +2767,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       child: Scaffold(
       drawer: widget.lesson != null || widget.tutorial
           ? null
-          : NavDrawer(repo: repo, current: NavSection.apiaries, onMap: true, onReturn: _afterExternalChange),
+          : NavDrawer(repo: repo, current: NavSection.apiaries, onMap: true),
       // свайп від лівого краю конфліктував би з панорамуванням карти —
       // меню відкривається лише кнопкою
       drawerEnableOpenDragGesture: false,
       // перемикач частин - на кожній карті; під карткою вулика, у прив'язці наліпок і в уроці його немає
       bottomNavigationBar:
-          _guided || _bindPick || panelOpen ? null : PartBar(repo: repo, part: AppPart.rounds),
+          _guided || _bindPick || panelOpen || selectMode ? null : PartBar(repo: repo, part: AppPart.rounds),
       body: SafeArea(
         child: LayoutBuilder(builder: (context, box) {
           return Stack(children: [
@@ -2794,9 +2817,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             // статус (підказки режиму редагування, попередження) - під козирьком
             if (status.isNotEmpty)
               Positioned(
-                top: 70,
-                left: 70,
-                right: 70,
+                // нижче за кнопки праворуч угорі («?», «Сканувати»)
+                top: ScanHiveButton.topFor(AssistantSlot.shown.value) + 48 + (selectMode ? 8 : 10 + ScanHiveButton.height + 8),
+                left: 24,
+                right: 24,
                 child: IgnorePointer(
                   child: Center(
                     child: CapsuleLabel(status,
@@ -2828,9 +2852,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   ),
                 ),
               ),
-            // перемикач режимів: унизу ліворуч (у редагуванні — над панеллю дій;
-            // в уроці — завжди на одному місці, на ньому спирається пасічник)
-            if (!_bindPick)
+            // «Змінити» - унизу ліворуч (в уроці над ним стоїть картка пасічника)
+            if (!_bindPick && !selectMode)
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOut,
@@ -2839,9 +2862,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 child: _modeToggle(),
               ),
             if (_bindPick) _bindBar(),
-            // обхід: підійшов до вулика - сканує наліпку; угорі праворуч (під
-            // помічником, якщо він є), як кнопка QR у картці вулика
-            if (!selectMode && !panelOpen && !_bindPick && Modules.has(AppModule.qr))
+            // праворуч угорі, під помічником, якщо він є: «?» - уроки карти, «Сканувати» - обхід голосом
+            if (!panelOpen && !_bindPick)
               ValueListenableBuilder<bool>(
                 valueListenable: AssistantSlot.shown,
                 builder: (context, asst, child) => Positioned(
@@ -2849,38 +2871,16 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   top: ScanHiveButton.topFor(asst),
                   child: child!,
                 ),
-                child: IgnorePointer(ignoring: _guided, child: _scanButton()),
-              ),
-            // редагування: «Додати» — поруч із перемикачем, під пальцем
-            if (selectMode)
-              Positioned(
-                left: kToggleLeft + kToggleW + 8,
-                bottom: _toggleBottom + (kToggleH - 52) / 2,
-                child: KeyedSubtree(
-                  key: _actionBarKey,
-                  // шаблон обрано — «+» стає «×»: завершити додавання (лишаємось у
-                  // редагуванні — вулики можна торкати й переміщувати)
-                  child: pendingTemplate != null
-                      ? CircleIconButton(
-                          icon: 'close',
-                          bg: AppColors.roundBtn,
-                          iconColor: AppColors.text,
-                          size: 52,
-                          tooltip: tr.mapFinishAdding,
-                          onPressed: _busy || _drag != null
-                              ? null
-                              : () => setState(() {
-                                    pendingTemplate = null;
-                                    _placedGids = const {};
-                                  }))
-                      : CircleIconButton(
-                          icon: 'plus_circle',
-                          bg: AppColors.addObject,
-                          size: 52,
-                          tooltip: tr.mapAddObject,
-                          onPressed: _busy || _drag != null ? null : _onAddObject),
+                child: IgnorePointer(
+                  ignoring: _guided,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                    LessonHelpButton(repo: repo, place: LessonPlace.map),
+                    if (!selectMode && Modules.has(AppModule.qr)) ...[const SizedBox(height: 10), _scanButton()],
+                  ]),
                 ),
               ),
+            // редагування: панель «Що ставимо?» з «Готово»
+            if (selectMode && !panelOpen) Positioned(left: 0, right: 0, bottom: 0, child: Center(heightFactor: 1, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: kContentMaxWidth), child: _tray()))),
             // панель "Характеристики"
             ValueListenableBuilder<double>(
               valueListenable: lessonBubbleTop,
@@ -3032,44 +3032,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     ];
   }
 
-  /// Перемикач режимів унизу ліворуч: «Робочий» (дивимось інформацію й проводимо
-  /// огляд) і «Редагування» (рухаємо, додаємо, видаляємо, міняємо вигляд).
-  /// Перехід у редагування одразу пропонує шаблон, щоб додати вулик.
-  /// Перемикач стоїть на одному місці в обох режимах.
+  /// «Змінити» унизу ліворуч: рухати, додавати, видаляти вулики ([_tray]); вихід - «Готово» в панелі.
   double get _toggleBottom => _guided ? kToggleLessonBottom : 24;
 
-  /// Перехід у робочий режим і є збереженням (окремого «Готово» немає).
-  Widget _modeToggle() {
-    return HoneyRing(
-      on: widget.tutorial && ((!selectMode && _lesson == _Lesson.place) || _lessonConfirm),
-      radius: 28,
-      child: ModeToggle(
-        key: _editKey,
-        editing: selectMode,
-        onWork: selectMode && !_busy && _drag == null ? _exitEdit : null,
-        onEdit: !selectMode && !_busy ? _editAndAdd : null,
-      ),
-    );
-  }
-
-  /// «Редагувати»: увійти в редагування; на порожній карті — одразу шаблон.
-  /// Якщо шаблон не обрали — лишаємось у редагуванні (перемістити,
-  /// повернути, видалити; перемикач — вийти).
-  Future<void> _editAndAdd() async {
-    _enterEdit();
-    if (!mounted) return;
-    // шаблон пропонується одразу лише на порожній карті; інакше — кнопкою «+»
-    if (elements.isEmpty) await _onAddObject();
-  }
-
-}
-
-/// Що відкотити, щоб відмінити збереження огляду: попередні значення
-/// параметрів ('' - значення не було), нотатка огляду, підгодівля зі складу.
-class _FillUndo {
-  final EntityRef entity;
-  final Map<String, String> restore;
-  final String? noteId;
-  final String? moveId;
-  const _FillUndo({required this.entity, required this.restore, this.noteId, this.moveId});
+  Widget _modeToggle() => HoneyRing(
+        on: widget.tutorial && _lesson == _Lesson.place,
+        radius: 18,
+        child: ModeToggle(key: _editKey, onEdit: _busy ? null : _enterEdit),
+      );
 }

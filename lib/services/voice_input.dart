@@ -86,6 +86,29 @@ class VoiceInput {
     }
   }
 
+  /// Скільки вже скачано (0..1); null - зараз не качається. Одне скачування на весь застосунок: почате у знайомстві
+  /// видно і в обході голосом.
+  final ValueNotifier<double?> progress = ValueNotifier(null);
+  Future<void>? _fetching;
+  bool _stopFetch = false;
+
+  /// Скачати голос (чи приєднатись до скачування, що вже йде).
+  Future<void> fetch() => _fetching ??= () async {
+        _stopFetch = false;
+        progress.value = 0;
+        try {
+          await download(onProgress: (p) => progress.value = p, cancelled: () => _stopFetch);
+        } finally {
+          _fetching = null;
+          progress.value = null;
+        }
+      }();
+
+  bool get fetching => _fetching != null;
+
+  /// Зупинити: скачане лишається, далі - з того ж місця.
+  void stopFetch() => _stopFetch = true;
+
   bool _downloading = false;
 
   /// Скачати модель (докачує перерваний файл), розпакувати й завантажити.

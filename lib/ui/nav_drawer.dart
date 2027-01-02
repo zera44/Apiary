@@ -17,7 +17,6 @@ import '../screens/history_hub_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/stock_screen.dart' show StockOp, StockScreen;
-import '../screens/tutorial_screen.dart';
 import '../tutorial/guided.dart';
 import '../tutorial/lesson.dart' show kLessonReserve;
 import 'lesson_help_button.dart';
@@ -39,7 +38,6 @@ enum NavSection {
   history,
   qr,
   assistant,
-  tutorial,
   settings,
   feedback,
 }
@@ -54,9 +52,6 @@ class NavDrawer extends StatefulWidget {
 
   /// Меню відкрито на карті пасіки: «Мої пасіки» ведуть до списку, а «Навчання» лягає поверх карти.
   final bool onMap;
-
-  /// Карта: повернулись з розділу - там могли змінити те, що вона показує.
-  final Future<void> Function()? onReturn;
 
   /// Поточний підрозділ Фінансів (лише для екранів Фінансів).
   final FinSection? finSection;
@@ -80,7 +75,6 @@ class NavDrawer extends StatefulWidget {
     required this.repo,
     required this.current,
     this.onMap = false,
-    this.onReturn,
     this.finSection,
     this.stockOp,
     this.settingsPart,
@@ -182,12 +176,6 @@ class _NavDrawerState extends State<NavDrawer> {
       }
       return;
     }
-    if (target == NavSection.tutorial && widget.onMap) {
-      unawaited(nav
-          .push(MaterialPageRoute<void>(builder: (_) => TutorialScreen(realRepo: repo)))
-          .then((_) => widget.onReturn?.call()));
-      return;
-    }
     // розділи лежать просто над головним екраном своєї частини і замінюють один одного
     nav.popUntil(AppParts.isBase);
     switch (target) {
@@ -208,12 +196,6 @@ class _NavDrawerState extends State<NavDrawer> {
         );
       case NavSection.qr:
         break; // розкривається в меню (див. _go)
-      case NavSection.tutorial:
-        nav.push(
-          MaterialPageRoute<void>(
-            builder: (_) => TutorialScreen(realRepo: repo),
-          ),
-        );
       case NavSection.settings:
         nav.push(
           MaterialPageRoute<void>(builder: (_) => SettingsScreen(repo: repo)),
@@ -456,7 +438,6 @@ class _NavDrawerState extends State<NavDrawer> {
                       },
                       if (Modules.has(AppModule.ai))
                       (key: 'ai', widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot, news: News.assistant)),
-                      (key: 'tutorial', widget: TourTarget('nav-tutorial', child: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school))),
                       (key: 'set', widget: TourTarget('nav-settings-row', child: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings))),
                       (key: 'feedback', widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback', news: News.feedback)),
                     ],
@@ -494,7 +475,7 @@ double navDrawerWidth(BuildContext context) {
   const style = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
   var widest = 0.0;
   for (final l in [
-    tr.myApiaries, tr.stock, tr.finances, tr.qrCode, tr.aiAssistant, tr.tutorial, tr.settingsTitle,
+    tr.myApiaries, tr.stock, tr.finances, tr.qrCode, tr.aiAssistant, tr.settingsTitle,
     tr.feedbackTitle,
   ]) {
     final w = widestWordOf(context, l, style);

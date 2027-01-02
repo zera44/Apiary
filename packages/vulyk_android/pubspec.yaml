@@ -1,0 +1,19 @@
+name: vulyk_android
+description: "Дрібниці Android для Vulyk: віджет «Почати обхід» на екрані телефона й екран, що не гасне під час обходу."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+  flutter: '>=3.38.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: org.apiary.vulyk_android
+        pluginClass: VulykAndroidPlugin

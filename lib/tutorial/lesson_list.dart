@@ -3,10 +3,8 @@ import '../logic/app_part.dart';
 import 'auto_lessons.dart';
 import 'lessons.dart';
 
-/// Один урок у «Навчанні»: назва, малюнок і скільки триває.
-typedef LessonEntry = ({String id, String title, String image, int minutes});
-
-const _minutes = {'basics': 1, 'inspect': 2, 'params': 2, 'templates': 3, 'settings': 2, 'stats': 2};
+/// Один урок: назва й малюнок.
+typedef LessonEntry = ({String id, String title, String image});
 
 LessonEntry lessonEntry(String id) {
   final (String title, String image) = switch (id) {
@@ -19,19 +17,34 @@ LessonEntry lessonEntry(String id) {
         return (d.title, d.image);
       }(),
   };
-  return (id: id, title: title, image: image, minutes: _minutes[id] ?? 1);
+  return (id: id, title: title, image: image);
 }
 
-/// Уроки частини застосунку: [main] - по порядку, з кнопкою «Почати» на першому непройденому; [more] - решта,
-/// за «Ще уроки». Уроків вимкнених модулів немає.
-({List<String> main, List<String> more}) lessonPlan(AppPart part) {
-  final (main, more) = switch (part) {
-    AppPart.rounds => (['basics', 'inspect', 'params', 'qr'], ['apiaries', 'templates']),
-    AppPart.stock => (['stock', 'stock_item'], ['inventory']),
-    AppPart.fin => (['finance', 'stats'], ['accounts', 'categories']),
-  };
-  return (
-    main: [for (final id in main) if (lessonAvailable(id)) id],
-    more: [for (final id in [...more, 'settings', 'assistant', 'feedback']) if (lessonAvailable(id)) id],
-  );
+/// Екран із кнопкою «?»: вона показує уроки саме цього екрана. Окремого списку всіх уроків немає.
+enum LessonPlace {
+  map(['basics', 'round', 'inspect', 'params', 'qr', 'templates']),
+  apiaries(['basics', 'apiaries']),
+  qr(['qr']),
+  stock(['stock', 'stock_item', 'inventory']),
+  finance(['finance', 'accounts', 'categories', 'stats']),
+  accounts(['accounts']),
+  categories(['categories']),
+  stats(['stats']),
+  settings(['settings']),
+  templates(['templates']),
+  assistant(['assistant']),
+  feedback(['feedback']);
+
+  final List<String> _all;
+  const LessonPlace(this._all);
+
+  /// Уроки по порядку; уроків вимкнених модулів немає.
+  List<String> get lessons => [for (final id in _all) if (lessonAvailable(id)) id];
+
+  /// Головний екран частини застосунку.
+  static LessonPlace of(AppPart p) => switch (p) {
+        AppPart.rounds => map,
+        AppPart.stock => stock,
+        AppPart.fin => finance,
+      };
 }

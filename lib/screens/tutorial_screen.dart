@@ -3,29 +3,22 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../data/database.dart';
 import '../data/models.dart' show Apiary;
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
-import '../logic/app_part.dart';
-import '../logic/modules.dart';
 import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart';
 import '../tutorial/lesson.dart';
 import '../tutorial/lesson_list.dart';
 import '../tutorial/lessons.dart';
 import '../ui/common.dart';
-import '../ui/nav_drawer.dart';
-import '../ui/settings_part.dart';
+import '../ui/lesson_sheet.dart';
 import '../ui/text_scale.dart';
-import '../ui/theme.dart';
 import 'apiary_list_screen.dart';
 import 'home_screen.dart';
 import 'map_screen.dart';
-import 'settings_screen.dart';
 
 /// Відкриває порожню «пісочницю» для уроку (див. [AppDatabase.openSandbox]).
 typedef SandboxOpener = Future<Repository> Function();
@@ -40,27 +33,21 @@ Future<Repository> openSandboxRepository() async {
   return repo;
 }
 
-/// «Навчання»: угорі - наступний урок із великою кнопкою «Почати», нижче уроки цієї частини застосунку по
-/// порядку (пройдені - з галочкою) і «Ще уроки». Кожен урок проходить у «пісочниці» - тимчасовій порожній базі,
-/// тож справжні пасіки не змінюються.
+/// Веде один урок: відкриває пісочницю (тимчасову порожню базу, справжні пасіки не змінюються) і після уроку
+/// закривається сам - людина там, звідки почала. Самого списку уроків немає: їх показує «?» на кожному екрані.
 class TutorialScreen extends StatefulWidget {
   /// Підміняється в тестах.
-  final SandboxOpener openSandbox;
+  final SandboxOpener? openSandbox;
 
   /// Справжня база: кінець «Першого вулика» переносить у неї пасіку з уроку.
   final Repository? realRepo;
 
-  /// Одразу почати урок «Перший вулик» (після синьої пігулки чи «Показати»).
+  /// Без анімації переходу: урок стає на місце сторінки, з якої його почали (вибір пігулки, порожній список).
   final bool autoStart;
 
-  /// Одразу відкрити урок з [kLessons] з таким id («?» у шапці розділу).
+  /// Урок: null - «Перший вулик».
   final String? startLessonId;
-  const TutorialScreen(
-      {super.key,
-      this.openSandbox = openSandboxRepository,
-      this.realRepo,
-      this.autoStart = false,
-      this.startLessonId});
+  const TutorialScreen({super.key, this.openSandbox, this.realRepo, this.autoStart = false, this.startLessonId});
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
@@ -68,60 +55,17 @@ class TutorialScreen extends StatefulWidget {
 
 class _TutorialScreenState extends State<TutorialScreen> {
   bool _opening = false;
-  bool _more = false;
-
-  /// Пройдені уроки.
-  final Set<String> _done = {};
-  bool _loaded = false;
-
-  Future<void> _loadProgress() async {
-    final real = widget.realRepo;
-    final out = <String>{};
-    if (real != null) {
-      if (!real.db.isOpen) return;
-      for (final part in AppPart.values) {
-        final plan = lessonPlan(part);
-        for (final id in {...plan.main, ...plan.more}) {
-          if (await lessonProgress(real, id) >= 100) out.add(id);
-        }
-      }
-    }
-    if (!mounted) return;
-    setState(() {
-      _done
-        ..clear()
-        ..addAll(out);
-      _loaded = true;
-    });
-  }
+  SandboxOpener get _sandbox => widget.openSandbox ?? defaultSandboxOpener;
 
   @override
   void initState() {
     super.initState();
-    _loadProgress();
-    if (widget.autoStart) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _basics();
-      });
-    }
-    final start = widget.startLessonId;
-    if (start != null) {
-      final def = kLessons.where((d) => d.id == start).firstOrNull;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        if (def != null) {
-          _startLesson(def);
-        } else if (start == 'inspect') {
-          _inspect();
-        } else if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop(); // уроку немає - порожній екран не лишаємо
-        }
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _start(widget.startLessonId ?? 'basics');
+    });
   }
 
   void _start(String id) {
-    if (_opening) return;
     switch (id) {
       case 'basics':
         unawaited(_basics());
@@ -129,12 +73,21 @@ class _TutorialScreenState extends State<TutorialScreen> {
         unawaited(_inspect());
       default:
         final g = guidedLessonById(id);
+        final def = kLessons.where((d) => d.id == id).firstOrNull;
         if (g != null) {
           unawaited(_startGuided(g));
-        } else {
-          unawaited(_startLesson(kLessons.firstWhere((d) => d.id == id)));
+        } else if (def != null) {
+          unawaited(_startLesson(def));
+        } else if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(); // уроку немає - порожній екран не лишаємо
         }
     }
+  }
+
+  /// Урок скінчився: цей екран порожній - закрити. Не закривати те, що лежить під уроком: «Завершити» могло вже
+  /// зняти й цей екран (popUntil).
+  void _leave(NavigatorState nav, ModalRoute<Object?>? route) {
+    if (mounted && (route?.isActive ?? false) && nav.canPop()) nav.pop();
   }
 
   /// «Перший вулик»: починаємо з порожнього списку «Мої пасіки», де пасічник підказує створити першу карту;
@@ -149,7 +102,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
     setState(() => _opening = true);
     Repository? sandbox;
     try {
-      sandbox = await widget.openSandbox();
+      sandbox = await _sandbox();
       if (!mounted) return;
       final repo = sandbox;
       final nav = Navigator.of(context);
@@ -187,18 +140,15 @@ class _TutorialScreenState extends State<TutorialScreen> {
               pageBuilder: (ctx, _, _) => page(ctx))
           : MaterialPageRoute<void>(builder: page));
       if (!finishing) AppTextScale.endIntro(); // урок кинули - знайомство скінчилось
-      // вийшли з уроку, що почався з пігулки, - у «Обходи», а не до списку уроків. Не закривати те, що лежить
-      // під уроком: «Завершити» вже зняло й цей екран (popUntil), і зайвий pop лишав порожній навігатор
-      if (widget.autoStart && mounted && (lessonsRoute?.isActive ?? false)) nav.pop();
+      _leave(nav, lessonsRoute);
     } finally {
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
-      unawaited(_loadProgress());
     }
   }
 
   /// Кінець «Першого вулика»: пасіка з уроку стає справжньою (перше проходження - сама, повтор - питає),
-  /// далі «Навчання», де вже чекає «Огляд вулика».
+  /// далі пасічник питає «Що далі?» ([showLessonSheet]).
   Future<void> _keepApiary(NavigatorState nav, Repository sandbox, Repository real, String apiaryId,
       {required bool wasDone}) async {
     await real.setMeta(lessonDoneKey('basics'), '1');
@@ -229,8 +179,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
     if (kept != null && !HomeScreen.showsMapOf(kept.id)) {
       unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => MapScreen(repo: real, apiary: kept!))));
     }
-    unawaited(nav.push(MaterialPageRoute<void>(
-        builder: (_) => TutorialScreen(realRepo: real, openSandbox: widget.openSandbox))));
+    // далі - уроки карти, наступний уже в медовій рамці
+    unawaited(showLessonSheet(nav, real, LessonPlace.map, title: tr.lessonSheetNext));
   }
 
   /// «Огляд вулика»: пісочниця, де вулик уже стоїть, - відкрити, оглянути, задати дні між обходами.
@@ -242,7 +192,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
     setState(() => _opening = true);
     Repository? sandbox;
     try {
-      sandbox = await widget.openSandbox();
+      sandbox = await _sandbox();
       if (!mounted) return;
       final repo = sandbox;
       final nav = Navigator.of(context);
@@ -264,11 +214,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
                 await real?.setMeta(lessonDoneKey('inspect'), '1');
                 nav.popUntil((r) => r == lessonsRoute);
               })));
-      if (widget.startLessonId != null && mounted && (lessonsRoute?.isActive ?? false)) nav.pop();
+      _leave(nav, lessonsRoute);
     } finally {
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
-      unawaited(_loadProgress());
     }
   }
 
@@ -324,7 +273,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
     Repository? sandbox;
     (int, Map<String, String>)? relaunch;
     try {
-      sandbox = await widget.openSandbox();
+      sandbox = await _sandbox();
       if (!mounted) return;
       final sb = sandbox;
       final nav = Navigator.of(context);
@@ -379,54 +328,32 @@ class _TutorialScreenState extends State<TutorialScreen> {
       lesson.onSave(lesson);
       await nav.push(MaterialPageRoute<void>(
           builder: (_) => MapScreen(repo: sb, apiary: apiary, lesson: lesson)));
-      if (relaunch == null && widget.startLessonId != null && mounted && (lessonsRoute?.isActive ?? false)) {
-        nav.pop();
-      }
+      if (relaunch == null) _leave(nav, lessonsRoute);
     } finally {
       await sandbox?.db.close();
       if (mounted) setState(() => _opening = false);
-      unawaited(_loadProgress());
     }
     // «Назад»: урок наново з попереднього кроку - нова пісочниця, як на його початку
     final r = relaunch;
     if (r != null && mounted) await _startLesson(def, at: r);
   }
 
-  /// «Скинути навчання»: дані лишаються, застосунок закривається - після нового
-  /// запуску знайомство й уроки йдуть як уперше.
-  Future<void> _resetTutorial() async {
-    final repo = widget.realRepo;
-    if (repo == null) return;
-    final ok = await showConfirm(context,
-        title: tr.tutorialResetAsk,
-        text: tr.tutorialResetAskText,
-        confirmText: tr.tutorialResetConfirm,
-        danger: false);
-    if (!ok || !mounted) return;
-    await resetTutorial(repo);
-    if (!mounted) return;
-    await showInfo(context, tr.tutorialResetDone);
-    await SystemNavigator.pop();
-  }
-
   Future<void> _startGuided(GuidedLesson def) async {
     if (_opening) return;
-    setState(() => _opening = true);
+    _opening = true;
+    final nav = Navigator.of(context);
+    final route = ModalRoute.of(context);
     try {
-      await runGuidedLesson(Navigator.of(context), def,
-          real: widget.realRepo, openSandbox: widget.openSandbox);
+      await runGuidedLesson(nav, def, real: widget.realRepo, openSandbox: _sandbox);
     } finally {
-      if (mounted) setState(() => _opening = false);
-      await _loadProgress();
+      _opening = false;
+      _leave(nav, route);
     }
   }
 
+  /// Під уроком - порожній екран із шапкою, як у «Моїх пасік»: з нього починається «Перший вулик».
   @override
-  Widget build(BuildContext context) {
-    // урок відкривають одразу (зі знайомства, з «?»): список «Навчання» не показуємо ні до уроку, ні після -
-    // повертаємось туди, звідки прийшли
-    if (widget.autoStart || widget.startLessonId != null) {
-      return Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [
@@ -434,199 +361,6 @@ class _TutorialScreenState extends State<TutorialScreen> {
             ]),
             const Positioned.fill(child: ScreenFrame()),
           ]),
-        ),
-      );
-    }
-    return AppTextScale.pinned(Scaffold(
-      drawer: widget.realRepo == null ? null : NavDrawer(repo: widget.realRepo!, current: NavSection.tutorial),
-      body: SafeArea(
-        child: Stack(children: [
-          ScreenColumn(children: [
-            widget.realRepo == null
-                ? TopBar(title: tr.tutorial, onBack: () => Navigator.of(context).pop())
-                : NavTopBar(title: tr.tutorial),
-            Expanded(
-              child: !_loaded
-                  ? const SizedBox.shrink()
-                  : ListenableBuilder(
-                      listenable: Listenable.merge([Modules.notifier, AppParts.current]),
-                      builder: (context, _) => _list()),
-            ),
-          ]),
-          const Positioned.fill(child: ScreenFrame()),
-        ]),
-      ),
-    ));
-  }
-
-  Widget _list() {
-    final plan = lessonPlan(AppParts.current.value);
-    final next = plan.main.where((id) => !_done.contains(id)).firstOrNull;
-    final more = _more || next == null;
-    return ListView(
-      key: const ValueKey('lessons-list'),
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-      children: [
-        if (next != null) _nextCard(lessonEntry(next)) else _allDone(),
-        const SizedBox(height: 12),
-        for (final (i, id) in plan.main.indexed) _row(lessonEntry(id), number: i + 1),
-        if (!more)
-          TextButton(
-            key: const ValueKey('lessons-more'),
-            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: () => setState(() => _more = true),
-            child: Text(tr.lessonsMore,
-                style: TextStyle(color: AppColors.create, fontSize: 15, fontWeight: FontWeight.w700)),
-          )
-        else ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
-            child: Text(tr.lessonsMore,
-                style: TextStyle(color: AppColors.textMuted, fontSize: 14, fontWeight: FontWeight.w700)),
-          ),
-          for (final id in plan.more) _row(lessonEntry(id)),
-          if (widget.realRepo != null && Modules.installed.length < AppModule.values.length)
-            _card(
-              key: const ValueKey('lessons-add-module'),
-              leading: Icon(TablerIcons.plus, size: 24, color: AppColors.create),
-              title: tr.tutorialAddModule,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => SettingsScreen(repo: widget.realRepo!, part: SettingsPart.modules))),
-            ),
-          // навчання з початку: дані лишаються
-          if (widget.realRepo != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: PillButton(
-                key: const ValueKey('tutorial-reset'),
-                text: tr.tutorialResetButton,
-                bg: AppColors.neutralBtn,
-                fg: AppColors.text,
-                height: 48,
-                width: double.infinity,
-                onPressed: _resetTutorial,
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-
-  /// Наступний урок: малюнок, назва, скільки триває і велика кнопка.
-  Widget _nextCard(LessonEntry e) => Container(
-        key: const ValueKey('lessons-next'),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.create, width: 2),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            ExcludeSemantics(child: Image.asset(e.image, height: 92, filterQuality: FilterQuality.medium)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr.lessonsNext, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                Text(e.title,
-                    style: TextStyle(
-                        color: AppColors.text, fontSize: 17, height: 1.15, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 2),
-                Text(tr.lessonMinutes(e.minutes), style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-              ]),
-            ),
-          ]),
-          const SizedBox(height: 10),
-          PillButton(
-            key: const ValueKey('lessons-start'),
-            text: tr.openLesson,
-            bg: AppColors.accent,
-            height: 56,
-            radius: 18,
-            fontSize: 16,
-            width: double.infinity,
-            onPressed: _opening ? null : () => _start(e.id),
-          ),
-        ]),
-      );
-
-  Widget _allDone() => Container(
-        key: const ValueKey('lessons-all-done'),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
-        child: Row(children: [
-          ExcludeSemantics(
-              child: Image.asset('assets/guide/beekeeper.webp', height: 92, filterQuality: FilterQuality.medium)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(tr.lessonsAllDone,
-                style: TextStyle(color: AppColors.text, fontSize: 16, height: 1.2, fontWeight: FontWeight.w700)),
-          ),
-        ]),
-      );
-
-  /// Урок рядком: номер чи галочка, назва.
-  Widget _row(LessonEntry e, {int? number}) {
-    final done = _done.contains(e.id);
-    return _card(
-      key: ValueKey('lesson-${e.id}'),
-      leading: done
-          ? const Icon(TablerIcons.check, size: 22, color: Colors.white)
-          : number == null
-              ? Icon(TablerIcons.school, size: 20, color: AppColors.text)
-              : Text('$number',
-                  textScaler: TextScaler.noScaling,
-                  style: TextStyle(color: AppColors.text, fontSize: 18, fontWeight: FontWeight.w700)),
-      leadingColor: done ? const Color(0xFF2E9E4F) : null,
-      title: e.title,
-      semantics: done ? tr.lessonDoneMark : null,
-      onTap: _opening ? null : () => _start(e.id),
-    );
-  }
-
-  Widget _card({
-    required Key key,
-    required Widget leading,
-    required String title,
-    required VoidCallback? onTap,
-    Color? leadingColor,
-    String? semantics,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Material(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: key,
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 60),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Row(children: [
-                  Semantics(
-                    label: semantics,
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: leadingColor ?? AppColors.darkBtn, shape: BoxShape.circle),
-                      child: leading,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(title,
-                        style: TextStyle(
-                            color: AppColors.text, fontSize: 15, height: 1.15, fontWeight: FontWeight.w600)),
-                  ),
-                  Icon(TablerIcons.chevron_right, color: AppColors.textMuted, size: 22),
-                ]),
-              ),
-            ),
-          ),
         ),
       );
 }

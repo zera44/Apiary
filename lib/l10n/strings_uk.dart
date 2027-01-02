@@ -742,13 +742,13 @@ class AppStringsUk extends AppStrings {
       ];
   @override
   List<String> get guideFinance => const [
-        'Куплено вощину. Запишімо витрату: натисни «+».',
+        'Куплено вощину? Натисни «Записати витрату».',
         'Впиши 500 у поле «Сума».',
         'На що? Обери «Вощина».',
-        'Натисни «Додати».',
-        'Записано! Тут видно, скільки пішло за місяць.',
-        'Є чек? Камера вгорі сама впише суму.',
-        'Продав мед? Так само, лише обери «Дохід».',
+        'Натисни «Зберегти».',
+        'Ось скільки заробив, витратив і що лишилось.',
+        'Друкувати не обов\'язково: у витраті є «Сказати» й «Зняти чек».',
+        'Продав мед? Тоді «Записати дохід».',
       ];
   @override
   String get queenPresent => 'Є матка';
@@ -1126,11 +1126,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get mapCellBusy => 'Клітинка зайнята';
   @override
-  String mapPlaceTemplate(String name) => 'Тапай - ставити «$name», тягни - перемістити';
+  String mapPlaceTemplate(String name) => 'Торкнись поля: стане «$name»';
   @override
   String mapGroupN(int n) => 'Група ($n)';
   @override
-  String get mapChooseHive => 'Обери вулик';
+  String get mapChooseHive => 'Торкнись вулика, щоб пересунути чи прибрати';
   @override
   String get mapTemplatesCreatedA => 'Я вже приготував два шаблони - ';
   @override
@@ -1368,7 +1368,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get finAccountNew => 'Новий рахунок';
   @override
-  String get finAccountsTotal => 'Загалом';
+  String get finAccountsTotal => 'Усього грошей';
   @override
   String get finTransferDeleteText => 'Видалити переказ? Залишки рахунків повернуться як були.';
   @override
@@ -1400,9 +1400,9 @@ class AppStringsUk extends AppStrings {
   @override
   String finImportDone(int added, int duplicates) => 'Додано: $added. Уже були в базі: $duplicates.';
   @override
-  String get finTransfers => 'Історія переказів';
+  String get finTransfers => 'Раніше перекладено';
   @override
-  String get finTransferNew => 'Новий переказ';
+  String get finTransferNew => 'Перекласти гроші';
   @override
   String get finTransferEdit => 'Переказ';
   @override
@@ -1440,20 +1440,20 @@ class AppStringsUk extends AppStrings {
   @override
   String get finNormalLimits => 'Звичайний діапазон';
   @override
-  String get finVerdictHigh => 'Вище за звичайне ▲';
+  String get finVerdictHigh => 'Це краще, ніж зазвичай.';
   @override
-  String get finVerdictLow => 'Нижче за звичайне ▼';
+  String get finVerdictLow => 'Це гірше, ніж зазвичай.';
   @override
-  String get finVerdictNormal => 'У межах звичайного';
+  String get finVerdictNormal => 'Так, як зазвичай.';
   @override
-  String get finVerdictMoreExp => 'Більше за звичайне ▲';
+  String get finVerdictMoreExp => 'Це більше, ніж зазвичай.';
   @override
-  String get finVerdictLessExp => 'Менше за звичайне ▼';
+  String get finVerdictLessExp => 'Це менше, ніж зазвичай.';
   @override
   String get finTypicalHelp =>
       'Це діапазон, у якому зазвичай буває твій результат за місяць. Він рахується за останні 12 місяців (середнє ±2σ). Вихід за межі означає незвично хороший або поганий місяць.';
   @override
-  String get finBackToResult => 'Назад до результату';
+  String get finBackToResult => 'Назад';
   @override
   String get finTrendYear => 'Динаміка за рік';
   @override
@@ -2671,9 +2671,9 @@ class AppStringsUk extends AppStrings {
   List<String> get guideStats => const [
         'Грошей поменшало. З\'ясуймо чому! Відкрий меню.',
         'Обери «Статистика».',
-        'Збиток: пішло більше, ніж прийшло.',
+        'Перше речення - головне: пішло більше, ніж прийшло.',
+        'А тут - чи це звично для тебе.',
         'Один стовпчик - один місяць. Останній пішов униз.',
-        'Риска - твій середній місяць. Кружечок - цей: він аж скраю, тож незвичний.',
         'На що пішли гроші? Торкнись «Витрати».',
         'Найбільше - на «Ліки». Торкнись їх.',
         'Бачиш стрибок? Торкнись «Ліки» ще раз - побачиш покупки.',
@@ -2725,7 +2725,7 @@ class AppStringsUk extends AppStrings {
         'Введи «Картка» у поле «Назва».',
         'Впиши 1000 у поле «Початкова сума».',
         'Натисни «Створити».',
-        'Рахунок є! Перекинути гроші між рахунками - «Новий переказ».',
+        'Рахунок є! Зняв гроші з картки - «Перекласти гроші».',
       ];
 
   @override
@@ -2833,4 +2833,216 @@ class AppStringsUk extends AppStrings {
 
   @override
   String get paramTableHintOther => 'Увімкни те, що показувати в картці.';
+
+  @override
+  String get roundQueenHere => 'Матка є';
+
+  @override
+  String roundQueenColor(String color) => 'Матка є, ${color.toLowerCase()}';
+
+  @override
+  String roundFrames(int n) => '$n ${plural(n, one: 'вуличка', few: 'вулички', many: 'вуличок')}';
+
+  @override
+  String roundNote(String text) => 'Нотатка: $text';
+
+  @override
+  String get roundYes => 'так';
+
+  @override
+  String roundNoHive(int n) => 'Вулика $n немає';
+
+  @override
+  String roundManyHives(int n) => 'Вуликів $n кілька. Скажи назву повністю';
+
+  @override
+  String get roundNotHeard => 'Не розчув. Скажи ще раз';
+
+  @override
+  String roundReply(String hive, String what) => '$hive. Записано: $what';
+
+  @override
+  String roundReplyNoChange(String hive) => '$hive. Без змін';
+
+  @override
+  String roundProgress(int done, int all) => 'Сьогодні оглянуто $done з $all';
+
+  @override
+  String get roundPoint => 'Наведи на наліпку';
+
+  @override
+  String get roundFinish => 'Закінчити обхід';
+
+  @override
+  String get roundSayNumber => 'або скажи номер: «дванадцять»';
+
+  @override
+  String get roundByHand => 'Записати рукою';
+
+  @override
+  String get roundLastTime => 'Минулого разу:';
+
+  @override
+  String get roundListening => 'Слухаю…';
+
+  @override
+  String get roundSayHint => '«Матка є, сім вуличок, зберегти»\nабо «без змін»';
+
+  @override
+  String get roundSaySave => 'Скажи «зберегти»';
+
+  @override
+  String roundUnclear(String text) => 'Не зрозумів: $text';
+
+  @override
+  String get roundNextSelf => 'Камера вмикається сама.\nПідходь до наступного.';
+
+  @override
+  String get roundFix => 'Виправити';
+
+  @override
+  String get roundNoCamera => 'Камера недоступна. Дозволь її в налаштуваннях телефона.';
+
+  @override
+  String roundDoneCount(int n) => 'Обхід закінчено. Записано: $n ${plural(n, one: 'вулик', few: 'вулики', many: 'вуликів')}';
+
+  @override
+  String get settingsMore => 'Додатково';
+
+  @override
+  String get lessonSheetTitle => 'Що показати?';
+
+  @override
+  String get lessonSheetNext => 'Готово! Що далі?';
+
+  @override
+  String get lessonRound => 'Обхід голосом';
+
+  @override
+  String get voiceAskTitle => 'Хочеш записувати голосом?';
+
+  @override
+  String voiceAskText(int mb) => 'Завантажу $mb МБ, один раз. Потім працює і без інтернету.';
+
+  @override
+  String get voiceAskYes => 'Так, завантажити';
+
+  @override
+  String get voiceAskLater => 'Пізніше';
+
+  @override
+  List<String> get guideRound => const [
+        'Після «Сканувати» наведи телефон на наліпку. Вулик відкриється сам.',
+        'Тепер просто говори. Дотиків не треба.',
+        'Застосунок повторить записане вголос і чекатиме на наступний вулик.',
+        'Немає наліпок? На камері скажи номер вулика.',
+      ];
+
+  @override
+  String get finEarned => 'Зароблено';
+
+  @override
+  String get finSpent => 'Витрачено';
+
+  @override
+  String get finLeft => 'Лишилось';
+
+  @override
+  String get finShort => 'Забракло';
+
+  @override
+  String get finAddExpense => 'Записати витрату';
+
+  @override
+  String get finAddIncome => 'Записати дохід';
+
+  @override
+  String get finWhere => 'На що пішли гроші';
+
+  @override
+  String get finFrom => 'Звідки гроші';
+
+  @override
+  String get finExpenseOne => 'Витрата';
+
+  @override
+  String get finIncomeOne => 'Дохід';
+
+  @override
+  String get finSay => 'Сказати';
+
+  @override
+  String get finShootReceipt => 'Зняти чек';
+
+  @override
+  String get finOrType => 'або впиши сам';
+
+  @override
+  String get finSayExpense => '«цукор тисяча двісті»';
+
+  @override
+  String get finSayIncome => '«мед п\'ять тисяч»';
+
+  @override
+  String sayLike(String what) => 'Скажи, наприклад: $what';
+
+  @override
+  String sayAgain(String what) => 'Не розчув суми. Скажи так: $what';
+
+  @override
+  String get sayUnavailable => 'На цьому пристрої голос недоступний';
+
+  @override
+  String get finMoveMoney => 'Перекласти гроші';
+
+  @override
+  String get finMoveHint => 'Зняв з картки? Переклади на «Готівку».';
+
+  @override
+  String get finSayPlusA => 'Зароблено на ';
+
+  @override
+  String get finSayPlusB => ' більше, ніж витрачено.';
+
+  @override
+  String get finSayMinusA => 'Витрачено на ';
+
+  @override
+  String get finSayMinusB => ' більше, ніж зароблено.';
+
+  @override
+  String get finSayEven => 'Витрачено стільки ж, скільки зароблено.';
+
+  @override
+  String get finSayNone => 'За цей час записів немає.';
+
+  @override
+  String finSayMost(String name) => 'Найбільше пішло на «$name»: ';
+
+  @override
+  String get finChartPlus => 'Плюс';
+
+  @override
+  String get finChartAnd => ' і ';
+
+  @override
+  String get finChartMinus => 'мінус по місяцях';
+
+  @override
+  String finUsual(String amount) => 'У середньому $amount';
+
+  @override
+  String get tplRowOfTen => 'Ряд із 10';
+
+  @override
+  String get mapWhatToPlace => 'Що ставимо?';
+
+  @override
+  String get mapPickHive => 'Обери «Вулик».';
+
+  @override
+  String get roundWidget => 'Почати обхід';
+
+  @override
+  String roundWidgetDue(int n) => 'Пора оглянути: $n';
 }

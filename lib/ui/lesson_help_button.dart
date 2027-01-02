@@ -4,20 +4,17 @@ import 'package:flutter/material.dart';
 
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
-import '../screens/tutorial_screen.dart';
-import '../tutorial/auto_lessons.dart';
 import '../tutorial/guided.dart' show GuideHostState;
+import '../tutorial/lesson_list.dart';
 import 'common.dart';
+import 'lesson_sheet.dart';
 import 'theme.dart';
 
-/// «?» у шапці розділу: урок саме цього розділу, не шукаючи його в «Навчанні».
-/// Уроки - у пісочниці, як і з «Навчання». В самому уроці кнопки немає ([visibleIn]).
+/// «?» у шапці екрана: уроки саме цього екрана ([showLessonSheet]). В самому уроці кнопки немає ([visibleIn]).
 class LessonHelpButton extends StatelessWidget {
   final Repository repo;
-
-  /// Урок з `kGuidedLessons` («Склад»…) чи `kLessons` («Шаблони»).
-  final String lessonId;
-  const LessonHelpButton({super.key, required this.repo, required this.lessonId});
+  final LessonPlace place;
+  const LessonHelpButton({super.key, required this.repo, required this.place});
 
   /// Ширина кнопки в шапці (зона дотику).
   static const double width = 48;
@@ -26,32 +23,14 @@ class LessonHelpButton extends StatelessWidget {
   static bool visibleIn(BuildContext context) =>
       context.findAncestorStateOfType<GuideHostState>() == null;
 
-  /// Подвійний дотик не відкриває урок двічі.
-  static bool _opening = false;
-
-  Future<void> _open(BuildContext context) async {
-    if (_opening) return;
-    _opening = true;
-    final nav = Navigator.of(context);
-    try {
-      final def = guidedLessonById(lessonId);
-      if (def != null) {
-        await runGuidedLesson(nav, def, real: repo);
-      } else {
-        await nav.push(MaterialPageRoute<void>(
-            builder: (_) => TutorialScreen(realRepo: repo, startLessonId: lessonId)));
-      }
-    } finally {
-      _opening = false;
-    }
-  }
+  void _open(BuildContext context) => unawaited(showLessonSheet(Navigator.of(context), repo, place));
 
   @override
   Widget build(BuildContext context) => Tooltip(
         message: tr.lessonHelp,
         child: TapZone(
           label: tr.lessonHelp,
-          onTap: () => unawaited(_open(context)),
+          onTap: () => _open(context),
           child: Material(
             // залита медом: видно, що це підказка, а не ще одна сіра кнопка шапки
             color: AppColors.create,
@@ -59,7 +38,7 @@ class LessonHelpButton extends StatelessWidget {
             child: InkWell(
               key: const ValueKey('lesson-help'),
               customBorder: const CircleBorder(),
-              onTap: () => unawaited(_open(context)),
+              onTap: () => _open(context),
               child: SizedBox.square(
                 dimension: 44,
                 child: Center(

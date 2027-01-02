@@ -14,11 +14,11 @@ enum SettingsPart {
   final IconData icon;
   const SettingsPart(this.icon);
 
-  /// Розділи, видимі в меню (налаштування помічника - у «Модулях», під його карткою).
+  /// Розділи, видимі в меню. «Модулі» - рідкісне: вони в «Загальному» → «Додатково».
   /// «Шаблони» - це шаблони вуликів для карти: лише в «Обходах».
   static List<SettingsPart> get visible => [
         for (final p in values)
-          if (p != templates || AppParts.current.value == AppPart.rounds) p
+          if (p != modules && (p != templates || AppParts.current.value == AppPart.rounds)) p
       ];
 
   String get label => switch (this) {

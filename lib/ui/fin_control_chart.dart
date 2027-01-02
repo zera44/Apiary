@@ -2,32 +2,27 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../logic/fin_analytics.dart';
 import 'fin_stack_row.dart' show finBigFont;
 import 'fin_style.dart';
 import 'theme.dart';
 
-/// Карта контролю: один стовпчик - один місяць (тиждень, рік).
-/// Суцільна лінія - середнє, пунктир крапками - медіана, заливка між двома
-/// пунктирними лініями - звичайний діапазон. Стовпчик поза діапазоном має обводку.
-/// Торкнутися стовпчика (чи його місяця) - вибрати; обраний має плашку із сумою.
+/// Стовпчики: один - один місяць (тиждень, рік); нижче нуля - червоні. Торкнутися стовпчика (чи його підпису) -
+/// вибрати; обраний має плашку із сумою.
 class FinControlChart extends StatelessWidget {
   final List<double> values;
   final List<String> labels;
-  final FinControlStats stats;
   final Color color;
   final Set<int> selected;
   final ValueChanged<int> onTap;
   final double height;
 
-  /// Ряд зі знаком (результат): шкала сягає нижче нуля, нульова лінія червона,
+  /// Ряд зі знаком (результат): шкала сягає нижче нуля,
   /// стовпчики нижче нуля теж червоні.
   final bool signed;
   const FinControlChart({
     super.key,
     required this.values,
     required this.labels,
-    required this.stats,
     required this.color,
     required this.selected,
     required this.onTap,
@@ -77,7 +72,6 @@ class FinControlChart extends StatelessWidget {
           labelScale: scroll ? scale : 1,
           values: values,
           labels: labels,
-          stats: stats,
           color: color,
           selected: selected,
           textColor: AppColors.text,
@@ -125,7 +119,6 @@ class FinControlChart extends StatelessWidget {
 class _ChartPainter extends CustomPainter {
   final List<double> values;
   final List<String> labels;
-  final FinControlStats stats;
   final Color color, textColor, muted, bg, alert;
   final Set<int> selected;
   final bool signed;
@@ -140,7 +133,6 @@ class _ChartPainter extends CustomPainter {
     this.labelScale = 1,
     required this.values,
     required this.labels,
-    required this.stats,
     required this.color,
     required this.selected,
     required this.textColor,
@@ -174,18 +166,10 @@ class _ChartPainter extends CustomPainter {
     tp.paint(c, at + Offset(dx, -tp.height / 2));
   }
 
-  void _dashed(Canvas c, double x1, double x2, double y, Paint p, double dash, double gap) {
-    for (var x = x1; x < x2; x += dash + gap) {
-      c.drawLine(Offset(x, y), Offset(x + dash > x2 ? x2 : x + dash, y), p);
-    }
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final plotH = h - _top - _bottom;
-    // масштаб - по самих стовпчиках, а не по межах нормальності: так і дрібний
-    // рахунок, і великий займають усю висоту; смуга норми за межі обрізається
     final dMax = values.fold(0.0, (a, b) => a > b ? a : b);
     final dMin = signed ? values.fold(0.0, (a, b) => a < b ? a : b) : 0.0;
     var maxY = dMax > 0 ? dMax * 1.12 : 0.0;
@@ -195,21 +179,11 @@ class _ChartPainter extends CustomPainter {
     double y(double v) => _top + plotH * (1 - ((v - minY) / span).clamp(0.0, 1.0));
 
     final zero = Paint()
-      ..color = alert
-      ..strokeWidth = 1.8;
+      ..color = muted
+      ..strokeWidth = 1.5;
     if (signed && minY < 0) {
       canvas.drawLine(Offset(_left, y(0)), Offset(w - _right, y(0)), zero);
     }
-
-    // смуга звичайного діапазону й тонка пунктирна лінія середнього
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTRB(_left, y(stats.high), w - _right, y(stats.low)),
-            const Radius.circular(6)),
-        Paint()..color = color.withValues(alpha: 0.14));
-    _dashed(canvas, _left, w - _right, y(stats.mean),
-        Paint()
-          ..color = textColor.withValues(alpha: 0.75)
-          ..strokeWidth = 1.2, 4, 3);
 
     // підписи місяців, тижнів чи років: не налазять один на одного - рідшають
     // за кроком, що залежить від найширшого підпису; вибраний видно завжди
@@ -249,8 +223,7 @@ class _ChartPainter extends CustomPainter {
               fontWeight: on ? FontWeight.w700 : FontWeight.w400));
     }
 
-    // стовпчики: один на місяць (тиждень, рік); нижче нуля - червоні, поза межами
-    // нормальності - зі світлою обводкою, невибрані тьмяніють
+    // нижче нуля - червоні, невибрані тьмяніють
     final slot = (w - _left - _right) / labels.length;
     final bw = (slot * 0.62).clamp(4.0, 30.0);
     for (var i = 0; i < values.length; i++) {
@@ -265,13 +238,13 @@ class _ChartPainter extends CustomPainter {
           Rect.fromLTRB(rect.left, rect.top, rect.right, rect.bottom < rect.top + 2 ? rect.top + 2 : rect.bottom),
           const Radius.circular(3));
       canvas.drawRRect(r, Paint()..color = c);
-      if (on || stats.outside.contains(i)) {
+      if (on) {
         canvas.drawRRect(
             r,
             Paint()
               ..color = textColor
               ..style = PaintingStyle.stroke
-              ..strokeWidth = on ? 1.8 : 1.2);
+              ..strokeWidth = 1.8);
       }
     }
 
@@ -301,7 +274,6 @@ class _ChartPainter extends CustomPainter {
       o.values != values ||
       o.selected != selected ||
       o.color != color ||
-      o.stats != stats ||
       o.signed != signed ||
       o.labelScale != labelScale ||
       o.textColor != textColor;

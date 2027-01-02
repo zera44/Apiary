@@ -156,6 +156,7 @@ const kExtraModuleLessons = <String, AppModule>{
   'categories': AppModule.fin,
   'stock_item': AppModule.stock,
   'inventory': AppModule.stock,
+  'round': AppModule.qr,
 };
 
 /// Розділ меню ([kSectionLessons]-ключ) -> модуль, якому він належить.

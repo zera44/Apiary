@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../tutorial/lesson_list.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../ui/modules_tab.dart';
@@ -62,6 +63,10 @@ class SettingsScreen extends StatefulWidget {
   static Future<void> open(NavigatorState nav, Repository repo, {LessonController? lesson}) =>
       nav.push(MaterialPageRoute(builder: (_) => SettingsScreen(repo: repo, lesson: lesson)));
 
+  /// «Модулі» - сторінкою з «назад»: у меню їх немає.
+  static Future<void> openModules(NavigatorState nav, Repository repo) =>
+      nav.push(MaterialPageRoute(builder: (_) => SettingsScreen(repo: repo, part: SettingsPart.modules)));
+
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -119,8 +124,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   help: l != null
                       ? null
                       : switch (_part) {
-                          SettingsPart.look => LessonHelpButton(repo: widget.repo, lessonId: 'settings'),
-                          SettingsPart.templates => LessonHelpButton(repo: widget.repo, lessonId: 'templates'),
+                          SettingsPart.look => LessonHelpButton(repo: widget.repo, place: LessonPlace.settings),
+                          SettingsPart.templates => LessonHelpButton(repo: widget.repo, place: LessonPlace.templates),
                           _ => null,
                         },
                   decorateTitle: (w) => TourTarget('settings-menu', child: w)),

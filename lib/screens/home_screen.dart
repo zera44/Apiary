@@ -37,9 +37,13 @@ Future<void> startIntro(NavigatorState nav, Repository repo) async {
   // спершу - що це за застосунок (один екран, «Далі»), потім вибір;
   // «назад» на виборі - знову екран про застосунок, а не вихід зі знайомства
   bool? learn;
+  var asked = false;
   while (learn == null) {
     if (!nav.mounted) return;
     await showAppIntro(nav);
+    if (!nav.mounted) return;
+    if (!asked) await askVoiceIntro(nav); // «назад» з вибору вдруге про голос не питає
+    asked = true;
     if (!nav.mounted) return;
     // урок одразу стає на місце сторінки вибору (без проміжних екранів)
     learn = await showPillChoice(nav, onLearn: (_) => TutorialScreen(realRepo: repo, autoStart: true));

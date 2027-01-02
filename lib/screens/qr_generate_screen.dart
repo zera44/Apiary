@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import '../tutorial/lesson_list.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../logic/hive_objects.dart';
@@ -238,7 +239,7 @@ class _QrGenerateScreenState extends State<QrGenerateScreen> {
           TopBar(
               title: tr.qrCodesOf(widget.apiary.name),
               onBack: () => Navigator.pop(context),
-              help: LessonHelpButton(repo: widget.repo, lessonId: 'qr')),
+              help: LessonHelpButton(repo: widget.repo, place: LessonPlace.qr)),
           Expanded(
             child: Stack(children: [
               Positioned.fill(

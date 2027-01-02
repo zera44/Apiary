@@ -140,7 +140,8 @@ void _patchAndroidNotifications() {
 /// копії Google / adb backup. Перенесення на новий телефон напряму
 /// (device-transfer) лишається дозволеним.
 /// Запрошувальне посилання: схема vulyk://join?t=<код> відкриває Vulyk
-/// (на неї перенаправляє функція join, див. supabase/functions/join).
+/// (на неї перенаправляє функція join, див. supabase/functions/join); vulyk://round -
+/// віджет «Почати обхід» (packages/vulyk_android; з браузера не відкривається).
 void _patchAndroidInviteLink() {
   final mf = File('android/app/src/main/AndroidManifest.xml');
   if (!mf.existsSync()) return;
@@ -151,16 +152,23 @@ void _patchAndroidInviteLink() {
     stderr.writeln('✗ AndroidManifest.xml: не знайдено <activity> для посилань');
     exit(1);
   }
+  // посилання читає app_links: Flutter не має відкривати їх ще й як екрани
   const filter = '''
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="vulyk" android:host="join"/>
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="vulyk" android:host="round"/>
+            </intent-filter>
         ''';
   mf.writeAsStringSync('${s.substring(0, i)}$filter${s.substring(i)}');
-  stdout.writeln('✓ AndroidManifest.xml (посилання-запрошення vulyk://join)');
+  stdout.writeln('✓ AndroidManifest.xml (посилання vulyk://join і vulyk://round)');
 }
 
 void _patchAndroidBackup() {

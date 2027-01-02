@@ -8,6 +8,7 @@ import '../data/fin_accounts.dart';
 import '../data/finance.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
+import '../screens/voice_round_screen.dart';
 import '../screens/apiary_list_screen.dart';
 import '../screens/feedback_chat_screen.dart';
 import '../screens/finance_screen.dart';
@@ -113,8 +114,8 @@ List<GuideStep> _financeSteps() {
     GuideStep.free(_t(t, 3), target: 'fin-op-save', waitFor: 'fin-op-saved', form: 'fin-op-form',
         pic: LessonPic.scheming),
     GuideStep.look(_t(t, 4), target: 'fin-total', pic: LessonPic.professor),
-    GuideStep.look(_t(t, 5), target: 'fin-receipt', pic: LessonPic.laptop),
-    GuideStep.done(_t(t, 6), target: 'fin-segment', pic: LessonPic.smile),
+    GuideStep.look(_t(t, 5), target: 'fin-add', pic: LessonPic.laptop),
+    GuideStep.done(_t(t, 6), target: 'fin-add-income', pic: LessonPic.smile),
   ];
 }
 
@@ -224,8 +225,8 @@ List<GuideStep> _statsSteps() {
     GuideStep.tap('fin-menu', _t(t, 0), pic: LessonPic.thinking),
     GuideStep.tap('nav-fin-stats', _t(t, 1), pic: LessonPic.thinking),
     GuideStep.look(_t(t, 2), target: 'stat-result', pic: LessonPic.surprised),
-    GuideStep.look(_t(t, 3), target: 'stat-chart', pic: LessonPic.professor),
-    GuideStep.look(_t(t, 4), target: 'stat-gauge', pic: LessonPic.professor),
+    GuideStep.look(_t(t, 3), target: 'stat-verdict', pic: LessonPic.surprised),
+    GuideStep.look(_t(t, 4), target: 'stat-chart', pic: LessonPic.professor),
     GuideStep.tap('stat-expense', _t(t, 5), pic: LessonPic.scheming),
     GuideStep.tap('stat-top', _t(t, 6), pic: LessonPic.scheming),
     GuideStep.tap('stat-top-again', _t(t, 7), pic: LessonPic.surprised),
@@ -274,6 +275,56 @@ Future<void> _seedFinance(Repository repo, {bool category = false}) async {
 
 // ---------------------------------------------------------------------------
 
+/// «Обхід голосом»: екрани обходу по черзі - камера, слухає, записано. Мікрофон і камера не вмикаються.
+List<GuideStep> _roundSteps() {
+  final t = tr.guideRound;
+  return [
+    GuideStep.look(_t(t, 0), target: 'round-frame', pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 1), target: 'round-words', pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 2), target: 'round-reply', pic: LessonPic.smile),
+    GuideStep.done(_t(t, 3), target: 'round-frame', pic: LessonPic.professor),
+  ];
+}
+
+/// Екран обходу показує етап поточного кроку ([GuideHost.ringTarget]).
+class _RoundDemo extends StatefulWidget {
+  final Repository repo;
+  const _RoundDemo({required this.repo});
+
+  @override
+  State<_RoundDemo> createState() => _RoundDemoState();
+}
+
+class _RoundDemoState extends State<_RoundDemo> {
+  final _stage = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    GuideHost.ringTarget.addListener(_step);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _step());
+  }
+
+  void _step() {
+    final n = const {'round-frame': 0, 'round-words': 1, 'round-reply': 2}[GuideHost.ringTarget.value];
+    if (n == null || n == _stage.value) return;
+    // крок міняється під час побудови - етап після кадру
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _stage.value = n;
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void dispose() {
+    GuideHost.ringTarget.removeListener(_step);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => VoiceRoundScreen(repo: widget.repo, demo: _stage);
+}
+
 /// Уроки-екскурсії в плитках «Навчання» (після уроків з [kLessons]). Уроки модулів -
 /// у порядку меню: Склад, Фінанси, QR-код, ШІ-помічник.
 List<GuidedLesson> get kGuidedLessons => [
@@ -285,6 +336,16 @@ List<GuidedLesson> get kGuidedLessons => [
         start: (repo) async {
           await seedGuideApiary(repo);
           return ApiaryListScreen(repo: repo);
+        },
+      ),
+      GuidedLesson(
+        id: 'round',
+        title: () => tr.lessonRound,
+        image: 'assets/guide/beekeeper_laptop.webp',
+        steps: _roundSteps,
+        start: (repo) async {
+          await seedGuideApiary(repo);
+          return _RoundDemo(repo: repo);
         },
       ),
       GuidedLesson(

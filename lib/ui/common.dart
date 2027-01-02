@@ -242,6 +242,45 @@ class AddFab extends StatelessWidget {
       );
 }
 
+/// Головна дія екрана: велика кнопка зі значком і словом (60) - влучити в рукавицях і без окулярів.
+class BigButton extends StatelessWidget {
+  final IconData? icon;
+  final String text;
+  final Color bg;
+  final Color fg;
+  final VoidCallback? onPressed;
+  const BigButton(
+      {super.key, this.icon, required this.text, required this.bg, this.fg = Colors.white, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        enabled: onPressed != null,
+        child: Material(
+          color: onPressed == null ? bg.withValues(alpha: 0.45) : bg,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 60, minWidth: double.infinity),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  if (icon != null) ...[Icon(icon, size: 28, color: fg), const SizedBox(width: 10)],
+                  Flexible(
+                    child: Text(text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: fg, fontSize: 16, height: 1.15, fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class PillButton extends StatelessWidget {
   final String text;
   final Color bg;

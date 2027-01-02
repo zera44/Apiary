@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../tutorial/lesson_list.dart';
+import '../ui/lesson_help_button.dart';
 import '../logic/app_part.dart';
 import '../ui/part_bar.dart';
 import '../data/finance.dart';
@@ -110,6 +112,7 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
             ScreenColumn(children: [
               TopBar(
                 title: tr.finCategories,
+                help: LessonHelpButton(repo: widget.repo, place: LessonPlace.categories),
                 onBack: () => Navigator.pop(context),
                 onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
               ),

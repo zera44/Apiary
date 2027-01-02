@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../tutorial/lesson_list.dart';
 import '../logic/app_part.dart';
 import '../ui/part_bar.dart';
 import '../data/fin_accounts.dart';
@@ -22,7 +23,6 @@ import '../ui/theme.dart';
 import 'fin_add_screen.dart';
 import 'fin_category_screen.dart';
 import 'fin_ops_screen.dart';
-import 'qr_scan_screen.dart' show shootReceipt;
 import '../l10n/l10n.dart';
 
 export '../ui/fin_ops_parts.dart' show FinEntryTile;
@@ -261,13 +261,11 @@ class _FinanceScreenState extends State<FinanceScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   // період спільний для фінансів, статистики й операцій на весь сеанс (уперше - цей місяць)
   final _sel = finSessionSel;
-  String _kind = kFinExpense;
   List<FinEntry> _entries = [];
   Map<String, FinCategory> _cats = {};
   bool _loaded = false;
 
   Repository get repo => widget.repo;
-  bool get _expense => _kind == kFinExpense;
 
   (DateTime, DateTime) get _range => _sel.range;
 
@@ -293,7 +291,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
       await repo.restoreAll(await op.before);
       await _reload();
       if (!mounted) return false;
-      unawaited(_add(reopen: op.draft));
+      unawaited(_add(kFinExpense, reopen: op.draft));
       return true;
     }
     return false;
@@ -331,12 +329,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
     });
   }
 
-  Future<void> _add({FinDraft? reopen}) async {
+  /// Нова витрата чи новий дохід: голосом, з чека або вручну - уже на екрані операції.
+  Future<void> _add(String kind, {FinDraft? reopen}) async {
     final draft = _inLesson ? reopen ?? FinDraft() : null;
     final before = _inLesson ? repo.dumpAll() : null;
     if (_opSaved) setState(() => _opSaved = false);
-    final msg = await Navigator.of(context).push<String>(MaterialPageRoute(
-        builder: (_) => FinAddScreen(repo: repo, kind: _inLesson ? kFinExpense : _kind, draft: draft)));
+    final msg = await Navigator.of(context).push<String>(
+        MaterialPageRoute(builder: (_) => FinAddScreen(repo: repo, kind: kind, draft: draft)));
     if (!mounted) return;
     if (_inLesson) {
       if (msg != null) {
@@ -352,41 +351,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     }
   }
 
-  /// Кнопка чека в шапці: кружечок 44, зона дотику 48.
-  /// Кружечок 44, зона дотику 48.
-  Widget _receiptButton() => Tooltip(
-        message: tr.scanReceipt,
-        child: TapZone(
-          label: tr.scanReceipt,
-          onTap: _scanReceipt,
-          child: Material(
-            color: AppColors.roundBtn,
-            shape: const CircleBorder(),
-            child: InkWell(
-              key: const ValueKey('fin-receipt-camera'),
-              customBorder: const CircleBorder(),
-              onTap: _scanReceipt,
-              child: SizedBox.square(
-                  dimension: 44, child: Icon(TablerIcons.camera, size: 24, color: AppColors.create)),
-            ),
-          ),
-        ),
-      );
-
-  /// Фото чека з шапки: камера, а далі - «Нова операція» з уже розпізнаним чеком.
-  Future<void> _scanReceipt() async {
-    final path = await shootReceipt(context, repo, camera: true);
-    if (path == null || !mounted) return;
-    final msg = await Navigator.of(context).push<String>(MaterialPageRoute(
-        builder: (_) => FinAddScreen(repo: repo, kind: kFinExpense, imagePath: path)));
-    if (!mounted) return;
-    await _reload();
-    if (msg != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: SnackText(msg)));
-    }
-  }
-
-  Future<void> _history({String? categoryId, bool onlyStock = false, String? title}) async {
+  Future<void> _history({required bool expense, String? categoryId, bool onlyStock = false, String? title}) async {
     final (f, t) = _range;
     await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => FinHistoryScreen(
@@ -394,7 +359,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
               from: f,
               to: t,
               title: title ?? tr.finOperationsOf(_sel.title),
-              filter: _expense ? 1 : 2,
+              filter: expense ? 1 : 2,
               categoryId: categoryId,
               onlyStock: onlyStock,
             )));
@@ -407,45 +372,42 @@ class _FinanceScreenState extends State<FinanceScreen> {
     await _reload();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final s = FinSummary.of(_entries);
-    final by = _expense ? s.expenseByCategory : s.incomeByCategory;
-    // категорії з нульовою сумою (напр. прихід на склад без вартості) не показуємо
-    final items = by.entries.where((e) => e.value > 0.0).toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final total = items.fold(0.0, (a, e) => a + e.value);
-    final header = [
-      TourTarget('fin-period', child: FinPeriodLine(
-          sel: _sel,
-          load: (a, b) => repo.listFinEntries(from: a, to: b),
-          onChanged: () {
-            setState(() {});
-            _reload();
-          })),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 14),
-        child: TourTarget('fin-total',
-            child: Text(uah(total),
-                key: const ValueKey('fin-total'),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.text, fontSize: 28, height: 1.1, fontWeight: FontWeight.w800))),
+  /// Рядок підсумку: «Заробив 12 400 ₴».
+  Widget _sumRow(String name, double v, {Color? color, bool big = false, Key? key}) {
+    final style = TextStyle(
+        color: color ?? AppColors.text, fontSize: big ? 21 : 17, height: 1.2, fontWeight: FontWeight.w800);
+    final label = TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.2);
+    final text = uah(v);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: NameValueRow(
+        name: Text(name, style: label),
+        nameText: name,
+        nameStyle: label,
+        trailingTexts: [(text, style)],
+        trailing: [Text(text, key: key, style: style)],
       ),
-    ];
-    final rows = <Widget>[
-      if (items.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Text(tr.finNothingInPeriod,
-              textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
-        ),
+    );
+  }
+
+  /// «На що пішли гроші» / «На чому заробив»: категорії періоду, більші - вище.
+  List<Widget> _categories(Map<String?, double> by, {required bool expense}) {
+    // категорії з нульовою сумою (напр. прихід на склад без вартості) не показуємо
+    final items = by.entries.where((e) => e.value > 0.0).toList()..sort((a, b) => b.value.compareTo(a.value));
+    if (items.isEmpty) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+        child: Text(expense ? tr.finWhere : tr.finFrom, style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+      ),
       for (final e in items)
         () {
           final c = e.key == null ? null : _cats[e.key];
           final name = e.key == null ? kFinStockCategoryName : (c?.name ?? tr.noCategory);
           return FinRowCard(
             key: ValueKey('fin-cat-${e.key ?? 'stock'}'),
-            onTap: () => _history(categoryId: e.key, onlyStock: e.key == null, title: '$name · ${_sel.title}'),
+            onTap: () => _history(
+                expense: expense, categoryId: e.key, onlyStock: e.key == null, title: '$name · ${_sel.title}'),
             onLongPress: c == null || _inLesson ? null : () => _editCategory(c),
             child: FinRow(
               badge: e.key == null
@@ -457,6 +419,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
           );
         }(),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = FinSummary.of(_entries);
+    final left = s.income - s.expense;
     return Scaffold(
       key: _scaffoldKey,
       drawer: NavDrawer(repo: repo, current: NavSection.finances, finSection: FinSection.home),
@@ -470,31 +438,58 @@ class _FinanceScreenState extends State<FinanceScreen> {
               decorateTitle: (w) => TourTarget('fin-menu', child: w),
               onBack: () => Navigator.pop(context),
               onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
-              help: LessonHelpButton(repo: repo, lessonId: 'finance'),
-              trailingWidth: 48,
-              // чек - камерою; готове фото - кнопкою «З галереї» вже на екрані камери
-              trailing: TourTarget('fin-receipt', child: _receiptButton()),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: TourTarget('fin-segment', child: FinSegment(
-                labels: [tr.expenses, tr.income],
-                selected: _expense ? 0 : 1,
-                onChanged: (i) => setState(() => _kind = i == 0 ? kFinExpense : kFinIncome),
-              )),
+              help: LessonHelpButton(repo: repo, place: LessonPlace.finance),
             ),
             Expanded(
               child: !_loaded
                   ? const Center(child: CircularProgressIndicator())
-                  // знизу - місце під кнопку «+» (не закриває суму в останньому рядку)
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, AddFab.space),
-                      children: [...header, ...rows, const LessonSlack()]),
+                  : ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
+                      TourTarget('fin-period',
+                          child: FinPeriodLine(
+                              sel: _sel,
+                              load: (a, b) => repo.listFinEntries(from: a, to: b),
+                              onChanged: () {
+                                setState(() {});
+                                _reload();
+                              })),
+                      const SizedBox(height: 4),
+                      TourTarget('fin-total',
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                            decoration:
+                                BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(18)),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              _sumRow(tr.finEarned, s.income, color: finColor('olive'), key: const ValueKey('fin-earned')),
+                              _sumRow(tr.finSpent, s.expense, color: finColor('terra'), key: const ValueKey('fin-spent')),
+                              Divider(height: 12, color: AppColors.darkBtn),
+                              _sumRow(cents(left) < 0 ? tr.finShort : tr.finLeft, left.abs(),
+                                  big: true, color: cents(left) < 0 ? finColor('terra') : null, key: const ValueKey('fin-left')),
+                            ]),
+                          )),
+                      const SizedBox(height: 12),
+                      TourTarget('fin-add',
+                          child: BigButton(
+                              key: const ValueKey('fin-add-expense'),
+                              icon: TablerIcons.minus,
+                              text: tr.finAddExpense,
+                              bg: AppColors.accent,
+                              onPressed: () => _add(kFinExpense))),
+                      const SizedBox(height: 8),
+                      TourTarget('fin-add-income',
+                          child: BigButton(
+                              key: const ValueKey('fin-add-income'),
+                              icon: TablerIcons.plus,
+                              text: tr.finAddIncome,
+                              bg: AppColors.addObject,
+                              onPressed: () => _add(kFinIncome))),
+                      ..._categories(s.expenseByCategory, expense: true),
+                      ..._categories(s.incomeByCategory, expense: false),
+                      const LessonSlack(),
+                    ]),
             ),
           ]),
           // позначка для уроку: операцію записано
           if (_opSaved) const TourTarget('fin-op-saved', child: SizedBox.shrink()),
-          AddFab(label: tr.finNewOperation, onPressed: _add, wrap: (w) => TourTarget('fin-add', child: w)),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),

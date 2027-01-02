@@ -740,13 +740,13 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideFinance => const [
-        'You bought foundation. Record the expense: tap "+".',
+        'Bought foundation? Tap "Record an expense".',
         'Enter 500 in the "Amount" field.',
         'What for? Pick "Foundation".',
-        'Tap "Add".',
-        'Done! Here you see what you spent this month.',
-        'Got a receipt? The camera at the top fills in the amount.',
-        'Sold honey? The same way, just pick "Income".',
+        'Tap "Save".',
+        'Here is what you earned, spent and have left.',
+        'No need to type: an expense has "Say it" and "Scan a receipt".',
+        'Sold honey? Then "Record income".',
       ];
   @override
   String get queenPresent => 'Queen present';
@@ -1124,11 +1124,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get mapCellBusy => 'The cell is occupied';
   @override
-  String mapPlaceTemplate(String name) => 'Tap to place "$name", drag to move';
+  String mapPlaceTemplate(String name) => 'Tap the field to place "$name"';
   @override
   String mapGroupN(int n) => 'Group ($n)';
   @override
-  String get mapChooseHive => 'Choose a hive';
+  String get mapChooseHive => 'Tap a hive to move or remove it';
   @override
   String get mapTemplatesCreatedA => 'I have already prepared two templates - ';
   @override
@@ -1366,7 +1366,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get finAccountNew => 'New account';
   @override
-  String get finAccountsTotal => 'Total';
+  String get finAccountsTotal => 'Total money';
   @override
   String get finTransferDeleteText => 'Delete the transfer? Account balances return to what they were.';
   @override
@@ -1398,9 +1398,9 @@ class AppStringsEn extends AppStrings {
   @override
   String finImportDone(int added, int duplicates) => 'Added: $added. Already in the database: $duplicates.';
   @override
-  String get finTransfers => 'Transfer history';
+  String get finTransfers => 'Earlier transfers';
   @override
-  String get finTransferNew => 'New transfer';
+  String get finTransferNew => 'Move money';
   @override
   String get finTransferEdit => 'Transfer';
   @override
@@ -1438,20 +1438,20 @@ class AppStringsEn extends AppStrings {
   @override
   String get finNormalLimits => 'Typical range';
   @override
-  String get finVerdictHigh => 'Above usual ▲';
+  String get finVerdictHigh => 'This is better than usual.';
   @override
-  String get finVerdictLow => 'Below usual ▼';
+  String get finVerdictLow => 'This is worse than usual.';
   @override
-  String get finVerdictNormal => 'Within usual range';
+  String get finVerdictNormal => 'About the same as usual.';
   @override
-  String get finVerdictMoreExp => 'More than usual ▲';
+  String get finVerdictMoreExp => 'This is more than usual.';
   @override
-  String get finVerdictLessExp => 'Less than usual ▼';
+  String get finVerdictLessExp => 'This is less than usual.';
   @override
   String get finTypicalHelp =>
       'This is the range where your monthly result usually falls, based on the last 12 months (average ±2σ). Going outside it means an unusually good or bad month.';
   @override
-  String get finBackToResult => 'Back to result';
+  String get finBackToResult => 'Back';
   @override
   String get finTrendYear => 'Trend for the year';
   @override
@@ -2672,9 +2672,9 @@ class AppStringsEn extends AppStrings {
   List<String> get guideStats => const [
         'There is less money. Let us find out why! Open the menu.',
         'Pick "Statistics".',
-        'A loss: more went out than came in.',
+        'The first sentence matters most: more went out than came in.',
+        'And here - whether that is usual for you.',
         'One bar is one month. The last one went down.',
-        'The mark is your average month. The circle is this one: it is at the edge, so it is unusual.',
         'Where did the money go? Tap "Expenses".',
         'Most of it went on "Medicine". Tap it.',
         'See the jump? Tap "Medicine" again to see the purchases.',
@@ -2726,7 +2726,7 @@ class AppStringsEn extends AppStrings {
         'Enter "Card" in the "Name" field.',
         'Enter 1000 in the "Starting amount" field.',
         'Tap "Create".',
-        'The account is there! To move money between accounts use "New transfer".',
+        'The account is there! Took cash from the card - "Move money".',
       ];
 
   @override
@@ -2834,4 +2834,216 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get paramTableHintOther => 'Switch on what to show on the card.';
+
+  @override
+  String get roundQueenHere => 'Queen is there';
+
+  @override
+  String roundQueenColor(String color) => 'Queen is there, ${color.toLowerCase()}';
+
+  @override
+  String roundFrames(int n) => n == 1 ? '1 seam of bees' : '$n seams of bees';
+
+  @override
+  String roundNote(String text) => 'Note: $text';
+
+  @override
+  String get roundYes => 'yes';
+
+  @override
+  String roundNoHive(int n) => 'There is no hive $n';
+
+  @override
+  String roundManyHives(int n) => 'Several hives are numbered $n. Say the full name';
+
+  @override
+  String get roundNotHeard => 'I did not catch that. Say it again';
+
+  @override
+  String roundReply(String hive, String what) => '$hive. Saved: $what';
+
+  @override
+  String roundReplyNoChange(String hive) => '$hive. No changes';
+
+  @override
+  String roundProgress(int done, int all) => 'Inspected today: $done of $all';
+
+  @override
+  String get roundPoint => 'Point at the label';
+
+  @override
+  String get roundFinish => 'Finish the round';
+
+  @override
+  String get roundSayNumber => 'or say the number in Ukrainian: «дванадцять»';
+
+  @override
+  String get roundByHand => 'Enter by hand';
+
+  @override
+  String get roundLastTime => 'Last time:';
+
+  @override
+  String get roundListening => 'Listening…';
+
+  @override
+  String get roundSayHint => 'Say in Ukrainian:\n«Матка є, сім вуличок, зберегти»\nor «без змін» (no changes)';
+
+  @override
+  String get roundSaySave => 'Say «зберегти» to save';
+
+  @override
+  String roundUnclear(String text) => 'Not understood: $text';
+
+  @override
+  String get roundNextSelf => 'The camera turns on by itself.\nGo to the next hive.';
+
+  @override
+  String get roundFix => 'Fix it';
+
+  @override
+  String get roundNoCamera => 'The camera is not available. Allow it in the phone settings.';
+
+  @override
+  String roundDoneCount(int n) => 'Round finished. Saved: ${n == 1 ? '1 hive' : '$n hives'}';
+
+  @override
+  String get settingsMore => 'More';
+
+  @override
+  String get lessonSheetTitle => 'What shall I show you?';
+
+  @override
+  String get lessonSheetNext => 'Done! What next?';
+
+  @override
+  String get lessonRound => 'Inspect by voice';
+
+  @override
+  String get voiceAskTitle => 'Do you want to record by voice?';
+
+  @override
+  String voiceAskText(int mb) => 'I will download $mb MB, once. Then it works without the internet.';
+
+  @override
+  String get voiceAskYes => 'Yes, download';
+
+  @override
+  String get voiceAskLater => 'Later';
+
+  @override
+  List<String> get guideRound => const [
+        'After "Scan" point the phone at a label. The hive opens by itself.',
+        'Now just speak. No taps needed.',
+        'The app reads it back aloud and waits for the next hive.',
+        'No labels? Say the hive number to the camera.',
+      ];
+
+  @override
+  String get finEarned => 'Earned';
+
+  @override
+  String get finSpent => 'Spent';
+
+  @override
+  String get finLeft => 'Left';
+
+  @override
+  String get finShort => 'Short by';
+
+  @override
+  String get finAddExpense => 'Record an expense';
+
+  @override
+  String get finAddIncome => 'Record income';
+
+  @override
+  String get finWhere => 'Where the money went';
+
+  @override
+  String get finFrom => 'Where the money came from';
+
+  @override
+  String get finExpenseOne => 'Expense';
+
+  @override
+  String get finIncomeOne => 'Income';
+
+  @override
+  String get finSay => 'Say it';
+
+  @override
+  String get finShootReceipt => 'Scan a receipt';
+
+  @override
+  String get finOrType => 'or type it in';
+
+  @override
+  String get finSayExpense => '«цукор тисяча двісті» (in Ukrainian)';
+
+  @override
+  String get finSayIncome => '«мед п\'ять тисяч» (in Ukrainian)';
+
+  @override
+  String sayLike(String what) => 'Say, for example: $what';
+
+  @override
+  String sayAgain(String what) => 'I did not catch the amount. Say it like this: $what';
+
+  @override
+  String get sayUnavailable => 'Voice is not available on this device';
+
+  @override
+  String get finMoveMoney => 'Move money';
+
+  @override
+  String get finMoveHint => 'Took cash from the card? Move it to "Cash".';
+
+  @override
+  String get finSayPlusA => 'Earned ';
+
+  @override
+  String get finSayPlusB => ' more than spent.';
+
+  @override
+  String get finSayMinusA => 'Spent ';
+
+  @override
+  String get finSayMinusB => ' more than earned.';
+
+  @override
+  String get finSayEven => 'Spent as much as earned.';
+
+  @override
+  String get finSayNone => 'No records for this time.';
+
+  @override
+  String finSayMost(String name) => 'Most of it went on "$name": ';
+
+  @override
+  String get finChartPlus => 'Plus';
+
+  @override
+  String get finChartAnd => ' and ';
+
+  @override
+  String get finChartMinus => 'minus by month';
+
+  @override
+  String finUsual(String amount) => 'On average $amount';
+
+  @override
+  String get tplRowOfTen => 'Row of 10';
+
+  @override
+  String get mapWhatToPlace => 'What to place?';
+
+  @override
+  String get mapPickHive => 'Pick "Вулик".';
+
+  @override
+  String get roundWidget => 'Start a round';
+
+  @override
+  String roundWidgetDue(int n) => 'Due for inspection: $n';
 }

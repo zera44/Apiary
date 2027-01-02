@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 
+import '../tutorial/lesson_list.dart';
+import '../ui/lesson_help_button.dart';
 import '../logic/app_part.dart';
 import '../ui/part_bar.dart';
 import '../data/fin_accounts.dart';
@@ -183,27 +185,6 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
 
   bool get _hasForeign => _accounts.any((a) => a.inTotal && a.foreign);
 
-  Widget _action(IconData icon, String text, VoidCallback onTap) => Expanded(
-        child: Material(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-              child: Column(children: [
-                Icon(icon, color: AppColors.create, size: 28),
-                const SizedBox(height: 6),
-                Text(text,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.text, fontSize: 13.5)),
-              ]),
-            ),
-          ),
-        ),
-      );
-
   Future<void> _reorder(int from, int to) async {
     if (to > from) to--;
     if (from == to) return;
@@ -226,6 +207,7 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
             ScreenColumn(children: [
               TopBar(
                 title: tr.finAccounts,
+                help: LessonHelpButton(repo: widget.repo, place: LessonPlace.accounts),
                 decorateTitle: (w) => TourTarget('fin-accounts-menu', child: w),
                 onBack: () => Navigator.pop(context),
                 onTitleTap: () => _scaffoldKey.currentState?.openDrawer(),
@@ -306,12 +288,6 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Row(children: [
-                          _action(TablerIcons.history, tr.finTransfers, () => _transfers()),
-                          const SizedBox(width: 12),
-                          _action(TablerIcons.arrows_left_right, tr.finTransferNew, () => _transfers(create: true)),
-                        ]),
-                        const SizedBox(height: 14),
                         // довге натискання - перетягнути рахунок на нове місце
                         ReorderableListView(
                           shrinkWrap: true,
@@ -344,6 +320,25 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                             })),
                           ],
                         ),
+                        const SizedBox(height: 8),
+                        if (_accounts.length > 1) ...[
+                          BigButton(
+                              key: const ValueKey('fin-move-money'),
+                              icon: TablerIcons.arrows_left_right,
+                              text: tr.finMoveMoney,
+                              bg: AppColors.neutralBtn,
+                              fg: AppColors.text,
+                              onPressed: () => _transfers(create: true)),
+                          const SizedBox(height: 8),
+                          Text(tr.finMoveHint,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.3)),
+                        ],
+                        TextButton(
+                            key: const ValueKey('fin-moves'),
+                            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                            onPressed: () => _transfers(),
+                            child: Text(tr.finTransfers, style: TextStyle(color: AppColors.create, fontSize: 15))),
                         const LessonSlack(),
                       ]),
               ),

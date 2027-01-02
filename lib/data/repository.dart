@@ -675,7 +675,7 @@ class Repository {
   /// наступними вільними номерами в пасіці. Повертає id груп (спершу
   /// вулики, зверху вниз, зліва направо).
   Future<List<String>> placeTemplate(String apiaryId, Map<String, dynamic> cells, int anchorX,
-      int anchorY, {required String name}) async {
+      int anchorY, {required String name, bool separate = false}) async {
     // клітинки шаблону в координатах карти
     final placed = <MapElement>[];
     final values = <String, CellValue>{};
@@ -699,8 +699,9 @@ class Repository {
     }
     final byId = {for (final e in placed) e.id: e};
     final comps = [
-      for (final c in mergeLayout([for (final e in placed) MergeItem<String>(e.id, e.x, e.y, mergeKeyOf(e))])
-          .components)
+      for (final c in separate
+          ? [for (final e in placed) [e.id]]
+          : mergeLayout([for (final e in placed) MergeItem<String>(e.id, e.x, e.y, mergeKeyOf(e))]).components)
         [for (final id in c) byId[id]!]..sort(compareTopLeft)
     ]..sort((a, b) {
         // спершу вулики, далі перешкоди; всередині — зверху вниз, зліва направо

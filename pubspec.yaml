@@ -59,6 +59,9 @@ dependencies:
   # застосунок скачує один раз при першому голосовому вводі); лише Android
   vosk_flutter:
     path: packages/vosk_flutter
+  # екран, що не гасне під час обходу, і віджет «Почати обхід»; лише Android
+  vulyk_android:
+    path: packages/vulyk_android
   # розпізнавання чеків: PaddleOCR в ONNX Runtime (Android), моделі - assets/ocr/
   paddle_ocr_flutter:
     path: packages/paddle_ocr_flutter

@@ -1,9 +1,13 @@
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../l10n/l10n.dart';
+import '../services/voice_input.dart';
+import 'common.dart';
 import 'guide_bubble.dart';
 import 'app_logo.dart';
 import 'theme.dart';
@@ -148,6 +152,81 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
       ]);
 }
 
+/// Знайомство: «Хочеш записувати голосом?» - один раз, коли голос на цьому телефоні можливий і ще не завантажений.
+/// «Так» - качається далі саме, знайомство не чекає.
+Future<void> askVoiceIntro(NavigatorState nav) async {
+  final voice = VoiceInput.instance;
+  try {
+    if (!await voice.available() || voice.fetching || await voice.modelOnPhone()) return;
+  } catch (_) {
+    return; // голос недоступний - не питаємо
+  }
+  if (!nav.mounted) return;
+  final yes = await nav.push<bool>(MaterialPageRoute<bool>(
+      builder: (ctx) => PopScope(
+          canPop: false, child: VoiceIntroScreen(onAnswer: (yes) => Navigator.of(ctx).pop(yes)))));
+  // без зв'язку чи місця - запропонує «Сканувати» ([VoiceOffer]), скачане не пропаде
+  if (yes == true) unawaited(voice.fetch().catchError((Object _) {}));
+}
+
+class VoiceIntroScreen extends StatelessWidget {
+  final void Function(bool yes) onAnswer;
+  const VoiceIntroScreen({super.key, required this.onAnswer});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                child: LayoutBuilder(
+                  builder: (context, box) => Column(children: [
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            if (box.maxHeight > 420)
+                              ExcludeSemantics(
+                                child: Image.asset('assets/guide/beekeeper.webp',
+                                    height: (box.maxHeight * .32).clamp(120, 260), filterQuality: FilterQuality.medium),
+                              ),
+                            const SizedBox(height: 16),
+                            Text(tr.voiceAskTitle,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: AppColors.text, fontSize: 20, height: 1.15, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 10),
+                            Text(tr.voiceAskText(kVoskModelMb),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.3)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    BigButton(
+                        key: const ValueKey('voice-intro-yes'),
+                        icon: TablerIcons.microphone,
+                        text: tr.voiceAskYes,
+                        bg: AppColors.accent,
+                        onPressed: () => onAnswer(true)),
+                    const SizedBox(height: 8),
+                    BigButton(
+                        key: const ValueKey('voice-intro-later'),
+                        text: tr.voiceAskLater,
+                        bg: AppColors.neutralBtn,
+                        fg: AppColors.text,
+                        onPressed: () => onAnswer(false)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
 
 /// Вміст завжди на всю ширину і без прокрутки: не влазить по висоті - малюється
 /// ширшим (текст переноситься рідше, вміст стає нижчим) і рівномірно зменшується,

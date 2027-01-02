@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="56dp"
+    android:minResizeWidth="110dp"
+    android:resizeMode="horizontal"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/vulyk_round_widget"
+    android:previewLayout="@layout/vulyk_round_widget"
+    android:description="@string/vulyk_widget_about"
+    android:widgetCategory="home_screen" />

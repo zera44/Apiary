@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vulyk_widget_name">Start a round</string>
+    <string name="vulyk_widget_about">Opens the camera: point at a hive label and speak</string>
+</resources>

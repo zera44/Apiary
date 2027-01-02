@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 
+import '../tutorial/lesson_list.dart';
 import '../data/models.dart' show Parameter, ParameterRecord;
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
@@ -756,7 +757,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
             const SizedBox(width: 10),
             Expanded(child: below ? const SizedBox.shrink() : name),
             if (help)
-              LessonHelpButton(repo: widget.repo, lessonId: 'assistant'),
+              LessonHelpButton(repo: widget.repo, place: LessonPlace.assistant),
             TourTarget('assistant-convs', child: IconButton(
               key: const ValueKey('assistant-conversations'),
               tooltip: tr.assistantConversations,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../tutorial/lesson_list.dart';
 import '../logic/app_part.dart';
 import '../logic/visit_reminders.dart';
 import '../services/sharing.dart';
@@ -334,7 +335,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
               decorateTitle: (w) => TourTarget('apiaries-menu', child: w),
               onBack: widget.tutorial ? () => Navigator.of(context).pop() : null,
               onTitleTap: widget.tutorial ? null : () => Scaffold.of(bc).openDrawer(),
-              help: widget.tutorial ? null : LessonHelpButton(repo: widget.repo, lessonId: 'apiaries'),
+              help: widget.tutorial ? null : LessonHelpButton(repo: widget.repo, place: LessonPlace.apiaries),
             )),
             if (!_inLesson) ..._notices(),
             Expanded(

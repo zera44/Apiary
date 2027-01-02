@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'round_widget.dart';
 import '../data/repository.dart';
 import '../data/user_reminders.dart';
 import '../logic/notify_schedule.dart';
@@ -126,7 +127,7 @@ class ReminderService {
   Future<void> reschedule() {
     final repo = _repo;
     if (repo == null || !supported) return Future.value();
-    _tail = _tail.then((_) => _run(repo)).catchError((Object e, StackTrace s) {
+    _tail = _tail.then((_) => _run(repo)).then((_) => RoundWidgetText.update(repo)).catchError((Object e, StackTrace s) {
       debugPrint('Нагадування: $e');
     });
     return _tail;

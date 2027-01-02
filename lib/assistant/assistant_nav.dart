@@ -18,10 +18,11 @@ import '../screens/receipt_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/stock_screen.dart';
 import '../screens/templates_screen.dart';
-import '../screens/tutorial_screen.dart';
 import '../screens/whats_new_screen.dart';
 import '../services/feedback_chat.dart';
+import '../tutorial/lesson_list.dart';
 import '../ui/app_drawer.dart';
+import '../ui/lesson_sheet.dart';
 import 'assistant_tools.dart';
 
 /// Екран для open_screen ([kAssistantScreens]); null - відкривається
@@ -55,9 +56,6 @@ Future<Widget?> assistantScreen(Repository repo, NavTarget t) async {
       return HelpersScreen(repo: repo);
     case 'backups':
       return BackupsScreen(repo: repo);
-    case 'lessons':
-    case 'lesson':
-      return TutorialScreen(realRepo: repo);
     case 'feedback':
       return FeedbackChat.current?.available == true
           ? FeedbackChatScreen(chat: FeedbackChat.current!, repo: repo)
@@ -73,7 +71,11 @@ Future<bool> openAssistantTarget(NavigatorState nav, Repository repo, NavTarget 
       nav.popUntil((r) => r.isFirst);
       return true;
     case 'scanner':
-      unawaited(AppDrawer.openHiveByQr(nav, repo));
+      unawaited(AppDrawer.startRound(nav, repo));
+      return true;
+    case 'lessons' || 'lesson':
+      // уроки - вікном «?» того екрана, де людина зараз
+      unawaited(showLessonSheet(nav, repo, LessonPlace.of(AppParts.current.value)));
       return true;
     case 'whats_new':
       unawaited(WhatsNewScreen.open(nav));

@@ -12,6 +12,8 @@ import '../logic/stock_format.dart';
 import '../services/receipt_ocr.dart';
 import 'qr_scan_screen.dart';
 import 'receipt_markup_screen.dart';
+import '../logic/spoken_money.dart';
+import '../ui/say_sheet.dart';
 import '../ui/common.dart';
 import '../ui/date_picker.dart';
 import '../ui/fin_date_row.dart';
@@ -275,10 +277,6 @@ class _FinAddScreenState extends State<FinAddScreen> {
           _sum.clear();
           _sumWrong = false;
         });
-      case 'fin-seg-income':
-        _sum.clear();
-        _sumWrong = false;
-        _setKind(kFinExpense);
     }
     return false;
   }
@@ -468,19 +466,6 @@ class _FinAddScreenState extends State<FinAddScreen> {
         (it.unit == 'кг' || it.unit == 'л') &&
         (l.unit == 'кг' || l.unit == 'л');
     if (!keep) l.unit = it.unit;
-  }
-
-  void _setKind(String kind) {
-    if (kind == _kind || _editing) return;
-    setState(() {
-      _kind = kind;
-      _catId = null;
-      for (final l in _lines) {
-        l.toStock = false;
-        l.touched = false;
-      }
-    });
-    _load();
   }
 
   void _pickCategory(FinCategory c) {
@@ -1145,6 +1130,70 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   /// Камера - у верхньому правому куті (і для нового запису, і щоб перезняти чек).
   /// Галерея - на екрані камери («З галереї»), окремого значка тут немає.
+  /// «Сказати» й «Зняти чек»: два швидкі способи, вписати рукою - нижче.
+  Widget _quickRow() {
+    Widget tile(String key, IconData icon, String text, VoidCallback onTap) => Expanded(
+          child: Material(
+            color: AppColors.card,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.create, width: 2)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: ValueKey(key),
+              onTap: _saving ? null : onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, size: 30, color: AppColors.create),
+                  const SizedBox(height: 4),
+                  Text(text,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.15, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+      child: Column(children: [
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            tile('fin-say', TablerIcons.microphone, tr.finSay, _say),
+            // чек - це завжди витрата
+            if (_expense) ...[
+              const SizedBox(width: 10),
+              tile('fin-scan-receipt', TablerIcons.camera, tr.finShootReceipt, _pickReceipt),
+            ],
+          ]),
+        ),
+        const SizedBox(height: 8),
+        Text(tr.finOrType, style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+      ]),
+    );
+  }
+
+  /// «Цукор тисяча двісті»: сума, категорія й коментар - у форму; зберігає людина сама.
+  Future<void> _say() async {
+    FocusScope.of(context).unfocus();
+    final said = await showSaySheet<SpokenMoney>(context,
+        hint: _expense ? tr.finSayExpense : tr.finSayIncome,
+        parse: (t) {
+          final m = parseMoney(t, [for (final c in _cats) c.name]);
+          return m.amount == null ? null : m;
+        });
+    if (said == null || !mounted) return;
+    setState(() {
+      _sum.text = formatAmount(said.amount!);
+      _sumManual = true;
+      _scanFailed = false;
+      _autoAcc();
+      if (said.note.isNotEmpty) _note.text = said.note;
+    });
+    final c = said.category;
+    if (c != null && c < _cats.length) _pickCategory(_cats[c]);
+  }
+
   Widget _headerActions() {
     // кружечок 44, зона дотику 48 (невидимо)
     Widget btn(Key key, IconData icon, String tip, VoidCallback onTap) => Tooltip(
@@ -1165,7 +1214,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
           ),
         );
     return TourTarget('fin-add-scan', child: Opacity(opacity: _reading ? 0.35 : 1, child: Row(mainAxisSize: MainAxisSize.min, children: [
-      btn(const Key('fin-scan-receipt'), TablerIcons.camera, tr.receiptPhoto, _pickReceipt),
+      btn(const Key('fin-rescan-receipt'), TablerIcons.camera, tr.receiptPhoto, _pickReceipt),
     ])));
   }
 
@@ -1562,31 +1611,18 @@ class _FinAddScreenState extends State<FinAddScreen> {
         child: Stack(children: [
           ScreenColumn(children: [
             TopBar(
-                title: _editing ? tr.finEditRecord : (_expense ? tr.newExpense : tr.newIncome),
+                title: _editing ? tr.finEditRecord : (_expense ? tr.finExpenseOne : tr.finIncomeOne),
                 onBack: _leave,
                 decorateBack: (w) => TourTarget('lesson-cancel', child: w),
-                // камера - вгорі праворуч (для чека; у редагуванні її немає)
-                trailing: _editing ? null : LessonLock(null, child: _headerActions())),
+                // чек уже є - зняти наново можна камерою вгорі праворуч
+                trailing: _editing || !(_hasReceipt || _reading) ? null : LessonLock(null, child: _headerActions())),
             Expanded(
               child: LessonCalmScroll(child: ListView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.only(bottom: 12),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                    child: _editing
-                        ? const SizedBox.shrink()
-                        // чек розпізнається - вид не міняється (інакше він потрапив би не туди)
-                        : LessonLock(null, child: IgnorePointer(
-                            ignoring: _reading,
-                            child: FinSegment(
-                              decorate: (i, w) => i == 1 ? TourTarget('fin-seg-income', child: w) : w,
-                              labels: [tr.expenses, tr.income],
-                              selected: _expense ? 0 : 1,
-                              onChanged: (i) => _setKind(i == 0 ? kFinExpense : kFinIncome),
-                            ),
-                          )),
-                  ),
+                  // голосом чи з чека: сума, категорія й коментар впишуться самі
+                  if (!_editing && !_reading && !_hasReceipt) LessonLock(null, child: _quickRow()),
                   LessonLock('fin-sum', child: _sumBlock()),
                   if (!_reading) _foreignAmount(),
                   // тонка лінія відділяє суму від рахунку й категорії
@@ -1619,17 +1655,14 @@ class _FinAddScreenState extends State<FinAddScreen> {
                 ],
               )),
             ),
-            // «Додати» прикріплена до низу: видно завжди, у тому числі над клавіатурою
+            // «Зберегти» прикріплена до низу: видно завжди, у тому числі над клавіатурою
             Padding(
               // урок: картка стоїть вище за кнопку - між ними нічого не визирає
               padding: EdgeInsets.fromLTRB(16, _inLesson ? kLessonButtonGap : 8, 16, 12),
-              child: LessonLock('fin-op-save', child: TourRing('fin-op-save', radius: 14, child: PillButton(
-                text: _editing ? tr.save : tr.add,
+              child: LessonLock('fin-op-save', child: TourRing('fin-op-save', radius: 18, child: BigButton(
+                key: const ValueKey('fin-op-save'),
+                text: tr.save,
                 bg: AppColors.accent,
-                height: 52,
-                radius: 26,
-                fontSize: 17,
-                width: double.infinity,
                 onPressed: _saving || _reading ? null : _save,
               ))),
             ),

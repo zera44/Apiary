@@ -4,8 +4,7 @@ import '../data/repository.dart';
 import '../l10n/l10n.dart';
 
 /// Модулі застосунку. Ядро (карта пасіки, обходи, записи про вулик, шаблони,
-/// налаштування, навчання, зворотний зв'язок) є завжди; решта додається за
-/// бажанням. Вимкнений модуль не видно ніде: ні в меню, ні в уроках, ні в
+/// налаштування, уроки, зворотний зв'язок) є завжди; решту можна сховати. Вимкнений модуль не видно ніде: ні в меню, ні в уроках, ні в
 /// помічника. Дані модуля при вимкненні лишаються.
 enum AppModule {
   stock('stock'),
@@ -36,6 +35,9 @@ class Modules {
   /// «за бажанням», отримує їх один раз; непотрібне ховають у «Модулях».
   static const partsKey = 'modules_parts';
 
+  /// Те саме для QR-наліпок: зі сканування починається обхід.
+  static const scanKey = 'modules_scan';
+
   static final ValueNotifier<Set<AppModule>> notifier =
       ValueNotifier<Set<AppModule>>(Set.unmodifiable(AppModule.values.toSet()));
 
@@ -50,27 +52,20 @@ class Modules {
     return {for (final m in AppModule.values) if (ids.contains(m.id)) m};
   }
 
-  /// Запуск застосунку. Немає збереженого набору: хто вже користувався
-  /// (пройшов знайомство чи має пасіки) - отримує всі модулі, новий -
-  /// склад і фінанси (QR-код і помічника додають у Налаштуваннях).
+  /// Запуск застосунку. Нікому нічого не треба додавати: спершу є всі модулі, непотрібний ховають у «Модулях».
+  /// Набір зі старої версії доповнюється один раз: склад і фінанси стали частинами застосунку, а «Сканувати» -
+  /// початок обходу.
   static Future<void> load(Repository repo) async {
     final raw = await repo.getMeta(metaKey);
-    final parts = {AppModule.stock, AppModule.fin};
+    var set = raw == null ? AppModule.values.toSet() : decode(raw);
     if (raw != null) {
-      var set = decode(raw);
-      if (await repo.getMeta(partsKey) == null) {
-        set = {...set, ...parts};
-        await repo.setMeta(metaKey, encode(set));
-        await repo.setMeta(partsKey, '1');
-      }
-      notifier.value = Set.unmodifiable(set);
-      return;
+      if (await repo.getMeta(partsKey) == null) set = {...set, AppModule.stock, AppModule.fin};
+      if (await repo.getMeta(scanKey) == null) set = {...set, AppModule.qr};
     }
-    final existing = await repo.getMeta('intro_done') != null ||
-        (await repo.listApiaries()).isNotEmpty;
-    final set = existing ? AppModule.values.toSet() : parts;
-    await repo.setMeta(metaKey, encode(set));
-    await repo.setMeta(partsKey, '1');
+    if (raw == null || encode(set) != raw) await repo.setMeta(metaKey, encode(set));
+    for (final k in [partsKey, scanKey]) {
+      if (await repo.getMeta(k) == null) await repo.setMeta(k, '1');
+    }
     notifier.value = Set.unmodifiable(set);
   }
 

@@ -29,10 +29,12 @@ import '../ui/theme.dart';
 import '../ui/whole_words.dart' show breakableEmail;
 import 'backups_screen.dart';
 import 'notify_settings_screen.dart';
+import 'settings_screen.dart';
 import 'splash_screen.dart';
 import 'telegram_login_screen.dart';
 import 'whats_new_screen.dart';
 import '../logic/app_part.dart';
+import '../tutorial/auto_lessons.dart' show resetTutorial;
 import '../tutorial/guided.dart';
 import '../ui/keyboard_dialog.dart';
 
@@ -64,6 +66,19 @@ class MainSettingsTab extends StatelessWidget {
                   // в уроці - лише рядок у списку
                   if (context.findAncestorStateOfType<GuideHostState>() == null) {
                     unawaited(WhatsNewScreen.open(Navigator.of(context)));
+                  }
+                },
+              ),
+            ]),
+            SettingsSection(title: '', children: [
+              _SettingRow(
+                tapKey: const ValueKey('settings-more'),
+                leading: Icon(TablerIcons.dots, color: AppColors.create, size: 26),
+                title: tr.settingsMore,
+                onTap: () {
+                  if (context.findAncestorStateOfType<GuideHostState>() == null) {
+                    unawaited(Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => SettingsMoreScreen(repo: repo))));
                   }
                 },
               ),
@@ -395,7 +410,6 @@ class AccountSettingsTab extends StatefulWidget {
 }
 
 class _AccountSettingsTabState extends State<AccountSettingsTab> {
-  String? _backups;
   bool? _mobile;
 
   bool _busy = false;
@@ -405,7 +419,6 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
   @override
   void initState() {
     super.initState();
-    _loadBackups();
     _loadMobile();
   }
 
@@ -621,13 +634,6 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
     ];
   }
 
-  Future<void> _loadBackups() async {
-    try {
-      final latest = await (await BackupService.of(widget.repo)).latest();
-      if (mounted) setState(() => _backups = backupsSummary(latest));
-    } catch (_) {}
-  }
-
   bool _shows(AccountPage p) => widget.page == null || widget.page == p;
 
   @override
@@ -683,25 +689,6 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: _syncControls(),
                 ),
-              ),
-            ],
-          ),
-          SettingsSection(
-            title: tr.backupsSection,
-            children: [
-              Text(_backups ?? '',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
-              const SizedBox(height: 10),
-              PillButton(
-                text: tr.backupsSection,
-                bg: AppColors.neutralBtn,
-                fg: AppColors.text,
-                height: 40,
-                width: double.infinity,
-                onPressed: () async {
-                  await BackupsScreen.open(context, widget.repo);
-                  await _loadBackups();
-                },
               ),
             ],
           ),
@@ -1100,4 +1087,82 @@ class AccountHubTab extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Налаштування → «Загальне» → «Додатково»: рідкісне, що лише плутало б новачка, - модулі, резервні копії,
+/// навчання з початку.
+class SettingsMoreScreen extends StatefulWidget {
+  final Repository repo;
+  const SettingsMoreScreen({super.key, required this.repo});
+
+  @override
+  State<SettingsMoreScreen> createState() => _SettingsMoreScreenState();
+}
+
+class _SettingsMoreScreenState extends State<SettingsMoreScreen> {
+  Repository get repo => widget.repo;
+  String? _backups;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadBackups());
+  }
+
+  Future<void> _loadBackups() async {
+    try {
+      final latest = await (await BackupService.of(repo)).latest();
+      if (mounted) setState(() => _backups = backupsSummary(latest));
+    } catch (_) {
+      // підпису просто не буде
+    }
+  }
+
+  /// «Скинути навчання»: дані лишаються, застосунок закривається - після нового запуску знайомство й уроки йдуть
+  /// як уперше.
+  Future<void> _resetTutorial() async {
+    final ok = await showConfirm(context,
+        title: tr.tutorialResetAsk,
+        text: tr.tutorialResetAskText,
+        confirmText: tr.tutorialResetConfirm,
+        danger: false);
+    if (!ok || !mounted) return;
+    await resetTutorial(repo);
+    if (!mounted) return;
+    await showInfo(context, tr.tutorialResetDone);
+    await SystemNavigator.pop();
+  }
+
+  Widget _row(String key, IconData icon, String title, VoidCallback onTap, {String? value}) =>
+      SettingsSection(title: '', children: [
+        _SettingRow(
+            tapKey: ValueKey(key),
+            leading: Icon(icon, color: AppColors.create, size: 26),
+            title: title,
+            value: value,
+            onTap: onTap),
+      ]);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Stack(children: [
+            ScreenColumn(children: [
+              TopBar(title: tr.settingsMore, onBack: () => Navigator.of(context).pop()),
+              Expanded(
+                child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
+                  _row('settings-modules', TablerIcons.puzzle, tr.settingsSecModules,
+                      () => unawaited(SettingsScreen.openModules(Navigator.of(context), repo))),
+                  _row('settings-backups', TablerIcons.archive, tr.backupsSection, () async {
+                    await BackupsScreen.open(context, repo);
+                    await _loadBackups();
+                  }, value: _backups),
+                  _row('tutorial-reset', TablerIcons.refresh, tr.tutorialResetButton, () => unawaited(_resetTutorial())),
+                ]),
+              ),
+            ]),
+            const Positioned.fill(child: ScreenFrame()),
+          ]),
+        ),
+      );
 }

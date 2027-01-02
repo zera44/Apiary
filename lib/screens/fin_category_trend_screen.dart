@@ -83,7 +83,6 @@ class _FinCategoryTrendScreenState extends State<FinCategoryTrendScreen> {
     final months = finMonthsWithData(_year, DateTime.now());
     final all = finCategoryMonths(_entries, _year, widget.categoryId, kind: widget.kind);
     final values = all.take(months).toList();
-    final stats = finControlStats(values);
     final total = values.fold(0.0, (a, b) => a + b);
     final shortMonths = [for (var m = 1; m <= 12; m++) tr.monthNames[m].substring(0, 3)];
     final sign = _expense ? '−' : '+';
@@ -129,28 +128,16 @@ class _FinCategoryTrendScreenState extends State<FinCategoryTrendScreen> {
                             FinControlChart(
                               values: values,
                               labels: shortMonths.take(months).toList(),
-                              stats: stats,
                               color: color,
                               selected: _picked.where((i) => i < months).toSet(),
                               onTap: _tap,
                             ),
-                            const SizedBox(height: 10),
-                            Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 6, children: [
-                              _dot(color, tr.finMonthDot),
-                              _dot(AppColors.text, tr.finMean),
-                              _line(tr.finMedian),
-                              _dot(color.withValues(alpha: 0.45), tr.finNormalLimits),
-                              if (stats.outside.isNotEmpty)
-                                _dot(finColor('terra'), tr.finOutOfLimits),
-                            ]),
                           ],
                         ]),
                       ),
                       const SizedBox(height: 12),
                       _total(total, months, sign),
                       if (months > 0 && total > 0) ...[
-                        const SizedBox(height: 12),
-                        _statsCard(stats, shortMonths),
                         if (_picked.length == 2) ...[
                           const SizedBox(height: 12),
                           _compare(all),
@@ -199,38 +186,6 @@ class _FinCategoryTrendScreenState extends State<FinCategoryTrendScreen> {
     );
   }
 
-  Widget _statsCard(FinControlStats s, List<String> short) {
-    Widget item(String label, String v) => Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-            const SizedBox(height: 2),
-            Text(v,
-                style: TextStyle(
-                    color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w600)),
-          ]),
-        );
-    return Container(
-      key: const ValueKey('trend-stats'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          item(tr.finMean, uah(s.mean)),
-          item(tr.finMedian, uah(s.median)),
-        ]),
-        const SizedBox(height: 12),
-        Row(children: [item(tr.finNormalLimits, '${uah(s.low)} … ${uah(s.high)}')]),
-        const SizedBox(height: 10),
-        Text(
-            s.outside.isEmpty
-                ? tr.finAllInRange
-                : '${tr.finOutOfLimits}: ${s.outside.map((i) => tr.monthNames[i + 1].toLowerCase()).join(', ')}.',
-            key: const ValueKey('trend-outside'),
-            style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-      ]),
-    );
-  }
-
   Widget _compare(List<double> all) {
     final a = _picked[0], b = _picked[1];
     // порівнюємо раніший місяць із пізнішим
@@ -266,18 +221,4 @@ class _FinCategoryTrendScreenState extends State<FinCategoryTrendScreen> {
       ),
     ]);
   }
-
-  Widget _dot(Color c, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 12, height: 12, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-        const SizedBox(width: 6),
-        // довгий підпис на великому шрифті переноситься, а не вилазить за край
-        Flexible(child: Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 13))),
-      ]);
-
-  Widget _line(String label) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Text('┈', style: TextStyle(color: AppColors.text, fontSize: 14)),
-        const SizedBox(width: 6),
-        // довгий підпис на великому шрифті переноситься, а не вилазить за край
-        Flexible(child: Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 13))),
-      ]);
 }
