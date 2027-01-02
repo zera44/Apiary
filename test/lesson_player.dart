@@ -192,8 +192,8 @@ class LessonPlayer {
         await settle(14);
         return 'перешкода';
       }
-      if (target == 'picker-pages') {
-        await tester.timedDragFrom(r.center, const Offset(-240, 0), const Duration(milliseconds: 180));
+      if (target == 'picker-tabs') {
+        await tester.tap(find.text(tr.obstacles).hitTestable().last);
       } else {
         await tester.tapAt(r.center);
       }

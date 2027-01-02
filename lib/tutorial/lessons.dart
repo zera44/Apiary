@@ -214,8 +214,8 @@ LessonCue? templatesLessonScript(LessonController c) {
       return LessonCue(
           screen: 'editor-picker',
           pic: LessonPic.scheming,
-          highlight: const ['picker-pages'],
-          allow: const ['picker-tabs'],
+          highlight: const ['picker-tabs'],
+          allow: const ['picker-pages'],
           text: [_t(tr.lt4)]);
     case 5:
       return LessonCue(

@@ -582,7 +582,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     final pages = PageController(initialPage: startPage);
     // урок: «Назад» з «обери перешкоду» - вікно гортається назад до вуликів
     bool backToHives(int to) {
-      if (to != 6 || !pages.hasClients) return false;
+      if (to != 4 || !pages.hasClients) return false;
       pages.animateToPage(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       return true;
     }
