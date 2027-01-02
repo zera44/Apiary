@@ -300,8 +300,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get accessOne => 'Лише до цієї пасіки';
   @override
-  String get accessStock => 'Також склад і фінанси';
-  @override
   String get chooseApiary => 'Обери пасіку';
   @override
   String get sendInvite => 'Надіслати запрошення';
@@ -318,9 +316,6 @@ class AppStringsUk extends AppStrings {
   @override
   String inviteAlready(String email) => '$email уже має цей доступ';
   @override
-  String inviteNeedsStock(String email) =>
-      '$email уже має доступ до пасік - склад і фінанси увімкни у списку помічників нижче';
-  @override
   String inviteAlreadyPending(String email) => 'Запрошення для $email уже надіслано й чекає відповіді';
   @override
   String inviteFailed(String details) => 'Не вдалося надіслати запрошення: $details';
@@ -331,8 +326,6 @@ class AppStringsUk extends AppStrings {
   String get helpersNone => 'Помічників ще немає';
   @override
   String get helperAllApiaries => 'усі пасіки';
-  @override
-  String get helperWithStock => 'склад і фінанси';
   @override
   String get revokeAccess => 'Забрати доступ';
   @override
@@ -352,8 +345,6 @@ class AppStringsUk extends AppStrings {
   String invitationApiaries(String names) => 'Пасіки: $names';
   @override
   String get invitationAllApiaries => 'Усі пасіки';
-  @override
-  String get invitationWithStock => 'разом зі складом і фінансами';
   @override
   String get accept => 'Прийняти';
   @override
@@ -857,8 +848,6 @@ class AppStringsUk extends AppStrings {
 
   // ---- Перші підказки ----
   @override
-  String get editing => 'Редагування';
-  @override
   String get stockIn => 'Прихід';
   @override
   String get stocktake => 'Переоблік';
@@ -1094,10 +1083,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get answerNo => 'Ні';
   @override
-  String get mapTapPlusA => 'Натисни ';
-  @override
-  String get mapTapPlusB => ' - обери, що поставити.';
-  @override
   String get mapNoHivesA => 'Пасіка порожня. Натисни ';
   @override
   String get editingQuoted => '«Змінити»';
@@ -1131,12 +1116,6 @@ class AppStringsUk extends AppStrings {
   String mapGroupN(int n) => 'Група ($n)';
   @override
   String get mapChooseHive => 'Торкнись вулика, щоб пересунути чи прибрати';
-  @override
-  String get mapTemplatesCreatedA => 'Я вже приготував два шаблони - ';
-  @override
-  String get and => ' і ';
-  @override
-  String get mapTemplatesCreatedB => '. Обери ';
   @override
   String get mapChooseTemplate => 'Обери шаблон';
   @override
@@ -1200,9 +1179,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get scanHive => 'Сканувати вулик';
   @override
-  String qrNotBoundHowTo(String why, String code) =>
-      '$why\n\nКод: $code\n\nПрив\'язати: меню ☰ → «QR-код».';
-  @override
   String get qrHiveHasCode => 'У вулика вже є код';
   @override
   String get qrReplaceAsk => 'Замінити поточний QR-код цього вулика на відсканований?';
@@ -1214,8 +1190,6 @@ class AppStringsUk extends AppStrings {
   String get back => 'Назад';
   @override
   String get mapFinishAdding => 'Завершити додавання';
-  @override
-  String get mapAddObject => 'Додати об\'єкт';
   @override
   String get properties => 'Властивості';
   @override
@@ -1330,8 +1304,6 @@ class AppStringsUk extends AppStrings {
   @override
   String finOperationsOf(String title) => 'Операції · $title';
   @override
-  String get finAllOperations => 'Усі операції';
-  @override
   String get expenses => 'Витрати';
   @override
   String get income => 'Дохід';
@@ -1345,12 +1317,6 @@ class AppStringsUk extends AppStrings {
   String get finNothingInPeriod => 'За цей період нічого немає';
   @override
   String get finStats => 'Статистика';
-  @override
-  String get finProfit => 'Прибуток';
-  @override
-  String get finLossOne => 'Збиток';
-  @override
-  String finShareOfIncome(int percent) => '$percent% від доходу';
   @override
   String get finHome => 'Головна';
   @override
@@ -1434,12 +1400,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get finOtherCat => 'Інше';
   @override
-  String get finMean => 'Середнє';
-  @override
-  String get finMedian => 'Медіана';
-  @override
-  String get finNormalLimits => 'Звичайний діапазон';
-  @override
   String get finVerdictHigh => 'Це краще, ніж зазвичай.';
   @override
   String get finVerdictLow => 'Це гірше, ніж зазвичай.';
@@ -1449,9 +1409,6 @@ class AppStringsUk extends AppStrings {
   String get finVerdictMoreExp => 'Це більше, ніж зазвичай.';
   @override
   String get finVerdictLessExp => 'Це менше, ніж зазвичай.';
-  @override
-  String get finTypicalHelp =>
-      'Це діапазон, у якому зазвичай буває твій результат за місяць. Він рахується за останні 12 місяців (середнє ±2σ). Вихід за межі означає незвично хороший або поганий місяць.';
   @override
   String get finBackToResult => 'Назад';
   @override
@@ -1472,21 +1429,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get finAdjustInStatsNote => 'Входять у статистику';
   @override
-  String get finOutOfLimits => 'Поза межами нормальності';
-  @override
-  String get finMonthDot => 'Місяць';
-  @override
   String get finTapTwoPoints => 'Торкнись двох точок, щоб порівняти місяці.';
   @override
-  String get finAllInRange => 'Усі місяці в межах звичайного рівня.';
-  @override
   String get finCategoryByYear => 'з початку року';
-  @override
-  String get finTransfersBetween => 'Перекази між рахунками';
-  @override
-  String get finTransfersNote => 'Не рахуються ні витратою, ні доходом, тому гроші не рахуються двічі.';
-  @override
-  String get finNewOperation => 'Нова операція';
   @override
   String get finNoOperations => 'Операцій немає';
   @override
@@ -1754,10 +1699,6 @@ class AppStringsUk extends AppStrings {
   String get leave => 'Вийти';
   @override
   String get stay => 'Залишитись';
-  @override
-  String get newExpense => 'Нова витрата';
-  @override
-  String get newIncome => 'Новий дохід';
   @override
   String get add => 'Додати';
   @override
@@ -2612,8 +2553,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get modulesVoiceDesc => 'Говори замість друкувати, працює офлайн.';
   @override
-  String get modulesDownloadBtn => 'Завантажити';
-  @override
   String get modulesDownloaded => 'Завантажено';
   @override
   String get mbShort => 'МБ';
@@ -2622,8 +2561,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get modulesCancelBtn => 'Скасувати';
   @override
-  String get modulesDownloadFailed => 'Не вдалось завантажити. Перевір інтернет і спробуй ще раз.';
-  @override
   String modulesAddedTitle(String a) => 'Модуль «$a» додано';
   @override
   String get modulesAddedText => 'Показати, як ним користуватися? Урок іде в пісочниці - твої дані не зміняться.';
@@ -2631,8 +2568,6 @@ class AppStringsUk extends AppStrings {
   String modulesRemoveTitle(String a) => 'Прибрати «$a»?';
   @override
   String get modulesRemoveText => 'Розділ зникне з меню, а його урок - з «Навчання». Твої записи збережуться: додаси знову - усе на місці.';
-  @override
-  String modulesDownloading(String a, String b) => 'Завантаження: $a з $b МБ';
   @override
   String get fillLessonIntroA => 'Огляд - це 30 секунд. У блоці «Матка» ';
   @override
@@ -2682,10 +2617,6 @@ class AppStringsUk extends AppStrings {
       ];
   @override
   String get lessonStatsCategory => 'Ліки';
-  @override
-  String get openLesson => 'Почати';
-  @override
-  String get tutorialAddModule => 'Додати модуль';
   @override
   String assistantModuleOffer(String a) => 'Для цього є модуль «$a». Додати його? Відкрий Налаштування → Модулі.';
 
@@ -2753,20 +2684,12 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonQr => 'QR-наліпки';
 
-  @override
-  String get lessonsMore => 'Ще уроки';
 
-  @override
-  String get lessonsNext => 'Далі:';
 
-  @override
-  String get lessonsAllDone => 'Усе головне пройдено. Молодець!';
 
   @override
   String get lessonDoneMark => 'Пройдено';
 
-  @override
-  String lessonMinutes(int n) => '$n ${plural(n, one: 'хвилина', few: 'хвилини', many: 'хвилин')}';
 
   @override
   String lessonTapIt(String what) => 'Натисни «$what».';
@@ -3045,4 +2968,52 @@ class AppStringsUk extends AppStrings {
 
   @override
   String roundWidgetDue(int n) => 'Пора оглянути: $n';
+
+  @override
+  String get helperRights => 'Що йому можна';
+
+  @override
+  String get helperRightAlways => 'Оглядати вулики й писати нотатки - завжди.';
+
+  @override
+  String get helperRightStock => 'Склад';
+
+  @override
+  String get helperRightFin => 'Фінанси';
+
+  @override
+  String get helperRightMap => 'Змінювати карту';
+
+  @override
+  String get helperRightMapHint => 'ставити й пересувати вулики';
+
+  @override
+  String get helperRightDelete => 'Видаляти вулики';
+
+  @override
+  String invitationRights(String list) => 'Можна: $list';
+
+  @override
+  String get invitationRightVisits => 'огляди';
+
+  @override
+  String inviteNeedsRights(String email) => '$email уже має доступ. Що йому можна, зміни нижче, у списку помічників.';
+
+  @override
+  String get leaveApiary => 'Вийти з пасіки';
+
+  @override
+  String get leaveApiaryTitle => 'Вийти з пасіки?';
+
+  @override
+  String leaveApiaryText(String names) => 'На цьому телефоні більше не буде: $names. У власника все лишиться.';
+
+  @override
+  String leftApiary(String name) => 'Пасіки «$name» тут більше немає';
+
+  @override
+  String get leaveApiaryFailed => 'Не вдалося вийти. Перевір інтернет і спробуй ще раз.';
+
+  @override
+  String get apiaryOwnerSets => 'Як часто обходити цю пасіку, вирішує її власник.';
 }

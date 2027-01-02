@@ -154,7 +154,6 @@ abstract class AppStrings {
   String get helperLoginHint;
   String get accessAll;
   String get accessOne;
-  String get accessStock;
   String get chooseApiary;
   String get sendInvite;
   String inviteSent(String email);
@@ -162,13 +161,11 @@ abstract class AppStrings {
   String get inviteInvalidEmail;
   String get inviteSelf;
   String inviteAlready(String email);
-  String inviteNeedsStock(String email);
   String inviteAlreadyPending(String email);
   String inviteFailed(String details);
   String get sharingUnavailable;
   String get helpersNone;
   String get helperAllApiaries;
-  String get helperWithStock;
   String get revokeAccess;
   String get revokeTitle;
   String revokeText(String email);
@@ -178,7 +175,6 @@ abstract class AppStrings {
   String invitationFrom(String who);
   String invitationApiaries(String names);
   String get invitationAllApiaries;
-  String get invitationWithStock;
   String get accept;
   String get decline;
   String invitesMail(int n);
@@ -425,7 +421,6 @@ abstract class AppStrings {
   String get rename;
 
   // ---- Перші підказки ----
-  String get editing;
   String get stockIn;
   String get stocktake;
   String get skip;
@@ -529,8 +524,6 @@ abstract class AppStrings {
   String get lessonKeepTemplateAsk;
   String get lessonKeepTemplateText;
   String get answerNo;
-  String get mapTapPlusA;
-  String get mapTapPlusB;
   String get mapNoHivesA;
   String get editingQuoted;
   String get mapNoHivesB;
@@ -548,9 +541,6 @@ abstract class AppStrings {
   String mapPlaceTemplate(String name);
   String mapGroupN(int n);
   String get mapChooseHive;
-  String get mapTemplatesCreatedA;
-  String get and;
-  String get mapTemplatesCreatedB;
   String get mapChooseTemplate;
   String get mapNoTemplate;
   String get mapNoRoomRotate;
@@ -581,14 +571,12 @@ abstract class AppStrings {
   String get qrForHive;
   String get qrLinked;
   String get scanHive;
-  String qrNotBoundHowTo(String why, String code);
   String get qrHiveHasCode;
   String get qrReplaceAsk;
   String get replace;
   String get apiarySettings;
   String get back;
   String get mapFinishAdding;
-  String get mapAddObject;
   String get properties;
   String get rotate;
 
@@ -646,7 +634,6 @@ abstract class AppStrings {
   String get periodYear;
   String get periodCustom;
   String finOperationsOf(String title);
-  String get finAllOperations;
   String get expenses;
   String get income;
   String get incomes;
@@ -654,10 +641,6 @@ abstract class AppStrings {
   String get later;
   String get finNothingInPeriod;
   String get finStats;
-  String get finProfit;
-  /// Підпис збитку в картці-підсумку (одним словом, не «Збитки»).
-  String get finLossOne;
-  String finShareOfIncome(int percent);
   String get finHome;
   String get finCategories;
   String get finOps;
@@ -699,15 +682,11 @@ abstract class AppStrings {
   String get finBalanceHint;
   String get finPerMonth;
   String get finOtherCat;
-  String get finMean;
-  String get finMedian;
-  String get finNormalLimits;
   String get finVerdictHigh;
   String get finVerdictLow;
   String get finVerdictNormal;
   String get finVerdictMoreExp;
   String get finVerdictLessExp;
-  String get finTypicalHelp;
   String get finBackToResult;
   String get finTrendYear;
   String get finPickRangeEnd;
@@ -716,14 +695,8 @@ abstract class AppStrings {
   String finAdjustGroup(int count);
   String get finAdjustNotInStats;
   String get finAdjustInStatsNote;
-  String get finOutOfLimits;
-  String get finMonthDot;
   String get finTapTwoPoints;
-  String get finAllInRange;
   String get finCategoryByYear;
-  String get finTransfersBetween;
-  String get finTransfersNote;
-  String get finNewOperation;
   String get finNoOperations;
   String get finAllAccounts;
   String get finAllCategories;
@@ -849,8 +822,6 @@ abstract class AppStrings {
   String get leaveUnsavedText;
   String get leave;
   String get stay;
-  String get newExpense;
-  String get newIncome;
   String get add;
   String get unitShort;
   String get enterCategoryName;
@@ -1272,17 +1243,14 @@ abstract class AppStrings {
   String get modulesInstalled;
   String get modulesVoiceName;
   String get modulesVoiceDesc;
-  String get modulesDownloadBtn;
   String get modulesDownloaded;
   String get modulesLater;
   String get mbShort;
   String get modulesCancelBtn;
-  String get modulesDownloadFailed;
   String modulesAddedTitle(String a);
   String get modulesAddedText;
   String modulesRemoveTitle(String a);
   String get modulesRemoveText;
-  String modulesDownloading(String a, String b);
   String get fillLessonIntroA;
   String get fillLessonIntroB;
   String get fillLessonIntroC;
@@ -1302,8 +1270,6 @@ abstract class AppStrings {
   String get lessonStatsCategory;
   String get notifUnsavedTitle;
   String get notifUnsavedText;
-  String get openLesson;
-  String get tutorialAddModule;
   String assistantModuleOffer(String a);
   String get menuSignIn;
   String get apiaryActRound;
@@ -1317,11 +1283,7 @@ abstract class AppStrings {
   String get lessonStockNew;
   String get lessonExpense;
   String get lessonQr;
-  String get lessonsMore;
-  String get lessonsNext;
-  String get lessonsAllDone;
   String get lessonDoneMark;
-  String lessonMinutes(int n);
   String lessonTapIt(String what);
   String get basicsPlaceDone;
   String get basicsInspectDone;
@@ -1413,6 +1375,22 @@ abstract class AppStrings {
   String get mapPickHive;
   String get roundWidget;
   String roundWidgetDue(int n);
+  String get helperRights;
+  String get helperRightAlways;
+  String get helperRightStock;
+  String get helperRightFin;
+  String get helperRightMap;
+  String get helperRightMapHint;
+  String get helperRightDelete;
+  String invitationRights(String list);
+  String get invitationRightVisits;
+  String inviteNeedsRights(String email);
+  String get leaveApiary;
+  String get leaveApiaryTitle;
+  String leaveApiaryText(String names);
+  String leftApiary(String name);
+  String get leaveApiaryFailed;
+  String get apiaryOwnerSets;
 }
 
 /// Множина в українській: 1, 21, 31… - [one]; 2-4, 22-24… - [few]; решта - [many].

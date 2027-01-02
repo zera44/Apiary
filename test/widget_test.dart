@@ -2474,7 +2474,7 @@ void main() {
       ..register('u-petro', 'petro@gmail.com');
     final olena = SharingService(server.as('olena@gmail.com'), repo);
     await tester.runAsync(() => olena.invite('petro@gmail.com',
-        apiaryIds: [apiaryId], apiaryNames: ['Біля річки'], stockAccess: true));
+        apiaryIds: [apiaryId], apiaryNames: ['Біля річки'], rights: const HelperRights(stock: true)));
     // на телефоні Петра (тут - та сама база, інший користувач)
     SharingService.current = SharingService(server.as('petro@gmail.com'), repo);
     addTearDown(() => SharingService.current = SharingService(null, null));
@@ -2503,7 +2503,7 @@ void main() {
       ..register('u-olena', 'olena@gmail.com')
       ..register('u-petro', 'petro@gmail.com');
     final olena = SharingService(server.as('olena@gmail.com'), repo);
-    final made = (await tester.runAsync(() => olena.createLink(stockAccess: true)))!;
+    final made = (await tester.runAsync(() => olena.createLink(rights: const HelperRights(stock: true))))!;
     final token = InviteLink.tokenFrom(made.$2!)!;
     SharingService.current = SharingService(server.as('petro@gmail.com'), repo);
     addTearDown(() {
@@ -2529,7 +2529,7 @@ void main() {
     await settle(tester);
     await settle(tester);
     expect(server.members.values.single.userId, 'u-petro');
-    expect(server.members.values.single.stockAccess, isTrue);
+    expect(server.members.values.single.rights.stock, isTrue);
     expect(find.textContaining(tr.joinDone('olena@gmail.com', const [])), findsOneWidget);
     // те саме посилання вдруге - не діє для іншого (тут: уже використане
     // цією ж людиною - без помилки, але й без другого запису)

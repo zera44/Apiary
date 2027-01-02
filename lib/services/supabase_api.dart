@@ -484,7 +484,7 @@ class SupabaseApi implements SyncApi, SharingApi {
                   'from_name': inv.fromName,
                   'apiary_ids': inv.apiaryIds,
                   'apiary_names': inv.apiaryNames,
-                  'stock_access': inv.stockAccess ? 1 : 0,
+                  ...inv.rights.toRow(),
                   'created_at': inv.createdAt,
                 }))
             .timeout(timeout),
@@ -492,9 +492,15 @@ class SupabaseApi implements SyncApi, SharingApi {
   }
 
   @override
-  Future<String> createInviteLink({List<String>? apiaryIds, bool stockAccess = false}) async {
+  Future<String> createInviteLink({List<String>? apiaryIds, HelperRights rights = const HelperRights()}) async {
     try {
-      final t = await _rpc('create_invite_link', {'p_apiary_ids': apiaryIds, 'p_stock': stockAccess});
+      final t = await _rpc('create_invite_link_rights', {
+        'p_apiary_ids': apiaryIds,
+        'p_stock': rights.stock,
+        'p_fin': rights.fin,
+        'p_map': rights.map,
+        'p_delete': rights.delete,
+      });
       return t as String;
     } on SyncRejected catch (e) {
       if (e.message.contains('забагато')) throw const SharingLimitError();
@@ -545,6 +551,6 @@ class SupabaseApi implements SyncApi, SharingApi {
   Future<void> removeMember(String memberId) => _rpc('remove_member', {'p_id': memberId});
 
   @override
-  Future<void> setStockAccess(String memberId, {required bool on}) =>
-      _rpc('set_member_stock_access', {'p_id': memberId, 'p_on': on});
+  Future<void> setRights(String memberId, HelperRights r) => _rpc('set_member_rights',
+      {'p_id': memberId, 'p_stock': r.stock, 'p_fin': r.fin, 'p_map': r.map, 'p_delete': r.delete});
 }

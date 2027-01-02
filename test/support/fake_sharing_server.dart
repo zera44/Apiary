@@ -33,11 +33,11 @@ class FakeLink {
   final String ownerId;
   final String ownerEmail;
   final List<String>? apiaryIds;
-  final bool stockAccess;
+  final HelperRights rights;
   String? usedBy;
   bool revoked = false;
   bool expired = false;
-  FakeLink(this.ownerId, this.ownerEmail, this.apiaryIds, this.stockAccess);
+  FakeLink(this.ownerId, this.ownerEmail, this.apiaryIds, this.rights);
 }
 
 class _Client implements SharingApi {
@@ -55,13 +55,13 @@ class _Client implements SharingApi {
   }
 
   @override
-  Future<String> createInviteLink({List<String>? apiaryIds, bool stockAccess = false}) async {
+  Future<String> createInviteLink({List<String>? apiaryIds, HelperRights rights = const HelperRights()}) async {
     s._net();
     if (s.links.values.where((l) => l.ownerId == myUserId && l.usedBy == null && !l.revoked).length >= 20) {
       throw const SharingLimitError();
     }
     final t = (s.links.length + 1).toRadixString(16).padLeft(64, '0');
-    s.links[t] = FakeLink(myUserId, myEmail, apiaryIds, stockAccess);
+    s.links[t] = FakeLink(myUserId, myEmail, apiaryIds, rights);
     return t;
   }
 
@@ -85,7 +85,7 @@ class _Client implements SharingApi {
         apiaryId: a,
         userId: myUserId,
         email: myEmail,
-        stockAccess: l.stockAccess,
+        rights: l.rights,
         createdAt: Repository.now(),
       );
     }
@@ -127,7 +127,7 @@ class _Client implements SharingApi {
         apiaryId: a,
         userId: myUserId,
         email: myEmail,
-        stockAccess: inv.stockAccess,
+        rights: inv.rights,
         createdAt: Repository.now(),
       );
     }
@@ -151,15 +151,15 @@ class _Client implements SharingApi {
   Future<void> removeMember(String memberId) async {
     s._net();
     final m = s.members[memberId];
-    if (m == null || m.ownerId != myUserId) throw StateError('чужий помічник');
+    if (m == null || (m.ownerId != myUserId && m.userId != myUserId)) throw StateError('чужий помічник');
     s.members.remove(memberId);
   }
 
   @override
-  Future<void> setStockAccess(String memberId, {required bool on}) async {
+  Future<void> setRights(String memberId, HelperRights rights) async {
     s._net();
     final m = s.members[memberId];
     if (m == null || m.ownerId != myUserId) throw StateError('чужий помічник');
-    s.members[memberId] = m.withStockAccess(on);
+    s.members[memberId] = m.withRights(rights);
   }
 }

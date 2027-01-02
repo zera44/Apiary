@@ -300,8 +300,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get accessOne => 'Only to this apiary';
   @override
-  String get accessStock => 'Also stock and finances';
-  @override
   String get chooseApiary => 'Choose an apiary';
   @override
   String get sendInvite => 'Send invitation';
@@ -318,9 +316,6 @@ class AppStringsEn extends AppStrings {
   @override
   String inviteAlready(String email) => '$email already has this access';
   @override
-  String inviteNeedsStock(String email) =>
-      '$email already has access to the apiaries - turn on stock and finances in the helpers list below';
-  @override
   String inviteAlreadyPending(String email) => 'An invitation for $email has already been sent and is waiting for a reply';
   @override
   String inviteFailed(String details) => 'Could not send the invitation: $details';
@@ -331,8 +326,6 @@ class AppStringsEn extends AppStrings {
   String get helpersNone => 'No helpers yet';
   @override
   String get helperAllApiaries => 'all apiaries';
-  @override
-  String get helperWithStock => 'stock and finances';
   @override
   String get revokeAccess => 'Revoke access';
   @override
@@ -352,8 +345,6 @@ class AppStringsEn extends AppStrings {
   String invitationApiaries(String names) => 'Apiaries: $names';
   @override
   String get invitationAllApiaries => 'All apiaries';
-  @override
-  String get invitationWithStock => 'together with stock and finances';
   @override
   String get accept => 'Accept';
   @override
@@ -855,8 +846,6 @@ class AppStringsEn extends AppStrings {
 
   // ---- Перші підказки ----
   @override
-  String get editing => 'Editing';
-  @override
   String get stockIn => 'Arrival';
   @override
   String get stocktake => 'Stocktaking';
@@ -1092,10 +1081,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get answerNo => 'No';
   @override
-  String get mapTapPlusA => 'Tap ';
-  @override
-  String get mapTapPlusB => ' and pick what to place.';
-  @override
   String get mapNoHivesA => 'The apiary is empty. Tap ';
   @override
   String get editingQuoted => '"Edit"';
@@ -1129,12 +1114,6 @@ class AppStringsEn extends AppStrings {
   String mapGroupN(int n) => 'Group ($n)';
   @override
   String get mapChooseHive => 'Tap a hive to move or remove it';
-  @override
-  String get mapTemplatesCreatedA => 'I have already prepared two templates - ';
-  @override
-  String get and => ' and ';
-  @override
-  String get mapTemplatesCreatedB => '. Choose ';
   @override
   String get mapChooseTemplate => 'Choose a template';
   @override
@@ -1198,9 +1177,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get scanHive => 'Scan a hive';
   @override
-  String qrNotBoundHowTo(String why, String code) =>
-      '$why\n\nCode: $code\n\nTo link it: menu ☰ → "QR code".';
-  @override
   String get qrHiveHasCode => 'The hive already has a code';
   @override
   String get qrReplaceAsk => 'Replace this hive\'s current QR code with the scanned one?';
@@ -1212,8 +1188,6 @@ class AppStringsEn extends AppStrings {
   String get back => 'Back';
   @override
   String get mapFinishAdding => 'Finish adding';
-  @override
-  String get mapAddObject => 'Add an object';
   @override
   String get properties => 'Properties';
   @override
@@ -1328,8 +1302,6 @@ class AppStringsEn extends AppStrings {
   @override
   String finOperationsOf(String title) => 'Operations · $title';
   @override
-  String get finAllOperations => 'All operations';
-  @override
   String get expenses => 'Expenses';
   @override
   String get income => 'Income';
@@ -1343,12 +1315,6 @@ class AppStringsEn extends AppStrings {
   String get finNothingInPeriod => 'Nothing in this period';
   @override
   String get finStats => 'Statistics';
-  @override
-  String get finProfit => 'Profit';
-  @override
-  String get finLossOne => 'Loss';
-  @override
-  String finShareOfIncome(int percent) => '$percent% of income';
   @override
   String get finHome => 'Home';
   @override
@@ -1432,12 +1398,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get finOtherCat => 'Other';
   @override
-  String get finMean => 'Average';
-  @override
-  String get finMedian => 'Median';
-  @override
-  String get finNormalLimits => 'Typical range';
-  @override
   String get finVerdictHigh => 'This is better than usual.';
   @override
   String get finVerdictLow => 'This is worse than usual.';
@@ -1447,9 +1407,6 @@ class AppStringsEn extends AppStrings {
   String get finVerdictMoreExp => 'This is more than usual.';
   @override
   String get finVerdictLessExp => 'This is less than usual.';
-  @override
-  String get finTypicalHelp =>
-      'This is the range where your monthly result usually falls, based on the last 12 months (average ±2σ). Going outside it means an unusually good or bad month.';
   @override
   String get finBackToResult => 'Back';
   @override
@@ -1470,21 +1427,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get finAdjustInStatsNote => 'Counted in statistics';
   @override
-  String get finOutOfLimits => 'Outside the normal range';
-  @override
-  String get finMonthDot => 'Month';
-  @override
   String get finTapTwoPoints => 'Tap two points to compare months.';
   @override
-  String get finAllInRange => 'All months are within the normal range.';
-  @override
   String get finCategoryByYear => 'year to date';
-  @override
-  String get finTransfersBetween => 'Transfers between accounts';
-  @override
-  String get finTransfersNote => 'Not counted as expense or income, so money is not counted twice.';
-  @override
-  String get finNewOperation => 'New operation';
   @override
   String get finNoOperations => 'No operations';
   @override
@@ -1754,10 +1699,6 @@ class AppStringsEn extends AppStrings {
   String get leave => 'Leave';
   @override
   String get stay => 'Stay';
-  @override
-  String get newExpense => 'New expense';
-  @override
-  String get newIncome => 'New income';
   @override
   String get add => 'Add';
   @override
@@ -2613,8 +2554,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get modulesVoiceDesc => 'Speak instead of typing, works offline.';
   @override
-  String get modulesDownloadBtn => 'Download';
-  @override
   String get modulesDownloaded => 'Downloaded';
   @override
   String get mbShort => 'MB';
@@ -2623,8 +2562,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get modulesCancelBtn => 'Cancel';
   @override
-  String get modulesDownloadFailed => 'Could not download. Check your internet and try again.';
-  @override
   String modulesAddedTitle(String a) => 'Module “$a” added';
   @override
   String get modulesAddedText => 'Want a quick tour of how to use it? The lesson runs in a sandbox - your data won\'t change.';
@@ -2632,8 +2569,6 @@ class AppStringsEn extends AppStrings {
   String modulesRemoveTitle(String a) => 'Remove “$a”?';
   @override
   String get modulesRemoveText => 'The section disappears from the menu and its lesson from “Lessons”. Your records stay: add it again and everything is back.';
-  @override
-  String modulesDownloading(String a, String b) => 'Downloading: $a of $b MB';
   @override
   String get fillLessonIntroA => 'An inspection takes 30 seconds. In «Queen», ';
   @override
@@ -2683,10 +2618,6 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   String get lessonStatsCategory => 'Medicine';
-  @override
-  String get openLesson => 'Start';
-  @override
-  String get tutorialAddModule => 'Add a module';
   @override
   String assistantModuleOffer(String a) => 'There is a module “$a” for this. Want to add it? Open Settings → Modules.';
 
@@ -2754,20 +2685,12 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonQr => 'QR labels';
 
-  @override
-  String get lessonsMore => 'More lessons';
 
-  @override
-  String get lessonsNext => 'Next:';
 
-  @override
-  String get lessonsAllDone => 'You have done all the main lessons. Well done!';
 
   @override
   String get lessonDoneMark => 'Completed';
 
-  @override
-  String lessonMinutes(int n) => n == 1 ? '1 minute' : '$n minutes';
 
   @override
   String lessonTapIt(String what) => 'Tap "$what".';
@@ -3046,4 +2969,52 @@ class AppStringsEn extends AppStrings {
 
   @override
   String roundWidgetDue(int n) => 'Due for inspection: $n';
+
+  @override
+  String get helperRights => 'What they may do';
+
+  @override
+  String get helperRightAlways => 'Inspecting hives and writing notes - always.';
+
+  @override
+  String get helperRightStock => 'Stock';
+
+  @override
+  String get helperRightFin => 'Finances';
+
+  @override
+  String get helperRightMap => 'Change the map';
+
+  @override
+  String get helperRightMapHint => 'place and move hives';
+
+  @override
+  String get helperRightDelete => 'Delete hives';
+
+  @override
+  String invitationRights(String list) => 'Allowed: $list';
+
+  @override
+  String get invitationRightVisits => 'inspections';
+
+  @override
+  String inviteNeedsRights(String email) => '$email already has access. Change what they may do below, in the list of helpers.';
+
+  @override
+  String get leaveApiary => 'Leave the apiary';
+
+  @override
+  String get leaveApiaryTitle => 'Leave the apiary?';
+
+  @override
+  String leaveApiaryText(String names) => 'These will no longer be on this phone: $names. The owner keeps everything.';
+
+  @override
+  String leftApiary(String name) => '“$name” is no longer here';
+
+  @override
+  String get leaveApiaryFailed => 'Could not leave. Check the internet and try again.';
+
+  @override
+  String get apiaryOwnerSets => 'How often to go round this apiary is up to its owner.';
 }

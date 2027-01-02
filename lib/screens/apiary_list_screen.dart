@@ -18,6 +18,7 @@ import 'tutorial_screen.dart';
 import '../ui/part_bar.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../data/sharing.dart';
 import '../l10n/l10n.dart';
 import '../logic/merge_layout.dart';
 import '../ui/common.dart';
@@ -287,6 +288,44 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
 
   /// Видалення пасіки — з підтвердженням (зникає вся карта з вуликами й
   /// записами), після «Видалити» — одразу й остаточно.
+  /// Я тут помічник: вийти з пасіки, а не видалити її у власника.
+  Future<void> _leave(Apiary a) async {
+    final repo = widget.repo;
+    final all = (await repo.myAccess(a.ownerId!, a.id)).any((m) => m['apiary_id'] == null);
+    final gone = [for (final x in apiaries ?? const <Apiary>[]) if (x.id == a.id || (all && x.ownerId == a.ownerId)) x];
+    if (!mounted) return;
+    final ok = await showConfirm(context,
+        title: tr.leaveApiaryTitle,
+        text: tr.leaveApiaryText([for (final x in gone) '«${x.name}»'].join(', ')),
+        confirmText: tr.leaveApiary);
+    if (!ok || !mounted) return;
+    var left = SharingService.current.available;
+    try {
+      if (left) await SharingService.current.leave(a);
+    } catch (e) {
+      debugPrint('Вийти з пасіки: $e');
+      left = false;
+    }
+    if (!mounted) return;
+    if (left) {
+      await _reload();
+      if (!mounted) return;
+    }
+    _afterGone(left ? tr.leftApiary(a.name) : tr.leaveApiaryFailed, gone: left);
+  }
+
+  /// Пасіки більше немає: повідомлення, а якщо під списком лежала її карта - у корінь.
+  void _afterGone(String text, {required bool gone}) {
+    final nav = Navigator.of(context);
+    if (gone && !widget.root && !_inLesson && HomeScreen.live) {
+      unawaited(HomeScreen.sync());
+      nav.popUntil((r) => r.isFirst);
+    }
+    ScaffoldMessenger.of(nav.context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: SnackText(text, kind: gone ? SnackKind.info : SnackKind.error)));
+  }
+
   Future<void> _delete(Apiary a) async {
     final ok = await showConfirm(context,
         title: tr.deleteApiaryTitle, text: tr.deleteApiaryText(a.name));
@@ -303,17 +342,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
     _hiding.remove(a.id);
     if (!mounted) return;
     await _reload();
-    if (mounted) {
-      final nav = Navigator.of(context);
-      // єдину пасіку видалено: під цим списком лежала її карта - вертаємось у корінь
-      if (!widget.root && !_inLesson && HomeScreen.live) {
-        unawaited(HomeScreen.sync());
-        nav.popUntil((r) => r.isFirst);
-      }
-      ScaffoldMessenger.of(nav.context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: SnackText(tr.apiaryDeleted(a.name))));
-    }
+    if (mounted) _afterGone(tr.apiaryDeleted(a.name), gone: true);
   }
 
 
@@ -468,11 +497,14 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
         cells: _cells[a.id] ?? const <SceneCell>[],
         tooltip: tr.open,
         onTap: () => _open(a),
-        onLongPress: () => _rename(a),
-        onRename: () => _rename(a),
-        onDelete: () => _delete(a),
+        // чужа пасіка (я - помічник): назву, обхід і саму пасіку міняє власник
+        onLongPress: a.isMine ? () => _rename(a) : null,
+        onRename: a.isMine ? () => _rename(a) : null,
+        onDelete: () => a.isMine ? _delete(a) : _leave(a),
+        deleteLabel: a.isMine ? null : tr.leaveApiary,
         more: [
-          ((id: 'round', icon: TablerIcons.calendar_event, label: tr.apiaryActRound, danger: false), () async {
+          if (a.isMine)
+            ((id: 'round', icon: TablerIcons.calendar_event, label: tr.apiaryActRound, danger: false), () async {
             await editApiarySettings(context, widget.repo, a);
           }),
           ((id: 'report', icon: TablerIcons.table, label: tr.apiaryReportExcel, danger: false), () {

@@ -62,7 +62,7 @@ end
 $$;
 
 -- Вулики на чужій карті: поставити, пересунути, перейменувати чи змінити вигляд - з дозволом на карту, прибрати
--- (видалити, в архів) - з дозволом на видалення. Огляди, нотатки й наліпки - інші таблиці, їх це не стосується.
+-- (видалити, в архів) вулик із записами - з дозволом на видалення. Огляди, нотатки й наліпки - інші таблиці, їх це не стосується.
 create or replace function public.trg_helper_rights() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -85,7 +85,13 @@ begin
     return new;
   end if;
   if (new.deleted = 1 and old.deleted = 0) or (new.archived = 1 and old.archived = 0) then
-    if not public.helper_right(new.owner_id, new.apiary_id, 'delete') then
+    -- вулик без жодного запису (щойно поставили не там) прибирає й той, кому можна змінювати карту
+    if not public.helper_right(new.owner_id, new.apiary_id, 'delete') and not (
+        public.helper_right(new.owner_id, new.apiary_id, 'map')
+        and not exists (select 1 from public.parameter_records r
+                        where r.deleted = 0 and (r.element_id = old.id or r.group_id = old.group_id))
+        and not exists (select 1 from public.hive_notes h
+                        where h.deleted = 0 and (h.element_id = old.id or h.group_id = old.group_id))) then
       raise exception 'власник не дозволив видаляти вулики' using errcode = '42501';
     end if;
   end if;

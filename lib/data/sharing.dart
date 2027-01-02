@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import 'models.dart';
 import 'repository.dart';
 
 /// Стан запрошення.
@@ -12,9 +13,54 @@ abstract final class InviteStatus {
   static const revoked = 'revoked';
 }
 
+/// Що помічнику можна. Огляди й нотатки - завжди; решту вирішує власник.
+class HelperRights {
+  final bool stock, fin;
+
+  /// Ставити, пересувати, перейменовувати вулики.
+  final bool map;
+
+  /// Прибирати вулики (лише разом із [map]).
+  final bool delete;
+  const HelperRights({this.stock = false, this.fin = false, this.map = false, bool delete = false}) : delete = delete && map;
+
+  /// Своя пасіка.
+  static const all = HelperRights(stock: true, fin: true, map: true, delete: true);
+
+  /// Немає стовпців (сервер чи запис старіший за ці права) - як було досі: фінанси разом зі складом, карта й видалення - так.
+  factory HelperRights.fromRow(Map<String, Object?> r) => HelperRights(
+        stock: r['stock_access'] == 1,
+        fin: (r['fin_access'] ?? r['stock_access']) == 1,
+        map: (r['map_access'] ?? 1) == 1,
+        delete: (r['delete_access'] ?? 1) == 1,
+      );
+
+  Map<String, Object?> toRow() => {
+        'stock_access': stock ? 1 : 0,
+        'fin_access': fin ? 1 : 0,
+        'map_access': map ? 1 : 0,
+        'delete_access': delete ? 1 : 0,
+      };
+
+  HelperRights copyWith({bool? stock, bool? fin, bool? map, bool? delete}) => HelperRights(
+      stock: stock ?? this.stock, fin: fin ?? this.fin, map: map ?? this.map, delete: delete ?? this.delete);
+
+  /// Разом із [o] (кілька записів про доступ до одного власника).
+  HelperRights or(HelperRights o) => HelperRights(
+      stock: stock || o.stock, fin: fin || o.fin, map: map || o.map, delete: delete || o.delete);
+
+  /// Дає все, що є в [o].
+  bool covers(HelperRights o) => or(o) == this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is HelperRights && other.stock == stock && other.fin == fin && other.map == map && other.delete == delete;
+  @override
+  int get hashCode => Object.hash(stock, fin, map, delete);
+}
+
 /// Запрошення помічника: від кого, кому (пошта Google), на які пасіки
-/// ([apiaryIds] null - усі, зокрема майбутні) і чи разом зі складом і
-/// фінансами.
+/// ([apiaryIds] null - усі, зокрема майбутні) і що йому там можна.
 class Invitation {
   final String id;
   final String fromUserId;
@@ -25,7 +71,7 @@ class Invitation {
 
   /// Назви пасік (щоб помічник бачив, куди його кличуть, ще до доступу).
   final List<String> apiaryNames;
-  final bool stockAccess;
+  final HelperRights rights;
   final String status;
   final double createdAt;
 
@@ -37,7 +83,7 @@ class Invitation {
     required this.toEmail,
     this.apiaryIds,
     this.apiaryNames = const [],
-    this.stockAccess = false,
+    this.rights = const HelperRights(),
     this.status = InviteStatus.pending,
     required this.createdAt,
   });
@@ -53,7 +99,7 @@ class Invitation {
         toEmail: toEmail,
         apiaryIds: apiaryIds,
         apiaryNames: apiaryNames,
-        stockAccess: stockAccess,
+        rights: rights,
         status: s,
         createdAt: createdAt,
       );
@@ -66,7 +112,7 @@ class Invitation {
         'to_email': toEmail,
         'apiary_ids': apiaryIds == null ? null : jsonEncode(apiaryIds),
         'apiary_names': jsonEncode(apiaryNames),
-        'stock_access': stockAccess ? 1 : 0,
+        ...rights.toRow(),
         'status': status,
         'created_at': createdAt,
       };
@@ -79,14 +125,14 @@ class Invitation {
         toEmail: r['to_email']! as String,
         apiaryIds: r['apiary_ids'] == null ? null : _strings(r['apiary_ids'] as String),
         apiaryNames: _strings(r['apiary_names'] as String?),
-        stockAccess: r['stock_access'] == 1,
+        rights: HelperRights.fromRow(r),
         status: (r['status'] as String?) ?? InviteStatus.pending,
         createdAt: ((r['created_at'] as num?) ?? 0).toDouble(),
       );
 }
 
 /// Помічник власника: бачить пасіку [apiaryId] (null - усі пасіки
-/// власника, зокрема майбутні); [stockAccess] - ще й склад і фінанси.
+/// власника, зокрема майбутні); [rights] - що йому можна.
 class Member {
   final String id;
   final String ownerId;
@@ -94,7 +140,7 @@ class Member {
   final String userId;
   final String email;
   final String role;
-  final bool stockAccess;
+  final HelperRights rights;
   final double createdAt;
 
   const Member({
@@ -104,18 +150,18 @@ class Member {
     required this.userId,
     required this.email,
     this.role = 'helper',
-    this.stockAccess = false,
+    this.rights = const HelperRights(),
     required this.createdAt,
   });
 
-  Member withStockAccess(bool on) => Member(
+  Member withRights(HelperRights r) => Member(
         id: id,
         ownerId: ownerId,
         apiaryId: apiaryId,
         userId: userId,
         email: email,
         role: role,
-        stockAccess: on,
+        rights: r,
         createdAt: createdAt,
       );
 
@@ -127,7 +173,7 @@ class Member {
         'user_id': userId,
         'email': email,
         'role': role,
-        'stock_access': stockAccess ? 1 : 0,
+        ...rights.toRow(),
         'created_at': createdAt,
       };
 
@@ -138,7 +184,7 @@ class Member {
         userId: (r['user_id'] as String?) ?? '',
         email: r['email']! as String,
         role: (r['role'] as String?) ?? 'helper',
-        stockAccess: r['stock_access'] == 1,
+        rights: HelperRights.fromRow(r),
         createdAt: ((r['created_at'] as num?) ?? 0).toDouble(),
       );
 }
@@ -201,6 +247,18 @@ extension RepositorySharing on Repository {
             conflictAlgorithm: ConflictAlgorithm.replace);
       }
     });
+  }
+
+  /// Записи про мій доступ до пасік власника [ownerId] (я - помічник): до всіх або до [apiaryId].
+  Future<List<Map<String, Object?>>> myAccess(String ownerId, String apiaryId) => db.query('apiary_members',
+      where: 'deleted = 0 AND owner_id = ? AND (apiary_id IS NULL OR apiary_id = ?)', whereArgs: [ownerId, apiaryId]);
+
+  /// Що мені можна на пасіці [a]: на своїй - усе, на чужій - що дозволив власник.
+  Future<HelperRights> rightsOn(Apiary? a) async {
+    if (a == null || a.isMine) return HelperRights.all;
+    final rows = await myAccess(a.ownerId!, a.id);
+    if (rows.isEmpty) return const HelperRights();
+    return rows.map(HelperRights.fromRow).reduce((x, y) => x.or(y));
   }
 
   /// Мої помічники (копія з сервера).

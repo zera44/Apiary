@@ -579,7 +579,7 @@ class AppDatabase {
   static Future<void> _ensureSharingSchema(Database db) async {
     // учасники: помічник [user_id]/[email] бачить пасіку [apiary_id]
     // власника [owner_id] (apiary_id NULL - усі пасіки власника, зокрема
-    // майбутні); stock_access - ще й склад і фінанси
+    // майбутні); stock_access - склад, решта прав - нижче
     await db.execute('''
       CREATE TABLE IF NOT EXISTS apiary_members (
         id TEXT PRIMARY KEY,
@@ -612,6 +612,12 @@ class AppDatabase {
         updated_at REAL NOT NULL,
         synced INTEGER NOT NULL DEFAULT 0
       )''');
+    // права помічника; NULL - запис зі старішого сервера (див. HelperRights.fromRow)
+    for (final t in const ['apiary_members', 'invitations']) {
+      for (final c in const ['fin_access', 'map_access', 'delete_access']) {
+        await _ensureColumn(db, t, c, 'INTEGER');
+      }
+    }
     await db.execute('''
       CREATE TABLE IF NOT EXISTS param_groups (
         id TEXT PRIMARY KEY,

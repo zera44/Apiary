@@ -43,7 +43,12 @@ select public.set_member_rights(id, false, false, true, false) from public.apiar
 select tests.login('00000000-0000-0000-0000-00000000000b', 'petro@gmail.com');
 update public.elements set x = 7, updated_at = 5 where id = 'r-h2';
 select tests.ok((select x from public.elements where id = 'r-h2') = 7, 'пересунув');
+insert into public.hive_notes (id, element_id, text, note_date, created_at, updated_at) values ('r-n2', 'r-h2', 'сім вуличок', 1, 1, 1);
 select tests.fails($q$update public.elements set deleted = 1, updated_at = 6 where id = 'r-h2'$q$);
+-- поставив не там - прибирає: записів про цей вулик ще немає
+insert into public.elements (id, apiary_id, x, y, type, updated_at) values ('r-h4', 'r-1', 4, 0, 'hive', 6);
+update public.elements set deleted = 1, updated_at = 7 where id = 'r-h4';
+select tests.ok((select deleted from public.elements where id = 'r-h4') = 1, 'свій порожній прибрав');
 
 -- старий перемикач: склад і фінанси разом; старе запрошення - карта й видалення дозволені
 select tests.login('00000000-0000-0000-0000-00000000000a', 'olena@gmail.com');

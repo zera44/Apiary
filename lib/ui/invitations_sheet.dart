@@ -109,8 +109,15 @@ class _InvitationsSheetState extends State<_InvitationsSheet> {
             style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
         Text(where, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-        if (i.stockAccess)
-          Text(tr.invitationWithStock, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+        Text(
+            tr.invitationRights([
+              tr.invitationRightVisits,
+              if (i.rights.stock) tr.helperRightStock.toLowerCase(),
+              if (i.rights.fin) tr.helperRightFin.toLowerCase(),
+              if (i.rights.map) tr.helperRightMap.toLowerCase(),
+              if (i.rights.delete) tr.helperRightDelete.toLowerCase(),
+            ].join(', ')),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(

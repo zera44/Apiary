@@ -30,9 +30,8 @@ class FakeSyncServer {
   int upserts = 0;
 
   static const _apiaryTables = {'element_parameters', 'parameter_records', 'qr_codes', 'hive_notes'};
-  static const _stock = {
-    'stock_items', 'stock_moves', 'fin_categories', 'fin_ops', 'fin_lines', 'fin_accounts', 'fin_transfers',
-  };
+  static const _stock = {'stock_items', 'stock_moves'};
+  static const _fin = {'fin_categories', 'fin_ops', 'fin_lines', 'fin_accounts', 'fin_transfers'};
   static const _frozen = {
     'stock_moves': ['item_id', 'kind', 'amount', 'quantity_after', 'created_at', 'ref_id'],
     'parameter_records': ['group_id', 'element_id', 'value', 'created_at'],
@@ -43,7 +42,7 @@ class FakeSyncServer {
   SyncApi as(String uid) => _Client(this, uid);
 
   /// Помічник [user] у власника [owner] (пасіка [apiary] або всі).
-  String addMember(String owner, String user, {String? apiary, bool stock = false}) {
+  String addMember(String owner, String user, {String? apiary, bool stock = false, bool? fin, bool map = true, bool delete = true}) {
     final id = 'm-${_seq + 1}';
     _stamp('apiary_members', {
       'id': id,
@@ -53,6 +52,9 @@ class FakeSyncServer {
       'email': '$user@gmail.com',
       'role': 'helper',
       'stock_access': stock ? 1 : 0,
+      'fin_access': (fin ?? stock) ? 1 : 0,
+      'map_access': map ? 1 : 0,
+      'delete_access': delete ? 1 : 0,
       'created_at': 1.0,
       'deleted': 0,
       'updated_at': 1.0,
@@ -78,6 +80,9 @@ class FakeSyncServer {
   bool _stockOk(String uid, String owner) =>
       owner == uid || _members(uid).any((m) => m['owner_id'] == owner && m['stock_access'] == 1);
 
+  bool _finOk(String uid, String owner) =>
+      owner == uid || _members(uid).any((m) => m['owner_id'] == owner && m['fin_access'] == 1);
+
   String? _apiaryOwner(String? apiary) => apiary == null ? null : t('apiaries')[apiary]?['owner_id'] as String?;
 
   bool canRead(String uid, String table, Map<String, Object?> r) {
@@ -91,6 +96,7 @@ class FakeSyncServer {
       return a != null && _isMember(uid, owner, a);
     }
     if (_stock.contains(table)) return _stockOk(uid, owner);
+    if (_fin.contains(table)) return _finOk(uid, owner);
     return _isMember(uid, owner);
   }
 

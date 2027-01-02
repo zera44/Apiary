@@ -9,6 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../data/models.dart';
 import '../data/notes.dart';
 import '../data/repository.dart';
+import '../data/sharing.dart';
 import '../data/visit_save.dart';
 import '../l10n/l10n.dart';
 import '../logic/cell_value.dart' show parseCellKey;
@@ -744,8 +745,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (!repo.db.isOpen) return; // урок: пісочницю вже закрили
     final els = await repo.listElements(widget.apiary.id);
     final overdue = await _loadOverdue();
+    final rights = await repo.rightsOn(_here);
     if (!mounted) return;
     setState(() {
+      _rights = rights;
       elements = els;
       _overdue = overdue;
       _blocked = false;
@@ -760,11 +763,18 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   List<VisitTarget> _visitHere = const [];
   int? _apiaryPeriod;
 
+  /// Пасіка з бази: чия вона й періодичність.
+  Apiary? _here;
+
+  /// Що мені тут можна: своя пасіка - усе, чужа - що дозволив власник.
+  HelperRights _rights = HelperRights.all;
+
   Future<Set<String>> _loadOverdue() async {
     final now = DateTime.now();
     final all = await repo.visitTargets();
     _visitHere = [for (final t in all) if (t.apiaryId == widget.apiary.id) t];
-    _apiaryPeriod = (await repo.getApiary(widget.apiary.id))?.visitPeriod;
+    _here = await repo.getApiary(widget.apiary.id);
+    _apiaryPeriod = _here?.visitPeriod;
     return {
       for (final t in all)
         if (dueReminder(t, now: now) != null) t.key
@@ -855,7 +865,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   /// його можна тягнути тим самим дотиком (без «Редагувати» й вибору шаблону).
   bool _onLongPress(GridPress p) {
     // урок: довгий дотик вивів би з кроку й заблокував завісу
-    if (widget.tutorial || _busy || _elementAt(p.cell) == null) return false;
+    if (widget.tutorial || _busy || !_rights.map || _elementAt(p.cell) == null) return false;
     if (!selectMode) _enterEdit();
     return _onPressDown(p);
   }
@@ -2694,6 +2704,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   Future<void> _editRound({int? draft}) async {
     final cur = await repo.getApiary(widget.apiary.id) ?? widget.apiary;
     if (!mounted) return;
+    if (!cur.isMine) {
+      _showWarning(tr.apiaryOwnerSets, duration: const Duration(seconds: 3));
+      return;
+    }
     final changed = await editApiarySettings(context, repo, cur, lesson: widget.tutorial, draft: draft);
     if (!changed || !mounted) return;
     final fresh = await repo.getApiary(widget.apiary.id);
@@ -2853,7 +2867,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 ),
               ),
             // «Змінити» - унизу ліворуч (в уроці над ним стоїть картка пасічника)
-            if (!_bindPick && !selectMode)
+            if (!_bindPick && !selectMode && _rights.map)
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOut,
@@ -2917,12 +2931,16 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                       // подвійний тап не відкриває два вікна
                       // (у кроці уроку «Оглянути» решта кнопок панелі вимкнена)
                       // назву, значок і колір можна змінити й у робочому режимі
-                      editable: selectMode || !_guided,
+                      editable: (selectMode || !_guided) && _rights.map,
                       inspect: !selectMode,
                       onRename: _panelLocked ? () {} : () => _panelGuard(_panelRename),
                       onIcon: _panelLocked ? () {} : () => _panelGuard(_panelIcon),
                       onColor: _panelLocked ? () {} : () => _panelGuard(_panelColor),
-                      onAppearance: _panelLocked ? () {} : () => _panelGuard(_panelAppearance),
+                      onAppearance: !_rights.map
+                          ? null
+                          : _panelLocked
+                              ? () {}
+                              : () => _panelGuard(_panelAppearance),
                       // урок із «Навчання»: «Параметри» - лише на своєму кроці
                       onEditParams: _lessonInspect
                           ? () {}
@@ -3018,13 +3036,15 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   size: bs,
                   tooltip: tr.rotate,
                   onPressed: _onRotate),
-              const SizedBox(width: 6),
-              CircleIconButton(
-                  icon: 'trash',
-                  bg: AppColors.danger,
-                  size: bs,
-                  tooltip: tr.delete,
-                  onPressed: _onDelete),
+              if (_rights.delete) ...[
+                const SizedBox(width: 6),
+                CircleIconButton(
+                    icon: 'trash',
+                    bg: AppColors.danger,
+                    size: bs,
+                    tooltip: tr.delete,
+                    onPressed: _onDelete),
+              ],
             ]),
           );
         },

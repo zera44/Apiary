@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'repository.dart';
+import 'sharing.dart';
 
 /// Дії з базою, потрібні синхронізації (етап 5).
 extension RepositorySync on Repository {
@@ -157,22 +158,34 @@ extension RepositorySync on Repository {
     for (final a in await db.query('apiaries', columns: ['id', 'owner_id'], where: 'owner_id IS NOT NULL')) {
       if (!covers(a['owner_id']! as String, a['id']! as String)) await evictApiary(a['id']! as String);
     }
-    // склад і фінанси - лише з дозволом
-    const stockTables = ['stock_moves', 'stock_items', 'fin_lines', 'fin_ops', 'fin_categories', 'fin_accounts', 'fin_transfers'];
-    final stockOwners = {for (final m in mine) if (m['stock_access'] == 1) m['owner_id']};
+    // склад і фінанси - лише з дозволом, кожне зі своїм
+    const stockTables = ['stock_moves', 'stock_items'];
+    const finTables = ['fin_lines', 'fin_ops', 'fin_categories', 'fin_accounts', 'fin_transfers'];
+    final stockOwners = {for (final m in mine) if (HelperRights.fromRow(m).stock) m['owner_id']};
+    final finOwners = {for (final m in mine) if (HelperRights.fromRow(m).fin) m['owner_id']};
     var dropped = 0;
     await db.transaction((txn) async {
-      for (final t in stockTables) {
+      for (final t in [...stockTables, ...finTables]) {
+        final allowed = finTables.contains(t) ? finOwners : stockOwners;
         final owners = [
           for (final r in await txn.rawQuery('SELECT DISTINCT owner_id FROM $t WHERE owner_id IS NOT NULL'))
             r['owner_id'],
         ];
         for (final o in owners) {
-          if (!stockOwners.contains(o)) dropped += await txn.delete(t, where: 'owner_id = ?', whereArgs: [o]);
+          if (!allowed.contains(o)) dropped += await txn.delete(t, where: 'owner_id = ?', whereArgs: [o]);
         }
       }
     });
     if (dropped > 0) stockChanges.value++;
-    return [for (final m in mine) '${m['id']}:${m['stock_access']}'].join(',');
+    return [
+      for (final m in mine)
+        // карта й видалення нових рядків не додають - лише склад і фінанси
+        for (final part in [
+          '${m['id']}',
+          if (HelperRights.fromRow(m).stock) '${m['id']}:stock',
+          if (HelperRights.fromRow(m).fin) '${m['id']}:fin',
+        ])
+          part,
+    ].join(',');
   }
 }

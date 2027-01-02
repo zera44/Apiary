@@ -37,7 +37,7 @@ class _HelpersScreenState extends State<HelpersScreen> {
   SharingService get _sharing => SharingService.current;
   final _email = TextEditingController();
   bool _all = true;
-  bool _stock = false;
+  HelperRights _rights = const HelperRights(stock: true);
   String? _apiary;
   List<Apiary> _apiaries = const [];
   List<Member> _members = const [];
@@ -92,14 +92,14 @@ class _HelpersScreenState extends State<HelpersScreen> {
       email,
       apiaryIds: one ? [_apiary!] : null,
       apiaryNames: one ? [_apiaryName(_apiary)] : const [],
-      stockAccess: _stock,
+      rights: _rights,
     );
     final e = normalizeEmail(email);
     final text = switch (outcome) {
       InviteOutcome.sent => tr.inviteSent(e),
       InviteOutcome.noSuchUser => tr.inviteNoSuchUser(e),
       InviteOutcome.alreadyHasAccess => tr.inviteAlready(e),
-      InviteOutcome.needsStockSwitch => tr.inviteNeedsStock(e),
+      InviteOutcome.needsRights => tr.inviteNeedsRights(e),
       InviteOutcome.alreadyInvited => tr.inviteAlreadyPending(e),
       InviteOutcome.self => tr.inviteSelf,
       InviteOutcome.invalidEmail => tr.inviteInvalidEmail,
@@ -126,7 +126,7 @@ class _HelpersScreenState extends State<HelpersScreen> {
     });
     final one = !_all && _apiary != null;
     final (outcome, url, details) =
-        await _sharing.createLink(apiaryIds: one ? [_apiary!] : null, stockAccess: _stock);
+        await _sharing.createLink(apiaryIds: one ? [_apiary!] : null, rights: _rights);
     if (!mounted) return;
     if (outcome != LinkOutcome.created || url == null) {
       setState(() {
@@ -232,12 +232,9 @@ class _HelpersScreenState extends State<HelpersScreen> {
                         onChanged: on ? (v) => setState(() => _apiary = v) : null,
                       ),
                     ],
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(tr.accessStock, style: TextStyle(color: AppColors.text)),
-                      value: _stock,
-                      onChanged: on ? (v) => setState(() => _stock = v) : null,
-                    ),
+                    const SizedBox(height: 14),
+                    _rightsBox('new', _rights, on ? (r) => setState(() => _rights = r) : null),
+                    const SizedBox(height: 10),
                     PillButton(
                       text: tr.sendInvite,
                       bg: AppColors.accent,
@@ -299,6 +296,40 @@ class _HelpersScreenState extends State<HelpersScreen> {
     );
   }
 
+  bool _saving = false;
+
+  /// Перемикач рухається одразу; сервер не прийняв - [_load] поверне, як було.
+  Future<void> _setRights(Member m, HelperRights r) async {
+    setState(() {
+      _saving = true;
+      _members = [for (final x in _members) x.id == m.id ? x.withRights(r) : x];
+    });
+    await _guarded(() => _sharing.setRights(m, r));
+    if (mounted) setState(() => _saving = false);
+  }
+
+  /// «Що йому можна»: чотири перемикачі. Видаляти вулики можна лише тому, хто змінює карту.
+  Widget _rightsBox(String id, HelperRights r, ValueChanged<HelperRights>? onChanged) {
+    Widget row(String key, String title, bool value, HelperRights Function(bool) next, {String? hint, bool can = true}) =>
+        SwitchListTile(
+          key: ValueKey('right-$key-$id'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(title, style: TextStyle(color: can ? AppColors.text : AppColors.textMuted, fontSize: 15)),
+          subtitle: hint == null ? null : Text(hint, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+          value: value,
+          onChanged: onChanged == null || !can ? null : (v) => onChanged(next(v)),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(tr.helperRights, style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 2),
+      Text(tr.helperRightAlways, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+      row('stock', tr.helperRightStock, r.stock, (v) => r.copyWith(stock: v)),
+      row('fin', tr.helperRightFin, r.fin, (v) => r.copyWith(fin: v)),
+      row('map', tr.helperRightMap, r.map, (v) => r.copyWith(map: v), hint: tr.helperRightMapHint),
+      row('delete', tr.helperRightDelete, r.delete, (v) => r.copyWith(delete: v), can: r.map),
+    ]);
+  }
+
   Widget _memberTile(Member m) => Container(
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
@@ -317,25 +348,15 @@ class _HelpersScreenState extends State<HelpersScreen> {
             _scope(m.apiaryId, const []),
             style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
           ),
-          Row(
-            children: [
-              Expanded(
-                child: SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    tr.helperWithStock,
-                    style: TextStyle(color: AppColors.text, fontSize: 13),
-                  ),
-                  value: m.stockAccess,
-                  onChanged: (v) => _guarded(() => _sharing.setStockAccess(m, on: v)),
-                ),
-              ),
-              TextButton(
-                onPressed: () => _revoke(m),
-                child: Text(tr.revokeAccess, style: TextStyle(color: AppColors.danger)),
-              ),
-            ],
+          const SizedBox(height: 10),
+          _rightsBox(m.id, m.rights, _saving ? null : (r) => _setRights(m, r)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () => _revoke(m),
+              child: Text(tr.revokeAccess, style: TextStyle(color: AppColors.danger)),
+            ),
           ),
         ],
       ),

@@ -63,7 +63,7 @@ void main() {
     final helpers = await olena.helpers();
     expect(helpers.single.email, 'petro@gmail.com');
     expect(helpers.single.apiaryId, isNull); // усі пасіки, зокрема майбутні
-    expect(helpers.single.stockAccess, isFalse);
+    expect(helpers.single.rights.stock, isFalse);
     expect(await olena.sent(), isEmpty);
     // помічник чужих помічників не бачить
     expect(await petro.helpers(), isEmpty);
@@ -72,20 +72,20 @@ void main() {
   test('лише до однієї пасіки, зі складом; потім без складу; забрати доступ', () async {
     final a = await olenaPhone.addApiary('Біля річки');
     final (out, _) = await olena.invite('petro@gmail.com',
-        apiaryIds: [a], apiaryNames: ['Біля річки'], stockAccess: true);
+        apiaryIds: [a], apiaryNames: ['Біля річки'], rights: const HelperRights(stock: true));
     expect(out, InviteOutcome.sent);
     final inv = (await petro.incoming()).single;
     expect(inv.apiaryNames, ['Біля річки']);
-    expect(inv.stockAccess, isTrue);
+    expect(inv.rights.stock, isTrue);
     await petro.respond(inv, accept: true);
 
     var m = (await olena.helpers()).single;
     expect(m.apiaryId, a);
-    expect(m.stockAccess, isTrue);
-    await olena.setStockAccess(m, on: false);
-    expect(server.members.values.single.stockAccess, isFalse);
+    expect(m.rights.stock, isTrue);
+    await olena.setRights(m, const HelperRights());
+    expect(server.members.values.single.rights.stock, isFalse);
     m = (await olena.helpers()).single;
-    expect(m.stockAccess, isFalse);
+    expect(m.rights.stock, isFalse);
 
     await olena.revoke(m);
     expect(server.members, isEmpty);
@@ -121,8 +121,8 @@ void main() {
     await petro.respond((await petro.incoming()).single, accept: true);
     // має всі пасіки без складу; просять склад - підказка, а не новий учасник
     final a = await olenaPhone.addApiary('Біля річки');
-    expect((await olena.invite('petro@gmail.com', apiaryIds: [a], stockAccess: true)).$1,
-        InviteOutcome.needsStockSwitch);
+    expect((await olena.invite('petro@gmail.com', apiaryIds: [a], rights: const HelperRights(stock: true))).$1,
+        InviteOutcome.needsRights);
     expect((await olena.invite('petro@gmail.com', apiaryIds: [a])).$1,
         InviteOutcome.alreadyHasAccess);
     expect(server.members.length, 1);
@@ -131,9 +131,9 @@ void main() {
   test('одна пасіка зі складом не робить «уже має доступ» до іншої', () async {
     final a = await olenaPhone.addApiary('Біля річки');
     final b = await olenaPhone.addApiary('Лісова');
-    await olena.invite('petro@gmail.com', apiaryIds: [a], stockAccess: true);
+    await olena.invite('petro@gmail.com', apiaryIds: [a], rights: const HelperRights(stock: true));
     await petro.respond((await petro.incoming()).single, accept: true);
-    expect((await olena.invite('petro@gmail.com', apiaryIds: [b], stockAccess: true)).$1,
+    expect((await olena.invite('petro@gmail.com', apiaryIds: [b], rights: const HelperRights(stock: true))).$1,
         InviteOutcome.sent);
   });
 
@@ -182,7 +182,7 @@ void main() {
 
   test('посилання: власник створює, помічник відкриває - одразу помічник; одноразове', () async {
     final a = await olenaPhone.addApiary('Біля річки');
-    final (out, url, _) = await olena.createLink(apiaryIds: [a], stockAccess: true);
+    final (out, url, _) = await olena.createLink(apiaryIds: [a], rights: const HelperRights(stock: true));
     expect(out, LinkOutcome.created);
     final token = InviteLink.tokenFrom(url!)!;
     expect(token, hasLength(64));
@@ -192,7 +192,7 @@ void main() {
     final helper = (await olena.helpers()).single;
     expect(helper.email, 'petro@gmail.com');
     expect(helper.apiaryId, a);
-    expect(helper.stockAccess, isTrue);
+    expect(helper.rights.stock, isTrue);
     // запрошень у скриньці немає - додали одразу
     expect(await petro.incoming(), isEmpty);
     // удруге ним же - без помилки; чужий - ні; власний - ні
@@ -277,7 +277,7 @@ void main() {
       expect(find.text(tr.inviteSent('petro@gmail.com')), findsOneWidget);
       final inv = server.invitations.values.single;
       expect(inv.apiaryIds!.length, 1);
-      expect(inv.stockAccess, isTrue);
+      expect(inv.rights.stock, isTrue);
       expect(find.text(tr.invitesSentTitle), findsOneWidget);
 
       // Петро прийняв
@@ -312,7 +312,7 @@ void main() {
       await settle(tester);
       final link = server.links.values.single;
       expect(link.apiaryIds!.length, 1);
-      expect(link.stockAccess, isTrue);
+      expect(link.rights.stock, isTrue);
       // поділитися немає чим (тест) - текст із посиланням на буфері
       expect(copied, contains('https://fake.test/functions/v1/join?t='));
       expect(find.text(tr.inviteLinkCopied), findsOneWidget);

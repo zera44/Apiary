@@ -2,8 +2,10 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/foundation.dart' show ValueNotifier, debugPrint;
 
+import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/sharing.dart';
+import '../data/sync_repo.dart';
 import '../data/sync_service.dart';
 
 /// Що вміє сервер для спільного доступу. Правила - на сервері (Row Level
@@ -23,7 +25,7 @@ abstract class SharingApi {
 
   /// Створити запрошувальне посилання (одноразове, 7 днів): [apiaryIds]
   /// null - до всіх пасік. Повертає код.
-  Future<String> createInviteLink({List<String>? apiaryIds, bool stockAccess = false});
+  Future<String> createInviteLink({List<String>? apiaryIds, HelperRights rights = const HelperRights()});
 
   /// Прийняти посилання - вхід уже виконано: людина стає помічником.
   Future<JoinedLink> acceptInviteLink(String token);
@@ -46,11 +48,11 @@ abstract class SharingApi {
   /// Мої помічники (я - власник).
   Future<List<Member>> members();
 
-  /// Забрати доступ.
+  /// Забрати доступ (власник) або відмовитись від свого (помічник).
   Future<void> removeMember(String memberId);
 
-  /// Дати чи забрати склад і фінанси.
-  Future<void> setStockAccess(String memberId, {required bool on});
+  /// Що помічнику можна.
+  Future<void> setRights(String memberId, HelperRights rights);
 }
 
 /// Кого й куди додало посилання.
@@ -94,8 +96,8 @@ enum InviteOutcome {
   noSuchUser,
   alreadyHasAccess,
 
-  /// Пасіки вже доступні, бракує лише складу - вмикається в списку помічників.
-  needsStockSwitch,
+  /// Пасіки вже доступні, бракує лише прав - вмикаються в списку помічників.
+  needsRights,
 
   /// Запрошення цій людині вже чекає відповіді.
   alreadyInvited,
@@ -125,7 +127,7 @@ class SharingService {
   /// Запросити помічника з поштою [email] до пасік [apiaryIds] (null -
   /// до всіх, зокрема майбутніх); [apiaryNames] - їхні назви для запрошення.
   Future<(InviteOutcome, String?)> invite(String email,
-      {List<String>? apiaryIds, List<String> apiaryNames = const [], bool stockAccess = false}) async {
+      {List<String>? apiaryIds, List<String> apiaryNames = const [], HelperRights rights = const HelperRights()}) async {
     final api = this.api, repo = this.repo;
     if (api == null || repo == null) return (InviteOutcome.unavailable, null);
     if (!looksLikeEmail(email)) return (InviteOutcome.invalidEmail, null);
@@ -151,9 +153,9 @@ class SharingService {
         if (each.every((m) => m != null)) covering = each.cast<Member>();
       }
       if (covering != null) {
-        // склад перевіряємо лише в рядках, що дають ці пасіки
-        final stockOk = !stockAccess || covering.every((m) => m.stockAccess);
-        return (stockOk ? InviteOutcome.alreadyHasAccess : InviteOutcome.needsStockSwitch, null);
+        // права перевіряємо лише в рядках, що дають ці пасіки
+        final enough = covering.every((m) => m.rights.covers(rights));
+        return (enough ? InviteOutcome.alreadyHasAccess : InviteOutcome.needsRights, null);
       }
       final inv = Invitation(
         id: Repository.newId(),
@@ -162,7 +164,7 @@ class SharingService {
         toEmail: to,
         apiaryIds: apiaryIds,
         apiaryNames: apiaryNames,
-        stockAccess: stockAccess,
+        rights: rights,
         createdAt: Repository.now(),
       );
       await api.createInvitation(inv);
@@ -176,11 +178,11 @@ class SharingService {
 
   /// Створити посилання-запрошення: (результат, адреса, подробиці).
   Future<(LinkOutcome, Uri?, String?)> createLink(
-      {List<String>? apiaryIds, bool stockAccess = false}) async {
+      {List<String>? apiaryIds, HelperRights rights = const HelperRights()}) async {
     final api = this.api;
     if (api == null) return (LinkOutcome.unavailable, null, null);
     try {
-      final t = await api.createInviteLink(apiaryIds: apiaryIds, stockAccess: stockAccess);
+      final t = await api.createInviteLink(apiaryIds: apiaryIds, rights: rights);
       return (LinkOutcome.created, api.inviteUrl(t), null);
     } on SharingLimitError {
       return (LinkOutcome.tooMany, null, null);
@@ -272,12 +274,24 @@ class SharingService {
     await repo.replaceMembers([for (final x in await repo.members()) if (x.id != m.id) x]);
   }
 
-  /// Дати чи забрати склад і фінанси.
-  Future<void> setStockAccess(Member m, {required bool on}) async {
+  /// Що помічнику можна.
+  Future<void> setRights(Member m, HelperRights rights) async {
     final api = this.api, repo = this.repo;
     if (api == null || repo == null) return;
-    await api.setStockAccess(m.id, on: on);
+    await api.setRights(m.id, rights);
     await repo.replaceMembers(
-        [for (final x in await repo.members()) x.id == m.id ? x.withStockAccess(on) : x]);
+        [for (final x in await repo.members()) x.id == m.id ? x.withRights(rights) : x]);
+  }
+
+  /// Я - помічник: вийти з чужої пасіки [a]. У власника нічого не зникає, на цьому телефоні її більше немає.
+  Future<void> leave(Apiary a) async {
+    final api = this.api, repo = this.repo;
+    if (api == null || repo == null || a.isMine) return;
+    for (final m in await repo.myAccess(a.ownerId!, a.id)) {
+      await api.removeMember(m['id']! as String);
+      await repo.db.update('apiary_members', {'deleted': 1}, where: 'id = ?', whereArgs: [m['id']]);
+    }
+    await repo.applyAccess(api.myUserId);
+    unawaited(SyncService.now());
   }
 }

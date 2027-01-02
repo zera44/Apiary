@@ -22,6 +22,9 @@ class MapTile extends StatelessWidget {
   final VoidCallback? onRename;
   final VoidCallback? onDelete;
 
+  /// Напис останньої дії, коли це не «Видалити» (чужа пасіка - «Вийти з пасіки»).
+  final String? deleteLabel;
+
   /// Ще дії вікна «Змінити» (між «Перейменувати» й «Видалити»).
   final List<(SheetAction, VoidCallback)> more;
   const MapTile({
@@ -34,6 +37,7 @@ class MapTile extends StatelessWidget {
     this.onLongPress,
     this.onRename,
     this.onDelete,
+    this.deleteLabel,
     this.more = const [],
   });
 
@@ -113,7 +117,8 @@ class MapTile extends StatelessWidget {
     final id = await showActionSheet(context, title: name, actions: [
       if (onRename != null) (id: 'rename', icon: TablerIcons.pencil, label: tr.rename, danger: false),
       for (final (a, _) in more) a,
-      if (onDelete != null) (id: 'delete', icon: TablerIcons.trash, label: tr.delete, danger: true),
+      if (onDelete != null)
+        (id: 'delete', icon: deleteLabel == null ? TablerIcons.trash : TablerIcons.logout, label: deleteLabel ?? tr.delete, danger: true),
     ]);
     switch (id) {
       case null:
