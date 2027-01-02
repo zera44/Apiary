@@ -632,7 +632,6 @@ abstract class AppStrings {
   String get periodWeek;
   String get periodMonth;
   String get periodYear;
-  String get periodCustom;
   String finOperationsOf(String title);
   String get expenses;
   String get income;

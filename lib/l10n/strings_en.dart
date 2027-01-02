@@ -1298,8 +1298,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get periodYear => 'Year';
   @override
-  String get periodCustom => 'Period';
-  @override
   String finOperationsOf(String title) => 'Operations · $title';
   @override
   String get expenses => 'Expenses';

@@ -1300,8 +1300,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get periodYear => 'Рік';
   @override
-  String get periodCustom => 'Період';
-  @override
   String finOperationsOf(String title) => 'Операції · $title';
   @override
   String get expenses => 'Витрати';
