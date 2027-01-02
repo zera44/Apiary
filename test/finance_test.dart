@@ -1057,11 +1057,6 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
         await tester.pump(const Duration(milliseconds: 80));
       }
-      await tester.tap(find.text('Місяць'));
-      for (var i = 0; i < 6; i++) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
-        await tester.pump(const Duration(milliseconds: 80));
-      }
       expect(find.text('Стара назва'), findsWidgets);
       await tester.runAsync(() => repo.updateFinCategory(korm, name: 'Нова назва', icon: 'hair'));
       for (var i = 0; i < 6; i++) {

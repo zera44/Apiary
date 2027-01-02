@@ -284,7 +284,7 @@ void main() {
     });
   });
 
-  testWidgets('склад: у плитці - повне фото, у картці - мініатюра, дотик - на весь екран',
+  testWidgets('склад: у рядку й картці - мініатюра, дотик - на весь екран',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -311,8 +311,8 @@ void main() {
     await tester.pumpWidget(
         MaterialApp(theme: buildAppTheme(), home: StockScreen(repo: repo)));
     await settle();
-    // плитка складу (до 170 px) - повне фото
-    expect(shown(find.byType(StockPhoto).first), StockPhotos.fullPath(name));
+    // рядок складу - мініатюра
+    expect(shown(find.byType(StockPhoto).first), StockPhotos.thumbPath(name));
     await tester.tap(find.byType(StockPhoto).first);
     await settle();
     // картка позиції: фото 72×72 - мініатюра
@@ -376,7 +376,7 @@ void main() {
     await settle();
 
     // обрали фото й передумали - файлу не лишилось
-    await tester.tap(find.byType(StockPhoto).first);
+    await tester.tap(find.text('Цукор').first);
     await settle();
     await pickAndWait();
     expect(files().length, 2); // повне й мініатюра
@@ -385,7 +385,7 @@ void main() {
     expect(files(), isEmpty);
 
     // обрали й зберегли
-    await tester.tap(find.byType(StockPhoto).first);
+    await tester.tap(find.text('Цукор').first);
     await settle();
     await pickAndWait();
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
@@ -395,7 +395,7 @@ void main() {
 
     // замінили - старе фото лишається до прибирання сиріт (на нього можуть
     // посилатися резервні копії)
-    await tester.tap(find.byType(StockPhoto).first);
+    await tester.tap(find.text('Цукор').first);
     await settle();
     await pickAndWait();
     await tester.tap(find.widgetWithText(PillButton, 'Зберегти'));
@@ -406,7 +406,7 @@ void main() {
         [first, StockPhotos.thumbName(first), second, StockPhotos.thumbName(second)]));
 
     // прибрали фото
-    await tester.tap(find.byType(StockPhoto).first);
+    await tester.tap(find.text('Цукор').first);
     await settle();
     await tester.tap(find.text('Прибрати фото'));
     await settle();

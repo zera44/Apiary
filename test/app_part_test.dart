@@ -12,9 +12,11 @@ import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/services/backups.dart';
 import 'package:apiary/tutorial/auto_lessons.dart';
+import 'package:apiary/ui/lesson_sheet.dart';
 import 'package:apiary/ui/nav_drawer.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -47,6 +49,7 @@ void main() {
     AppParts.ask = true;
     AppParts.repo = repo;
     HomeScreen.partOpened = false;
+    resetLessonOpening();
     AppTextScale.value.value = AppTextScale.levels.last;
   });
   tearDown(() async {
@@ -110,7 +113,7 @@ void main() {
     expect(await saved(tester), 'rounds');
   });
 
-  testWidgets('перемикач унизу: склад, фінанси, обходи; «назад» - в «Обходи»', (tester) async {
+  testWidgets('перемикач унизу: склад, фінанси, обходи; «назад» - згорнути застосунок', (tester) async {
     await tester.runAsync(() => repo.setMeta(AppParts.key, 'rounds'));
     await start(tester);
     await part(tester, AppPart.fin);
@@ -122,12 +125,19 @@ void main() {
     await part(tester, AppPart.rounds);
     expect(find.byType(StockScreen), findsNothing);
     expect(AppParts.current.value, AppPart.rounds);
+    // «назад» телефона на головному екрані частини згортає застосунок, а не веде в «Обходи»
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (c) async {
+      calls.add(c.method);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await part(tester, AppPart.stock);
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.byType(StockScreen), findsNothing);
-    expect(AppParts.current.value, AppPart.rounds);
-    expect(await saved(tester), 'rounds');
+    expect(find.byType(StockScreen), findsOneWidget);
+    expect(calls, contains('SystemNavigator.pop'));
+    expect(await saved(tester), 'stock');
     expect(tester.takeException(), isNull);
   });
 

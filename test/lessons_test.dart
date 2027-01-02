@@ -1,6 +1,7 @@
 import 'package:apiary/data/database.dart';
 import 'package:apiary/data/fin_accounts.dart';
 import 'package:apiary/data/repository.dart';
+import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/tutorial/auto_lessons.dart';
@@ -21,9 +22,10 @@ void main() {
   late Repository repo;
   final all = {for (final p in LessonPlace.values) ...p.lessons}.toList();
 
-  setUpAll(() {
+  setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
+    await AppIcons.load();
     HomeScreen.autoIntro = false;
     for (final ch in ['plugins.flutter.io/share', 'dev.fluttercommunity.plus/share']) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

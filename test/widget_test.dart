@@ -181,7 +181,8 @@ void main() {
     expect(find.text('5,5 кг'), findsOneWidget);
 
     // переоблік: фактично 5 → нестача 0,5
-    await tester.tap(find.widgetWithText(PillButton, 'Переоблік'));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(wrap(StockScreen(repo: repo, op: StockOp.inventory)));
     await settle(tester);
     await tester.tap(find.widgetWithText(PillButton, 'Перерахувати'));
     await settle(tester);

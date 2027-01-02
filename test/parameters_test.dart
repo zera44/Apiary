@@ -124,7 +124,8 @@ void main() {
       await settle(tester, 2);
       await tester.tap(switchOf('Сила $pick'));
       await settle(tester);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('apply-scope')), -200, scrollable: find.descendant(of: find.byType(ParametersScreen), matching: find.byType(Scrollable)).first);
+      await tester.drag(find.byType(ParamRow).hitTestable().first, const Offset(0, 1500));
+      await settle(tester);
       await tester.tap(find.byKey(const ValueKey('apply-scope')));
       await settle(tester);
       await tester.tap(find.text(pick).last);

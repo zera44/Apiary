@@ -262,6 +262,10 @@ void main() {
     await tester.longPressAt(tester.renderObject<RenderBox>(g).localToGlobal(r.center));
     await settle(tester);
     expect(find.byKey(const ValueKey('tray-done')), findsNothing);
+    if (find.text('Оглянути').hitTestable().evaluate().isNotEmpty) {
+      await tester.binding.handlePopRoute(); // відкрилась картка вулика - її можна
+      await settle(tester);
+    }
     await tester.tap(find.byKey(const ValueKey('map-round-days')));
     await settle(tester, 3);
     expect(find.text(tr.apiaryOwnerSets), findsOneWidget);

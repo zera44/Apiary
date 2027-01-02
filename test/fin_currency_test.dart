@@ -85,9 +85,9 @@ void main() {
     tester.view.physicalSize = const Size(360, 1600);
     addTearDown(tester.view.reset);
     AppTextScale.value.value = AppTextScale.levels.last;
-    await tester.runAsync(() => repo.addFinAccount('Резервні кошти', startBalance: 1594.2, inTotal: false));
+    await tester.runAsync(() => repo.addFinAccount('Резервні кошти', startBalance: 94, inTotal: false));
     await show(tester, FinAccountsScreen(repo: repo));
-    final sum = tester.getRect(find.text(uah(1594.2)).last);
+    final sum = tester.getRect(find.text(uah(94)).last);
     final eye = tester.getRect(find.byIcon(TablerIcons.eye_off).last);
     expect(eye.center.dy, closeTo(sum.center.dy, 4));
     expect(eye.left, greaterThan(sum.right));

@@ -53,6 +53,10 @@ Future<void> showLessonSheet(NavigatorState nav, Repository repo, LessonPlace pl
 /// Подвійний дотик не відкриває урок двічі.
 bool _opening = false;
 
+/// Тест закрив застосунок посеред уроку.
+@visibleForTesting
+void resetLessonOpening() => _opening = false;
+
 /// Почати урок: у пісочниці, справжні дані не змінюються.
 Future<void> startLesson(NavigatorState nav, Repository repo, String id) async {
   if (_opening) return;
