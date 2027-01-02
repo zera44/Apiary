@@ -11,43 +11,31 @@ import 'package:flutter/services.dart' show HapticFeedback, SystemSound, SystemS
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../data/repository.dart';
-import '../logic/modules.dart';
 import '../logic/receipt_detect.dart';
 import '../services/receipt_ocr.dart';
 import '../services/photo_pick.dart';
-import '../ui/app_drawer.dart';
 import '../ui/common.dart';
 import '../ui/theme.dart';
-import '../data/finance.dart';
-import 'fin_add_screen.dart';
 import '../l10n/l10n.dart';
 
 /// Чи є на цьому пристрої камера-сканер (телефон/планшет).
 bool get qrCameraAvailable => photoCameraAvailable;
 
-/// Фото чека для нової витрати: на телефоні - камера з рамкою-контуром (як у
-/// сканері), на комп'ютері - звичайний вибір файла. null - скасовано або угорі
-/// перемкнули на «Код вулика» й зчитали код: тоді тут же відкривається цей вулик.
+/// Фото чека для нової витрати: на телефоні - камера з рамкою-контуром, на комп'ютері - звичайний вибір
+/// файла. null - скасовано.
 Future<String?> shootReceipt(BuildContext context, Repository repo, {required bool camera}) async {
   if (!camera || !qrCameraAvailable) return pickReceiptPhoto(camera: camera);
-  final nav = Navigator.of(context);
-  String? hive;
-  final path = await nav.push<String>(MaterialPageRoute(
-      builder: (_) => QrScanScreen(receiptPick: true, onHiveCode: (code) => hive = code)));
-  if (hive != null && nav.mounted) await AppDrawer.openHiveByCode(nav, repo, hive!);
-  return path;
+  return Navigator.of(context)
+      .push<String>(MaterialPageRoute(builder: (_) => const QrScanScreen(receiptPick: true)));
 }
 
 /// Отримати текст QR-коду: на телефоні — камерою, на комп'ютері (де
 /// сканера немає) — ручним вводом. null — скасовано.
-///
-/// З [receiptRepo] у сканері є ще й режим «Чек»: фото чека розпізнається й
-/// потрапляє у таблицю нової витрати у фінансах (рядки «на склад» стають приходом).
 Future<String?> scanQrCode(BuildContext context,
-    {String? title, String? skipLabel, Repository? receiptRepo}) async {
+    {String? title, String? skipLabel}) async {
   if (!qrCameraAvailable) return _manualEntry(context);
   return Navigator.of(context).push<String>(MaterialPageRoute(
-    builder: (_) => QrScanScreen(title: title, skipLabel: skipLabel, receiptRepo: receiptRepo),
+    builder: (_) => QrScanScreen(title: title, skipLabel: skipLabel),
   ));
 }
 
@@ -86,7 +74,7 @@ Future<String?> _manualEntry(BuildContext context) async {
   return t.isEmpty ? null : t;
 }
 
-/// Повноекранна камера: код вулика й чек (перемикач угорі). QR-код: з'являється
+/// Повноекранна камера: код вулика («Обходи») або чек («Фінанси», [receiptPick]) - без перемикача. QR-код: з'являється
 /// рамка, тримайте телефон нерухомо [qrHold], і код зчитується. Чек: обводиться
 /// його контур, знімає кнопка «Зняти»; готове фото чека - кнопкою «З галереї».
 class QrScanScreen extends StatefulWidget {
@@ -95,28 +83,17 @@ final String? title;
   /// Додаткова кнопка «пропустити» (наприклад, при прив'язці наліпок підряд).
   final String? skipLabel;
 
-  /// Склад, куди потрапляє чек: якщо задано - камера шукає ще й чек і
-  /// передає його у таблицю нової витрати у фінансах.
-  final Repository? receiptRepo;
-
   /// Прив'язка наліпок підряд (сканер не закривається після кожного коду).
   final QrBindConfig? bind;
 
-  /// Відкрито з «Фінансів»: екран одразу в режимі «Чек»; знімок повертається
-  /// шляхом до файлу, а таблицю витрати не відкриває (її вже відкрито).
+  /// Режим «Чек» («Фінанси»): знімок повертається шляхом до файлу.
   final bool receiptPick;
-
-  /// Для [receiptPick]: код вулика (угорі перемкнули на «Код вулика») віддається сюди,
-  /// а не результатом екрана - інакше його сприйняли б за шлях до фото чека.
-  final void Function(String code)? onHiveCode;
   const QrScanScreen(
       {super.key,
       this.title,
       this.skipLabel,
-      this.receiptRepo,
       this.bind,
-      this.receiptPick = false,
-      this.onHiveCode});
+      this.receiptPick = false});
 
   /// Тест: вибір фото з галереї без системного вікна.
   @visibleForTesting
@@ -196,56 +173,14 @@ class _QrScanScreenState extends State<QrScanScreen> {
     super.dispose();
   }
 
-  bool get _receiptOn => widget.receiptRepo != null || widget.receiptPick;
-
-  /// Перемикач «Код вулика / Чек» угорі - однаковий, звідки б не відкрили; немає його
-  /// лише там, де один із модулів (QR-код чи Фінанси) вимкнено.
-  bool get _switchOn =>
-      (widget.receiptRepo != null || (widget.receiptPick && widget.onHiveCode != null)) &&
-      Modules.has(AppModule.qr) &&
-      Modules.has(AppModule.fin);
-
   /// Код вулика прочитано (камерою чи вписано) - закрити сканер.
   void _popCode(String code) {
     _done = true;
-    if (widget.receiptPick) {
-      widget.onHiveCode?.call(code);
-      Navigator.of(context).pop();
-      return;
-    }
     Navigator.of(context).pop(code);
   }
 
-  /// Режим «Чек» (перемикач угорі): камера шукає контур чека, а не QR-код.
-  late bool _receipt = widget.receiptPick;
-
-  void _setMode(bool receipt) {
-    if (_receipt == receipt) return;
-    setState(() {
-      _receipt = receipt;
-      _qr = null;
-      _qrSince = null;
-      _quad = null;
-      _quadMisses = 0;
-    });
-  }
-
-  Widget _modeSwitch() {
-    Widget tab(String text, bool receipt) => Expanded(
-          child: PillButton(
-            text: text,
-            bg: _receipt == receipt ? AppColors.accent : AppColors.darkBtn,
-            fg: _receipt == receipt ? Colors.white : AppColors.text,
-            height: 40,
-            fontSize: 13,
-            onPressed: () => _setMode(receipt),
-          ),
-        );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: Row(children: [tab(tr.qrTabHive, false), const SizedBox(width: 8), tab(tr.qrTabReceipt, true)]),
-    );
-  }
+  /// Чек: камера шукає його контур, а не QR-код.
+  bool get _receipt => widget.receiptPick;
 
   /// Частка (0..1) витриманого часу над QR-кодом або над чеком.
   double get _progress {
@@ -279,7 +214,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
       _popCode(_qr!);
       return;
     }
-    if (_receiptOn && _receipt && !_manualOpen && !_capturing && _ticks % 3 == 0) {
+    if (_receipt && !_manualOpen && !_capturing && _ticks % 3 == 0) {
       unawaited(_analyse());
     }
     setState(() {});
@@ -342,8 +277,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
 
   /// Зберегти чек із екрана (обрізаний по контуру) й відкрити таблицю витрати.
   Future<void> _captureReceipt(ReceiptQuad? q) async {
-    final repo = widget.receiptRepo;
-    if ((repo == null && !widget.receiptPick) || _capturing || _done) return;
+    if (!_receipt || _capturing || _done) return;
     _capturing = true;
     try {
       final ro = _previewKey.currentContext?.findRenderObject();
@@ -373,23 +307,12 @@ class _QrScanScreenState extends State<QrScanScreen> {
       setState(() => _frozen = png.buffer.asUint8List());
       await Future<void>.delayed(QrScanScreen.receiptHold);
       if (!mounted) return;
-      await _useReceipt(file.path);
+      Navigator.of(context).pop(file.path);
     } catch (_) {
       // знімок не вдався - можна ще раз
     } finally {
       _capturing = false;
     }
-  }
-
-  /// Фото чека готове: назад у відкриту витрату чи в нову.
-  Future<void> _useReceipt(String path) async {
-    final repo = widget.receiptRepo;
-    if (repo == null) {
-      Navigator.of(context).pop(path);
-      return;
-    }
-    await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-        builder: (_) => FinAddScreen(repo: repo, kind: kFinExpense, imagePath: path)));
   }
 
   /// «З галереї»: готове фото чека замість знімка. Скасували вибір - камера працює далі.
@@ -406,7 +329,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
     }
     if (path == null || !mounted || _done) return;
     _done = true;
-    await _useReceipt(path);
+    Navigator.of(context).pop(path);
   }
 
   void _onDetect(BarcodeCapture capture) {
@@ -793,7 +716,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                   TopBar(
                       title: bind != null
                           ? tr.bindLabelFor(_cur.name)
-                          : (_switchOn ? tr.scan : (_receipt ? tr.scanReceipt : (widget.title ?? tr.scanQr))),
+                          : (_receipt ? tr.scanReceipt : (widget.title ?? tr.scanHive)),
                       onBack: () {
                         if (_done) return;
                         if (bind != null) {
@@ -804,7 +727,6 @@ class _QrScanScreenState extends State<QrScanScreen> {
                         Navigator.pop(context);
                       }),
                   if (bind != null) _bindHeader(),
-                  if (_switchOn) _modeSwitch(),
                 ]),
               ),
             ),

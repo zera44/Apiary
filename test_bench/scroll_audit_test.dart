@@ -25,7 +25,6 @@ import 'package:apiary/screens/fin_transfers_screen.dart';
 import 'package:apiary/screens/finance_screen.dart';
 import 'package:apiary/screens/helpers_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
-import 'package:apiary/screens/new_apiary_screen.dart';
 import 'package:apiary/screens/notify_settings_screen.dart';
 import 'package:apiary/screens/parameters_screen.dart';
 import 'package:apiary/screens/qr_generate_screen.dart';
@@ -37,7 +36,6 @@ import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/ui/app_drawer.dart';
 import 'package:apiary/ui/fin_drawer.dart';
-import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/nav_drawer.dart';
 import 'package:apiary/ui/settings_part.dart';
 import 'package:apiary/ui/theme.dart';
@@ -62,9 +60,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
     await AppIcons.load();
-    Hints.enabled = false;
     WhatsNewScreen.enabled = false;
-    HomeScreen.mapBackdrop = false;
     HomeScreen.autoIntro = false;
   });
 

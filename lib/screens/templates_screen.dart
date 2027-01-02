@@ -53,7 +53,7 @@ class TemplatesScreenState extends State<TemplatesScreen> {
   bool _lessonBackTo(int to) {
     final l = widget.lesson;
     final t = templates?.where((t) => t.name == l?.data['template']).firstOrNull;
-    if (l == null || to != 14 || l.step != 15 || t == null) return false;
+    if (l == null || to != 9 || l.step != 10 || t == null) return false;
     () async {
       await widget.repo.deleteTemplate(t.id);
       await _reload();
@@ -82,7 +82,7 @@ class TemplatesScreenState extends State<TemplatesScreen> {
 
   Future<void> _open(String? id) async {
     final l = widget.lesson;
-    if (id == null) l?.advance(4, 5);
+    if (id == null) l?.advance(2, 3);
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => TemplateEditorScreen(repo: widget.repo, templateId: id, lesson: l),
     ));

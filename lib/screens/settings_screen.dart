@@ -78,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l = _lesson;
     if (l != null) {
       // продовжений урок: шаблон малювали - знову редактор
-      if (l.step >= 5 && l.step <= 11) {
+      if (l.step >= 3 && l.step <= 9) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _templates.currentState?.openNew());
       }
     }

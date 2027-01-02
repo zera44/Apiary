@@ -9,6 +9,7 @@ import '../icons/app_icons.dart';
 import '../tutorial/guided.dart' show LessonCalmScroll;
 import 'lesson_help_button.dart';
 import 'icons.dart';
+import 'menu_pill.dart';
 import 'theme.dart';
 import 'whole_words.dart';
 import '../l10n/l10n.dart';
@@ -772,38 +773,7 @@ class TopBar extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: (decorateTitle ?? (w) => w)(Semantics(
-                  button: true,
-                  label: tr.menu,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(22),
-                    onTap: onTitleTap,
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                          color: AppColors.roundBtn,
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: AppColors.create, width: 1.5)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(TablerIcons.menu_2, size: 20, color: AppColors.create),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          // великий шрифт: назва розділу в два рядки, а не «Зворотний зв'яз…»
-                          child: Text(title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  color: AppColors.text, fontSize: 16, fontWeight: FontWeight.bold)),
-                        ),
-                        if (chevron) ...[
-                          const SizedBox(width: 4),
-                          Icon(TablerIcons.chevron_down, size: 20, color: AppColors.create),
-                        ],
-                      ]),
-                    ),
-                  ),
-                )),
+                child: (decorateTitle ?? (w) => w)(MenuPill(title: title, onTap: onTitleTap, chevron: chevron)),
               ),
             )
           else

@@ -1,6 +1,4 @@
-import 'dart:math' as math;
 
-import '../logic/modules.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -21,20 +19,20 @@ import '../services/server.dart';
 import '../services/receipt_photo_share.dart';
 import '../services/reminders.dart';
 import '../services/server_backups.dart';
+import '../ui/action_sheet.dart';
 import '../ui/common.dart';
-import '../ui/icons.dart';
 import '../ui/security_controls.dart';
 import '../ui/sync_status.dart';
 import '../ui/orientation.dart';
-import '../ui/start_screen.dart';
 import '../ui/settings_part.dart';
 import '../ui/theme.dart';
-import '../ui/whole_words.dart';
+import '../ui/whole_words.dart' show breakableEmail;
 import 'backups_screen.dart';
 import 'notify_settings_screen.dart';
-import 'home_screen.dart';
 import 'splash_screen.dart';
 import 'telegram_login_screen.dart';
+import 'whats_new_screen.dart';
+import '../logic/app_part.dart';
 import '../tutorial/guided.dart';
 import '../ui/keyboard_dialog.dart';
 
@@ -54,13 +52,22 @@ class MainSettingsTab extends StatelessWidget {
         children: [
           if (part == null || part == SettingsPart.look) ...[
             TourTarget('settings-language', child: _LanguageSection(repo: repo)),
-            SettingsSection(title: tr.moreSection, children: [
-              _OrientationSection(repo: repo),
-              const SizedBox(height: 6),
-              TourTarget('settings-start-screen', child: _StartScreenSection(repo: repo)),
-            ]),
+            _OrientationSection(repo: repo),
             // вільний крок уроку («Торкнись «Сповіщення»») - ободок малює сама плитка
             TourRing('settings-notifications', radius: 16, child: _NotificationsSection(repo: repo)),
+            SettingsSection(title: '', children: [
+              _SettingRow(
+                tapKey: const ValueKey('settings-whats-new'),
+                leading: Icon(TablerIcons.sparkles, color: AppColors.create, size: 26),
+                title: tr.whatsNew,
+                onTap: () {
+                  // в уроці - лише рядок у списку
+                  if (context.findAncestorStateOfType<GuideHostState>() == null) {
+                    unawaited(WhatsNewScreen.open(Navigator.of(context)));
+                  }
+                },
+              ),
+            ]),
           ],
           // в уроці - запас знизу: останній рядок прокручується над картку уроку
           const LessonSlack(),
@@ -226,7 +233,7 @@ class _LanguageSection extends StatelessWidget {
     final code = await showAppDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text(tr.languageChange),
+        title: Text(tr.languageTitle),
         children: [
           for (final e in L10n.supported.entries)
             SimpleDialogOption(
@@ -269,89 +276,8 @@ class _LanguageSection extends StatelessWidget {
                 child: Text(tr.languageFlag,
                     key: const ValueKey('language-flag'), style: const TextStyle(fontSize: 26)),
               ),
-              title: tr.languageChange,
-              onTap: () => _choose(context),
-            ),
-          ],
-        ),
-      );
-}
-
-/// «Початковий екран»: що відкривається одразу після запуску (вибір - у вікні).
-class _StartScreenSection extends StatefulWidget {
-  final Repository repo;
-  const _StartScreenSection({required this.repo});
-
-  static const icons = [
-    TablerIcons.history,
-    TablerIcons.scan,
-    TablerIcons.map,
-    TablerIcons.package,
-    TablerIcons.wallet,
-  ];
-
-  @override
-  State<_StartScreenSection> createState() => _StartScreenSectionState();
-}
-
-class _StartScreenSectionState extends State<_StartScreenSection> {
-  @override
-  void initState() {
-    super.initState();
-    AppStartScreen.load(widget.repo);
-  }
-
-  Future<void> _choose(BuildContext context) async {
-    final current = AppStartScreen.value.value;
-    final picked = await showAppDialog<StartScreen>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text(tr.startScreenSection),
-        children: [
-          for (final s in StartScreen.values)
-            if (s == StartScreen.home ||
-                s == StartScreen.apiary ||
-                Modules.has(switch (s) {
-                  StartScreen.scanner => AppModule.qr,
-                  StartScreen.stock => AppModule.stock,
-                  _ => AppModule.fin,
-                }))
-            SimpleDialogOption(
-              key: ValueKey('start-screen-${s.name}'),
-              onPressed: () => Navigator.pop(ctx, s),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              child: Row(children: [
-                Icon(_StartScreenSection.icons[s.index], color: AppColors.text, size: 24),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(tr.startScreenLevels[s.index],
-                      style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 16,
-                          fontWeight: s == current ? FontWeight.w700 : FontWeight.w400)),
-                ),
-                if (s == current) Icon(TablerIcons.check, color: AppColors.create),
-              ]),
-            ),
-        ],
-      ),
-    );
-    if (picked == null || picked == current) return;
-    await AppStartScreen.set(widget.repo, picked);
-  }
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<StartScreen>(
-        valueListenable: AppStartScreen.value,
-        builder: (context, current, _) => Column(
-          children: [
-            _SettingRow(
-              tapKey: const ValueKey('start-screen-change'),
-              valueKey: const ValueKey('start-screen-current'),
-              leading: Icon(_StartScreenSection.icons[current.index],
-                  color: AppColors.create, size: 26),
-              title: tr.startScreenSection,
-              value: tr.startScreenLevels[current.index],
+              title: tr.languageTitle,
+              value: tr.languageName,
               onTap: () => _choose(context),
             ),
           ],
@@ -593,8 +519,8 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
       messenger.showSnackBar(SnackBar(content: SnackText(tr.serverRestoring)));
       try {
         final before = await server.restore(b);
-        // усі відкриті екрани показували старі дані - на головний
-        nav.popUntil((r) => r.isFirst);
+        // усі відкриті екрани показували старі дані - на головний екран своєї частини, наново
+        AppParts.reopen(nav, widget.repo);
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
@@ -818,8 +744,9 @@ class _AccountSettingsTabState extends State<AccountSettingsTab> {
     setState(() => _busy = true);
     try {
       await auth.signIn();
-      HomeScreen.signedInMail = auth.user?.email;
       await Server.connect(widget.repo, auth);
+      final mail = auth.user?.email;
+      if (mounted && mail != null) _say(tr.accountSignedInMail(mail));
     } on SignInCancelled {
       // передумали - лишаємось як є
     } on StateError catch (e) {
@@ -894,76 +821,34 @@ class _OrientationSection extends StatelessWidget {
   final Repository repo;
   const _OrientationSection({required this.repo});
 
-  static const _icons = [null, TablerIcons.device_mobile, TablerIcons.device_mobile_rotated];
+  static const _icons = [TablerIcons.device_mobile, TablerIcons.device_mobile, TablerIcons.device_mobile_rotated];
+
+  Future<void> _choose(BuildContext context) async {
+    final current = AppOrientation.value.value;
+    final id = await showActionSheet(context, title: tr.orientationSection, actions: [
+      for (final o in ScreenOrientation.values)
+        (
+          id: o.name,
+          icon: o == current ? TablerIcons.check : _icons[o.index],
+          label: tr.orientationLevels[o.index],
+          danger: false
+        ),
+    ]);
+    if (id != null) await AppOrientation.set(repo, ScreenOrientation.values.byName(id));
+  }
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<ScreenOrientation>(
         valueListenable: AppOrientation.value,
-        builder: (context, current, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(tr.orientationSection,
-                style: TextStyle(color: AppColors.text, fontSize: 15)),
-            const SizedBox(height: 8),
-            // три картки в ряд; на великому шрифті, коли підпис не вміщується, -
-            // рядками один під одним (значок і підпис поруч), текст не стискається
-            LayoutBuilder(builder: (context, box) {
-              const label = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
-              var need = 0.0;
-              for (final t in tr.orientationLevels) {
-                need = math.max(need, textWidthOf(context, t, label) + 12);
-              }
-              final row = !box.maxWidth.isFinite || (box.maxWidth - 16) / 3 >= need;
-              Widget option(ScreenOrientation o) {
-                final on = o == current;
-                final fg = on ? AppColors.bg : AppColors.text;
-                final icon = _icons[o.index] == null
-                    ? AppIcon('autorotate', color: fg, size: 26)
-                    : Icon(_icons[o.index], color: fg, size: 26);
-                final text = Text(tr.orientationLevels[o.index],
-                    maxLines: 1, softWrap: false, style: label.copyWith(color: fg));
-                return Semantics(
-                  button: true,
-                  selected: on,
-                  label: tr.orientationLevels[o.index],
-                  child: InkWell(
-                    key: ValueKey('orientation-${o.name}'),
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => AppOrientation.set(repo, o),
-                    child: Container(
-                      // не нижча за 64; найбільший шрифт - росте
-                      constraints: BoxConstraints(minHeight: row ? 64 : 52),
-                      alignment: row ? Alignment.center : Alignment.centerLeft,
-                      padding: EdgeInsets.symmetric(horizontal: row ? 4 : 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: on ? AppColors.create : AppColors.darkBtn,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: row
-                          ? Column(mainAxisSize: MainAxisSize.min, children: [icon, const SizedBox(height: 4), text])
-                          : Row(children: [icon, const SizedBox(width: 12), Flexible(child: text)]),
-                    ),
-                  ),
-                );
-              }
-
-              if (row) {
-                return Row(children: [
-                  for (final o in ScreenOrientation.values) ...[
-                    if (o.index > 0) const SizedBox(width: 8),
-                    Expanded(child: option(o)),
-                  ],
-                ]);
-              }
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (final o in ScreenOrientation.values) ...[
-                  if (o.index > 0) const SizedBox(height: 8),
-                  option(o),
-                ],
-              ]);
-            }),
-          ],
-        ),
+        builder: (context, current, _) => SettingsSection(title: '', children: [
+          _SettingRow(
+            tapKey: const ValueKey('orientation-change'),
+            leading: Icon(_icons[current.index], color: AppColors.create, size: 26),
+            title: tr.orientationSection,
+            value: tr.orientationLevels[current.index],
+            onTap: () => _choose(context),
+          ),
+        ]),
       );
 }
 

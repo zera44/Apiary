@@ -14,7 +14,7 @@ import '../ui/common.dart';
 import '../ui/fin_drawer.dart' show FinSection;
 import '../ui/fin_export_sheet.dart';
 import '../ui/fin_ops_parts.dart';
-import '../ui/fin_period_card.dart' show showFinCustomPeriod;
+import '../ui/fin_period_card.dart';
 import '../ui/fin_style.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/theme.dart';
@@ -89,7 +89,7 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
   /// категорії період заданий ззовні).
   late final FinPeriodSel _sel = _scoped
       ? FinPeriodSel(period: FinPeriod.month, anchor: DateTime(widget.from.year, widget.from.month, 1))
-      : finSessionSelNoDay();
+      : finSessionSel;
 
   Repository get repo => widget.repo;
   late final bool _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
@@ -250,57 +250,6 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
         if (f != 0 && c != null && c.isExpense != (f == 1)) _category = null;
       });
 
-  Future<void> _pickPeriod() async {
-    FinFilterItem item(FinPeriod p, String name) => (id: p.name, name: name, icon: 'other', color: 'nut');
-    final r = await showFinPickSheet(context,
-        title: tr.periodCustom,
-        keyPrefix: 'ops-pick-period',
-        badges: false,
-        selected: _sel.period.name,
-        groups: [
-          (
-            null,
-            [
-              item(FinPeriod.week, tr.periodWeek),
-              item(FinPeriod.month, tr.periodMonth),
-              item(FinPeriod.year, tr.periodYear),
-              item(FinPeriod.custom, tr.finCustomTitle),
-            ]
-          )
-        ]);
-    if (r == null || !mounted) return;
-    final p = FinPeriod.values.byName(r);
-    // той самий вид: місяць, до якого догортали, лишається
-    if (p == _sel.period && p != FinPeriod.custom) return;
-    _select(p);
-  }
-
-  void _select(FinPeriod p) {
-    if (p == FinPeriod.custom) {
-      _customPeriod();
-      return;
-    }
-    setState(() => _sel.select(p));
-    _reload();
-  }
-
-  void _shift(int d) {
-    if (!_sel.shift(d)) return;
-    setState(() {});
-    _reload();
-  }
-
-  Future<void> _customPeriod() async {
-    final (f, t) = _sel.range;
-    final r = await showFinCustomPeriod(context,
-        from: f,
-        to: DateTime(t.year, t.month, t.day - 1),
-        load: (a, b) => repo.listFinEntries(from: a, to: b));
-    if (r == null || !mounted) return;
-    setState(() => _sel.setCustom(r.$1, r.$2));
-    _reload();
-  }
-
   Future<void> _export() async {
     // у файл іде те саме, що у виписці: обраний рахунок і категорія
     final entries = _filtered();
@@ -422,7 +371,13 @@ class _FinHistoryScreenState extends State<FinHistoryScreen> {
 
   /// Угорі виписки: період, «Витрати» й «Дохід», фільтр. Гортається разом зі списком.
   List<Widget> _opsHeader(FinSummary sum) => [
-        FinPeriodLine(sel: _sel, onShift: _shift, onTap: _pickPeriod),
+        FinPeriodLine(
+            sel: _sel,
+            load: (a, b) => repo.listFinEntries(from: a, to: b),
+            onChanged: () {
+              setState(() {});
+              _reload();
+            }),
         const SizedBox(height: 2),
         FinTotalsTiles(expense: sum.expense, income: sum.income, selected: _filter, onChanged: _setKind),
         const SizedBox(height: 8),

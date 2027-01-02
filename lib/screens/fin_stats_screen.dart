@@ -29,7 +29,7 @@ class _FinStatsScreenState extends State<FinStatsScreen> {
   // період спільний з «Фінансами» й «Операціями» на весь сеанс
   // (в уроці - свій, на цьому місяці: справжнього вибору не чіпаємо)
   late final _sel = context.findAncestorStateOfType<GuideHostState>() == null
-      ? finSessionSelNoDay()
+      ? finSessionSel
       : FinPeriodSel(period: FinPeriod.month);
 
   /// Вкладка: 0 категорії, 1 рахунки.

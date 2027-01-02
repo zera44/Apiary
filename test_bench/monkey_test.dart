@@ -12,7 +12,6 @@ import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/tutorial/guided.dart';
-import 'package:apiary/ui/start_screen.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/foundation.dart';
@@ -262,7 +261,7 @@ void main() {
         HomeScreen.autoIntro = fresh;
         AppParts.ask = true; // перший вхід - вибір частини
         AppParts.repo = repo;
-        AppStartScreen.opened = false;
+        HomeScreen.partOpened = false;
         if (!fresh) {
           await seedData();
           await repo.setMeta('intro_done', '1');

@@ -20,14 +20,11 @@ import 'package:apiary/screens/stock_screen.dart';
 import 'package:apiary/screens/templates_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/services/server.dart';
-import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/grid_view.dart';
 import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/orientation.dart';
-import 'package:apiary/ui/start_screen.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/theme.dart';
-import 'package:apiary/ui/hive_postbox.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,9 +42,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
     await AppIcons.load();
-    Hints.enabled = false;
     WhatsNewScreen.enabled = false;
-    HomeScreen.mapBackdrop = false;
     await _loadRealFonts();
   });
 
@@ -150,7 +145,7 @@ void main() {
     expect(AppStartScreen.parse('вбік'), StartScreen.home);
 
     // запуск: головна, а поверх неї - склад; «назад» - на головну
-    AppStartScreen.opened = false;
+    HomeScreen.partOpened = false;
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(app(HomeScreen(repo: repo, auth: FakeAuth(signedIn: true))));
     await settle(tester);

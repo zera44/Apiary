@@ -9,7 +9,6 @@ import 'package:apiary/main.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/screens/settings_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
-import 'package:apiary/ui/first_hints.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -25,9 +24,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
     await AppIcons.load();
-    Hints.enabled = false;
     WhatsNewScreen.enabled = false;
-    HomeScreen.mapBackdrop = false;
     HomeScreen.autoIntro = false; // знайомство на порожній базі - свій тест
     ApiaryApp.listenLinks = false;
   });

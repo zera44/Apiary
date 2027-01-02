@@ -4,15 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
-import '../ui/fin_drawer.dart';
-import '../ui/nav_drawer.dart';
-import '../logic/app_part.dart';
-import '../ui/part_bar.dart';
 import '../data/fin_accounts.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../logic/stock_format.dart';
+import '../logic/fin_period.dart';
+import '../ui/action_sheet.dart';
 import '../ui/common.dart';
+import '../ui/fin_period_card.dart';
 import '../ui/date_picker.dart';
 import '../ui/fin_account_field.dart';
 import '../ui/fin_stack_row.dart';
@@ -22,22 +21,17 @@ import '../ui/theme.dart';
 import '../ui/thousands_input.dart';
 import '../ui/whole_words.dart';
 
-/// Історія переказів між рахунками за місяць; «+» - новий переказ,
-/// кошик - видалити переказ.
+/// Історія переказів між рахунками за період; «+» - новий переказ, дотик по переказу - змінити чи видалити.
 class FinTransfersScreen extends StatefulWidget {
   final Repository repo;
-
-  /// Відкрито з меню «Фінансів» - головний екран підрозділу (плашка меню, перемикач частин), а не
-  /// історія поверх «Рахунків» зі стрілкою «назад».
-  final bool section;
-  const FinTransfersScreen({super.key, required this.repo, this.section = false});
+  const FinTransfersScreen({super.key, required this.repo});
 
   @override
   State<FinTransfersScreen> createState() => _FinTransfersScreenState();
 }
 
 class _FinTransfersScreenState extends State<FinTransfersScreen> {
-  late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  final _sel = FinPeriodSel();
   List<FinTransfer> _items = const [];
   Map<String, FinAccount> _accounts = const {};
   bool _loaded = false;
@@ -49,8 +43,7 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
   }
 
   Future<void> _reload() async {
-    final from = _month;
-    final to = DateTime(_month.year, _month.month + 1);
+    final (from, to) = _sel.range;
     final list = await widget.repo.listFinTransfers(from: from, to: to);
     final acc = await widget.repo.finAccountMap();
     if (!mounted) return;
@@ -59,14 +52,6 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
       _accounts = acc;
       _loaded = true;
     });
-  }
-
-  void _shift(int d) {
-    setState(() {
-      _month = DateTime(_month.year, _month.month + d);
-      _loaded = false;
-    });
-    _reload();
   }
 
   Future<void> _edit(FinTransfer t) async {
@@ -81,6 +66,17 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
     await _reload();
   }
 
+  /// Дотик по переказу - «Змінити» чи «Видалити» словами.
+  Future<void> _actions(FinTransfer t) async {
+    final id = await showActionSheet(context, title: '${_name(t.fromId)} → ${_name(t.toId)}', actions: [
+      (id: 'edit', icon: TablerIcons.pencil, label: tr.edit, danger: false),
+      (id: 'delete', icon: TablerIcons.trash, label: tr.delete, danger: true),
+    ]);
+    if (!mounted) return;
+    if (id == 'edit') await _edit(t);
+    if (id == 'delete') await _delete(t);
+  }
+
   Future<void> _delete(FinTransfer t) async {
     final ok = await showConfirm(context,
         title: tr.finTransfer, text: tr.finTransferDeleteText, confirmText: tr.delete);
@@ -93,31 +89,19 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        drawer: widget.section
-            ? NavDrawer(repo: widget.repo, current: NavSection.finances, finSection: FinSection.transfers)
-            : null,
-        bottomNavigationBar: widget.section ? PartBar(repo: widget.repo, part: AppPart.fin) : null,
         body: SafeArea(
           child: Stack(children: [
             ScreenColumn(children: [
-              widget.section
-                  ? NavTopBar(title: tr.finTransfersMenu)
-                  : TopBar(title: tr.finTransfers, onBack: () => Navigator.pop(context)),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                IconButton(
-                    tooltip: tr.earlier,
-                    onPressed: () => _shift(-1),
-                    icon: Icon(TablerIcons.chevron_left, color: AppColors.text, size: 30)),
-                Flexible(
-                  child: Text(finMonthTitle(_month),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
-                ),
-                IconButton(
-                    tooltip: tr.later,
-                    onPressed: () => _shift(1),
-                    icon: Icon(TablerIcons.chevron_right, color: AppColors.text, size: 30)),
-              ]),
+              TopBar(title: tr.finTransfers, onBack: () => Navigator.pop(context)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: FinPeriodLine(
+                    sel: _sel,
+                    onChanged: () {
+                      setState(() {});
+                      _reload();
+                    }),
+              ),
               Expanded(
                 child: !_loaded
                     ? const Center(child: CircularProgressIndicator())
@@ -127,90 +111,17 @@ class _FinTransfersScreenState extends State<FinTransfersScreen> {
                                 style: TextStyle(color: AppColors.textMuted, fontSize: 15)))
                         : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
                             for (final t in _items)
-                              Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  key: ValueKey('fin-transfer-${t.id}'),
-                                  borderRadius: BorderRadius.circular(16),
-                                  onTap: () => _edit(t),
-                                  child: Container(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-                                decoration: BoxDecoration(
-                                    color: AppColors.card, borderRadius: BorderRadius.circular(16)),
-                                child: finBigFont(context)
-                                    // великий шрифт: рахунки зверху, під ними дата й сума ([FinStackRow])
-                                    ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                        Expanded(
-                                          child: FinStackRow(
-                                            key: ValueKey('fin-transfer-stack-${t.id}'),
-                                            badge: Icon(TablerIcons.arrows_left_right, color: AppColors.create, size: 28),
-                                            name: Text('${_name(t.fromId)} → ${_name(t.toId)}',
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(color: AppColors.text, fontSize: 16)),
-                                            nameText: '${_name(t.fromId)} → ${_name(t.toId)}',
-                                            left: Text(
-                                                '${finDay(t.date)}${(t.comment ?? '').isEmpty ? '' : ' · ${t.comment}'}',
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                                            leftFlexible: true,
-                                            right: Text(money(t.amount, _accounts[t.fromId]?.currency ?? kFinUah),
-                                                style: TextStyle(
-                                                    color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600)),
-                                            below: t.toAmount == null
-                                                ? null
-                                                : Text('→ ${money(t.toAmount!, _accounts[t.toId]?.currency ?? kFinUah)}',
-                                                    style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                                          ),
-                                        ),
-                                        IconButton(
-                                            tooltip: tr.delete,
-                                            onPressed: () => _delete(t),
-                                            icon: Icon(TablerIcons.trash, color: AppColors.textMuted)),
-                                      ])
-                                    : Row(children: [
-                                  Icon(TablerIcons.arrows_left_right, color: AppColors.create, size: 28),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    // на великому шрифті сума під назвами рахунків (назва не рветься)
-                                    child: NameValueRow(
-                                      name: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      Text('${_name(t.fromId)} → ${_name(t.toId)}',
-                                          maxLines: 3,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: AppColors.text, fontSize: 16)),
-                                      Text(
-                                          '${finDay(t.date)}${(t.comment ?? '').isEmpty ? '' : ' · ${t.comment}'}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                                    ]),
-                                      nameText: '${_name(t.fromId)} → ${_name(t.toId)}',
-                                      nameStyle: const TextStyle(fontSize: 16),
-                                      trailingTexts: [
-                                        (money(t.amount, _accounts[t.fromId]?.currency ?? kFinUah),
-                                            const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                                      ],
-                                      trailing: [Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                    Text(money(t.amount, _accounts[t.fromId]?.currency ?? kFinUah),
-                                        style: TextStyle(
-                                            color: AppColors.text,
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600)),
-                                    if (t.toAmount != null)
-                                      Text('→ ${money(t.toAmount!, _accounts[t.toId]?.currency ?? kFinUah)}',
-                                          style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                                  ])],
-                                    ),
-                                  ),
-                                  IconButton(
-                    tooltip: tr.delete,
-                                      onPressed: () => _delete(t),
-                                      icon: Icon(TablerIcons.trash, color: AppColors.textMuted)),
-                                ]),
-                              ),
+                              FinRowCard(
+                                key: ValueKey('fin-transfer-${t.id}'),
+                                onTap: () => _actions(t),
+                                child: FinRow(
+                                  badge: Icon(TablerIcons.arrows_left_right, color: AppColors.create, size: 28),
+                                  name: '${_name(t.fromId)} → ${_name(t.toId)}',
+                                  sub: '${finDay(t.date)}${(t.comment ?? '').isEmpty ? '' : ' · ${t.comment}'}',
+                                  value: money(t.amount, _accounts[t.fromId]?.currency ?? kFinUah),
+                                  extra: t.toAmount == null
+                                      ? null
+                                      : '→ ${money(t.toAmount!, _accounts[t.toId]?.currency ?? kFinUah)}',
                                 ),
                               ),
                           ]),

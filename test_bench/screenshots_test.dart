@@ -14,7 +14,6 @@ import 'package:apiary/screens/settings_screen.dart';
 import 'package:apiary/screens/stock_screen.dart';
 import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
-import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,9 +34,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
     await AppIcons.load();
-    Hints.enabled = false;
     WhatsNewScreen.enabled = false;
-    HomeScreen.mapBackdrop = false;
     HomeScreen.autoIntro = false;
   });
 

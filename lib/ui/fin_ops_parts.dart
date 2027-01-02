@@ -4,7 +4,6 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../data/fin_accounts.dart';
 import '../data/finance.dart';
 import '../l10n/l10n.dart';
-import '../logic/fin_period.dart';
 import 'common.dart';
 import 'fin_category_row.dart';
 import 'fin_style.dart';
@@ -109,56 +108,6 @@ class FinDayCard extends StatelessWidget {
           ],
         ]),
       );
-}
-
-/// Рядок періоду: «‹ Грудень 2026 ⌄ ›». Дотик по назві - вибір періоду.
-class FinPeriodLine extends StatelessWidget {
-  final FinPeriodSel sel;
-  final ValueChanged<int> onShift;
-  final VoidCallback onTap;
-  const FinPeriodLine({super.key, required this.sel, required this.onShift, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final custom = sel.period == FinPeriod.custom;
-    final off = AppColors.textMuted.withValues(alpha: 0.35);
-    return Row(children: [
-      if (!custom)
-        IconButton(
-            onPressed: () => onShift(-1),
-            tooltip: tr.earlier,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: Icon(TablerIcons.chevron_left, color: AppColors.create)),
-      Expanded(
-        child: Semantics(
-          button: true,
-          child: InkWell(
-            key: const ValueKey('ops-period'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Flexible(
-                  child: Text(sel.title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700)),
-                ),
-                const SizedBox(width: 4),
-                Icon(TablerIcons.chevron_down, size: 20, color: AppColors.textMuted),
-              ]),
-            ),
-          ),
-        ),
-      ),
-      if (!custom)
-        IconButton(
-            onPressed: sel.canGoForward ? () => onShift(1) : null,
-            tooltip: tr.later,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: Icon(TablerIcons.chevron_right, color: sel.canGoForward ? AppColors.create : off)),
-    ]);
-  }
 }
 
 /// «Витрати» й «Дохід» двома плитками; дотик лишає у списку тільки їх, ще один - знову все.

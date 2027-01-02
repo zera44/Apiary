@@ -26,7 +26,6 @@ import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/screens/home_screen.dart';
 import 'package:apiary/ui/common.dart';
 import 'package:apiary/ui/nav_drawer.dart';
-import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/grid_view.dart';
 import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/lesson_blink.dart';
@@ -47,9 +46,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
     await AppIcons.load();
-    Hints.enabled = false;
     WhatsNewScreen.enabled = false;
-    HomeScreen.mapBackdrop = false;
     HomeScreen.autoIntro = false;
   });
 

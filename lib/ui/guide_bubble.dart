@@ -84,17 +84,12 @@ class GuideBubble extends StatelessWidget {
   static String keepShort(String s) => s.replaceAllMapped(
       RegExp(r'(^|\s)([^\p{L}\p{N}\s]{1,2}) ', unicode: true), (m) => '${m[1]}${m[2]}\u00A0');
 
-  /// Назва кнопки в тексті підказки: іншим кольором і жирним.
-  static TextSpan highlight(String s) => TextSpan(
-        text: keepShort(s),
-        style: TextStyle(color: AppColors.create, fontWeight: FontWeight.w800),
-      );
+  /// Назва кнопки в тексті підказки. Без кольору й жирного: медові слова приймали за посилання й тиснули на
+  /// них, а не на ціль (її показує ободок, що блимає).
+  static TextSpan highlight(String s) => TextSpan(text: keepShort(s));
 
-  /// Те саме, але напівжирним — для завдання, а не назви кнопки.
-  static TextSpan task(String s) => TextSpan(
-        text: keepShort(s),
-        style: TextStyle(color: AppColors.create, fontWeight: FontWeight.w600),
-      );
+  /// Те саме для завдання.
+  static TextSpan task(String s) => highlight(s);
 
   @override
   Widget build(BuildContext context) {

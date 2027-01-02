@@ -4,8 +4,6 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../logic/cell_value.dart';
-import '../screens/parameters_screen.dart' show kGeneralGroupId;
-import '../ui/guide_bubble.dart';
 import 'lesson.dart';
 
 /// Урок у плитках «Навчання».
@@ -49,50 +47,36 @@ class LessonDef {
 }
 
 TextSpan _t(String s) => TextSpan(text: s);
-TextSpan _h(String s) => GuideBubble.highlight(s);
 
 // ---------------------------------------------------------------------------
 // 1. Обходи
 // ---------------------------------------------------------------------------
 
-/// Кроки уроку «Групи показників» (номери - як сцени в ТЗ).
+/// Кроки уроку «Що записувати»: відкрити вулик → список → свій показник (назва, тип, одиниця, «Зберегти») →
+/// вимкнути зайвий → назад до картки.
 LessonCue? paramsLessonScript(LessonController c) {
-  final param = c.data['param'] ?? tr.lessonParamFallback;
   switch (c.step) {
     case 1:
-      return LessonCue(screen: 'map', highlight: const ['hive'], text: [
-        _t(tr.lp1a),
-        _h(tr.lp1b),
-        _t('!'),
-      ]);
+      return LessonCue(screen: 'map', highlight: const ['hive'], text: [_t(tr.lp1)]);
     case 2:
-      // панель можна гортати (на малому екрані «Параметри» нижче)
+      // картку можна гортати (на малому екрані кнопка нижче)
       return LessonCue(screen: 'map', highlight: const ['panel-params'], allow: const ['panel'], text: [
-        _t(tr.lp2a),
-        _h(tr.lp2b),
-        _t('.'),
+        _t(tr.lp2(tr.panelAddParams)),
       ]);
     case 3:
-      return LessonCue(screen: 'params', pic: LessonPic.blueprint, highlight: const ['param-create'], text: [
-        _t(tr.lp3a),
-        _h(tr.lp3b),
-      ]);
+      return LessonCue(
+          screen: 'params', pic: LessonPic.blueprint, highlight: const ['param-create'], text: [_t(tr.lp3)]);
     case 4:
-      // етап 1 з 2: назва. «Далі» - лише коли назву вписано (інакше форма каже, чого бракує)
       return LessonCue(
         screen: 'param-form',
         pic: LessonPic.blueprint,
         highlight: const ['form-name'],
-        // «Скасувати» закриває форму, урок повертається на «Створити параметр»;
-        // «Далі» немає: назву вписано - «Готово» на клавіатурі чи вибір типу
+        // «Скасувати» закриває форму, урок повертається на «+»; назву вписано - крок іде далі сам
         allow: const ['form-cancel', 'form-name'],
-        // назва параметра - медовим, як назва кнопки
-        // поле вводу - одна дія одним реченням
-        text: [_t(tr.lpEnter), _h(tr.quoted(tr.lessonFramesParam)), _t(tr.lpIntoName)],
+        text: [_t('${tr.lpEnter}${tr.quoted(tr.lessonFramesParam)}${tr.lpIntoName}')],
       );
     case 5:
-      // тип значення - «Ціле число» (назву ще можна поправити); потім одиниці «шт»;
-      // вписано - «Не забудь зберегти»
+      // тип значення - «Ціле число»; потім одиниця «шт»
       final isInt = c.data['ptype'] == DataTypes.int_;
       if (!isInt) {
         return LessonCue(
@@ -100,7 +84,7 @@ LessonCue? paramsLessonScript(LessonController c) {
           pic: LessonPic.scheming,
           highlight: const ['form-type-int'],
           allow: const ['form-cancel', 'form-name'],
-          text: [_t(tr.lpPickShort), _h(tr.quoted(DataTypes.label(DataTypes.int_))), _t('.')],
+          text: [_t('${tr.lpPickShort}${tr.quoted(DataTypes.label(DataTypes.int_))}.')],
         );
       }
       return LessonCue(
@@ -108,7 +92,7 @@ LessonCue? paramsLessonScript(LessonController c) {
         pic: LessonPic.scheming,
         highlight: const ['form-unit'],
         allow: const ['form-cancel', 'form-name', 'form-type-int'],
-        text: [_t(tr.lpEnter), _h(tr.lp5unitB), _t(tr.lpIntoUnit)],
+        text: [_t('${tr.lpEnter}${tr.lp5unitB}${tr.lpIntoUnit}')],
       );
     case 6:
       return LessonCue(
@@ -116,70 +100,28 @@ LessonCue? paramsLessonScript(LessonController c) {
         pic: LessonPic.scheming,
         allowAll: true,
         highlight: const ['form-save'],
-        text: [_t(tr.lp6a), _h(tr.lp6b), _t('!')],
+        text: [_t(tr.lessonTapIt(tr.save))],
       );
     case 7:
-      return LessonCue(screen: 'params', pic: LessonPic.scheming, onContinue: () => c.go(8), text: [
-        _t(tr.lp7a),
-        _h(tr.quoted(param)),
-        _t(tr.lp7b),
-      ]);
-    case 8:
-      // нові параметри лежать у папці «Без групи» (кут екрана)
-      return LessonCue(screen: 'params', pic: LessonPic.surprised, highlight: const ['loose-folder'], text: [
-        _t(tr.lp8a),
-        _h(tr.quoted(tr.lp8b)),
-        _t('.'),
-      ]);
-    case 9:
-      // створений параметр - у «Загальне»: у вікні «Без групи» узяти його за ручку ⋮⋮
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['lesson-param-grip'], text: [
-        _t(tr.lp10a),
-        _h(tr.quoted(param)),
-        _t('.'),
-      ]);
-    case 10:
-      // тягне: папки, «Загальне» в ободку - відпустити на ній
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, allowAll: true, highlight: const ['drop-general'], text: [
-        _t(tr.lpDragTo),
-        _h(tr.quoted(tr.groupGeneral)),
-        _t(tr.lpDragHold),
-      ]);
-    case 13:
-      return LessonCue(
-        screen: 'params',
-        pic: LessonPic.thinking,
-        highlight: const ['apply-scope'],
-        onContinue: () => c.go(14),
-        text: [
-          _t(tr.lp11),
-        ],
-      );
-    case 14:
-      // список можна гортати (на малому екрані параметр уроку нижче)
+      // список можна гортати (на малому екрані показник уроку нижче)
       return LessonCue(
           screen: 'params',
           pic: LessonPic.thinking,
           highlight: const ['lesson-param-check'],
           allow: const ['list'],
-          text: [
-        _t(tr.lp12a),
-        _h(tr.lp12b),
-      ]);
-    case 15:
-      return LessonCue(screen: 'params', pic: LessonPic.thinking, highlight: const ['params-back'], text: [
-        _t(tr.lp13a),
-        _h(tr.lp13b),
-      ]);
-    case 16:
+          text: [_t(tr.lp7(tr.lessonExtraParam))]);
+    case 8:
+      return LessonCue(
+          screen: 'params', pic: LessonPic.thinking, highlight: const ['params-back'], text: [_t(tr.lp8)]);
+    case 9:
       return LessonCue(
         screen: 'map',
         pic: LessonPic.surprised,
-        // новий параметр - великою плиткою в ободку; картку видно всю, без затемнення
+        // новий показник - плиткою в ободку; картку видно всю, без затемнення
         allowAll: true,
         highlight: const ['panel-own'],
         onDone: c.complete,
-        text: [_t(tr.lp14)],
+        text: [_t(tr.lp9)],
       );
   }
   return null;
@@ -188,32 +130,23 @@ LessonCue? paramsLessonScript(LessonController c) {
 int _paramsCheckpoint(int s) => switch (s) {
       <= 2 => 1,
       >= 3 && <= 6 => 3,
-      >= 9 && <= 12 => 9,
-      > 16 => 16,
+      > 9 => 9,
       _ => s,
     };
 
-/// «Назад» в уроці «Групи показників»: крок повертається разом із тим, що він
+/// «Назад» в уроці «Що записувати»: крок повертається разом із тим, що він
 /// відкрив (вікно закривається) чи змінив у пісочниці (урок наново з того кроку).
 LessonBackPlan? _paramsBack(int s) {
-  const pop = LessonBackMode.popWindow,
-      same = LessonBackMode.inPlace,
-      re = LessonBackMode.relaunch,
-      scr = LessonBackMode.screen;
+  const pop = LessonBackMode.popWindow, re = LessonBackMode.relaunch, scr = LessonBackMode.screen;
   return switch (s) {
     2 => lessonBack(1, re), // панель вулика закрита
-    3 => lessonBack(2, pop), // «Таблиця параметрів» закрита, панель відкрита
-    4 => lessonBack(3, pop), // форма нового параметра закрита
+    3 => lessonBack(2, pop), // список закрито, картка відкрита
+    4 => lessonBack(3, pop), // форма нового показника закрита
     // форма сама скасовує дію кроку: назву (на 4), одиницю (на 5); тип - у межах кроку 5
     5 || 6 => lessonBack(s - 1, scr, fallback: 3),
-    7 => lessonBack(6, scr, fallback: 3), // форма знову відкрита, параметр ще не збережений
-    8 => lessonBack(7, same),
-    9 => lessonBack(8, same), // вікно «Без групи» закривається (екран за кроком)
-    10 => lessonBack(9, same), // тягнення скасовано - знову «Візьми за ⋮⋮»
-    13 => lessonBack(9, scr, fallback: 9), // параметр знову в «Без групи» (тягнення - одна дія: крок 10 лише поки тягнуть)
-    14 => lessonBack(13, same),
-    15 => lessonBack(14, re), // параметр знову в картці
-    16 => lessonBack(15, re), // знову «Таблиця параметрів»
+    7 => lessonBack(6, scr, fallback: 3), // форма знову відкрита, показник ще не збережений
+    8 => lessonBack(7, re), // зайвий знову увімкнений
+    9 => lessonBack(8, re), // знову список
     _ => null,
   };
 }
@@ -240,8 +173,8 @@ Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
   c.data['hive'] = hive.id;
   final step = c.step;
   final name = c.data['param'];
-  // «зайвий» параметр уроку: уже був до нас, на кроці 14 його вимикають. До вулика його додає
-  // сам екран параметрів - на картці вулика на початку уроку його ще не видно
+  // «зайвий» показник уроку: уже був до нас, на кроці 7 його вимикають. До вулика його додає
+  // сам екран показників - на картці вулика на початку уроку його ще не видно
   c.data['extra_id'] =
       await repo.addParameter(tr.lessonExtraParam, unit: tr.lessonExtraUnit, dataType: DataTypes.int_);
   if (step >= 7 && name != null) {
@@ -250,10 +183,6 @@ Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
     c.data['param_id'] = pid;
     final ids = await repo.attachedParameterIds(hive.entity, elType: 'hive');
     await repo.setAttachedParameters([...ids, pid], hive.entity);
-    if (step >= 13) {
-      // параметр уже перетягнуто в «Загальне» (крок 10)
-      await repo.setParamGroups([ParamGroup(id: kGeneralGroupId, name: tr.groupGeneral, ids: [pid])]);
-    }
   }
   return (await repo.getApiary(aid))!;
 }
@@ -265,106 +194,55 @@ Future<Apiary> _paramsSetup(Repository repo, LessonController c) async {
 LessonCue? templatesLessonScript(LessonController c) {
   switch (c.step) {
     case 1:
-      return LessonCue(screen: 'map', onContinue: () => c.go(2), text: [
-        _t(tr.lt1),
-      ]);
-    case 2:
       // меню вже відкрите (плашку торкнулись) - людина сама обирає «Шаблони»
       if (c.data['menu'] == '1') {
-        return LessonCue(screen: 'map', highlight: const ['menu-templates'], allow: const ['menu-templates'], text: [
-          _t(tr.lt2c),
-          _h(tr.quoted(tr.templates)),
-          _t('.'),
-        ]);
+        return LessonCue(
+            screen: 'map',
+            highlight: const ['menu-templates'],
+            allow: const ['menu-templates'],
+            text: [_t('${tr.lpPickShort}${tr.quoted(tr.templates)}.')]);
       }
-      // налаштування - у меню ☰: людина сама торкається плашки меню
-      return LessonCue(screen: 'map', highlight: const ['map-menu'], allow: const ['map-menu'], text: [
-        _t(tr.lt2a),
-        _h(tr.lt2b),
-        _t('.'),
-      ]);
+      return LessonCue(
+          screen: 'map', highlight: const ['map-menu'], allow: const ['map-menu'], text: [_t(tr.lt1)]);
+    case 2:
+      return LessonCue(
+          screen: 'settings', pic: LessonPic.blueprint, highlight: const ['template-create'], text: [_t(tr.lt2)]);
     case 3:
-      return LessonCue(screen: 'settings', onContinue: () => c.go(4), text: [
-        _t(tr.lt3a),
-        _h(tr.lt3b),
-        _t(tr.lt3c),
-      ]);
+      return LessonCue(
+          screen: 'editor', pic: LessonPic.blueprint, highlight: const ['editor-add'], text: [_t(tr.lt3)]);
     case 4:
-      return LessonCue(screen: 'settings', pic: LessonPic.blueprint, highlight: const ['template-create'], text: [
-        _t(tr.lt4a),
-        _h(tr.templateCreateQuoted),
-      ]);
-    case 5:
-      return LessonCue(screen: 'editor', pic: LessonPic.blueprint, highlight: const ['editor-add'], text: [
-        _t(tr.lt5),
-        _h('«+»'),
-      ]);
-    case 6:
       return LessonCue(
           screen: 'editor-picker',
           pic: LessonPic.scheming,
           highlight: const ['picker-pages'],
           allow: const ['picker-tabs'],
-          text: [
-            _t(tr.lt6a),
-            _h(tr.lt6b),
-          ]);
-    case 7:
+          text: [_t(tr.lt4)]);
+    case 5:
       return LessonCue(
           screen: 'editor-picker',
           pic: LessonPic.scheming,
           highlight: const ['picker-obstacle'],
           allow: const ['picker-tabs'],
-          text: [
-        _t(tr.lt7a),
-        _h(tr.lt7b),
-      ]);
+          text: [_t(tr.lt5)]);
+    case 6:
+      return LessonCue(screen: 'editor', pic: LessonPic.scheming, allow: const ['grid'], text: [_t(tr.lt6)]);
+    case 7:
+      return LessonCue(
+          screen: 'editor', pic: LessonPic.scheming, highlight: const ['square'], text: [_t(tr.lt7)]);
     case 8:
-      return LessonCue(screen: 'editor', pic: LessonPic.scheming, allow: const ['grid'], text: [
-        _t(tr.lt8a),
-        GuideBubble.task(tr.lt8b),
-        _t(tr.lt8c),
-      ]);
+      return LessonCue(
+          screen: 'editor', pic: LessonPic.blueprint, highlight: const ['editor-save'], text: [_t(tr.lt8)]);
     case 9:
-      return LessonCue(screen: 'editor', pic: LessonPic.scheming, highlight: const ['square'], text: [
-        _t(tr.lt9a),
-        GuideBubble.task(tr.lt9b),
-        _t(tr.lt9c),
-      ]);
-    case 10:
-      return LessonCue(screen: 'editor', pic: LessonPic.blueprint, highlight: const ['editor-add'], text: [
-        _t(tr.lt10a),
-        _h(tr.lt10b),
-      ]);
-    case 11:
-      return LessonCue(screen: 'editor', pic: LessonPic.blueprint, highlight: const ['editor-move'], text: [
-        _t(tr.lt11a),
-        _h(tr.lt11b),
-      ]);
-    case 12:
-      return LessonCue(screen: 'editor', pic: LessonPic.thinking, allow: const ['grid'], text: [
-        _t(tr.lt12a),
-        GuideBubble.task(tr.lt12b),
-      ]);
-    case 13:
-      return LessonCue(screen: 'editor', pic: LessonPic.blueprint, highlight: const ['editor-save'], text: [
-        _t(tr.lt13a),
-        _h(tr.lt13b),
-        _t(tr.lt13c),
-      ]);
-    case 14:
       return LessonCue(
         screen: 'template-name',
         pic: LessonPic.blueprint,
         allowAll: true,
         deny: const ['name-cancel'],
         highlight: const ['name-save'],
-        text: [_t(tr.lt14a), _h(tr.lt13b), _t(tr.lt14b)],
+        text: [_t(tr.lt9)],
       );
-    case 15:
-      return LessonCue(screen: 'settings', onDone: c.complete, text: [
-        _t(tr.lt15a),
-      ]);
+    case 10:
+      return LessonCue(screen: 'settings', onDone: c.complete, text: [_t(tr.lt10)]);
   }
   return null;
 }
@@ -372,28 +250,27 @@ LessonCue? templatesLessonScript(LessonController c) {
 /// «Назад» в уроці «Шаблони»: вікна закриваються, редактор сам повертає свої
 /// плитки (знімок на початку кроку), збережений шаблон знову в редакторі.
 LessonBackPlan? _templatesBack(int s) {
-  const pop = LessonBackMode.popWindow, same = LessonBackMode.inPlace, scr = LessonBackMode.screen;
+  const pop = LessonBackMode.popWindow, scr = LessonBackMode.screen;
   return switch (s) {
-    2 || 4 => lessonBack(s - 1, same),
-    3 => lessonBack(2, pop), // «Налаштування» закриті
-    5 => lessonBack(4, pop), // редактор закритий
-    6 => lessonBack(5, pop), // вікно вибору плиток закрите
-    7 => lessonBack(6, scr, fallback: 5), // вікно гортається назад до вуликів
-    >= 8 && <= 13 => lessonBack(s - 1, scr, fallback: 5),
-    14 => lessonBack(13, pop), // вікно назви закрите
-    15 => lessonBack(14, scr, fallback: 5), // вікно назви знову відкрите, шаблон ще не збережений
+    2 => lessonBack(1, pop), // «Налаштування» закриті
+    3 => lessonBack(2, pop), // редактор закритий
+    4 => lessonBack(3, pop), // вікно вибору плиток закрите
+    5 => lessonBack(4, scr, fallback: 3), // вікно гортається назад до вуликів
+    >= 6 && <= 8 => lessonBack(s - 1, scr, fallback: 3),
+    9 => lessonBack(8, pop), // вікно назви закрите
+    10 => lessonBack(9, scr, fallback: 3), // вікно назви знову відкрите, шаблон ще не збережений
     _ => null,
   };
 }
 
 int _templatesCheckpoint(int s) => switch (s) {
       < 1 => 1,
-      >= 5 && <= 14 => 5,
-      > 15 => 15,
+      >= 3 && <= 9 => 3,
+      > 10 => 10,
       _ => s,
     };
 
-/// Перешкода «2×2», як у шаблоні з уроку (для відновлення після кроку 15).
+/// Перешкода «2×2», як у шаблоні з уроку (для відновлення на кроці 10).
 Map<String, dynamic> lessonSquareCells() => {
       for (final k in ['0,0', '1,0', '0,1', '1,1'])
         k: const CellValue(type: 'obstacle', variant: 'mountain').toJson(),
@@ -402,7 +279,7 @@ Map<String, dynamic> lessonSquareCells() => {
 Future<Apiary> _templatesSetup(Repository repo, LessonController c) async {
   final aid = await repo.addApiary('Пасіка');
   final name = c.data['template'];
-  if (c.step >= 15 && name != null) await repo.addTemplate(name, 2, 2, lessonSquareCells());
+  if (c.step >= 10 && name != null) await repo.addTemplate(name, 2, 2, lessonSquareCells());
   return (await repo.getApiary(aid))!;
 }
 
@@ -417,7 +294,7 @@ List<LessonDef> get kLessons => [
     script: paramsLessonScript,
     setup: _paramsSetup,
     checkpoint: _paramsCheckpoint,
-    steps: 16,
+    steps: 9,
     back: _paramsBack,
   ),
   LessonDef(
@@ -427,7 +304,7 @@ List<LessonDef> get kLessons => [
     script: templatesLessonScript,
     setup: _templatesSetup,
     checkpoint: _templatesCheckpoint,
-    steps: 15,
+    steps: 10,
     back: _templatesBack,
   ),
   // QR-код, Склад, Фінанси - уроки-екскурсії (guided_lessons.dart)

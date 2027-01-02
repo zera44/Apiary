@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../data/repository.dart';
 import '../data/whats_new.dart';
 import '../ui/common.dart';
-import '../ui/first_hints.dart';
 import '../ui/theme.dart';
 import '../l10n/l10n.dart';
 
@@ -39,8 +38,6 @@ class WhatsNewScreen extends StatelessWidget {
     if (seen == null && (await repo.listApiaries()).isEmpty) return; // нове встановлення
     if (last <= (seen ?? 0)) return;
     final release = Release.fromEntries(news.where((e) => e.n == last));
-    // досвідчений пасічник знає головний екран — без підказки про нього
-    await repo.setMeta('hint:${Hints.home}', '1');
     if (!context.mounted) return;
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => WhatsNewScreen(release: release)));

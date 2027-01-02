@@ -1,7 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../logic/app_part.dart';
+import '../logic/visit_reminders.dart';
+import '../services/sharing.dart';
+import '../tutorial/auto_lessons.dart' show lessonDoneKey;
+import '../ui/apiary_report.dart';
+import '../ui/apiary_settings.dart';
+import '../ui/invitations_sheet.dart';
+import '../ui/keyboard_dialog.dart';
+import '../ui/notice_strip.dart';
+import 'home_screen.dart';
+import 'tutorial_screen.dart';
 import '../ui/part_bar.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
@@ -34,13 +46,17 @@ class ApiaryListScreen extends StatefulWidget {
   /// Назва пасіки, яку створює «+» (урок: як стане справжньою); без
   /// неї - «Пасіка N» за пасіками [repo].
   final String? newApiaryName;
+
+  /// Корінь застосунку (пасік кілька чи жодної), а не екран поверх карти єдиної пасіки.
+  final bool root;
   const ApiaryListScreen(
       {super.key,
       required this.repo,
       this.tutorial = false,
       this.onLessonDone,
       this.onLessonProgress,
-      this.newApiaryName});
+      this.newApiaryName,
+      this.root = false});
 
   /// Перша підказка уроку «Базові поняття».
   static List<InlineSpan> get tutorialHello => [
@@ -59,13 +75,137 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
   void initState() {
     super.initState();
     widget.repo.mapChanges.addListener(_reload);
+    widget.repo.remindersChanged.addListener(_loadDue);
     _reload();
+    _loadDue();
+    _loadLearn();
   }
 
   @override
   void dispose() {
     widget.repo.mapChanges.removeListener(_reload);
+    widget.repo.remindersChanged.removeListener(_loadDue);
     super.dispose();
+  }
+
+  bool get _inLesson => widget.tutorial || context.findAncestorStateOfType<GuideHostState>() != null;
+
+  /// Вулики, яким сьогодні пора огляд («Сьогодні оглянути: N»); хрестик ховає, поки число не зміниться.
+  List<VisitTarget> _due = const [];
+  int _dueHidden = 0;
+
+  Future<void> _loadDue() async {
+    if (widget.tutorial || !widget.repo.db.isOpen) return;
+    final now = DateTime.now();
+    final List<VisitTarget> all;
+    try {
+      all = await widget.repo.visitTargets();
+    } catch (_) {
+      if (!widget.repo.db.isOpen) return;
+      rethrow;
+    }
+    final due = [
+      for (final t in all)
+        if (dueReminder(t, now: now) case final d?) (t: t, at: d.when)
+    ]..sort((a, b) => a.at.compareTo(b.at));
+    if (mounted) setState(() => _due = [for (final d in due) d.t]);
+  }
+
+  /// «Сьогодні оглянути»: карта пасіки з червоними вуликами; прострочені на кількох пасіках - спершу список.
+  Future<void> _showDue() async {
+    var pick = _due.first;
+    if ({for (final d in _due) d.apiaryName}.length > 1) {
+      final t = await showAppDialog<VisitTarget>(
+        context: context,
+        builder: (ctx) => SimpleDialog(title: Text(tr.dueToday), children: [
+          for (final d in _due)
+            ListTile(
+              minTileHeight: 56,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              title: Text(d.name, style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600)),
+              subtitle: Text(d.apiaryName.isEmpty ? tr.myApiary : d.apiaryName,
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              trailing: Icon(TablerIcons.chevron_right, color: AppColors.textMuted),
+              onTap: () => Navigator.pop(ctx, d),
+            ),
+        ]),
+      );
+      if (t == null || !mounted) return;
+      pick = t;
+    }
+    final el = await widget.repo.getElement(pick.elementId);
+    final a = el?.apiaryId == null ? null : await widget.repo.getApiary(el!.apiaryId!);
+    if (a != null && mounted) await _open(a);
+  }
+
+  /// Пасік ще немає й «Перший вулик» не пройдено - пропонуємо урок (хрестик ховає; «Скинути навчання» повертає).
+  static const _offerKey = 'hint:learn_offer';
+  bool _learn = false;
+
+  Future<void> _loadLearn() async {
+    final real = widget.repo;
+    if (widget.tutorial || !real.db.isOpen) return;
+    final on = await real.getMeta('intro_done') != null &&
+        await real.getMeta(lessonDoneKey('basics')) != '1' &&
+        await real.getMeta(_offerKey) == null;
+    if (mounted && on != _learn) setState(() => _learn = on);
+  }
+
+  Widget _learnCard() => Container(
+        key: const ValueKey('learn-offer'),
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.create, width: 1.5),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(tr.learnOffer,
+                    style: TextStyle(color: AppColors.text, fontSize: 15, height: 1.25, fontWeight: FontWeight.w700)),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('learn-offer-close'),
+              tooltip: tr.close,
+              onPressed: () async {
+                setState(() => _learn = false);
+                await widget.repo.setMeta(_offerKey, '1');
+              },
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: Icon(TablerIcons.x, size: 22, color: AppColors.textMuted),
+            ),
+          ]),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, right: 8),
+            child: PillButton(
+              key: const ValueKey('learn-offer-show'),
+              text: tr.learnOfferShow,
+              bg: AppColors.accent,
+              width: double.infinity,
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => TutorialScreen(realRepo: widget.repo, autoStart: true))),
+            ),
+          ),
+        ]),
+      );
+
+  bool _wasTop = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // повернулись (з уроку, з карти) - пропозиція уроку й прострочені могли змінитись
+    final top = ModalRoute.isCurrentOf(context) ?? true;
+    if (top && !_wasTop) {
+      _loadLearn();
+      _loadDue();
+    }
+    _wasTop = top;
   }
 
   // пасіки, що видаляються (чекають кінця «Відмінити»): _reload їх не повертає
@@ -118,6 +258,25 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
       final name = widget.newApiaryName;
       final id = name == null ? await widget.repo.addApiaryQuick() : await widget.repo.addApiary(name);
       final created = await widget.repo.getApiary(id);
+      if (!mounted) return;
+      // змінилось, чим є корінь (карта єдиної пасіки чи список), - спершу він, тоді карта
+      if (!_inLesson) {
+        final count = (await widget.repo.listApiaries()).length;
+        if (!mounted) return;
+        final nav = Navigator.of(context);
+        if (widget.root && count == 1) {
+          await HomeScreen.sync();
+          return;
+        }
+        if (!widget.root && HomeScreen.live) {
+          await HomeScreen.sync();
+          if (!nav.mounted) return;
+          nav.popUntil((r) => r.isFirst);
+          if (count == 1 || created == null) return;
+          await nav.push(MaterialPageRoute<void>(builder: (_) => MapScreen(repo: widget.repo, apiary: created)));
+          return;
+        }
+      }
       await _reload();
       if (created != null && mounted) await _open(created);
     } finally {
@@ -144,7 +303,13 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
     if (!mounted) return;
     await _reload();
     if (mounted) {
-      ScaffoldMessenger.of(context)
+      final nav = Navigator.of(context);
+      // єдину пасіку видалено: під цим списком лежала її карта - вертаємось у корінь
+      if (!widget.root && !_inLesson && HomeScreen.live) {
+        unawaited(HomeScreen.sync());
+        nav.popUntil((r) => r.isFirst);
+      }
+      ScaffoldMessenger.of(nav.context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: SnackText(tr.apiaryDeleted(a.name))));
     }
@@ -170,29 +335,8 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
               onBack: widget.tutorial ? () => Navigator.of(context).pop() : null,
               onTitleTap: widget.tutorial ? null : () => Scaffold.of(bc).openDrawer(),
               help: widget.tutorial ? null : LessonHelpButton(repo: widget.repo, lessonId: 'apiaries'),
-              trailingWidth: widget.tutorial ? null : 48,
-              // помічники: запросити, хто вже має доступ (в уроці - ні)
-              trailing: widget.tutorial
-                  ? null
-                  : TourTarget('apiaries-helper', child: Builder(builder: (bc) {
-                      // лише значок (без напису під ним); підпис «Додати помічника» -
-                      // для диктора й підказка за довгим дотиком
-                      return Tooltip(
-                        message: tr.addHelper,
-                        child: TapZone(
-                          label: tr.addHelper,
-                          onTap: () => HelpersScreen.open(context, widget.repo),
-                          child: Material(
-                            color: AppColors.roundBtn,
-                            shape: const CircleBorder(),
-                            child: SizedBox.square(
-                                dimension: 44,
-                                child: Icon(TablerIcons.user_plus, size: 22, color: AppColors.text)),
-                          ),
-                        ),
-                      );
-                    })),
             )),
+            if (!_inLesson) ..._notices(),
             Expanded(
               child: list == null
                   ? const Center(child: CircularProgressIndicator())
@@ -242,6 +386,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                   : list.isEmpty
                       ? Center(
                           child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            if (_learn && !_inLesson) ...[_learnCard(), const SizedBox(height: 16)],
                             // ведмедик розгубився: пасіки ще немає
                             Image.asset('assets/guide/bear_surprised_mess.webp',
                                 width: 200, filterQuality: FilterQuality.medium),
@@ -253,9 +398,12 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                         )
                       : MapTileGrid(
                           itemCount: list.length,
-                          bottom: AddFab.space,
                           // урок: кнопки під картою - цілими над карткою пасічника
-                          footer: context.findAncestorStateOfType<GuideHostState>() == null ? null : const LessonSlack(),
+                          footer: Column(children: [
+                            if (!widget.tutorial) _helperButton(),
+                            SizedBox(height: _inLesson ? 0 : AddFab.space),
+                            if (_inLesson) const LessonSlack(),
+                          ]),
                           itemBuilder: (_, i) =>
                               i == 0 ? TourTarget('apiaries-card-0', child: _tile(list[i])) : _tile(list[i]),
                         ),
@@ -275,7 +423,45 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
     );
   }
 
-  /// Плитка пасіки - та сама, що й шаблону: тап - карта, олівець - назва, кошик - видалити.
+  /// Запрошення стати помічником і прострочені огляди - смужками вгорі (на карті єдиної пасіки цього немає:
+  /// там вулики й так червоні).
+  List<Widget> _notices() => [
+        ValueListenableBuilder<int>(
+          valueListenable: SharingService.current.pending,
+          builder: (context, n, _) => n == 0
+              ? const SizedBox.shrink()
+              : NoticeStrip(
+                  key: const ValueKey('notice-invites'), text: tr.invitesMail(n), onTap: () => showInvitations(context)),
+        ),
+        if (_due.isNotEmpty && _due.length != _dueHidden)
+          NoticeStrip(
+            key: const ValueKey('notice-due'),
+            text: tr.dueTodayCount(_due.length),
+            urgent: true,
+            onTap: _showDue,
+            onClose: () => setState(() => _dueHidden = _due.length),
+          ),
+      ];
+
+  /// «Запросити помічника» - під пасіками, словами.
+  Widget _helperButton() => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: TourTarget(
+          'apiaries-helper',
+          child: PillButton(
+            text: tr.addHelper,
+            bg: AppColors.neutralBtn,
+            fg: AppColors.text,
+            height: 48,
+            radius: 16,
+            fontSize: 14,
+            width: double.infinity,
+            onPressed: () => HelpersScreen.open(context, widget.repo),
+          ),
+        ),
+      );
+
+  /// Плитка пасіки - та сама, що й шаблону: тап - карта, «Змінити» - дії словами.
   Widget _tile(Apiary a) => MapTile(
         name: a.name,
         cells: _cells[a.id] ?? const <SceneCell>[],
@@ -284,6 +470,14 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
         onLongPress: () => _rename(a),
         onRename: () => _rename(a),
         onDelete: () => _delete(a),
+        more: [
+          ((id: 'round', icon: TablerIcons.calendar_event, label: tr.apiaryActRound, danger: false), () async {
+            await editApiarySettings(context, widget.repo, a);
+          }),
+          ((id: 'report', icon: TablerIcons.table, label: tr.apiaryReportExcel, danger: false), () {
+            showApiaryReport(context, widget.repo, a);
+          }),
+        ],
       );
 
   Future<void> _rename(Apiary a) async {

@@ -155,7 +155,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
   /// міняється до того, як редактор застосує вибір).
   void _snapLessonStep() {
     final s = _lesson?.step ?? 0;
-    if (s < 5 || s > 13) return;
+    if (s < 3 || s > 8) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _lesson?.step != s) return;
       _lessonSnaps[s] = _LessonEdSnap(Map.of(cells), Set.of(selected), Set.of(_lessonSquare), mode,
@@ -165,8 +165,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
 
   bool _lessonBackTo(int to) {
     // крок «обери перешкоду» - знову вікно вибору, на перешкодах
-    final snap = _lessonSnaps[to == 7 ? 5 : to];
-    if (snap == null || to < 7 || to > 13) return false;
+    final snap = _lessonSnaps[to == 5 ? 3 : to];
+    if (snap == null || to < 5 || to > 8) return false;
     setState(() {
       cells = Map.of(snap.cells);
       selected = Set.of(snap.selected);
@@ -182,7 +182,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
       grid.centerOnGrid(cx, cy);
     }
     _afterChange();
-    if (to == 7) {
+    if (to == 5) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_onAddType(startPage: 1));
       });
@@ -289,7 +289,6 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
       final p = await repo.getParameter(id);
       if (p != null && !p.deleted) params.add(p);
     }
-    final groups = await repo.paramGroups();
     if (!mounted) return;
     setState(() {
       _panelData = PanelData(
@@ -303,7 +302,6 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
             if (!(p.isBase && p.baseKey == 'visit_period')) (p, null)
         ],
         placed: false,
-        groups: groups,
       );
     });
   }
@@ -358,8 +356,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
       _afterChange();
       return;
     }
-    // урок: перетягнули - далі «зберегти»
-    if (_moveSelected(cdx, cdy)) _lesson?.advance(12, 13);
+    _moveSelected(cdx, cdy);
   }
 
   void _onTap(GridPress p) {
@@ -396,11 +393,11 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
   }
 
   /// Урок: перша плитка перешкоди - далі квадрат 2×2 від неї; квадрат
-  /// заповнено - «Червоною кнопкою» завершити додавання.
+  /// заповнено - далі «зберегти».
   void _lessonAfterTap(Cell key) {
     final l = _lesson;
     if (l == null) return;
-    if (l.step == 8 && cells[key]?.type == 'obstacle') {
+    if (l.step == 6 && cells[key]?.type == 'obstacle') {
       // квадрат росте від плитки до середини поля: унизу пасічник, праворуч -
       // кнопки масштабу, тож туди не лізе
       final size = _gridKey.currentContext?.size;
@@ -413,17 +410,19 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
             (key.$1, key.$2 + dy),
             (key.$1 + dx, key.$2 + dy),
           });
-      l.go(9);
-    } else if (l.step == 9 &&
+      l.go(7);
+    } else if (l.step == 7 &&
         _lessonSquare.isNotEmpty &&
         _lessonSquare.every((c) => cells[c]?.type == 'obstacle')) {
-      l.go(10);
+      // квадрат готовий - малювання закінчується саме, далі «зберегти»
+      setState(() => addingMode = false);
+      l.go(8);
     }
   }
 
   /// Урок: квадрат 2×2 у медовому ободку.
   List<Widget> _lessonSquareGlow() {
-    if (_lesson?.step != 9 || _lessonSquare.isEmpty) return const [];
+    if (_lesson?.step != 7 || _lessonSquare.isEmpty) return const [];
     return [
       AnimatedBuilder(
         animation: grid,
@@ -471,7 +470,6 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
       addingMode = false;
       selected = {};
     });
-    if (moveMode) _lesson?.advance(11, 12);
     _afterChange();
   }
 
@@ -574,11 +572,10 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
         addingMode = false;
         selected = {};
       });
-      l?.advance(10, 11);
       _afterChange();
       return;
     }
-    l?.advance(5, 6);
+    l?.advance(3, 4);
     // картка «Вулики» (за замовчуванням) і свайпом - «Перешкоди»;
     // перемикач угорі показує, де ми, і теж гортає
     var tab = startPage;
@@ -624,7 +621,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
           for (final (key, label) in hiveIcons)
             choice(key, AppColors.hive, label, () {
               // урок: спершу - до перешкод, вулик зараз не малюємо
-              if (l != null && l.step <= 6) return;
+              if (l != null && l.step <= 4) return;
               // типовий значок вулика - без власної іконки
               Navigator.pop(ctx, ('hive', key == 'beehive' ? null : key));
             }),
@@ -675,9 +672,9 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
                             setTab(() => tab = i);
                             // урок: гортнули до перешкод - обрати; назад - знову гортати
                             if (i == 1) {
-                              l?.advance(6, 7);
+                              l?.advance(4, 5);
                             } else {
-                              l?.advance(7, 6);
+                              l?.advance(5, 4);
                             }
                           },
                           children: [
@@ -714,10 +711,10 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     pages.dispose();
     if (picked == null) {
       // урок: вікно закрили - знову «+»
-      if (!(l?.advance(6, 5) ?? false)) l?.advance(7, 5);
+      if (!(l?.advance(4, 3) ?? false)) l?.advance(5, 3);
       return;
     }
-    if (picked.$1 == 'obstacle') l?.advance(7, 8);
+    if (picked.$1 == 'obstacle') l?.advance(5, 6);
     setState(() {
       mode = picked.$1;
       if (picked.$1 == 'obstacle') {
@@ -833,7 +830,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
     if (widget.templateId == null) {
       _saving = true;
       final l = _lesson;
-      l?.advance(13, 14);
+      l?.advance(8, 9);
       final asked = await showTextPrompt(context,
           title: tr.templateName,
           initial: title.trim().isEmpty ? tr.templateNew : title.trim(),
@@ -845,7 +842,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
               ? null
               : (which, b) => LessonTarget(lesson: l, name: 'name-$which', radius: 14, child: b));
       _saving = false;
-      if (asked == null) l?.advance(14, 13); // урок: вікно закрили - знову «зберегти»
+      if (asked == null) l?.advance(9, 8); // урок: вікно закрили - знову «зберегти»
       if (asked == null || !mounted) return;
       title = asked;
     }
@@ -860,7 +857,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen>
       } else {
         await repo.addTemplate(name, w, h, out);
         _lesson?.setData('template', name);
-        _lesson?.advance(14, 15);
+        _lesson?.advance(9, 10);
       }
       _savedSnapshot = _snapshot();
       if (mounted) Navigator.pop(context, true);

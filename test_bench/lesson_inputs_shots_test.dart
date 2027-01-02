@@ -37,7 +37,6 @@ import 'package:apiary/ui/apiary_settings.dart';
 import 'package:apiary/ui/voice_input_bar.dart';
 import 'package:apiary/ui/common.dart' show AddFab, AssistantSlot, CircleIconButton, HoneyRing, PillButton;
 import 'package:apiary/ui/fill_values_dialog.dart';
-import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/guide_bubble.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:apiary/ui/settings_part.dart';
@@ -86,9 +85,7 @@ void main() {
     sqfliteFfiInit();
     await AppIcons.load();
     await _loadFonts();
-    Hints.enabled = false;
     WhatsNewScreen.enabled = false;
-    HomeScreen.mapBackdrop = false;
     HomeScreen.autoIntro = false;
   });
 

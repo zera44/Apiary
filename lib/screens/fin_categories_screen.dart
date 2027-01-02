@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../logic/app_part.dart';
 import '../ui/part_bar.dart';
@@ -16,7 +15,6 @@ import '../ui/fin_category_row.dart';
 import '../ui/fin_drawer.dart';
 import '../ui/nav_drawer.dart';
 import '../ui/fin_style.dart';
-import '../ui/theme.dart';
 import 'fin_category_screen.dart';
 
 /// Список категорій фінансів (витрати / дохід): натиснути - змінити,
@@ -39,10 +37,7 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
   void initState() {
     super.initState();
     _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
-    if (_inLesson) {
-      GuideHost.backHandlers.add(_lessonBack);
-      GuideHost.ringTarget.addListener(_lessonStep);
-    }
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     _reload();
   }
 
@@ -51,13 +46,7 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
   @override
   void dispose() {
     GuideHost.backHandlers.remove(_lessonBack);
-    GuideHost.ringTarget.removeListener(_lessonStep);
     super.dispose();
-  }
-
-  /// Урок «Фінанси»: категорія є, далі «+» на головній фінансів - повертаємось туди.
-  void _lessonStep() {
-    if (mounted && GuideHost.ringTarget.value == 'fin-add') Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
   /// «Назад» після «Створити»: категорії знову немає, форма відкрита й заповнена.
@@ -102,16 +91,8 @@ class _FinCategoriesScreenState extends State<FinCategoriesScreen> {
       first: i == 0,
       last: i == _cats.length - 1,
       onTap: () => _open(category: c),
-      // ручка ⋮⋮ - переносить одразу (довгий дотик по рядку - теж)
-      leading: ReorderableDragStartListener(
-        index: i,
-        child: Semantics(
-          label: tr.paramDragHandle(c.name),
-          child: SizedBox(
-              width: 36, height: 48, child: Icon(TablerIcons.grip_vertical, color: AppColors.create, size: 24)),
-        ),
-      ),
     );
+    // інший порядок - довгим дотиком по рядку
     return ReorderableDelayedDragStartListener(
       key: ValueKey('fin-cat-row-${c.id}'),
       index: i,

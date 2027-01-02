@@ -106,7 +106,7 @@ ScreenContext? screenContextOf(Widget w) {
   if (w is FeedbackScreen || w is FeedbackChatScreen) {
     return const ScreenContext('feedback', 'Відгук');
   }
-  if (w is MapScreen && !w.tutorial && !w.backdrop) {
+  if (w is MapScreen && !w.tutorial) {
     return ScreenContext('map', tr.mapOf(w.apiary.name),
         apiaryId: w.apiary.id, elementId: w.focusElementId);
   }

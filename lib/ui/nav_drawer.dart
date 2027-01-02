@@ -8,12 +8,15 @@ import '../assistant/assistant_chat_screen.dart';
 import '../data/repository.dart';
 import '../logic/app_part.dart';
 import '../logic/modules.dart';
+import '../logic/news.dart';
+import '../services/server.dart';
 import '../l10n/l10n.dart';
 import '../screens/apiary_list_screen.dart';
 import '../screens/feedback_chat_screen.dart';
 import '../screens/history_hub_screen.dart';
 import '../screens/settings_screen.dart';
-import '../screens/stock_screen.dart' show StockOp;
+import '../screens/home_screen.dart';
+import '../screens/stock_screen.dart' show StockOp, StockScreen;
 import '../screens/tutorial_screen.dart';
 import '../tutorial/guided.dart';
 import '../tutorial/lesson.dart' show kLessonReserve;
@@ -24,6 +27,7 @@ import 'guide_bubble.dart' show lessonBubbleTop;
 import 'qr_actions.dart';
 import 'settings_part.dart';
 import 'icons.dart';
+import 'menu_pill.dart';
 import 'theme.dart';
 import 'whole_words.dart';
 
@@ -48,12 +52,17 @@ class NavDrawer extends StatefulWidget {
   final Repository repo;
   final NavSection current;
 
+  /// Меню відкрито на карті пасіки: «Мої пасіки» ведуть до списку, а «Навчання» лягає поверх карти.
+  final bool onMap;
+
+  /// Карта: повернулись з розділу - там могли змінити те, що вона показує.
+  final Future<void> Function()? onReturn;
+
   /// Поточний підрозділ Фінансів (лише для екранів Фінансів).
   final FinSection? finSection;
 
-  /// Поточна вкладка «Складу» й перехід на іншу (екран складу сам міняє вміст).
+  /// Поточний розділ «Складу»: сам склад чи «Переоблік».
   final StockOp? stockOp;
-  final ValueChanged<StockOp>? onStockOp;
 
   /// Поточний розділ «Налаштувань» і вибір іншого (екран Налаштувань сам міняє вміст).
   final SettingsPart? settingsPart;
@@ -70,9 +79,10 @@ class NavDrawer extends StatefulWidget {
     super.key,
     required this.repo,
     required this.current,
+    this.onMap = false,
+    this.onReturn,
     this.finSection,
     this.stockOp,
-    this.onStockOp,
     this.settingsPart,
     this.onSettingsPart,
     this.lessonOverlay = false,
@@ -163,16 +173,26 @@ class _NavDrawerState extends State<NavDrawer> {
       unawaited(AssistantChatScreen.open(nav, repo));
       return;
     }
-    if (target == current) return;
+    if (target == current && !widget.onMap) return;
+    if (target == NavSection.apiaries) {
+      // корінь - сам список (пасік кілька) чи карта єдиної пасіки: тоді список - поверх неї
+      nav.popUntil((r) => r.isFirst);
+      if (!HomeScreen.showsList) {
+        nav.push(MaterialPageRoute<void>(builder: (_) => ApiaryListScreen(repo: repo)));
+      }
+      return;
+    }
+    if (target == NavSection.tutorial && widget.onMap) {
+      unawaited(nav
+          .push(MaterialPageRoute<void>(builder: (_) => TutorialScreen(realRepo: repo)))
+          .then((_) => widget.onReturn?.call()));
+      return;
+    }
     // розділи лежать просто над головним екраном своєї частини і замінюють один одного
-    nav.popUntil(target == NavSection.apiaries ? (r) => r.isFirst : AppParts.isBase);
+    nav.popUntil(AppParts.isBase);
     switch (target) {
-      case NavSection.apiaries:
-        nav.push(
-          MaterialPageRoute<void>(builder: (_) => ApiaryListScreen(repo: repo)),
-        );
-      case NavSection.stock || NavSection.finances:
-        break; // свої рядки меню ([_stockRow], [_finRow])
+      case NavSection.apiaries || NavSection.stock || NavSection.finances:
+        break; // вище чи свої рядки меню ([_stockRow], [_finRow])
       case NavSection.history:
         // пасік може ще не бути - історія відкривається й без звіту по пасіці
         unawaited(
@@ -204,6 +224,40 @@ class _NavDrawerState extends State<NavDrawer> {
         break;
     }
   }
+
+  /// Хто не ввійшов: дані лише на цьому телефоні - рядок унизу меню веде до входу.
+  Widget _guestRow() => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Material(
+          color: AppColors.card,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.create, width: 1.5)),
+          child: ListTile(
+            key: const ValueKey('nav-sign-in'),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            leading: Icon(TablerIcons.cloud_up, color: AppColors.create, size: 28),
+            title: Text(tr.menuSignIn,
+                style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
+            subtitle: Text(tr.dataOnlyHere, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            onTap: () {
+              final nav = Navigator.of(context);
+              nav.pop(); // закрити меню
+              if (widget.settingsPart == SettingsPart.account) return;
+              if (widget.onSettingsPart != null) return widget.onSettingsPart!(SettingsPart.account);
+              nav.popUntil(AppParts.isBase);
+              nav.push(MaterialPageRoute<void>(
+                  builder: (_) => SettingsScreen(repo: repo, part: SettingsPart.account)));
+            },
+          ),
+        ),
+      );
+
+  bool get _guest {
+    final auth = Server.auth;
+    return auth != null && auth.configured && auth.user == null && !_inLesson;
+  }
+
+  bool get _inLesson => widget.lessonOverlay || context.findAncestorStateOfType<GuideHostState>() != null;
 
   @override
   Widget build(BuildContext context) {
@@ -304,25 +358,35 @@ class _NavDrawerState extends State<NavDrawer> {
       );
     }
 
-    Widget item(NavSection s, String label, {String? icon, IconData? data}) => row(label,
+    // новини розділу ([News]): число праворуч
+    Widget item(NavSection s, String label, {String? icon, IconData? data, int news = 0}) => row(label,
         on: s == current,
         icon: icon,
         data: data,
         trailing: s == NavSection.settings || s == NavSection.qr
             ? Icon(_open == s ? TablerIcons.chevron_up : TablerIcons.chevron_down,
                 color: s == current ? AppColors.create : AppColors.text)
-            : null,
+            : news > 0
+                ? NewsCount(news, key: ValueKey('nav-news-${s.name}'))
+                : null,
         onTap: () => _go(context, s));
 
-    // «Склад»: його вкладки - рядками меню
+    // «Склад» і «Переоблік»: переоблік лежить поверх складу
     NavRow stockRow(StockOp op, String label, {String? icon, IconData? data}) => (
           key: 'stock-${op.name}',
           widget: TourTarget('nav-stock-${op.name}', child: row(label,
               on: current == NavSection.stock && widget.stockOp == op, icon: icon, data: data, onTap: () {
             final nav = Navigator.of(context);
             nav.pop(); // закрити меню
-            if (widget.onStockOp != null) return widget.onStockOp!(op);
-            AppParts.open(nav, repo, AppPart.stock, stockOp: op);
+            if (current == NavSection.stock && widget.stockOp == op) return;
+            if (context.findAncestorStateOfType<GuideHostState>() == null) {
+              nav.popUntil(AppParts.isBase);
+            } else if (op == StockOp.receive) {
+              nav.pop();
+            }
+            if (op == StockOp.inventory) {
+              nav.push(MaterialPageRoute<void>(builder: (_) => StockScreen(repo: repo, op: op)));
+            }
           })),
         );
 
@@ -374,7 +438,7 @@ class _NavDrawerState extends State<NavDrawer> {
                     items: [
                       ...switch (_part) {
                         AppPart.rounds => [
-                            (key: 'apiaries', widget: item(NavSection.apiaries, tr.myApiaries, icon: 'apiaries')),
+                            (key: 'apiaries', widget: item(NavSection.apiaries, tr.myApiaries, icon: 'apiaries', news: News.invites)),
                             if (Modules.has(AppModule.qr))
                               (key: 'qr', widget: item(NavSection.qr, tr.qrCode, icon: 'qr')),
                           ],
@@ -386,16 +450,15 @@ class _NavDrawerState extends State<NavDrawer> {
                             finRow(FinSection.home, TablerIcons.chart_donut, tr.finHome),
                             finRow(FinSection.accounts, TablerIcons.building_bank, tr.finAccounts),
                             finRow(FinSection.stats, TablerIcons.chart_bar, tr.finStats),
-                            finRow(FinSection.transfers, TablerIcons.arrows_exchange, tr.finTransfersMenu),
                             finRow(FinSection.categories, TablerIcons.category, tr.finCategories),
                             finRow(FinSection.ops, TablerIcons.receipt, tr.finOps),
                           ],
                       },
                       if (Modules.has(AppModule.ai))
-                      (key: 'ai', widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot)),
+                      (key: 'ai', widget: item(NavSection.assistant, tr.aiAssistant, data: TablerIcons.robot, news: News.assistant)),
                       (key: 'tutorial', widget: TourTarget('nav-tutorial', child: item(NavSection.tutorial, tr.tutorial, data: TablerIcons.school))),
                       (key: 'set', widget: TourTarget('nav-settings-row', child: item(NavSection.settings, tr.settingsTitle, data: TablerIcons.settings))),
-                      (key: 'feedback', widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback')),
+                      (key: 'feedback', widget: item(NavSection.feedback, tr.feedbackTitle, icon: 'feedback', news: News.feedback)),
                     ],
                     subs: switch (open) {
                       NavSection.qr => [for (final a in qrActions(context, repo)) actionSub(a)],
@@ -416,6 +479,7 @@ class _NavDrawerState extends State<NavDrawer> {
                 ],
               ),
             ),
+            if (_guest) _guestRow(),
           ],
         ),
       ),

@@ -88,21 +88,22 @@ class FinSliceRow extends StatelessWidget {
     final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: dense ? 13 : 14);
     final sumText = signedUah(slice.amount, plus: !expense);
     final sumStyle = TextStyle(color: AppColors.text, fontSize: dense ? 14 : 16);
-    // великий шрифт (не в стислому списку): стовпцем зі смужкою частки ([FinStackRow])
-    final row = !dense && finBigFont(context)
-        ? FinStackRow(
-            key: ValueKey('fin-slice-stack-${slice.key}'),
-            badge: badge,
-            name: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle),
-            nameText: name,
-            left: Text(sumText, style: sumStyle),
-            right: Text('$pct%', style: pctStyle),
-            share: total > 0 ? slice.amount / total : 0,
-            shareColor: color,
-          )
-        : Row(children: [
+    if (!dense) {
+      return FinRowCard(
+        onTap: onTap,
+        child: FinRow(
+          badge: badge,
+          name: name,
+          value: sumText,
+          extra: '$pct%',
+          share: total > 0 ? slice.amount / total : 0,
+          shareColor: color,
+        ),
+      );
+    }
+    final row = Row(children: [
       badge,
-      SizedBox(width: dense ? 10 : 12),
+      const SizedBox(width: 10),
       Expanded(
         child: NameValueRow(
           name: Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, style: nameStyle),
@@ -118,23 +119,9 @@ class FinSliceRow extends StatelessWidget {
         ),
       ),
     ]);
-    if (dense) {
-      return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: onTap == null ? row : InkWell(onTap: onTap, child: row));
-    }
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10), child: row),
-        ),
-      ),
-    );
+    return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: onTap == null ? row : InkWell(onTap: onTap, child: row));
   }
 }
 

@@ -21,16 +21,12 @@ abstract class AppStrings {
 
   // ---- Налаштування ----
   String get settingsTitle;
-  String get settingsTabMain;
   String get settingsTabTemplates;
   String get settingsTabAccount;
   String get settingsSecLook;
-  String get settingsSecAssistant;
   String get settingsSecAccount;
   String get accountHubSync;
   String get accountHubAccountHint;
-  String get settingsSecData;
-  String get settingsSecAbout;
 
   // ---- Синхронізація ----
   String get syncSection;
@@ -75,14 +71,8 @@ abstract class AppStrings {
   String get otherAccountSignOut;
   String get firstLoginDone;
   String firstLoginFailed(String details);
-  String get moreSection;
   String get orientationSection;
-  String get orientationHint;
   List<String> get orientationLevels;
-  String get startScreenSection;
-  String get startScreenHint;
-  String get startScreenChange;
-  List<String> get startScreenLevels;
   String get inviteLinkButton;
   String get inviteLinkHint;
   String inviteLinkShare(String url);
@@ -97,7 +87,6 @@ abstract class AppStrings {
   String get joinOwn;
   String get joinUnavailable;
   String get accountSection;
-  String accountSignedInAs(String email);
   String get accountSignedInVia;
   String accountSignedInMail(String email);
   String get accountSignOut;
@@ -204,7 +193,6 @@ abstract class AppStrings {
   String get assistantGreeting;
   String get assistantSend;
   String get assistantNewChat;
-  String get assistantNewChatConfirm;
   String get assistantConversations;
   String get assistantConvUntitled;
   String get assistantConvEmpty;
@@ -233,7 +221,6 @@ abstract class AppStrings {
   String get assistantTimedOut;
   String get assistantRetrying;
   String get assistantDemo;
-  String assistantMail(int n);
   String get assistantBear;
   String get assistantBeekeeper;
   String get assistantBearHint;
@@ -250,12 +237,6 @@ abstract class AppStrings {
   String assistantRouted(String who);
   String assistantEscalated(String from, String to);
   String get assistantWhoHelps;
-  String get assistantEffort;
-  String get assistantEffortHintText;
-  String get assistantEffortLow;
-  String get assistantEffortMedium;
-  String get assistantEffortHigh;
-  String get assistantEffortXhigh;
   String get assistantMicHold;
   String get assistantNotHeard;
   String get assistantListening;
@@ -285,10 +266,8 @@ abstract class AppStrings {
   String get retry;
 
   // ---- Мова ----
-  String get languageSection;
   String get languageName;
   String get languageFlag;
-  String get languageChange;
 
   // ---- Спільні діалоги й кнопки ----
   String get menu;
@@ -333,18 +312,14 @@ abstract class AppStrings {
   String get obstacle;
   String obstacleOf(String v);
   String get color;
-  String get values;
   String get inspect;
   String get noChanges;
-  String get parameters;
   String get characteristics;
   String get notes;
   String get qrCode;
-  String get panelOther;
   String get panelNextVisit;
   String get panelLastVisit;
   String get panelQueen;
-  String get panelFrames;
   String get panelAddParams;
   String panelInDays(int n);
   String get daysShort;
@@ -374,14 +349,11 @@ abstract class AppStrings {
   String get voiceSpeak;
   String get voiceUnpacking;
   String voiceDownloading(int percent);
-  String get voiceSayNumber;
-  String get voiceInput;
   String get voiceTapSay;
   String get voiceTapSayNumber;
   String get voiceStop;
   String get voiceHint;
   String get voiceHintOk;
-  String get download;
 
   // ---- Меню навігації ----
   String get qrHiveNotFound;
@@ -397,7 +369,6 @@ abstract class AppStrings {
   List<String> get guideStock;
   List<String> get guideQr;
   List<String> get guideFinance;
-  String get gotIt;
   String get queenPresent;
   String get queenAbsent;
   String get continueAction;
@@ -422,33 +393,17 @@ abstract class AppStrings {
   String get signInFailed;
   String get whatsNew;
   String get start;
-  String get startRound;
   String get partRounds;
-  String get finTransfersMenu;
   String get partRoundsDesc;
   String get partStockDesc;
   String get partFinDesc;
   String get partChoiceTitle;
   String get partChoiceHint;
-  String get qrTile;
-  String get feedbackShort;
   String get dataOnlyHere;
-  String get signInForSync;
-  String get scanQr;
-  String get greetNight;
-  String get greetMorning;
-  String get greetDay;
-  String get greetEvening;
-  List<String> get homeTips;
   String get dueToday;
   String get myApiary;
-  String get showOnMap;
   String get feedbackReplied;
   String dueTodayCount(int n);
-  String timeToBuy(String items);
-  String get tapToGo;
-  String get tapNext;
-  String get mail;
 
   // ---- Мої пасіки ----
   String get apiaryListHello;
@@ -459,7 +414,6 @@ abstract class AppStrings {
   String get noApiariesYet;
   String get createMapButton;
   String get open;
-  String get qrLabels;
 
   // ---- Шаблони ----
   String get templateRename;
@@ -471,27 +425,9 @@ abstract class AppStrings {
   String get rename;
 
   // ---- Перші підказки ----
-  String get hintHomeA;
-  String get hintHomeB;
-  String get hintHomeC;
-  String get hintMapA;
   String get editing;
-  String get hintMapB;
-  String get hintPanelA;
-  String get hintPanelB;
-  String get hintPanelC;
-  String get hintFillA;
-  String get saveAndNext;
-  String get hintFillB;
-  String get hintEditA;
-  String get hintEditB;
-  String get workMode;
-  String get hintEditC;
-  String get hintStockA;
   String get stockIn;
-  String get hintStockB;
   String get stocktake;
-  String get hintStockC;
   String get skip;
 
   // ---- Нотатки вулика ----
@@ -515,7 +451,6 @@ abstract class AppStrings {
   String get note;
   String get noteHint;
   String get date;
-  String get otherDate;
   String get noLabel;
   String get labelAdd;
   String get labelHoldHint;
@@ -538,9 +473,7 @@ abstract class AppStrings {
   String get allObjects;
   String objectOf(String name);
   String get clearFilter;
-  String get nothingToExport;
   String paramHistoryEmpty(bool scoped);
-  String get exportExcel;
   String get assistantExportSave;
   String get assistantExportShare;
   String assistantExportFile(int sheets);
@@ -574,8 +507,6 @@ abstract class AppStrings {
   String get pleaseWait;
   String get savePdf;
   String get qrManual;
-  String get qrTabHive;
-  String get qrTabReceipt;
   String get qrFound;
   String get qrReceiptHint;
   String get qrHint;
@@ -597,7 +528,6 @@ abstract class AppStrings {
   String get lessonKeepApiaryYes;
   String get lessonKeepTemplateAsk;
   String get lessonKeepTemplateText;
-  String get answerYes;
   String get answerNo;
   String get mapTapPlusA;
   String get mapTapPlusB;
@@ -605,21 +535,16 @@ abstract class AppStrings {
   String get editingQuoted;
   String get mapNoHivesB;
   String get mapTapAnywhere;
-  String get mapWrongPlace;
   String get mapConfirmA;
-  String get mapConfirmB;
-  String get workModeQuoted;
   String get mapNoRest;
   String get mapNoRestTap;
   String quoted(String s);
-  String get mapShortNotes;
   String get mapScrollDown;
   String get mapDoInspect;
   String get mapTapHiveToBind;
   String get mapCellHasOther;
   String get mapTemplateEmpty;
   String get mapCellBusy;
-  String mapDueHives(int n);
   String mapPlaceTemplate(String name);
   String mapGroupN(int n);
   String get mapChooseHive;
@@ -669,19 +594,9 @@ abstract class AppStrings {
 
   // ---- Склад ----
   String stockItemDeleted(String name);
-  String stockActualBad(String name);
-  String get notSaved;
-  String stockWholeFor(String name, String unit);
-  String get stockNoDiffs;
-  String stockTakeSaved(int n);
   String byRecords(String amount);
-  String get actually;
-  String get stockInOut;
-  String get stockViewTiles;
-  String get stockViewList;
   String get stockNothingFound;
   String get stockNoItems;
-  String get stockTakeSave;
   String get stockItemAdd;
   String get writeOff;
   String get recount;
@@ -689,8 +604,6 @@ abstract class AppStrings {
   String get enterName;
   String get enterUnit;
   String get stockMinBad;
-  String get stockInQtyBad;
-  String get stockInCostBad;
   String get stockItem;
   String get stockItemNew;
   String get name;
@@ -699,9 +612,7 @@ abstract class AppStrings {
   String get unitOwn;
   String get stockMin;
   String get stockMinHelper;
-  String get stockInNow;
   String get quantity;
-  String get cost;
   String get takePhoto;
   String get choosePhoto;
   String get removePhoto;
@@ -727,10 +638,7 @@ abstract class AppStrings {
   String get finCancelledNote;
   String get record;
   String get notCancelled;
-  String get finSumBad;
   String get finEditRecord;
-  String get finSumUah;
-  String get finSumFromLines;
   String get category;
   String get periodDay;
   String get periodWeek;
@@ -744,11 +652,9 @@ abstract class AppStrings {
   String get incomes;
   String get earlier;
   String get later;
-  String finBalance(String v);
   String get finNothingInPeriod;
   String get finStats;
   String get finProfit;
-  String get finLoss;
   /// Підпис збитку в картці-підсумку (одним словом, не «Збитки»).
   String get finLossOne;
   String finShareOfIncome(int percent);
@@ -780,8 +686,6 @@ abstract class AppStrings {
   String get finTransferNew;
   String get finTransferEdit;
   String get finTransfer;
-  String get finFromAccount;
-  String get finToAccount;
   String get finAccountBalance;
   String get finStartBalance;
   String get finInTotal;
@@ -793,14 +697,8 @@ abstract class AppStrings {
   String get finPickAccounts;
   String get finNoTransfers;
   String get finBalanceHint;
-  String get finByYears;
-  String get finWholePeriod;
-  String finYearLabel(int year);
-  String get finByMonths;
-  String get finTabSummary;
   String get finPerMonth;
   String get finOtherCat;
-  String get finResult;
   String get finMean;
   String get finMedian;
   String get finNormalLimits;
@@ -823,10 +721,8 @@ abstract class AppStrings {
   String get finTapTwoPoints;
   String get finAllInRange;
   String get finCategoryByYear;
-  String get finAccountSplitHint;
   String get finTransfersBetween;
   String get finTransfersNote;
-  String get finSplitOf;
   String get finNewOperation;
   String get finNoOperations;
   String get finAllAccounts;
@@ -847,13 +743,6 @@ abstract class AppStrings {
   String get finColTotal;
   String get finCustomTitle;
   String get finShow;
-  String get finFromDate;
-  String get finToDate;
-  String get finPresetThisMonth;
-  String get finPresetLastMonth;
-  String get finPresetQuarter;
-  String get finPresetYtd;
-  String get finOpsCount;
   String finExportRows(int n, String period);
   String get receiptOnPhoneOnly;
   String get receiptNoRows;
@@ -895,7 +784,6 @@ abstract class AppStrings {
   String get fromTable;
   String get newCategoryShort;
   String get receiptReading;
-  String get receiptPhotoHint;
   String get receiptPhoto;
   String get finChooseAccount;
   String get finTransferNeedTwo;
@@ -906,9 +794,6 @@ abstract class AppStrings {
   String get aiAssistant;
   String get assistantBubbleSetting;
   String get assistantBubbleHint;
-  String get qrScanHint;
-  String get qrGenerateHint;
-  String get qrBindRowHint;
   String get finCurrencyChangeTitle;
   String get finCurrencyChangeBtn;
   String get finCurrencyNoRate;
@@ -930,20 +815,15 @@ abstract class AppStrings {
   String get notifDays;
   String get notifDaily;
   String get notifCustom;
-  String get notifStartFrom;
   String get notifHintDaily;
   String get notifHint52;
   String get notifHint22;
   String get notifHintCustom;
-  String get notifCustomTitle;
-  String get notifCustomEdit;
   String get notifDaysChosen;
   String get notifSave;
-  String get notifConfirm;
   String get notifOffNote;
   String get notifEndedTitle;
   String get notifEndedText;
-  String get dayBeforeYesterday;
   String get moreCategories;
   String get searchHint;
   String get chooseAccount;
@@ -963,8 +843,6 @@ abstract class AppStrings {
   String get putToStock;
   String get writeOffFromStock;
   String get deleteRow;
-  String get byHand;
-  String get fromReceipt;
   String get addRow;
   String tableOf(String v);
   String get leaveUnsavedTitle;
@@ -1031,37 +909,13 @@ abstract class AppStrings {
   String get cannotDelete;
   String paramDeleted(String name);
   String get paramTableOther;
-  String get paramNoGroup;
-  String get groupGeneral;
-  String get looseTip;
-  String get looseHint;
-  String get looseEmpty;
   String get paramAlwaysSuffix;
   String get paramActHistory;
-  String get paramActMove;
   String get paramActRename;
-  String get paramActOrder;
-  String paramMoveTitle(String name);
-  String get groupNewDots;
-  String get groupEmpty;
   String paramShowInCard(String name);
-  String get lpDragTo;
-  String get lpDragHold;
-  String paramDragHandle(String name);
-  String paramDragTitle(String name);
-  String paramMovedTo(String name, String group);
-  String paramReordered(String name);
-  String get paramDropHint;
   String get paramTable;
   String get paramCreate;
   String get paramNoneYet;
-  String get characteristicCreate;
-  String get groupNew;
-  String get groupName;
-  String get groupDelete;
-  String get groupNewButton;
-  String paramHasRecordsNoRename(String name);
-  String get cannotRename;
   String get editAction;
   String get scopeHive;
   String get scopeSame;
@@ -1079,9 +933,7 @@ abstract class AppStrings {
   String get dontWriteOff;
   String stockItemHas(String name, String amount);
   String howMuch(String unit);
-  String get chooseDate;
   String get choose;
-  String get noteOptional;
 
   // ---- Конструктор шаблону ----
   String get templateNew;
@@ -1146,7 +998,6 @@ abstract class AppStrings {
   String get fromStart;
   String get lessonSoon;
   String get lessonBasics;
-  String get soon;
 
   // ---- Захист входу (налаштування) ----
   String get secTitle;
@@ -1229,29 +1080,13 @@ abstract class AppStrings {
   String get toWork;
 
   // ---- Нова пасіка ----
-  String get enterApiaryName;
-  String get newApiary;
   String get apiaryName;
 
   // ---- Уроки ----
-  String get lessonParamFallback;
 
   /// «Зайвий» параметр уроку «Групи показників» (його вимикають) і його одиниця.
   String get lessonExtraParam;
   String get lessonExtraUnit;
-  String get lp1a;
-  String get lp1b;
-  String get lp2a;
-  String get lp2b;
-  String get lp3a;
-  String get lp3b;
-  String get lp4a;
-  String get lp4b;
-  String get lp4c;
-  String get lp5a;
-  String get lp5b;
-  String get lp5c;
-  String get lp4d;
   /// Назва нової номенклатури в уроці «Склад».
   String get lessonStockItem;
 
@@ -1260,8 +1095,6 @@ abstract class AppStrings {
   String get lessonFinCategory;
   String get lessonFinIncome;
   String get lessonFramesParam;
-  String get lp5a2;
-  String get lp5unitA;
   String get lpEnter;
   String get lpIntoName;
   String get lpIntoUnit;
@@ -1272,53 +1105,6 @@ abstract class AppStrings {
   /// Урок: обрано чи вказано не те (кількість, одиниця).
   String lessonSetIt(String what);
   String get lp5unitB;
-  String get lp6a;
-  String get lp6b;
-  String get lp7a;
-  String get lp7b;
-  String get lp8a;
-  String get lp8b;
-  String get lp9a;
-  String get lp9b;
-  String get lp10a;
-  String get lp11;
-  String get lp12a;
-  String get lp12b;
-  String get lp13a;
-  String get lp13b;
-  String get lp14;
-  String get lt1;
-  String get lt2a;
-  String get lt2b;
-  String get lt2c;
-  String get lt3a;
-  String get lt3b;
-  String get lt3c;
-  String get lt4a;
-  String get templateCreateQuoted;
-  String get lt5;
-  String get lt6a;
-  String get lt6b;
-  String get lt7a;
-  String get lt7b;
-  String get lt8a;
-  String get lt8b;
-  String get lt8c;
-  String get lt9a;
-  String get lt9b;
-  String get lt9c;
-  String get lt10a;
-  String get lt10b;
-  String get lt11a;
-  String get lt11b;
-  String get lt12a;
-  String get lt12b;
-  String get lt13a;
-  String get lt13b;
-  String get lt13c;
-  String get lt14a;
-  String get lt14b;
-  String get lt15a;
   String get lessonParamsTitle;
 
   // ---- Типи даних і дані ----
@@ -1347,13 +1133,10 @@ abstract class AppStrings {
   String get roundEveryLabel;
   String get roundEveryNote;
   List<String> get weekdaysShort;
-  String get chooseDateTitle;
   String get pickDate;
   String get chooseTimeTitle;
   String get finishTutorialLower;
   String get finish;
-  String get postbox;
-  String postboxN(int n);
   String get textTypeIcon;
   String get optionAddHint;
   String get optionAdd;
@@ -1513,29 +1296,54 @@ abstract class AppStrings {
   String get queenNoMark;
   String get notChosen;
   String get fillOtherDate;
-  String get basicsRoundIntroA;
-  String get basicsRoundIntroB;
-  String get basicsRoundA;
-  String get basicsRoundB;
-  String get basicsRoundC;
   String get basicsRoundField;
   String get basicsRoundFieldVoice;
-  String get basicsParamsA;
   List<String> get guideStats;
   String get lessonStatsCategory;
-  String get offerStatsA;
-  String get offerApiariesA;
   String get notifUnsavedTitle;
   String get notifUnsavedText;
   String get openLesson;
-  String get basicsCoreA;
-  String get basicsCoreB;
-  String get basicsCoreC;
-  String tutorialSectionCount(int done, int total);
-  String get tutorialGroupCommon;
   String get tutorialAddModule;
-  String get tutorialModulesNote;
   String assistantModuleOffer(String a);
+  String get menuSignIn;
+  String get apiaryActRound;
+  String get languageTitle;
+  List<String> get guideStockItem;
+  List<String> get guideInventory;
+  List<String> get guideAccounts;
+  List<String> get guideCategories;
+  String get lessonInspect;
+  String get lessonStock;
+  String get lessonStockNew;
+  String get lessonExpense;
+  String get lessonQr;
+  String get lessonsMore;
+  String get lessonsNext;
+  String get lessonsAllDone;
+  String get lessonDoneMark;
+  String lessonMinutes(int n);
+  String lessonTapIt(String what);
+  String get basicsPlaceDone;
+  String get basicsInspectDone;
+  String get basicsRound;
+  String get lp1;
+  String lp2(String button);
+  String get lp3;
+  String lp7(String extra);
+  String get lp8;
+  String get lp9;
+  String get lt1;
+  String get lt2;
+  String get lt3;
+  String get lt4;
+  String get lt5;
+  String get lt6;
+  String get lt7;
+  String get lt8;
+  String get lt9;
+  String get lt10;
+  String get paramTableHint;
+  String get paramTableHintOther;
 }
 
 /// Множина в українській: 1, 21, 31… - [one]; 2-4, 22-24… - [few]; решта - [many].

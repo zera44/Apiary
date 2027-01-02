@@ -8,7 +8,6 @@ import 'package:apiary/data/notes.dart';
 import 'package:apiary/l10n/l10n.dart';
 import 'package:apiary/services/invite_link.dart';
 import 'package:apiary/services/sharing.dart';
-import 'package:apiary/ui/hive_postbox.dart';
 import 'package:apiary/logic/cell_value.dart';
 import 'package:apiary/logic/hive_objects.dart';
 import 'package:apiary/icons/app_icons.dart';
@@ -33,7 +32,6 @@ import 'package:apiary/screens/tutorial_screen.dart';
 import 'package:apiary/tutorial/auto_lessons.dart' show basicsPercent;
 import 'package:apiary/ui/app_drawer.dart';
 import 'package:apiary/ui/fill_values_dialog.dart';
-import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/ui/characteristics_panel.dart';
 import 'package:apiary/ui/common.dart';
@@ -64,7 +62,6 @@ void main() {
     sqfliteFfiInit();
     await AppIcons.load(); // SVG-іконки з assets/icons
     // підказки першого запуску й «Що нового» мають свої тести (вмикаються там)
-    Hints.enabled = false;
     WhatsNewScreen.enabled = false;
     HomeScreen.mapBackdrop = false; // під меню — карта (свій тест)
     HomeScreen.autoIntro = false; // перший вхід - свій тест
@@ -2306,8 +2303,6 @@ void main() {
   });
 
   testWidgets('P5: меню поверх неклікабельної карти, «Почати» просто прибирає меню', (tester) async {
-    HomeScreen.mapBackdrop = true;
-    addTearDown(() => HomeScreen.mapBackdrop = false);
     await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
@@ -2353,8 +2348,6 @@ void main() {
   }
 
   testWidgets('під меню - остання відкрита пасіка: після повернення й повторного відкриття', (tester) async {
-    HomeScreen.mapBackdrop = true;
-    addTearDown(() => HomeScreen.mapBackdrop = false);
     final second = (await tester.runAsync(() async {
       final b = await repo.addApiary('Друга пасіка');
       await repo.addGroup(b, {'0,0': 'hive'}, 0, 0, groupLabel: 'Вулик 1');
@@ -2410,8 +2403,6 @@ void main() {
   });
 
   testWidgets('під меню: закрили вікно - карта лишається, без «карта змінилась»', (tester) async {
-    HomeScreen.mapBackdrop = true;
-    addTearDown(() => HomeScreen.mapBackdrop = false);
     // пасіка одна - вона й під меню
     await pumpApp(tester, ApiaryApp(repo: repo, auth: FakeAuth(signedIn: true)));
     await settle(tester);
@@ -2442,8 +2433,6 @@ void main() {
   });
 
   testWidgets('під меню: остання пасіка видалена - соти (а не стара карта)', (tester) async {
-    HomeScreen.mapBackdrop = true;
-    addTearDown(() => HomeScreen.mapBackdrop = false);
     final b = (await tester.runAsync(() async {
       final b = await repo.addApiary('Друга пасіка');
       await repo.addApiary('Третя пасіка');

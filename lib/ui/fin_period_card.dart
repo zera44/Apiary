@@ -4,10 +4,10 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../data/finance.dart';
 import '../l10n/l10n.dart';
 import '../logic/fin_period.dart';
+import 'action_sheet.dart';
 import 'common.dart';
 import 'date_picker.dart';
 import 'fin_style.dart';
-import 'flex_tabs.dart';
 import 'theme.dart';
 
 String _periodName(FinPeriod p) => switch (p) {
@@ -15,81 +15,89 @@ String _periodName(FinPeriod p) => switch (p) {
       FinPeriod.week => tr.periodWeek,
       FinPeriod.month => tr.periodMonth,
       FinPeriod.year => tr.periodYear,
-      FinPeriod.custom => tr.periodCustom,
+      FinPeriod.custom => tr.finCustomTitle,
     };
 
-/// Блок вибору періоду, як на екрані «Фінанси»: вкладки День, Тиждень, Місяць,
-/// Рік, Період, нижче стрілки ‹ › і підпис періоду.
-class FinPeriodCard extends StatelessWidget {
+/// Рядок періоду «‹ Січень 2027 ⌄ ›» - один на «Фінанси», «Операції» й «Статистику». Дотик по назві - тиждень,
+/// місяць, рік чи свій період.
+class FinPeriodLine extends StatelessWidget {
   final FinPeriodSel sel;
-  final ValueChanged<FinPeriod> onSelect;
-  final ValueChanged<int> onShift;
 
-  /// Дотик по підпису власного періоду (змінити межі).
-  final VoidCallback onCustomTap;
+  /// Період змінено (вже в [sel]) - перечитати.
+  final VoidCallback onChanged;
 
-  /// Які вкладки показати (за замовчуванням усі).
-  final List<FinPeriod> periods;
-
-  /// Чи є куди гортати назад (стрілка ‹ згасає, коли раніше даних немає).
+  /// Операції за період - для підсумку під календарем «Свій період»; null - свого періоду немає.
+  final Future<List<FinEntry>> Function(DateTime from, DateTime toExclusive)? load;
   final bool canGoBack;
-  const FinPeriodCard(
-      {super.key,
-      required this.sel,
-      required this.onSelect,
-      required this.onShift,
-      required this.onCustomTap,
-      this.periods = FinPeriod.values,
-      this.canGoBack = true});
+  const FinPeriodLine({super.key, required this.sel, required this.onChanged, this.load, this.canGoBack = true});
+
+  Future<void> _pick(BuildContext context) async {
+    final r = await showActionSheet(context, title: tr.periodCustom, actions: [
+      for (final p in const [FinPeriod.week, FinPeriod.month, FinPeriod.year, FinPeriod.custom])
+        if (p != FinPeriod.custom || load != null)
+        (
+          id: p.name,
+          icon: p == sel.period ? TablerIcons.check : TablerIcons.calendar,
+          label: _periodName(p),
+          danger: false
+        ),
+    ]);
+    if (r == null || !context.mounted) return;
+    final p = FinPeriod.values.byName(r);
+    if (p == FinPeriod.custom) {
+      final (f, t) = sel.range;
+      final c = await showFinCustomPeriod(context,
+          from: f, to: DateTime(t.year, t.month, t.day - 1), load: load!);
+      if (c == null) return;
+      sel.setCustom(c.$1, c.$2);
+    } else {
+      // той самий вид: місяць, до якого догортали, лишається
+      if (p == sel.period) return;
+      sel.select(p);
+    }
+    onChanged();
+  }
 
   @override
   Widget build(BuildContext context) {
     final custom = sel.period == FinPeriod.custom;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
-      child: Column(children: [
-        // усі вкладки завжди видно; за браку місця - менші відступи чи другий ряд
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: FlexTabs(
-            labels: [for (final p in periods) _periodName(p)],
-            selected: periods.indexOf(sel.period),
-            onTap: (i) => onSelect(periods[i]),
-          ),
-        ),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (!custom)
-            IconButton(
-                onPressed: canGoBack ? () => onShift(-1) : null,
-                tooltip: tr.earlier,
-                icon: Icon(TablerIcons.chevron_left,
-                    color: canGoBack
-                        ? AppColors.text
-                        : AppColors.textMuted.withValues(alpha: 0.35))),
-          Flexible(
-            child: GestureDetector(
-              onTap: custom ? onCustomTap : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                child: Text(sel.title,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
-              ),
+    Widget arrow(int d, IconData icon, String tip, bool on) => custom
+        ? const SizedBox.shrink()
+        : IconButton(
+            onPressed: on
+                ? () {
+                    if (sel.shift(d)) onChanged();
+                  }
+                : null,
+            tooltip: tip,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: Icon(icon, size: 28, color: on ? AppColors.create : AppColors.textMuted.withValues(alpha: 0.35)));
+    return Row(children: [
+      arrow(-1, TablerIcons.chevron_left, tr.earlier, canGoBack),
+      Expanded(
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            key: const ValueKey('ops-period'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => _pick(context),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Flexible(
+                  child: Text(sel.title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(width: 4),
+                Icon(TablerIcons.chevron_down, size: 20, color: AppColors.create),
+              ]),
             ),
           ),
-          if (!custom)
-            IconButton(
-                onPressed: sel.canGoForward ? () => onShift(1) : null,
-                tooltip: tr.later,
-                icon: Icon(TablerIcons.chevron_right,
-                    color: sel.canGoForward
-                        ? AppColors.text
-                        : AppColors.textMuted.withValues(alpha: 0.35))),
-        ]),
-      ]),
-    );
+        ),
+      ),
+      arrow(1, TablerIcons.chevron_right, tr.later, sel.canGoForward),
+    ]);
   }
 }
 

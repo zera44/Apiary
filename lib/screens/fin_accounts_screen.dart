@@ -322,96 +322,26 @@ class _FinAccountsScreenState extends State<FinAccountsScreen> {
                               color: Colors.transparent, elevation: 6, child: child),
                           children: [
                             for (final a in _accounts)
-                            _lessonCard(a, Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            decoration: BoxDecoration(
-                                color: AppColors.card, borderRadius: BorderRadius.circular(16)),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: () => _open(account: a),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Builder(builder: (context) {
-                                  final bal = _balances[a.id] ?? 0;
-                                  final balText = Text(_money(bal, a.currency),
-                                      style: TextStyle(
-                                          color: cents(bal) < 0 ? finColor('terra') : AppColors.text,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600));
-                                  // великий шрифт: назва зверху, під нею баланс ([FinStackRow])
-                                  if (finBigFont(context)) {
-                                    return FinStackRow(
-                                      key: ValueKey('fin-acc-stack-${a.id}'),
-                                      badge: FinBadge(icon: a.icon, color: a.color, size: 44),
-                                      name: Text(a.name,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: AppColors.text, fontSize: 16)),
-                                      nameText: a.name,
-                                      // не враховується в «Загалом» - око біля суми (після довгої назви
-                                      // воно саме переходило на другий рядок)
-                                      left: a.inTotal
-                                          ? balText
-                                          : Row(mainAxisSize: MainAxisSize.min, children: [
-                                              Flexible(child: balText),
-                                              const SizedBox(width: 10),
-                                              Icon(TablerIcons.eye_off,
-                                                  size: 24,
-                                                  color: AppColors.textMuted,
-                                                  semanticLabel: tr.finBalanceExcluded),
-                                            ]),
-                                      right: a.foreign && _rates[a.currency] != null
-                                          ? Text('≈ ${_money(bal * _rates[a.currency]!)}',
-                                              style: TextStyle(color: AppColors.textMuted, fontSize: 12))
-                                          : null,
-                                    );
-                                  }
-                                  return Row(children: [
-                                  FinBadge(icon: a.icon, color: a.color, size: 44),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    // на великому шрифті сума під назвою (назва не рветься)
-                                    child: NameValueRow(
-                                      name: Text.rich(
-                                          TextSpan(children: [
-                                            TextSpan(text: a.name),
-                                            // не враховується в загальній сумі
-                                            if (!a.inTotal)
-                                              WidgetSpan(
-                                                  alignment: PlaceholderAlignment.middle,
-                                                  child: Padding(
-                                                      padding: const EdgeInsets.only(left: 6),
-                                                      child: Icon(TablerIcons.eye_off,
-                                                          size: 18, color: AppColors.textMuted))),
-                                          ]),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: AppColors.text, fontSize: 16)),
-                                      nameText: a.name,
-                                      nameStyle: const TextStyle(fontSize: 16),
-                                      trailingTexts: [
-                                        (_money(_balances[a.id] ?? 0, a.currency),
-                                            const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                                      ],
-                                      trailing: [Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                    Text(_money(_balances[a.id] ?? 0, a.currency),
-                                        style: TextStyle(
-                                            color: cents(_balances[a.id] ?? 0) < 0
-                                                ? finColor('terra')
-                                                : AppColors.text,
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600)),
-                                    if (a.foreign && _rates[a.currency] != null)
-                                      Text('≈ ${_money((_balances[a.id] ?? 0) * _rates[a.currency]!)}',
-                                          style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                                  ])],
-                                    ),
-                                  ),
-                                ]);
-                                }),
-                              ),
-                            ),
-                          )),
+                            _lessonCard(a, Builder(builder: (context) {
+                              final bal = _balances[a.id] ?? 0;
+                              return FinRowCard(
+                                onTap: () => _open(account: a),
+                                child: FinRow(
+                                  badge: FinBadge(icon: a.icon, color: a.color, size: 42),
+                                  name: a.name,
+                                  value: _money(bal, a.currency),
+                                  valueColor: cents(bal) < 0 ? finColor('terra') : null,
+                                  extra: a.foreign && _rates[a.currency] != null
+                                      ? '≈ ${_money(bal * _rates[a.currency]!)}'
+                                      : null,
+                                  // не враховується в «Загалом»
+                                  icon: a.inTotal
+                                      ? null
+                                      : Icon(TablerIcons.eye_off,
+                                          size: 22, color: AppColors.textMuted, semanticLabel: tr.finBalanceExcluded),
+                                ),
+                              );
+                            })),
                           ],
                         ),
                         const LessonSlack(),

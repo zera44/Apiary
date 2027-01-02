@@ -6,6 +6,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/repository.dart';
+import '../logic/app_part.dart';
 import '../l10n/l10n.dart';
 import '../services/backups.dart';
 import '../ui/common.dart';
@@ -112,8 +113,8 @@ class _BackupsScreenState extends State<BackupsScreen> {
         final nav = Navigator.of(context);
         try {
           final before = await service.restore(b);
-          // усі відкриті екрани показували старі дані - на головний
-          nav.popUntil((r) => r.isFirst);
+          // усі відкриті екрани показували старі дані - на головний екран своєї частини, наново
+          AppParts.reopen(nav, widget.repo);
           messenger
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(

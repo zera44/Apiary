@@ -6,12 +6,11 @@ import '../screens/fin_accounts_screen.dart';
 import '../screens/fin_categories_screen.dart';
 import '../screens/fin_stats_screen.dart';
 import '../screens/fin_ops_screen.dart';
-import '../screens/fin_transfers_screen.dart';
 import '../screens/finance_screen.dart';
 import '../tutorial/guided.dart' show GuideHostState;
 
 /// Розділи блоку «Фінанси» (пункти бокового меню).
-enum FinSection { home, accounts, stats, transfers, categories, ops }
+enum FinSection { home, accounts, stats, categories, ops }
 
 /// Переходи між підрозділами «Фінансів» (рядки меню [NavDrawer]). Головна лежить під усіма іншими, а вони
 /// замінюють один одного, тож «назад» завжди йде на екран назад: з підрозділу - на Головну фінансів.
@@ -20,7 +19,6 @@ abstract final class FinDrawer {
         FinSection.home => FinanceScreen(repo: repo),
         FinSection.accounts => FinAccountsScreen(repo: repo),
         FinSection.stats => FinStatsScreen(repo: repo),
-        FinSection.transfers => FinTransfersScreen(repo: repo, section: true),
         FinSection.categories => FinCategoriesScreen(repo: repo),
         FinSection.ops => FinHistoryScreen.thisMonth(repo: repo),
       };

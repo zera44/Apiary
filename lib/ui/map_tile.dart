@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../l10n/l10n.dart';
+import 'action_sheet.dart';
+import 'common.dart';
 import 'grid_view.dart';
 import 'theme.dart';
 
 /// Єдина плитка-мініатюра карти: «Мої пасіки» і «Шаблони» (і вибір шаблону).
 /// Зверху назва (до двох рядків цілими словами), далі мініатюра з розміром,
-/// під нею - «Змінити» й «Видалити» (кнопки не на самій плитці).
+/// під нею - кнопка «Змінити»: вікно знизу з діями словами (перейменувати, видалити…).
 class MapTile extends StatelessWidget {
   final String name;
   final List<SceneCell> cells;
@@ -19,6 +21,9 @@ class MapTile extends StatelessWidget {
   final VoidCallback? onLongPress;
   final VoidCallback? onRename;
   final VoidCallback? onDelete;
+
+  /// Ще дії вікна «Змінити» (між «Перейменувати» й «Видалити»).
+  final List<(SheetAction, VoidCallback)> more;
   const MapTile({
     super.key,
     required this.name,
@@ -29,6 +34,7 @@ class MapTile extends StatelessWidget {
     this.onLongPress,
     this.onRename,
     this.onDelete,
+    this.more = const [],
   });
 
   /// Висота рядка кнопок під плиткою: відступ 6 + кнопка 48 (зона дотику 48).
@@ -87,21 +93,38 @@ class MapTile extends StatelessWidget {
         ),
       ),
       if (onRename != null || onDelete != null)
-        SizedBox(
-          height: buttonsHeight,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            // прямокутні кнопки-значки, кожна на пів плитки
-            child: Row(children: [
-              if (onRename != null)
-                Expanded(child: _TileButton(icon: TablerIcons.pencil, bg: AppColors.rename, tooltip: tr.rename, onTap: onRename!)),
-              if (onRename != null && onDelete != null) const SizedBox(width: 6),
-              if (onDelete != null)
-                Expanded(child: _TileButton(icon: TablerIcons.trash, bg: AppColors.danger, tooltip: tr.delete, onTap: onDelete!)),
-            ]),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: PillButton(
+            text: tr.edit,
+            bg: AppColors.neutralBtn,
+            fg: AppColors.text,
+            height: 48,
+            radius: 14,
+            fontSize: 13,
+            width: double.infinity,
+            onPressed: () => _change(context),
           ),
         ),
     ]);
+  }
+
+  Future<void> _change(BuildContext context) async {
+    final id = await showActionSheet(context, title: name, actions: [
+      if (onRename != null) (id: 'rename', icon: TablerIcons.pencil, label: tr.rename, danger: false),
+      for (final (a, _) in more) a,
+      if (onDelete != null) (id: 'delete', icon: TablerIcons.trash, label: tr.delete, danger: true),
+    ]);
+    switch (id) {
+      case null:
+        break;
+      case 'rename':
+        onRename!();
+      case 'delete':
+        onDelete!();
+      default:
+        more.firstWhere((m) => m.$1.id == id).$2();
+    }
   }
 }
 
@@ -154,33 +177,4 @@ class MapTileGrid extends StatelessWidget {
       ]);
     });
   }
-}
-
-/// Кнопка під плиткою карти: заокруглений прямокутник 48 заввишки, значок по центру.
-class _TileButton extends StatelessWidget {
-  final IconData icon;
-  final Color bg;
-  final String tooltip;
-  final VoidCallback onTap;
-  const _TileButton({required this.icon, required this.bg, required this.tooltip, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-        message: tooltip,
-        child: Semantics(
-          button: true,
-          label: tooltip,
-          excludeSemantics: true,
-          child: Material(
-            color: bg,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: onTap,
-              child: SizedBox(
-                  height: 48, child: Center(child: Icon(icon, size: 24, color: Colors.white))),
-            ),
-          ),
-        ),
-      );
 }

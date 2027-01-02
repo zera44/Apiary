@@ -247,7 +247,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   /// Урок «Фінанси»: сума - лише з репліки (спершу дохід, потім витрата), інакше підсумок не зійшовся б.
   bool _inLesson = false, _sumWrong = false;
-  double get _lessonSum => _expense ? FinLesson.expense : FinLesson.income;
+  double get _lessonSum => FinLesson.expense;
   bool get _sumDone => parseAmount(_sum.text) == _lessonSum;
 
   void _sumTyped(String v) {
@@ -898,7 +898,7 @@ class _FinAddScreenState extends State<FinAddScreen> {
 
   /// Урок: категорія з репліки - ціль кроку («Продаж меду» для доходу, створена людиною - для витрати).
   Widget _lessonCat(FinCategory c, Widget child) =>
-      _inLesson && FinLesson.same(c.name, _expense ? tr.lessonFinCategory : tr.lessonFinIncome)
+      _inLesson && FinLesson.same(c.name, tr.lessonFinCategory)
           ? TourTarget('fin-op-cat', child: child)
           : child;
 

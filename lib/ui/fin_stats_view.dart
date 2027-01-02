@@ -142,32 +142,6 @@ class _FinStatsViewState extends State<FinStatsView> {
     _reload();
   }
 
-  void _select(FinPeriod p) {
-    if (p == FinPeriod.custom) {
-      _custom();
-      return;
-    }
-    _sel.select(p);
-    _start = null;
-    _changed();
-  }
-
-  void _shift(int d) {
-    if (_sel.shift(d)) _changed();
-  }
-
-  Future<void> _custom() async {
-    final (f, t) = _sel.range;
-    final r = await showFinCustomPeriod(context,
-        from: f,
-        to: DateTime(t.year, t.month, t.day - 1),
-        load: (a, b) => widget.repo.listFinEntries(from: a, to: b));
-    if (r == null || !mounted) return;
-    _sel.setCustom(r.$1, r.$2);
-    _start = null;
-    _changed();
-  }
-
   /// Дотик до точки лінії - перейти до її місяця, тижня чи року.
   void _tapPoint(FinWindow w, int i) {
     if (i < 0 || i >= w.buckets.length) return;
@@ -230,15 +204,15 @@ class _FinStatsViewState extends State<FinStatsView> {
     final hasData = _entries.any((e) => !e.cancelled && !e.noStats);
     final blk = _loaded ? _block(inPeriod, sum, _verdict(w, values, stats, _kind)) : (head: <Widget>[], tail: <Widget>[]);
     return LessonCalmScroll(child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-      FinPeriodCard(
+      FinPeriodLine(
           sel: _sel,
-          periods: const [FinPeriod.week, FinPeriod.month, FinPeriod.year, FinPeriod.custom],
-          onSelect: _select,
-          onShift: _shift,
           canGoBack: _earliest == null || _sel.range.$1.isAfter(_earliest!),
-          onCustomTap: _custom),
-      const SizedBox(height: 8),
-      const SizedBox(height: 8),
+          load: (a, b) => widget.repo.listFinEntries(from: a, to: b),
+          onChanged: () {
+            _start = null;
+            _changed();
+          }),
+      const SizedBox(height: 4),
       if (!_loaded)
         const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
       else if (!hasData && _transfers.isEmpty)
@@ -629,34 +603,12 @@ class _FinStatsViewState extends State<FinStatsView> {
         ),
       );
 
-  /// [stacked] - [content] уже зі значком ([FinStackRow], великий шрифт).
-  Widget _accountRowShell(FinAccount a, Widget content, {VoidCallback? onTap, bool stacked = false}) {
+  Widget _accountRowShell(FinAccount a, Widget content, {VoidCallback? onTap}) {
     final dim = _picked != null && _picked!.id != a.id;
     return Opacity(
+      key: ValueKey('acc-${a.id}'),
       opacity: dim ? 0.45 : 1,
-      child: Container(
-        key: ValueKey('acc-${a.id}'),
-        constraints: const BoxConstraints(minHeight: 56),
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap ?? () => _pick(a.id),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: stacked
-                  ? content
-                  : Row(children: [
-                      FinBadge(icon: a.icon, color: a.color, size: 40),
-                      const SizedBox(width: 12),
-                      Expanded(child: content),
-                    ]),
-            ),
-          ),
-        ),
-      ),
+      child: FinRowCard(onTap: onTap ?? () => _pick(a.id), child: content),
     );
   }
 
@@ -664,37 +616,16 @@ class _FinStatsViewState extends State<FinStatsView> {
     final a = _account(s.key);
     if (a == null) return const SizedBox.shrink();
     final pct = total > 0 ? (s.amount / total * 100).round() : 0;
-    if (finBigFont(context)) {
-      final st = TextStyle(color: AppColors.text, fontSize: 16);
-      return _accountRowShell(
-          a,
-          FinStackRow(
-            key: ValueKey('fin-accslice-stack-${a.id}'),
-            badge: FinBadge(icon: a.icon, color: a.color, size: 40),
-            name: Text(a.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: st),
-            nameText: a.name,
-            left: Text(signedUah(s.amount, plus: !expense), style: st),
-            right: Text('$pct%', style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
-            share: total > 0 ? s.amount / total : 0,
-            shareColor: finColor(a.color),
-          ),
-          stacked: true);
-    }
     return _accountRowShell(
         a,
-        () {
-          final nameStyle = TextStyle(color: AppColors.text, fontSize: 16);
-          final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: 14);
-          final sum = signedUah(s.amount, plus: !expense);
-          return NameValueRow(
-            name: Text(a.name, maxLines: 3, overflow: TextOverflow.ellipsis, style: nameStyle),
-            nameText: a.name,
-            nameStyle: nameStyle,
-            trailingTexts: [('$pct%', pctStyle), (sum, nameStyle)],
-            trailingExtra: 12,
-            trailing: [Text('$pct%', style: pctStyle), const SizedBox(width: 12), Text(sum, style: nameStyle)],
-          );
-        }());
+        FinRow(
+          badge: FinBadge(icon: a.icon, color: a.color, size: 42),
+          name: a.name,
+          value: signedUah(s.amount, plus: !expense),
+          extra: '$pct%',
+          share: total > 0 ? s.amount / total : 0,
+          shareColor: finColor(a.color),
+        ));
   }
 
   /// Рахунки в режимі «Результат»: підсумок кожного, а під ним «+дохід · −витрати».
@@ -803,71 +734,19 @@ class _FinStatsViewState extends State<FinStatsView> {
           final dim = _picked != null && _picked!.id != k;
           final open = _openRows.contains(k ?? 'stock');
           final row = Opacity(
+            key: ValueKey('cat-${k ?? 'stock'}'),
             opacity: dim ? 0.45 : 1,
-            child: Container(
-              key: ValueKey('cat-${k ?? 'stock'}'),
-              constraints: const BoxConstraints(minHeight: 56),
-              margin: const EdgeInsets.only(bottom: 10),
-              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => _toggleRow(k ?? 'stock', k),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    child: finBigFont(context)
-                        ? _resultStack(
-                            key: ValueKey('fin-result-stack-${k ?? 'stock'}'),
-                            badge: k == null
-                                ? const FinBadge(icon: 'home', color: 'olive', size: 40)
-                                : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 40),
-                            name: name,
-                            income: sm.income,
-                            expense: sm.expense,
-                            net: net,
-                            open: open)
-                        : Row(children: [
-                      k == null
-                          ? const FinBadge(icon: 'home', color: 'olive', size: 40)
-                          : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 40),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: NameValueRow(
-                          name: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(name,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 2),
-                            Text(
-                                '${sm.income > 0 ? '+${uah(sm.income)}' : ''}${sm.income > 0 && sm.expense > 0 ? ' · ' : ''}${sm.expense > 0 ? '−${uah(sm.expense)}' : ''}',
-                                style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-                          ]),
-                          nameText: name,
-                          nameStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                          nameKeep: [
-                            if (sm.income > 0) ('+${uah(sm.income)}', const TextStyle(fontSize: 12.5)),
-                            if (sm.expense > 0) ('−${uah(sm.expense)}', const TextStyle(fontSize: 12.5)),
-                          ],
-                          trailingTexts: [(netUah(net), const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))],
-                          trailingExtra: 22,
-                          gap: 10,
-                          trailing: [
-                            Text(netUah(net),
-                                style: TextStyle(
-                                    color: finSignColor(net, finColor('sky'), finColor('terra')),
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600)),
-                            Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
-                                color: AppColors.create, size: 22),
-                          ],
-                        ),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
+            child: FinRowCard(
+              onTap: () => _toggleRow(k ?? 'stock', k),
+              child: _resultRow(
+                  badge: k == null
+                      ? const FinBadge(icon: 'home', color: 'olive', size: 42)
+                      : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 42),
+                  name: name,
+                  income: sm.income,
+                  expense: sm.expense,
+                  net: net,
+                  open: open),
             ),
           );
           if (!open) return row;
@@ -893,48 +772,17 @@ class _FinStatsViewState extends State<FinStatsView> {
           () {
             final s = FinSummary.of(byAcc[a.id]!);
             final net = s.balance;
-            final c = finSignColor(net, finColor('sky'), finColor('terra'));
             final open = _openRows.contains(a.id);
-            final big = finBigFont(context);
             final row = _accountRowShell(
                 a,
-                big
-                    ? _resultStack(
-                        key: ValueKey('fin-result-stack-${a.id}'),
-                        badge: FinBadge(icon: a.icon, color: a.color, size: 40),
-                        name: a.name,
-                        income: s.income,
-                        expense: s.expense,
-                        net: net,
-                        open: open)
-                    : NameValueRow(
-                  name: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(a.name,
-                        style: TextStyle(
-                            color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text('${signedUah(s.income, plus: true)} · ${signedUah(s.expense, plus: false)}',
-                        style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-                  ]),
-                  nameText: a.name,
-                  nameStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  nameKeep: [
-                    (signedUah(s.income, plus: true), const TextStyle(fontSize: 12.5)),
-                    (signedUah(s.expense, plus: false), const TextStyle(fontSize: 12.5)),
-                  ],
-                  trailingTexts: [(netUah(net), const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))],
-                  trailingExtra: 26,
-                  gap: 10,
-                  trailing: [
-                    Text(netUah(net),
-                        style: TextStyle(color: c, fontSize: 15, fontWeight: FontWeight.w600)),
-                    const SizedBox(width: 4),
-                    Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
-                        color: AppColors.create, size: 22),
-                  ],
-                ),
-                onTap: () => _toggleRow(a.id, a.id),
-                stacked: big);
+                _resultRow(
+                    badge: FinBadge(icon: a.icon, color: a.color, size: 42),
+                    name: a.name,
+                    income: s.income,
+                    expense: s.expense,
+                    net: net,
+                    open: open),
+                onTap: () => _toggleRow(a.id, a.id));
             if (!open) return row;
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               row,
@@ -946,41 +794,27 @@ class _FinStatsViewState extends State<FinStatsView> {
     ];
   }
 
-  /// «Результат» на великому шрифті: назва й стрілка зверху, під ними підсумок
-  /// (мінус - червоним, плюс - зі знаком). «+дохід · −витрати» - лише коли є і те,
-  /// і те (інакше він повторює підсумок).
-  Widget _resultStack({
-    required Key key,
+  /// «Результат»: підсумок (мінус - червоним, плюс - зі знаком), стрілка розкриває розріз. «+дохід · −витрати» -
+  /// лише коли є і те, і те (інакше він повторює підсумок).
+  Widget _resultRow({
     required Widget badge,
     required String name,
     required double income,
     required double expense,
     required double net,
     required bool open,
-  }) {
-    final both = cents(income) != 0 && cents(expense) != 0;
-    return FinStackRow(
-      key: key,
-      badge: badge,
-      name: Text(name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w700)),
-      nameText: name,
-      nameTrailing:
-          Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down, color: AppColors.create, size: 22),
-      left: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(netUah(net),
-            style: TextStyle(
-                color: finSignColor(net, finColor('sky'), finColor('terra')),
-                fontSize: 17,
-                fontWeight: FontWeight.w700)),
-        if (both)
-          Text('${signedUah(income, plus: true)} · ${signedUah(expense, plus: false)}',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-      ]),
-    );
-  }
+  }) =>
+      FinRow(
+        badge: badge,
+        name: name,
+        bold: true,
+        value: netUah(net),
+        valueColor: finSignColor(net, finColor('sky'), finColor('terra')),
+        sub: cents(income) != 0 && cents(expense) != 0
+            ? '${signedUah(income, plus: true)} · ${signedUah(expense, plus: false)}'
+            : null,
+        icon: Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down, color: AppColors.create, size: 22),
+      );
 
   Widget _transfersRow() {
     final trans = finTransfersTotal(_transfers, _allAccounts, _rates);

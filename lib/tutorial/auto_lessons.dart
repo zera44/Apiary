@@ -78,22 +78,10 @@ Future<int> lessonProgress(Repository real, String lessonId) async {
   return int.tryParse(await real.getMeta(lessonProgressKey(lessonId)) ?? '') ?? 0;
 }
 
-/// «Базові поняття»: 10 екранів уроку (поставити вулик - 5, відкрити вулик,
-/// картка вулика, форма огляду, періодичність обходу, «основа Vulyk»). Відсоток = пройдені
-/// екрани до всіх: на екрані з номером [passed] (з нуля) пройдено [passed] із 10.
-const kBasicsScreens = 10;
+/// «Перший вулик» і «Огляд вулика»: по 5 екранів. Відсоток = пройдені екрани до всіх.
+const kBasicsScreens = 5;
 
 int basicsPercent(int passed) => (passed * 100 / kBasicsScreens).round().clamp(0, 99);
-
-/// З якого блоку «Продовжити» (за відсотком): вулик поставлено (екран 5) -
-/// 'openHive', огляд зроблено (8) - 'round', періодичність задано (9) - 'core'.
-/// null - продовжувати нема з чого (урок на початку чи пройдений).
-/// Відсотки, збережені за старих схем екранів, потрапляють у найближчі блоки.
-String? basicsResumeStage(int pct) {
-  if (pct < basicsPercent(5) || pct >= 100) return null;
-  if (pct < basicsPercent(8)) return 'openHive';
-  return pct < basicsPercent(9) ? 'round' : 'core';
-}
 
 /// Одноразово, на запуску: «Базові поняття», пройдені ще до відсотків (вступ є,
 /// позначок уроку немає).
@@ -105,6 +93,7 @@ String? basicsResumeStage(int pct) {
 /// Не відрізнити лише «кинули посередині й завели свою пасіку» від «пройшли»:
 /// у справжній базі від уроку нічого не лишається.
 Future<void> migrateBasicsMarks(Repository real) async {
+  await _splitBasics(real);
   if (await real.getMeta('intro_done') == null) return;
   if (await real.getMeta(lessonDoneKey('basics')) != null) return;
   if (await real.getMeta(lessonProgressKey('basics')) != null) return;
@@ -114,6 +103,15 @@ Future<void> migrateBasicsMarks(Repository real) async {
   } else {
     await real.setMeta(lessonProgressKey('basics'), '0');
   }
+}
+
+/// Колишні «Базові поняття» стали двома уроками («Перший вулик» і «Огляд вулика»): хто пройшов їх цілими,
+/// пройшов обидва. Один раз.
+Future<void> _splitBasics(Repository real) async {
+  const key = 'lesson_basics_split';
+  if (await real.getMeta(key) != null) return;
+  await real.setMeta(key, '1');
+  if (await real.getMeta(lessonDoneKey('basics')) == '1') await real.setMeta(lessonDoneKey('inspect'), '1');
 }
 
 /// Урок починають спочатку (чи перепроходять): відсоток і «пройдено» скидаються,
@@ -154,6 +152,10 @@ const kModuleLesson = <AppModule, String>{
 /// Ще уроки модулів (крім головного з [kModuleLesson]): id уроку -> модуль.
 const kExtraModuleLessons = <String, AppModule>{
   'stats': AppModule.fin,
+  'accounts': AppModule.fin,
+  'categories': AppModule.fin,
+  'stock_item': AppModule.stock,
+  'inventory': AppModule.stock,
 };
 
 /// Розділ меню ([kSectionLessons]-ключ) -> модуль, якому він належить.

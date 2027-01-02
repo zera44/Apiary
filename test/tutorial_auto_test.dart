@@ -14,7 +14,6 @@ import 'package:apiary/tutorial/guided.dart';
 import 'package:apiary/tutorial/guided_lessons.dart';
 import 'package:apiary/ui/app_intro.dart';
 import 'package:apiary/ui/guide_bubble.dart';
-import 'package:apiary/ui/first_hints.dart';
 import 'package:apiary/ui/nav_drawer.dart';
 import 'package:apiary/ui/pill_choice.dart';
 import 'package:apiary/ui/text_scale.dart';
@@ -35,9 +34,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
     await AppIcons.load();
-    Hints.enabled = false;
     WhatsNewScreen.enabled = false;
-    HomeScreen.mapBackdrop = false;
     HomeScreen.autoIntro = false;
   });
 

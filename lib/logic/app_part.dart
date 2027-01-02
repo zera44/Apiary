@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../screens/part_choice_screen.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
 import '../screens/finance_screen.dart';
+import '../screens/home_screen.dart';
 import '../screens/stock_screen.dart';
 import 'modules.dart';
 
@@ -70,11 +72,17 @@ abstract final class AppParts {
   static AppPart partOf(Route<dynamic> r) =>
       AppPart.values.where((p) => r.settings.name == _name(p)).firstOrNull ?? AppPart.rounds;
 
+  /// Карта чи вулик поверх «Складу» або «Фінансів» (нагадування, помічник): поки вона відкрита, людина в
+  /// «Обходах» - і меню, і навчання звідти; «назад» вертає, звідки прийшли.
+  static RouteSettings? get roundsOver =>
+      current.value == AppPart.rounds ? null : RouteSettings(name: _name(AppPart.rounds));
+
   /// Маршрут головного екрана «Складу» чи «Фінансів».
-  static Route<void> route(Repository repo, AppPart p, {StockOp stockOp = StockOp.receive, bool instant = false}) {
+  static Route<void> route(Repository repo, AppPart p, {bool instant = false}) {
     final settings = RouteSettings(name: _name(p));
-    Widget page(BuildContext _) =>
-        p == AppPart.stock ? StockScreen(repo: repo, initialTab: stockOp) : FinanceScreen(repo: repo);
+    final Widget screen = _PartRoot(
+        child: p == AppPart.stock ? StockScreen(repo: repo) : FinanceScreen(repo: repo));
+    Widget page(BuildContext _) => screen;
     return instant
         ? PageRouteBuilder<void>(
             settings: settings,
@@ -85,12 +93,18 @@ abstract final class AppParts {
   }
 
   /// Перейти в частину [p]: на її головний екран.
-  static void open(NavigatorState nav, Repository repo, AppPart p,
-      {StockOp stockOp = StockOp.receive, bool instant = false}) {
+  static void open(NavigatorState nav, Repository repo, AppPart p, {bool instant = false}) {
     nav.popUntil((r) => r.isFirst);
-    if (p != AppPart.rounds) unawaited(nav.push(route(repo, p, stockOp: stockOp, instant: instant)));
+    if (p == AppPart.rounds) {
+      unawaited(HomeScreen.sync());
+    } else {
+      unawaited(nav.push(route(repo, p, instant: instant)));
+    }
     unawaited(_remember(p));
   }
+
+  /// Дані замінено цілком (копія): головний екран тієї самої частини - наново.
+  static void reopen(NavigatorState nav, Repository repo) => open(nav, repo, current.value, instant: true);
 
   static Future<void> _remember(AppPart p) async {
     final r = repo;
@@ -115,6 +129,27 @@ abstract final class AppParts {
     final s = await repo.getMeta(key);
     return AppPart.values.where((p) => p.name == s).firstOrNull;
   }
+}
+
+/// «Назад» телефона на головному екрані «Складу» чи «Фінансів» закриває застосунок (далі він відкриється тут
+/// само), а не веде в «Обходи». Відкрите меню - спершу закривається воно.
+class _PartRoot extends StatelessWidget {
+  final Widget child;
+  const _PartRoot({required this.child});
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (ModalRoute.of(context)?.willHandlePopInternally ?? false) {
+            Navigator.of(context).pop();
+          } else {
+            unawaited(SystemNavigator.pop());
+          }
+        },
+        child: child,
+      );
 }
 
 /// Стежить, на головному екрані якої частини людина зараз ([AppParts.current]), і запам'ятовує її.

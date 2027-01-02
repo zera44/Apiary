@@ -15,15 +15,11 @@ import '../ui/common.dart';
 import '../ui/lesson_help_button.dart';
 import '../ui/fin_drawer.dart';
 import '../ui/nav_drawer.dart';
-import '../ui/date_picker.dart';
 import '../ui/fin_stack_row.dart';
 import '../ui/fin_style.dart';
-import '../ui/flex_tabs.dart';
+import '../ui/fin_period_card.dart';
 import '../ui/theme.dart';
-import '../ui/whole_words.dart';
-import 'fin_accounts_screen.dart';
 import 'fin_add_screen.dart';
-import 'fin_categories_screen.dart';
 import 'fin_category_screen.dart';
 import 'fin_ops_screen.dart';
 import 'qr_scan_screen.dart' show shootReceipt;
@@ -252,49 +248,7 @@ Future<bool> _editFinEntry(BuildContext context, Repository repo, FinEntry e) as
 String _plain(double v) =>
     v == v.truncateToDouble() ? v.toInt().toString() : v.toStringAsFixed(2).replaceAll('.', ',');
 
-Map<FinPeriod, String> get _periodNames => {
-  FinPeriod.day: tr.periodDay,
-  FinPeriod.week: tr.periodWeek,
-  FinPeriod.month: tr.periodMonth,
-  FinPeriod.year: tr.periodYear,
-  FinPeriod.custom: tr.periodCustom,
-};
-
-/// Кільцева діаграма: кожна категорія - сегмент її кольору.
-class _DonutPainter extends CustomPainter {
-  final List<(double, Color)> parts;
-  final Color empty;
-  _DonutPainter(this.parts, this.empty);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const stroke = 40.0;
-    final rect = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
-    final total = parts.fold(0.0, (a, p) => a + p.$1);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    if (total <= 0) {
-      paint.color = empty;
-      canvas.drawArc(rect, 0, 6.283185307, false, paint);
-      return;
-    }
-    var start = -1.5707963;
-    final gap = parts.length > 1 ? 0.03 : 0.0;
-    for (final p in parts) {
-      final sweep = p.$1 / total * 6.283185307;
-      paint.color = p.$2;
-      canvas.drawArc(rect, start + gap / 2, sweep - gap > 0.001 ? sweep - gap : sweep, false, paint);
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DonutPainter old) => true;
-}
-
-/// Фінанси: огляд за період (день / тиждень / місяць / рік / свій період).
-/// Кільце за категоріями, під ним список; «+» - нова витрата чи дохід.
+/// Головна «Фінансів»: витрати чи дохід за період - підсумок і категорії.
 class FinanceScreen extends StatefulWidget {
   final Repository repo;
   const FinanceScreen({super.key, required this.repo});
@@ -305,16 +259,8 @@ class FinanceScreen extends StatefulWidget {
 
 class _FinanceScreenState extends State<FinanceScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  // період спільний для фінансів, статистики й операцій на весь сеанс
-  // (уперше - поточний день)
-  FinPeriod get _period => finSessionSel.period;
-  set _period(FinPeriod v) => finSessionSel.period = v;
-  DateTime get _anchor => finSessionSel.anchor;
-  set _anchor(DateTime v) => finSessionSel.anchor = v;
-  DateTime? get _customFrom => finSessionSel.customFrom;
-  set _customFrom(DateTime? v) => finSessionSel.customFrom = v;
-  DateTime? get _customTo => finSessionSel.customTo;
-  set _customTo(DateTime? v) => finSessionSel.customTo = v;
+  // період спільний для фінансів, статистики й операцій на весь сеанс (уперше - цей місяць)
+  final _sel = finSessionSel;
   String _kind = kFinExpense;
   List<FinEntry> _entries = [];
   Map<String, FinCategory> _cats = {};
@@ -323,51 +269,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
   Repository get repo => widget.repo;
   bool get _expense => _kind == kFinExpense;
 
-  (DateTime, DateTime) get _range {
-    final a = _anchor;
-    switch (_period) {
-      case FinPeriod.day:
-        return (DateTime(a.year, a.month, a.day), DateTime(a.year, a.month, a.day + 1));
-      case FinPeriod.week:
-        final d = a.day - (a.weekday - 1);
-        return (DateTime(a.year, a.month, d), DateTime(a.year, a.month, d + 7));
-      case FinPeriod.month:
-        return (DateTime(a.year, a.month), DateTime(a.year, a.month + 1));
-      case FinPeriod.year:
-        return (DateTime(a.year), DateTime(a.year + 1));
-      case FinPeriod.custom:
-        final f = _customFrom ?? DateTime(a.year, a.month);
-        final t = _customTo ?? DateTime(a.year, a.month + 1, 0);
-        return (f, DateTime(t.year, t.month, t.day + 1));
-    }
-  }
-
-  String get _title {
-    final (f, t) = _range;
-    switch (_period) {
-      case FinPeriod.day:
-        return formatDdMmYyyy(f);
-      case FinPeriod.week:
-        final last = DateTime(t.year, t.month, t.day - 1);
-        return '${finDay(f)} – ${formatDdMmYyyy(last)}';
-      case FinPeriod.month:
-        return finMonthTitle(f);
-      case FinPeriod.year:
-        return '${f.year}';
-      case FinPeriod.custom:
-        final last = DateTime(t.year, t.month, t.day - 1);
-        return '${formatDdMmYyyy(f)} – ${formatDdMmYyyy(last)}';
-    }
-  }
+  (DateTime, DateTime) get _range => _sel.range;
 
   @override
   void initState() {
     super.initState();
     _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
-    if (_inLesson) {
-      GuideHost.backHandlers.add(_lessonBack);
-      GuideHost.ringTarget.addListener(_lessonStep);
-    }
+    if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     repo.stockChanges.addListener(_reload);
     _reload();
   }
@@ -377,28 +285,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
   /// Урок: дохід чи витрату щойно записано (позначка `fin-op-saved`).
   bool _opSaved = false;
 
-  /// Урок, останній крок: що лишилось на рахунку - екран «Рахунки».
-  void _lessonStep() {
-    if (!mounted || GuideHost.ringTarget.value != 'fin-acc-card') return;
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FinAccountsScreen(repo: repo)));
-  }
-
-  /// Урок, «Назад»: запис скасовано й «Нова операція» знову відкрита заповненою; з головної -
-  /// знову «Категорії» (поверх «Рахунків», як і було).
+  /// Урок, «Назад»: запис скасовано й «Нова операція» знову відкрита заповненою.
   Future<bool> _lessonBack(String key) async {
     if (!mounted) return false;
-    final nav = Navigator.of(context);
-    if (key == 'fin-cat-new') {
-      for (final screen in [FinAccountsScreen(repo: repo), FinCategoriesScreen(repo: repo)]) {
-        unawaited(nav.push(PageRouteBuilder<void>(
-            transitionDuration: Duration.zero, pageBuilder: (_, __, ___) => screen)));
-      }
-      return true;
-    }
     if (key == 'free:fin-op-save' && FinLesson.ops.isNotEmpty) {
       final op = FinLesson.ops.removeLast();
       await repo.restoreAll(await op.before);
-      _kind = FinLesson.ops.isEmpty ? kFinExpense : kFinIncome;
       await _reload();
       if (!mounted) return false;
       unawaited(_add(reopen: op.draft));
@@ -410,7 +302,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
   @override
   void dispose() {
     GuideHost.backHandlers.remove(_lessonBack);
-    GuideHost.ringTarget.removeListener(_lessonStep);
     repo.stockChanges.removeListener(_reload);
     super.dispose();
   }
@@ -418,7 +309,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   /// Який період зараз показано: якщо на статистиці чи в операціях обрали інший,
   /// після повернення сюди перечитуємо.
   String _shownKey = '';
-  String get _periodKey => '$_period|$_anchor|$_customFrom|$_customTo';
+  String get _periodKey => '${_sel.period}|${_sel.anchor}|${_sel.customFrom}|${_sel.customTo}';
 
   @override
   void didChangeDependencies() {
@@ -440,73 +331,16 @@ class _FinanceScreenState extends State<FinanceScreen> {
     });
   }
 
-  // поточна дата пристрою без часу; рахуємо щоразу, бо екран може
-  // лишатися відкритим після півночі
-  static DateTime _today() {
-    final n = DateTime.now();
-    return DateTime(n.year, n.month, n.day);
-  }
-
-  // у майбутнє (день, тиждень, місяць, рік) не гортаємо: наступний період
-  // має починатися не пізніше сьогодні
-  bool get _canGoForward => !_range.$2.isAfter(_today());
-
-  void _shift(int d) {
-    final a = _anchor;
-    final DateTime next;
-    switch (_period) {
-      case FinPeriod.day:
-        next = DateTime(a.year, a.month, a.day + d);
-      case FinPeriod.week:
-        next = DateTime(a.year, a.month, a.day + 7 * d);
-      case FinPeriod.month:
-        next = DateTime(a.year, a.month + d, 1);
-      case FinPeriod.year:
-        next = DateTime(a.year + d, 1, 1);
-      case FinPeriod.custom:
-        return;
-    }
-    if (d > 0 && !_canGoForward) return;
-    _anchor = next;
-    setState(() {});
-    _reload();
-  }
-
-  Future<void> _setPeriod(FinPeriod p) async {
-    if (p == FinPeriod.custom) {
-      final f = parseDdMmYyyy(await showAppDatePicker(context, formatDdMmYyyy(_range.$1)));
-      if (f == null || !mounted) return;
-      final t = parseDdMmYyyy(await showAppDatePicker(context, formatDdMmYyyy(f)));
-      if (t == null || !mounted) return;
-      setState(() {
-        _period = p;
-        _customFrom = t.isBefore(f) ? t : f;
-        _customTo = t.isBefore(f) ? f : t;
-      });
-    } else {
-      setState(() {
-        _period = p;
-        // з вкладки на вкладку - завжди поточний день, тиждень, місяць, рік
-        final t = _today();
-        _anchor = p == FinPeriod.month ? DateTime(t.year, t.month, 1) : t;
-      });
-    }
-    _reload();
-  }
-
   Future<void> _add({FinDraft? reopen}) async {
     final draft = _inLesson ? reopen ?? FinDraft() : null;
     final before = _inLesson ? repo.dumpAll() : null;
     if (_opSaved) setState(() => _opSaved = false);
     final msg = await Navigator.of(context).push<String>(MaterialPageRoute(
-        // урок починає з «Витрат»: «Дохід» людина обирає сама
         builder: (_) => FinAddScreen(repo: repo, kind: _inLesson ? kFinExpense : _kind, draft: draft)));
     if (!mounted) return;
     if (_inLesson) {
       if (msg != null) {
         FinLesson.ops.add((before: before!, draft: draft!));
-        // показати щойно записане: перший в уроці - дохід, далі витрата
-        _kind = FinLesson.ops.length == 1 ? kFinIncome : kFinExpense;
       }
       await _reload();
       if (msg != null && mounted) setState(() => _opSaved = true);
@@ -559,7 +393,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
               repo: repo,
               from: f,
               to: t,
-              title: title ?? tr.finOperationsOf(_title),
+              title: title ?? tr.finOperationsOf(_sel.title),
               filter: _expense ? 1 : 2,
               categoryId: categoryId,
               onlyStock: onlyStock,
@@ -573,16 +407,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
     await _reload();
   }
 
-  // усі п'ять вкладок завжди видно; за браку місця - менші відступи чи другий ряд
-  Widget _periodTabs() => TourTarget('fin-period', child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: FlexTabs(
-          labels: [for (final p in FinPeriod.values) _periodNames[p]!],
-          selected: FinPeriod.values.indexOf(_period),
-          onTap: (i) => _setPeriod(FinPeriod.values[i]),
-        ),
-      ));
-
   @override
   Widget build(BuildContext context) {
     final s = FinSummary.of(_entries);
@@ -591,178 +415,47 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final items = by.entries.where((e) => e.value > 0.0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final total = items.fold(0.0, (a, e) => a + e.value);
-    Color colorOf(String? id) => id == null ? finColor('olive') : finColor(_cats[id]?.color ?? 'nut');
-    final size = MediaQuery.sizeOf(context);
-    final landscape = size.width > size.height && size.height < 500;
-    final donut = landscape ? 200.0 : 250.0;
-    final Widget summary = Container(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
-      decoration: BoxDecoration(
-          color: AppColors.card, borderRadius: BorderRadius.circular(20)),
-      child: Column(children: [
-        _periodTabs(),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (_period != FinPeriod.custom)
-            IconButton(
-                onPressed: () => _shift(-1),
-                tooltip: tr.earlier,
-                icon: Icon(TablerIcons.chevron_left, color: AppColors.text)),
-          Flexible(
-            child: GestureDetector(
-              onTap: _period == FinPeriod.custom
-                  ? () => _setPeriod(FinPeriod.custom)
-                  : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                child: Text(_title,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700)),
-              ),
-            ),
-          ),
-          if (_period != FinPeriod.custom)
-            IconButton(
-                onPressed: _canGoForward ? () => _shift(1) : null,
-                tooltip: tr.later,
-                icon: Icon(TablerIcons.chevron_right,
-                    color: _canGoForward ? AppColors.text : AppColors.textMuted.withValues(alpha: 0.35))),
-        ]),
-        // сума в кільці; коли не вміщується (1.15) - над кільцем повного розміру, кільце
-        // порожнє; від 1.3 - смуга розподілу замість кільця (сума не стискається)
-        Builder(builder: (context) {
-          const sumStyle = TextStyle(fontSize: 28, fontWeight: FontWeight.w600);
-          // великі рівні шрифту (1.3 і вище): смуга замість кільця
-          final big = MediaQuery.textScalerOf(context).scale(10) / 10 >= 1.3;
-          final inside = !big && textWidthOf(context, uah(total), sumStyle) <= donut - 104;
-          final info = Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(uah(total),
+    final header = [
+      TourTarget('fin-period', child: FinPeriodLine(
+          sel: _sel,
+          load: (a, b) => repo.listFinEntries(from: a, to: b),
+          onChanged: () {
+            setState(() {});
+            _reload();
+          })),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 14),
+        child: TourTarget('fin-total',
+            child: Text(uah(total),
                 key: const ValueKey('fin-total'),
                 textAlign: TextAlign.center,
-                style: sumStyle.copyWith(color: AppColors.text)),
-            const SizedBox(height: 2),
-            Text(tr.finBalance(uah(s.balance)),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: s.balance < 0 ? AppColors.danger : AppColors.textMuted, fontSize: 12)),
-          ]);
-          final ring = TourTarget('fin-donut', child: SizedBox(
-            width: donut,
-            height: donut,
-            child: Stack(alignment: Alignment.center, children: [
-              CustomPaint(
-                size: Size(donut, donut),
-                painter: _DonutPainter(
-                    [for (final e in items) (e.value, colorOf(e.key))],
-                    AppColors.darkBtn),
-              ),
-              if (inside) Padding(padding: const EdgeInsets.symmetric(horizontal: 52), child: info),
-            ]),
-          ));
-          if (inside) return ring;
-          if (!big) {
-            return Column(mainAxisSize: MainAxisSize.min, children: [
-              Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 10), child: info),
-              ring,
-            ]);
-          }
-          final bar = TourTarget('fin-donut', child: ClipRRect(
-            key: const ValueKey('fin-bar'),
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              height: 30,
-              child: Row(children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 2),
-                  Expanded(
-                    flex: (items[i].value * 100).round().clamp(1, 1 << 30),
-                    child: Container(color: colorOf(items[i].key)),
-                  ),
-                ],
-              ]),
-            ),
-          ));
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 14), child: info),
-            if (items.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: bar),
-          ]);
-        }),
-      ]),
-    );
+                style: TextStyle(color: AppColors.text, fontSize: 28, height: 1.1, fontWeight: FontWeight.w800))),
+      ),
+    ];
     final rows = <Widget>[
       if (items.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Center(
-              child: Text(tr.finNothingInPeriod,
-                  style: TextStyle(color: AppColors.textMuted))),
+          child: Text(tr.finNothingInPeriod,
+              textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
         ),
       for (final e in items)
-        Builder(builder: (_) {
+        () {
           final c = e.key == null ? null : _cats[e.key];
-          final pct = total > 0 ? (e.value / total * 100).round() : 0;
-          final name = e.key == null
-              ? kFinStockCategoryName
-              : (c?.name ?? tr.noCategory);
-          return Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            decoration: BoxDecoration(
-                color: AppColors.card, borderRadius: BorderRadius.circular(16)),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _history(
-                  categoryId: e.key,
-                  onlyStock: e.key == null,
-                  title: '$name · $_title'),
-              onLongPress: c == null || context.findAncestorStateOfType<GuideHostState>() != null ? null : () => _editCategory(c),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Builder(builder: (context) {
-                  final badge = e.key == null
-                      ? const FinBadge(icon: 'home', color: 'olive', size: 44)
-                      : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 44);
-                  final sumStyle = TextStyle(color: AppColors.text, fontSize: 16);
-                  final pctStyle = TextStyle(color: AppColors.textMuted, fontSize: 13.5);
-                  // великий шрифт: стовпцем, як у всіх розділах «Фінансів» ([FinStackRow])
-                  if (finBigFont(context)) {
-                    return FinStackRow(
-                      key: ValueKey('fin-cat-stack-${e.key}'),
-                      badge: badge,
-                      name: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: sumStyle),
-                      nameText: name,
-                      left: Text(uah(e.value), style: sumStyle),
-                      right: Text('$pct%', style: pctStyle),
-                      share: total > 0 ? e.value / total : 0,
-                      shareColor: colorOf(e.key),
-                    );
-                  }
-                  return Row(children: [
-                    badge,
-                    const SizedBox(width: 14),
-                    // сума над відсотком; коли поруч з назвою не вміщується - під назвою
-                    Expanded(
-                      child: NameValueRow(
-                        name: Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, style: sumStyle),
-                        nameText: name,
-                        nameStyle: const TextStyle(fontSize: 16),
-                        gap: 10,
-                        trailingTexts: [(uah(e.value), const TextStyle(fontSize: 16))],
-                        trailing: [
-                          Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-                            Text(uah(e.value), style: sumStyle),
-                            Text('$pct%', style: pctStyle),
-                          ]),
-                        ],
-                      ),
-                    ),
-                  ]);
-                }),
-              ),
+          final name = e.key == null ? kFinStockCategoryName : (c?.name ?? tr.noCategory);
+          return FinRowCard(
+            key: ValueKey('fin-cat-${e.key ?? 'stock'}'),
+            onTap: () => _history(categoryId: e.key, onlyStock: e.key == null, title: '$name · ${_sel.title}'),
+            onLongPress: c == null || _inLesson ? null : () => _editCategory(c),
+            child: FinRow(
+              badge: e.key == null
+                  ? const FinBadge(icon: 'home', color: 'olive', size: 42)
+                  : FinBadge(icon: c?.icon ?? 'other', color: c?.color ?? 'nut', size: 42),
+              name: name,
+              value: uah(e.value),
             ),
           );
-        }),
+        }(),
     ];
     return Scaffold(
       key: _scaffoldKey,
@@ -793,25 +486,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
             Expanded(
               child: !_loaded
                   ? const Center(child: CircularProgressIndicator())
-                  : landscape
-                      // телефон боком: діаграма ліворуч, категорії праворуч - обидва
-                      // видно без прокрутки
-                      ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          SizedBox(
-                            width: 300,
-                            child: ListView(
-                                padding: const EdgeInsets.fromLTRB(16, 0, 8, 16), children: [summary]),
-                          ),
-                          Expanded(
-                            child: ListView(
-                                padding: const EdgeInsets.fromLTRB(8, 0, 16, 100),
-                                children: rows),
-                          ),
-                        ])
-                      // знизу - місце під кнопку «+» (не закриває суму в останньому рядку)
-                      : ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                          children: [summary, const SizedBox(height: 12), ...rows, const LessonSlack()]),
+                  // знизу - місце під кнопку «+» (не закриває суму в останньому рядку)
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, AddFab.space),
+                      children: [...header, ...rows, const LessonSlack()]),
             ),
           ]),
           // позначка для уроку: операцію записано

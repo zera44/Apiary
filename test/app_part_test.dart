@@ -13,7 +13,6 @@ import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/icons/app_icons.dart';
 import 'package:apiary/services/backups.dart';
 import 'package:apiary/ui/nav_drawer.dart';
-import 'package:apiary/ui/start_screen.dart';
 import 'package:apiary/ui/text_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +29,6 @@ void main() {
     sqfliteFfiInit();
     await AppIcons.load();
     WhatsNewScreen.enabled = false;
-    HomeScreen.mapBackdrop = false;
     HomeScreen.autoIntro = false;
     ApiaryApp.listenLinks = false;
   });
@@ -43,7 +41,7 @@ void main() {
     await Modules.setAll(repo, AppModule.values.toSet());
     AppParts.ask = true;
     AppParts.repo = repo;
-    AppStartScreen.opened = false;
+    HomeScreen.partOpened = false;
     AppStartScreen.value.value = StartScreen.home;
     AppTextScale.value.value = AppTextScale.levels.last;
   });
@@ -92,7 +90,7 @@ void main() {
     expect(await saved(tester), 'stock');
     // новий запуск - без вибору, одразу склад
     await tester.pumpWidget(const SizedBox());
-    AppStartScreen.opened = false;
+    HomeScreen.partOpened = false;
     await start(tester);
     expect(find.byType(PartChoiceScreen), findsNothing);
     expect(find.byType(StockScreen), findsOneWidget);

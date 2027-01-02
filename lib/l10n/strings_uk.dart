@@ -15,25 +15,17 @@ class AppStringsUk extends AppStrings {
   @override
   String get settingsTitle => 'Налаштування';
   @override
-  String get settingsTabMain => 'Головне';
-  @override
   String get settingsTabAccount => 'Акаунт';
   @override
   String get settingsTabTemplates => 'Шаблони';
   @override
   String get settingsSecLook => 'Загальне';
   @override
-  String get settingsSecAssistant => 'ШІ-помічник';
-  @override
   String get settingsSecAccount => 'Акаунт і дані';
   @override
   String get accountHubSync => 'Копії й синхронізація';
   @override
   String get accountHubAccountHint => 'Вхід, безпека, видалення акаунта';
-  @override
-  String get settingsSecData => 'Дані';
-  @override
-  String get settingsSecAbout => 'Про застосунок';
 
   // ---- Синхронізація ----
   @override
@@ -140,21 +132,9 @@ class AppStringsUk extends AppStrings {
   @override
   String firstLoginFailed(String details) => 'Не вдалося: $details';
   @override
-  String get moreSection => 'Додатково';
-  @override
   String get orientationSection => 'Орієнтація екрана';
   @override
-  String get orientationHint => 'Авто - як повернуто телефон.';
-  @override
   List<String> get orientationLevels => const ['Авто', 'Вертикальна', 'Горизонтальна'];
-  @override
-  String get startScreenSection => 'Початковий екран';
-  @override
-  String get startScreenHint => 'Що відкривається одразу після запуску: остання частина - та, де був минулого разу.';
-  @override
-  String get startScreenChange => 'Змінити початковий екран';
-  @override
-  List<String> get startScreenLevels => const ['Остання частина', 'Сканер вулика', 'Моя пасіка', 'Склад', 'Фінанси'];
   @override
   String get inviteLinkButton => 'Створити посилання-запрошення';
   @override
@@ -187,8 +167,6 @@ class AppStringsUk extends AppStrings {
       'Не вдалося приєднатися: немає зв\'язку із сервером. Відкрий посилання ще раз.';
   @override
   String get accountSection => 'Акаунт';
-  @override
-  String accountSignedInAs(String email) => 'Ти в акаунті $email';
   @override
   String get accountSignedInVia => 'Вхід через Google';
   @override
@@ -312,7 +290,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get helpersTitle => 'Помічники';
   @override
-  String get addHelper => 'Додати помічника';
+  String get addHelper => 'Запросити помічника';
   @override
   String get helperLogin => 'Логін користувача';
   @override
@@ -419,9 +397,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get assistantCopied => 'Скопійовано';
   @override
-  String get assistantNewChatConfirm =>
-      'Почати нову розмову? Попередня зникне з цього телефона (повідомлення в черзі лишаться).';
-  @override
   String get assistantOffline => "Немає зв'язку - надішлю, щойно з'явиться";
   @override
   String get assistantWaiting => 'чекає на інтернет';
@@ -464,9 +439,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get assistantDemo => 'Демо-режим: сервер ШІ-помічника не підключено';
   @override
-  String assistantMail(int n) =>
-      'Пасічник відповів: $n ${plural(n, one: 'нове', few: 'нові', many: 'нових')}';
-  @override
   String get assistantBear => 'Ведмедик';
   @override
   String get assistantBeekeeper => 'Пасічник';
@@ -501,18 +473,6 @@ class AppStringsUk extends AppStrings {
       '$from не впорався з цим питанням - переходжу на $to';
   @override
   String get assistantWhoHelps => 'Хто допомагає';
-  @override
-  String get assistantEffort => 'Глибина міркувань';
-  @override
-  String get assistantEffortHintText => 'Вище - точніше на складних проханнях, але довше чекати';
-  @override
-  String get assistantEffortLow => 'Низька';
-  @override
-  String get assistantEffortMedium => 'Середня';
-  @override
-  String get assistantEffortHigh => 'Висока';
-  @override
-  String get assistantEffortXhigh => 'Дуже висока';
   @override
   String get assistantNotHeard => 'Не розчув - спробуй ще раз';
   @override
@@ -573,19 +533,15 @@ class AppStringsUk extends AppStrings {
 
   // ---- Мова ----
   @override
-  String get languageSection => 'Мова';
-  @override
   String get languageName => 'Українська';
   @override
   String get languageFlag => '🇺🇦';
-  @override
-  String get languageChange => 'Змінити мову';
 
   // ---- Спільні діалоги й кнопки ----
   @override
   String get menu => 'Меню';
   @override
-  String get requiredCharacteristic => 'Обов\'язкова характеристика';
+  String get requiredCharacteristic => 'Цей показник є завжди';
   @override
   String get confirmTitle => 'Підтвердження';
   @override
@@ -664,21 +620,15 @@ class AppStringsUk extends AppStrings {
   @override
   String get color => 'Колір';
   @override
-  String get values => 'Значення';
-  @override
   String get inspect => 'Оглянути';
   @override
   String get noChanges => 'Без змін';
   @override
-  String get parameters => 'Параметри';
-  @override
-  String get characteristics => 'Характеристики';
+  String get characteristics => 'Показники';
   @override
   String get notes => 'Нотатки';
   @override
   String get qrCode => 'QR-код';
-  @override
-  String get panelOther => 'Інше';
   @override
   String get panelNextVisit => 'Наступний огляд';
   @override
@@ -686,9 +636,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get panelQueen => 'Матка';
   @override
-  String get panelFrames => 'Вулички';
-  @override
-  String get panelAddParams => 'Додати параметри';
+  String get panelAddParams => 'Що записувати';
   @override
   String panelInDays(int n) => 'через $n дн.';
   @override
@@ -737,10 +685,6 @@ class AppStringsUk extends AppStrings {
   @override
   String voiceDownloading(int percent) => 'Завантажую голос: $percent %';
   @override
-  String get voiceSayNumber => 'Скажи число';
-  @override
-  String get voiceInput => 'Голосовий ввід';
-  @override
   String get voiceTapSay => 'Натисни й скажи';
   @override
   String get voiceTapSayNumber => 'Натисни й скажи число';
@@ -750,8 +694,6 @@ class AppStringsUk extends AppStrings {
   String get voiceHint => 'Можна не друкувати - натисни мікрофон і скажи.';
   @override
   String get voiceHintOk => 'Зрозуміло';
-  @override
-  String get download => 'Завантажити';
 
   // ---- Меню навігації ----
   @override
@@ -777,25 +719,16 @@ class AppStringsUk extends AppStrings {
   String get feedbackTitle => 'Зворотний зв\'язок';
   @override
   List<String> get guideStock => const [
-        'Тут усі твої матеріали та інвентар.',
-        '[«Час докупити»] - запас дійшов до мінімуму.',
-        'Купив щось нове? Натисни [«+»].',
-        'Введи [«Корпус 300-й»] у поле «Назва».',
-        'Обери [«шт»].',
-        'Натисни [«Зберегти»].',
-        'Позиція на складі!',
-        'Пішли ліки на обробку? Виконай [списання].',
-        'Вкажи [5 шт] у полі «Кількість».',
-        'Натисни [«Списати»].',
-        'Списано! Залишок зменшився.',
-        'Докупив? Натисни [«Прихід»].',
-        'Вкажи [10 шт] у полі «Кількість».',
-        'Натисни [«Зберегти»].',
+        'Тут видно, скільки чого є.',
+        '«Час докупити» - цього лишилось мало.',
+        'Докупив? Натисни «Прихід».',
+        'Вкажи 10 шт у полі «Кількість».',
+        'Натисни «Зберегти».',
         'Прихід записано! Залишок зріс.',
-        'Раз на сезон звір залишки. Натисни [«Переоблік»].',
-        'Натисни значок [списку] вгорі - усі позиції одразу.',
-        'Впиши, скільки є насправді, і натисни «Зберегти переоблік».',
-        'Витрата у «Фінансах» з плиткою «Товари» сама робить прихід на склад.',
+        'Використав? Натисни «Списати».',
+        'Вкажи 5 шт у полі «Кількість».',
+        'Натисни «Списати».',
+        'Оце і весь склад: прийшло - «Прихід», пішло - «Списати».',
       ];
   @override
   List<String> get guideQr => const [
@@ -809,36 +742,14 @@ class AppStringsUk extends AppStrings {
       ];
   @override
   List<String> get guideFinance => const [
-        'Наведемо лад у грошах. Відкрий меню [«≡ Фінанси»].',
-        'Обери [«Рахунки»].',
-        'Рахунок - це де лежать гроші. Натисни [«+»].',
-        'Введи [«Картка»] у поле «Назва».',
-        'Впиши [1000] у поле «Початкова сума».',
-        'Натисни [«Створити»].',
-        'Рахунок є! Тепер категорія. Відкрий меню [«≡ Рахунки»].',
-        'Обери [«Категорії»].',
-        'Основні вже є. Додай свою: натисни [«+»].',
-        'Введи [«Вощина»] у поле «Назва».',
-        'Натисни [«Створити»].',
-        '[«Вощина»] у списку. Тепер можна записувати гроші.',
-        'Мед продано! Натисни [«+»].',
-        'Гроші прийшли - обери [«Дохід»].',
-        'Впиши [2000] у поле «Сума».',
-        'Куди прийшли? Торкнись [рахунку].',
-        'Обери [«Картка»].',
-        'За що? Обери [«Продаж меду»].',
-        'Натисни [«Додати»].',
-        'Тепер витрата: куплено вощину. Натисни [«+»].',
-        'Впиши [500] у поле «Сума».',
-        'Звідки платимо? Торкнись [рахунку].',
-        'Обери [«Картка»].',
-        'На що? Обери [«Вощина»].',
-        'Натисни [«Додати»].',
-        'Є чек? [Камера] вгорі сама впише суму.',
-        'Було 1000, прийшло 2000, пішло 500. Лишилось [2500]!',
+        'Куплено вощину. Запишімо витрату: натисни «+».',
+        'Впиши 500 у поле «Сума».',
+        'На що? Обери «Вощина».',
+        'Натисни «Додати».',
+        'Записано! Тут видно, скільки пішло за місяць.',
+        'Є чек? Камера вгорі сама впише суму.',
+        'Продав мед? Так само, лише обери «Дохід».',
       ];
-  @override
-  String get gotIt => 'Зрозуміло';
   @override
   String get queenPresent => 'Є матка';
   @override
@@ -886,10 +797,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get start => 'Почати';
   @override
-  String get startRound => 'Почати обхід';
-  @override
-  String get finTransfersMenu => 'Перекази';
-  @override
   String get partRounds => 'Обходи';
   @override
   String get partRoundsDesc => 'Карта пасіки, огляди вуликів, QR-коди';
@@ -902,55 +809,15 @@ class AppStringsUk extends AppStrings {
   @override
   String get partChoiceHint => 'Перейти в іншу частину можна будь-коли - унизу екрана';
   @override
-  String get qrTile => 'QR-коди';
-  @override
-  String get feedbackShort => 'Відгук';
-  @override
-  String get dataOnlyHere => 'Дані лише на цьому пристрої';
-  @override
-  String get signInForSync => 'Увійти через Google для синхронізації';
-  @override
-  String get scanQr => 'Сканувати QR-код';
-  @override
-  String get greetNight => 'Доброї ночі, пасічнику!';
-  @override
-  String get greetMorning => 'Доброго ранку, пасічнику!';
-  @override
-  String get greetDay => 'Доброго дня, пасічнику!';
-  @override
-  String get greetEvening => 'Доброго вечора, пасічнику!';
-  @override
-  List<String> get homeTips =>
-      const [
-      'Утримай вулик на карті - і одразу перетягуй його на нове місце.',
-      'Обхід: на карті червоні - ті, кого пора оглянути. Підійди до вулика й натисни «Сканувати».',
-      'В огляді «Зберегти», «Змін немає» і «Пропустити» одразу відкривають наступний вулик.',
-      'Обрано новий параметр зі списку, а кнопки «Зберегти» немає? Це тому, що всі зміни зберігаються автоматично.',
-      'Утримай «Фінанси» - і одразу відкриється нова витрата.',
-      'Наклей QR-наліпки - і вулик відкриється з камери за секунду.',
-      'Задай мінімальний залишок на складі - я нагадаю, коли час докупити.',
-      'Звіт по пасіці в Excel - у налаштуваннях пасіки: торкнись її назви на карті.',
-      'Квадрат унизу праворуч на карті - скільки днів до обходу пасіки. Торкнись його, щоб задати періодичність.',
-      'Якщо вулик треба оглядати частіше чи рідше - торкнись «Наступний огляд» у його картці.',
-      ];
+  String get dataOnlyHere => 'Дані лише на цьому телефоні';
   @override
   String get dueToday => 'Сьогодні оглянути';
   @override
   String get myApiary => 'Моя пасіка';
   @override
-  String get showOnMap => 'Показати на карті';
-  @override
   String get feedbackReplied => 'Розробник відповів на твій відгук';
   @override
   String dueTodayCount(int n) => 'Сьогодні оглянути: $n';
-  @override
-  String timeToBuy(String items) => 'Час докупити: $items';
-  @override
-  String get tapToGo => 'Натисни - перейти';
-  @override
-  String get tapNext => 'Натисни - далі';
-  @override
-  String get mail => 'Пошта';
 
   // ---- Мої пасіки ----
   @override
@@ -971,8 +838,6 @@ class AppStringsUk extends AppStrings {
   String get createMapButton => 'Додати карту';
   @override
   String get open => 'Відкрити';
-  @override
-  String get qrLabels => 'QR-наліпки';
 
   // ---- Шаблони ----
   @override
@@ -992,53 +857,11 @@ class AppStringsUk extends AppStrings {
 
   // ---- Перші підказки ----
   @override
-  String get hintHomeA => 'Вітаю на пасіці! ';
-  @override
-  String get hintHomeB =>
-      ' відкриває карту твоєї пасіки. Коли настане час огляду, тут з\'явиться ';
-  @override
-  String get hintHomeC => ' - одне натискання, і ти вже біля потрібного вулика.';
-  @override
-  String get hintMapA =>
-      'Це карта пасіки. Натисни на вулик - відкриється його картка. ';
-  @override
   String get editing => 'Редагування';
-  @override
-  String get hintMapB =>
-      ' (перемикач унизу ліворуч) - щоб додати вулики, переставити їх чи змінити вигляд. Утримання вулика одразу вмикає редагування.';
-  @override
-  String get hintPanelA =>
-      'Тут останні значення вулика. Натисни на плитку - зміниш значення. ';
-  @override
-  String get hintPanelB => ' - записати огляд; ';
-  @override
-  String get hintPanelC => ' - якщо змін немає.';
-  @override
-  String get hintFillA => 'Заповни лише те, що змінилось - решта лишиться як була. ';
-  @override
-  String get saveAndNext => 'Зберегти й далі';
-  @override
-  String get hintFillB => ' одразу відкриє наступний вулик.';
-  @override
-  String get hintEditA =>
-      'Режим редагування: обери шаблон і натисни на вільну клітинку. Вулик можна перетягнути, повернути кнопкою над ним. Видалено помилково - ';
-  @override
-  String get hintEditB => ' внизу. Перемикач у ';
-  @override
-  String get workMode => 'Робочий режим';
-  @override
-  String get hintEditC => ' - зберегти й вийти.';
-  @override
-  String get hintStockA => 'Склад: ';
   @override
   String get stockIn => 'Прихід';
   @override
-  String get hintStockB => ' - що купили, ';
-  @override
   String get stocktake => 'Переоблік';
-  @override
-  String get hintStockC =>
-      ' - звірити залишки. Задай мінімальний залишок, і застосунок підкаже, коли час докупити.';
   @override
   String get skip => 'Пропустити';
 
@@ -1084,8 +907,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get date => 'Дата';
   @override
-  String get otherDate => 'Інша дата';
-  @override
   String get noLabel => 'Без мітки';
   @override
   String get labelAdd => '+ Мітка';
@@ -1096,9 +917,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get apiaryReportExcel => 'Звіт по пасіці (Excel)';
   @override
-  String get noCharacteristicsYet => 'Ще немає жодної характеристики.';
+  String get noCharacteristicsYet => 'Ще немає жодного показника.';
   @override
-  String get noStockItemsYet => 'Ще немає жодної номенклатури.\nДодай її в меню → «Склад».';
+  String get noStockItemsYet => 'На складі ще немає товарів.\nДодай перший: «Склад», жовтий «+».';
   @override
   String get noArrivalYet => 'Ще не було приходу';
   @override
@@ -1130,12 +951,8 @@ class AppStringsUk extends AppStrings {
   @override
   String get clearFilter => 'Очистити фільтр';
   @override
-  String get nothingToExport => 'Немає жодного запису для експорту.';
-  @override
   String paramHistoryEmpty(bool scoped) =>
-      'Ще немає жодного запису для цього параметра${scoped ? " у цього об'єкта" : ''}.\nЗаписи з\'являються після кнопки «Оглянути» на карті.';
-  @override
-  String get exportExcel => 'Експортувати в Excel';
+      'Ще немає жодного запису для цього показника${scoped ? " у цього об'єкта" : ''}.\nЗаписи з\'являються після кнопки «Оглянути» на карті.';
   @override
   String get assistantExportSave => 'Зберегти';
   @override
@@ -1165,12 +982,11 @@ class AppStringsUk extends AppStrings {
   String get tutorialResetDone => 'Навчання скинуто. Застосунок закриється. Відкрий його знову - і все почнеться, як уперше.';
   @override
   List<String> get guideApiaries => const [
-        'Тут усі твої пасіки.',
-        'Під картою: [олівець] - змінити назву, кошик - видалити.',
-        'Нова пасіка - жовтий [«+»].',
-        'Працюєш не сам? [значок помічника] вгорі праворуч - дасть доступ іншій людині.',
-        'Усі розділи в меню. {Зазирни туди}.',
-        'Хочеш дізнатись більше про кожну функцію? Пройди [«Навчання»].',
+        'Тут усі твої пасіки. Дотик по карті відкриває її.',
+        '«Змінити» під картою: назва, дні обходу, звіт, видалення.',
+        'Працюєш не сам? Тут можна запросити помічника.',
+        'Нова пасіка - жовтий «+».',
+        'Усі розділи - в меню вгорі.',
       ];
   @override
   List<String> get guideAssistant => const [
@@ -1183,20 +999,15 @@ class AppStringsUk extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Сьогодні поговоримо про налаштування. [Перейди у меню]!',
-        'Обери [«Налаштування»].',
-        'Тепер [«Загальне»].',
-        'Тут [мова] застосунку.',
-        '[Початковий екран]: що відкривається першим.',
-        '[Сповіщення] вимкнені. Торкнись їх.',
-        '{Увімкни} [«Сповіщення про обхід»].',
-        '[Зранку]: нагадування про обхід.',
-        '[Удень]: ще раз, якщо обхід не відмічено.',
-        '[У які дні] нагадувати.',
-        'У [календарі] видно ці дні.',
-        'Все можна [налаштувати під себе].',
-        'Натисни [«Зберегти»].',
-        'Решта налаштувань - у тому ж меню.',
+        'Я можу нагадувати про обхід. Відкрий меню.',
+        'Обери «Налаштування».',
+        'Тепер «Загальне».',
+        'Торкнись «Сповіщень».',
+        'Увімкни «Сповіщення про обхід».',
+        'Тут - о котрій нагадати зранку.',
+        'А тут - у які дні.',
+        'Натисни «Зберегти».',
+        'Готово! Тепер обхід не забудеш.',
       ];
   @override
   List<String> get guideFeedback => const [
@@ -1240,10 +1051,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get qrManual => 'Введи код (посилання) вручну';
   @override
-  String get qrTabHive => 'Код вулика';
-  @override
-  String get qrTabReceipt => 'Чек';
-  @override
   String get qrFound => 'QR-код знайдено - тримай камеру нерухомо';
   @override
   String get qrReceiptHint => 'Поклади чек рівно на контрастний фон і натисни «Зняти»';
@@ -1285,37 +1092,27 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonKeepTemplateText => 'Знайдеш його в «Шаблонах».';
   @override
-  String get answerYes => 'Так';
-  @override
   String get answerNo => 'Ні';
   @override
   String get mapTapPlusA => 'Натисни ';
   @override
   String get mapTapPlusB => ' - обери, що поставити.';
   @override
-  String get mapNoHivesA => 'Пасіка є, вуликів нема, не діло. Увімкни ';
+  String get mapNoHivesA => 'Пасіка порожня. Натисни ';
   @override
-  String get editingQuoted => '«Редагування»';
+  String get editingQuoted => '«Змінити»';
   @override
   String get mapNoHivesB => '.';
   @override
   String get mapTapAnywhere => 'Торкнись карти там, де стоятиме вулик.';
   @override
-  String get mapWrongPlace => 'Ой, трохи не туди. Потягни вулик на сусідню клітинку.';
-  @override
-  String get mapConfirmA => 'Готово! Тепер перемкнись у ';
-  @override
-  String get mapConfirmB => ' - око внизу ліворуч.';
-  @override
-  String get workModeQuoted => '«Робочий режим»';
+  String get mapConfirmA => 'Вулик стоїть! Натисни ';
   @override
   String get mapNoRest => 'Не час відпочивати - ';
   @override
   String get mapNoRestTap => 'торкнись вулика';
   @override
   String quoted(String s) => '«$s»';
-  @override
-  String get mapShortNotes => 'Це картка вулика: усе, що тобі потрібно для огляду. Натисни «Оглянути».';
   @override
   String get mapScrollDown => 'Це картка вулика: усе, що потрібно для огляду. Натисни ';
   @override
@@ -1328,9 +1125,6 @@ class AppStringsUk extends AppStrings {
   String get mapTemplateEmpty => 'Шаблон порожній';
   @override
   String get mapCellBusy => 'Клітинка зайнята';
-  @override
-  String mapDueHives(int n) =>
-      'Оглянути: $n ${plural(n, one: 'вулик', few: 'вулики', many: 'вуликів')} (червоні)';
   @override
   String mapPlaceTemplate(String name) => 'Тапай - ставити «$name», тягни - перемістити';
   @override
@@ -1358,7 +1152,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get mapRenameObject => 'Перейменувати об\'єкт';
   @override
-  String get mapLinkParamFirst => 'Спершу прив\'яжи хоча б один параметр';
+  String get mapLinkParamFirst => 'Спершу прив\'яжи хоча б один показник';
   @override
   String get notWrittenOff => 'Не списано';
   @override
@@ -1429,35 +1223,15 @@ class AppStringsUk extends AppStrings {
 
   // ---- Склад ----
   @override
-  String stockItemDeleted(String name) => 'Номенклатуру «$name» видалено';
-  @override
-  String stockActualBad(String name) => '«$name»: фактична кількість - число, не менше 0';
-  @override
-  String get notSaved => 'Не збережено';
-  @override
-  String stockWholeFor(String name, String unit) => '«$name»: для «$unit» вкажи ціле число';
-  @override
-  String get stockNoDiffs => 'Розбіжностей немає - усе збігається з обліком';
-  @override
-  String stockTakeSaved(int n) => 'Переоблік збережено: змінено позицій - $n';
+  String stockItemDeleted(String name) => 'Товар «$name» видалено';
   @override
   String byRecords(String amount) => 'За обліком: $amount';
   @override
-  String get actually => 'Фактично';
-  @override
-  String get stockInOut => 'Прихід і списання';
-  @override
-  String get stockViewTiles => 'Плитки';
-  @override
-  String get stockViewList => 'Список';
-  @override
   String get stockNothingFound => 'Нічого не знайдено';
   @override
-  String get stockNoItems => 'Ще немає жодної номенклатури.';
+  String get stockNoItems => 'На складі ще немає товарів.';
   @override
-  String get stockTakeSave => 'Зберегти переоблік';
-  @override
-  String get stockItemAdd => 'Додати номенклатуру';
+  String get stockItemAdd => 'Додати товар';
   @override
   String get writeOff => 'Списати';
   @override
@@ -1471,13 +1245,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get stockMinBad => 'Мінімальний залишок - число, не менше 0';
   @override
-  String get stockInQtyBad => 'Прихід: кількість - число більше 0';
+  String get stockItem => 'Товар';
   @override
-  String get stockInCostBad => 'Прихід: вкажи загальну вартість';
-  @override
-  String get stockItem => 'Номенклатура';
-  @override
-  String get stockItemNew => 'Нова номенклатура';
+  String get stockItemNew => 'Новий товар';
   @override
   String get name => 'Назва';
   @override
@@ -1491,11 +1261,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get stockMinHelper => 'Дійде до нього - «час докупити»';
   @override
-  String get stockInNow => 'Одразу прихід (необов\'язково)';
-  @override
   String get quantity => 'Кількість';
-  @override
-  String get cost => 'Вартість';
   @override
   String get takePhoto => 'Зробити фото';
   @override
@@ -1548,13 +1314,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get notCancelled => 'Не скасовано';
   @override
-  String get finSumBad => 'Сума — число, не менше 0';
-  @override
   String get finEditRecord => 'Змінити запис';
-  @override
-  String get finSumUah => 'Сума, ₴';
-  @override
-  String get finSumFromLines => 'Сума складається з рядків таблиці';
   @override
   String get category => 'Категорія';
   @override
@@ -1582,15 +1342,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get later => 'Пізніше';
   @override
-  String finBalance(String v) => 'баланс $v';
-  @override
   String get finNothingInPeriod => 'За цей період нічого немає';
   @override
   String get finStats => 'Статистика';
   @override
   String get finProfit => 'Прибуток';
-  @override
-  String get finLoss => 'Збитки';
   @override
   String get finLossOne => 'Збиток';
   @override
@@ -1652,10 +1408,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get finTransfer => 'Переказ';
   @override
-  String get finFromAccount => 'З рахунку';
-  @override
-  String get finToAccount => 'На рахунок';
-  @override
   String get finAccountBalance => 'Залишок на рахунку';
   @override
   String get finStartBalance => 'Початкова сума';
@@ -1678,19 +1430,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get finBalanceHint => 'Змінивши суму, ти створиш коригування: мінус піде у витрати, плюс - у доходи.';
   @override
-  String get finByYears => 'За роками';
-  String get finWholePeriod => 'За весь період';
-  String finYearLabel(int year) => '$year рік';
-  @override
-  String get finByMonths => 'По місяцях';
-  @override
-  String get finTabSummary => 'Підсумки';
-  @override
   String get finPerMonth => 'на місяць';
   @override
   String get finOtherCat => 'Інше';
-  @override
-  String get finResult => 'Результат';
   @override
   String get finMean => 'Середнє';
   @override
@@ -1740,13 +1482,9 @@ class AppStringsUk extends AppStrings {
   @override
   String get finCategoryByYear => 'з початку року';
   @override
-  String get finAccountSplitHint => 'Торкнись рахунку, щоб побачити, на що з нього пішло найбільше.';
-  @override
   String get finTransfersBetween => 'Перекази між рахунками';
   @override
   String get finTransfersNote => 'Не рахуються ні витратою, ні доходом, тому гроші не рахуються двічі.';
-  @override
-  String get finSplitOf => 'Розподіл витрат';
   @override
   String get finNewOperation => 'Нова операція';
   @override
@@ -1785,20 +1523,6 @@ class AppStringsUk extends AppStrings {
   String get finCustomTitle => 'Свій період';
   @override
   String get finShow => 'Показати';
-  @override
-  String get finFromDate => 'Від';
-  @override
-  String get finToDate => 'До';
-  @override
-  String get finPresetThisMonth => 'Цей місяць';
-  @override
-  String get finPresetLastMonth => 'Минулий місяць';
-  @override
-  String get finPresetQuarter => 'Квартал';
-  @override
-  String get finPresetYtd => 'З початку року';
-  @override
-  String get finOpsCount => 'Операцій';
   @override
   String finExportRows(int n, String period) => 'Рядків: $n · $period';
   @override
@@ -1900,9 +1624,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get receiptReading => 'Розпізнаю чек…';
   @override
-  String get receiptPhotoHint =>
-      'Сфотографуй чек рівно, при гарному світлі. Усі позиції потраплять у таблицю нижче.';
-  @override
   String get receiptPhoto => 'Сфотографувати чек';
   @override
   String get finChooseAccount => 'Обери рахунок';
@@ -1922,12 +1643,6 @@ class AppStringsUk extends AppStrings {
   String get assistantBubbleSetting => 'Показувати плашку ШІ-помічника';
   @override
   String get assistantBubbleHint => 'Плашку можна перетягнути в зручне місце. Якщо вимкнути - ШІ-помічник відкривається з меню «ШІ-помічник»';
-  @override
-  String get qrScanHint => 'Навести камеру на наліпку - відкриється огляд вулика';
-  @override
-  String get qrGenerateHint => 'Створити наліпки з кодами для вуликів';
-  @override
-  String get qrBindRowHint => 'Прив\'язувати наліпки до вуликів по черзі';
   @override
   String get finCurrencyChangeTitle => 'Змінити валюту рахунку?';
   @override
@@ -1972,8 +1687,6 @@ class AppStringsUk extends AppStrings {
   @override
   String get notifCustom => 'Довільно';
   @override
-  String get notifStartFrom => 'Почати з';
-  @override
   String get notifHintDaily => 'Нагадування приходитимуть щодня, коли є вулики, яких пора оглянути.';
   @override
   String get notifHint52 => '5 днів нагадування, 2 - тиша. Торкнись дня, щоб почати з нього.';
@@ -1982,23 +1695,15 @@ class AppStringsUk extends AppStrings {
   @override
   String get notifHintCustom => 'Торкнись днів, коли потрібні нагадування. Торкнись ще раз, щоб прибрати.';
   @override
-  String get notifCustomTitle => 'Довільний графік';
-  @override
-  String get notifCustomEdit => 'Обрати дні';
-  @override
   String get notifDaysChosen => 'Обрано днів:';
   @override
   String get notifSave => 'Зберегти';
-  @override
-  String get notifConfirm => 'Підтвердити';
   @override
   String get notifOffNote => 'Сповіщення вимкнено.';
   @override
   String get notifEndedTitle => 'Графік дійшов до кінця';
   @override
   String get notifEndedText => 'Заповни його наново, щоб нагадування не зникли.';
-  @override
-  String get dayBeforeYesterday => 'Позавчора';
   @override
   String get moreCategories => 'Більше';
   @override
@@ -2037,10 +1742,6 @@ class AppStringsUk extends AppStrings {
   String get writeOffFromStock => 'Списати зі складу';
   @override
   String get deleteRow => 'Видалити рядок';
-  @override
-  String get byHand => 'Вручну';
-  @override
-  String get fromReceipt => 'З чека';
   @override
   String get addRow => '+ Рядок';
   @override
@@ -2117,32 +1818,32 @@ class AppStringsUk extends AppStrings {
   @override
   String get finAlreadyCancelled => 'Цей запис уже скасовано';
 
-  // ---- Параметри ----
+  // ---- Показники ----
   @override
   String records(int n) => '$n ${plural(n, one: 'запис', few: 'записи', many: 'записів')}';
   @override
-  String get paramEdit => 'Редагувати параметр';
+  String get paramEdit => 'Редагувати показник';
   @override
-  String get paramNew => 'Новий параметр';
+  String get paramNew => 'Новий показник';
   @override
-  String get paramBaseNameLocked => 'Назву Базової характеристики змінити не можна';
+  String get paramBaseNameLocked => 'Назву цього показника змінити не можна';
   @override
   String get dataType => 'Тип даних';
   @override
   String get listOptions => 'Варіанти списку';
   @override
-  String get paramBaseTypeLocked => 'Тип даних Базової характеристики змінити не можна';
+  String get paramBaseTypeLocked => 'Тип цього показника змінити не можна';
   @override
   String get paramTypeLocked =>
-      'Записи вже є, тож тип даних змінити не можна. Щоб змінити тип - створи новий параметр і перенеси у нього історію.';
+      'Записи вже є, тож тип даних змінити не можна. Щоб змінити тип - створи новий показник і перенеси у нього історію.';
   @override
   String get paramTypeFree => 'Тип даних можна змінити, поки немає жодного запису.';
   @override
   String get paramMoveHistoryDots => 'Перенести історію…';
   @override
-  String get paramDelete => 'Видалити параметр';
+  String get paramDelete => 'Видалити показник';
   @override
-  String get paramNeedName => 'Так не можна - вкажи назву параметра';
+  String get paramNeedName => 'Так не можна - вкажи назву показника';
   @override
   String get paramNeedType => 'Обери тип даних';
   @override
@@ -2152,7 +1853,7 @@ class AppStringsUk extends AppStrings {
   @override
   String paramFrom(String name, String type) => 'З «$name» ($type)';
   @override
-  String get paramNewDots => '+ Параметр';
+  String get paramNewDots => '+ Показник';
   @override
   String paramMoveText(String from, String to, String type, String records) =>
       'З «$from» у «$to» ($type) буде перенесено $records історії з тими самими датами й об\'єктами.';
@@ -2169,77 +1870,27 @@ class AppStringsUk extends AppStrings {
   String paramMoved(int moved, int skipped) =>
       'Перенесено записів: $moved.${skipped > 0 ? '\nНе підійшли до типу й лишились: $skipped.' : ''}';
   @override
-  String paramBaseNoDelete(String name) =>
-      '«$name» - Базова характеристика, обов\'язкова для усього класу об\'єктів. Її не можна видалити.';
+  String paramBaseNoDelete(String name) => '«$name» потрібен застосунку - його не можна видалити.';
   @override
   String get cannotDelete => 'Не можна видалити';
   @override
-  String paramDeleted(String name) => 'Параметр «$name» видалено';
+  String paramDeleted(String name) => 'Показник «$name» видалено';
   @override
-  String get paramTableOther => 'Параметри';
-  @override
-  String get paramNoGroup => 'Без групи';
-  @override
-  String get groupGeneral => 'Загальне';
-  @override
-  String get looseTip => 'Без групи';
-  @override
-  String get looseHint => 'Торкнись параметра - дії та вибір групи. Або візьми за ручку й перетягни.';
-  @override
-  String get looseEmpty => 'Усі параметри в групах.';
+  String get paramTableOther => 'Що записувати';
   @override
   String get paramAlwaysSuffix => ' · завжди є';
   @override
   String get paramActHistory => 'Історія записів';
   @override
-  String get paramActMove => 'Перенести в групу';
-  @override
   String get paramActRename => 'Змінити назву';
-  @override
-  String get paramActOrder => 'Змінити порядок';
-  @override
-  String paramMoveTitle(String name) => 'Перенести «$name» у групу';
-  @override
-  String get groupNewDots => 'Нова група…';
-  @override
-  String get groupEmpty => 'Порожньо. Перетягни сюди параметр за ручку ліворуч у рядку.';
   @override
   String paramShowInCard(String name) => '$name: показувати в картці';
   @override
-  String get lpDragTo => 'Тягни на ';
+  String get paramTable => 'Що записувати';
   @override
-  String get lpDragHold => '.';
+  String get paramCreate => 'Додати свій показник';
   @override
-  String paramDragHandle(String name) => 'Перетягнути «$name»';
-  @override
-  String paramDragTitle(String name) => 'Перенести «$name»';
-  @override
-  String paramMovedTo(String name, String group) => '«$name» - в «$group»';
-  @override
-  String paramReordered(String name) => '«$name» - на новому місці';
-  @override
-  String get paramDropHint => 'Відпусти на групі. Потримай - вона розкриється. Повз - нічого не зміниться.';
-  @override
-  String get paramTable => 'Параметри вулика';
-  @override
-  String get paramCreate => 'Створити параметр';
-  @override
-  String get paramNoneYet => 'Ще немає жодного параметра.\nСтвори його кнопкою «+» вгорі.';
-  @override
-  String get characteristicCreate => 'Створити характеристику';
-  @override
-  String get groupNew => 'Нова група';
-  @override
-  String get groupName => 'Назва групи';
-  @override
-  String get groupDelete => 'Видалити групу';
-  @override
-  String get groupNewButton => '+ Група';
-  @override
-  String paramHasRecordsNoRename(String name) =>
-      'У «$name» уже є записи, тож назву змінити не можна. Можна створити новий параметр і перенести в нього історію.';
-  @override
-  String get cannotRename => 'Не можна перейменувати';
+  String get paramNoneYet => 'Ще немає жодного показника.\nДодай перший жовтим «+».';
   @override
   String get editAction => 'Редагувати';
   @override
@@ -2251,11 +1902,11 @@ class AppStringsUk extends AppStrings {
   @override
   String get scopeApiary => 'Уся пасіка';
   @override
-  String get applyTo => 'Застосувати до:';
+  String get applyTo => 'Для кого:';
 
   // ---- Огляд вулика ----
   @override
-  String get fillParams => 'Заповнити параметри';
+  String get fillParams => 'Огляд';
   @override
   String get feedNeedQty => 'Підгодівля: вкажи кількість';
   @override
@@ -2273,11 +1924,7 @@ class AppStringsUk extends AppStrings {
   @override
   String howMuch(String unit) => 'Скільки, $unit';
   @override
-  String get chooseDate => 'Обрати дату';
-  @override
   String get choose => 'Обрати';
-  @override
-  String get noteOptional => 'Необов\'язково: що помітили';
 
   // ---- Конструктор шаблону ----
   @override
@@ -2292,7 +1939,7 @@ class AppStringsUk extends AppStrings {
   String get templateApplyTitle => 'Застосувати до вуликів?';
   @override
   String templateApplyText(String name, int n) =>
-      'З шаблону «$name» уже поставлено вуликів: $n. Застосувати до них новий набір характеристик? Історія значень збережеться.';
+      'З шаблону «$name» уже поставлено вуликів: $n. Застосувати до них новий набір показників? Історія значень збережеться.';
   @override
   String get apply => 'Застосувати';
   @override
@@ -2392,8 +2039,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get send => 'Надіслати';
   @override
-  String get feedbackChatHint =>
-      'Розробник відповість тут - ти побачиш значок на вулику-поштоматі й отримаєш сповіщення.';
+  String get feedbackChatHint => 'Розробник відповість тут. Прийде відповідь - на меню з\'явиться червона крапка.';
   @override
   String get developer => 'Розробник';
   @override
@@ -2408,9 +2054,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lessonSoon => 'Цей урок ще готується - скоро з\'явиться.';
   @override
-  String get lessonBasics => 'Базові поняття';
-  @override
-  String get soon => 'скоро';
+  String get lessonBasics => 'Перший вулик';
 
   // ---- Захист входу (налаштування) ----
   @override
@@ -2554,8 +2198,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get continueNoSignIn => 'Продовжити без входу';
   @override
-  String get noSignInHint =>
-      'Без входу дані зберігаються лише на цьому пристрої. Увійти й синхронізувати їх можна пізніше на головному екрані - нічого не загубиться.';
+  String get noSignInHint => 'Без входу записи лишаються тільки на цьому телефоні. Увійти можна будь-коли - у меню внизу «Увійти».';
 
   // ---- Що нового ----
   @override
@@ -2573,40 +2216,13 @@ class AppStringsUk extends AppStrings {
 
   // ---- Нова пасіка ----
   @override
-  String get enterApiaryName => 'Введи назву пасіки';
-  @override
-  String get newApiary => 'Нова пасіка';
-  @override
   String get apiaryName => 'Назва пасіки';
 
   // ---- Уроки ----
   @override
-  String get lessonParamFallback => 'параметр';
-  @override
   String get lessonExtraParam => 'Кількість відкритого розплоду';
   @override
   String get lessonExtraUnit => 'рамок';
-  @override
-  String get lp1a => 'Друже, хочеш більше знати про обходи? ';
-  @override
-  String get lp1b => 'Натисни на вулик';
-  @override
-  String get lp2a => 'Як бачиш, параметрів кіт наплакав. ';
-  @override
-  String get lp2b => 'Додай нові';
-  @override
-  String get lp3a =>
-      'Це редактор параметрів. ';
-  @override
-  String get lp3b => 'Натисни створити параметри';
-  @override
-  String get lp4a => 'Спершу - ';
-  @override
-  String get lp4b => 'назва';
-  @override
-  String get lp4c => '. Торкнись поля й введи ';
-  @override
-  String get lp4d => '. Можна надиктувати голосом.';
   @override
   String get lessonStockItem => 'Корпус 300-й';
   @override
@@ -2617,16 +2233,6 @@ class AppStringsUk extends AppStrings {
   String get lessonFinIncome => 'Продаж меду';
   @override
   String get lessonFramesParam => 'Медові рамки';
-  @override
-  String get lp5a => 'Тепер обери тип значення. ';
-  @override
-  String get lp5a2 => ' - ';
-  @override
-  String get lp5b => 'ціле число';
-  @override
-  String get lp5c => '.';
-  @override
-  String get lp5unitA => 'Вкажи одиниці виміру: ';
   @override
   String get lpEnter => 'Введи ';
   @override
@@ -2644,103 +2250,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get lp5unitB => 'шт';
   @override
-  String get lp6a => 'Не забудь ';
-  @override
-  String get lp6b => 'зберегти';
-  @override
-  String get lp7a => 'Молодець. ';
-  @override
-  String get lp7b => ' вже в картці вулика.';
-  @override
-  String get lp8a => 'Боже, який безлад! Торкнись папки ';
-  @override
-  String get lp8b => 'Без групи';
-  @override
-  String get lp9a => 'Назви її ';
-  @override
-  String get lp9b => ' та збережи свій прогрес!';
-  @override
-  String get lp10a => 'Візьми за ручку ліворуч параметр ';
-  @override
-  String get lp11 =>
-      'За потреби можна застосувати зміни як лише до 1 вулика, так і до всіх загалом';
-  @override
-  String get lp12a => 'Бачив, ми не все використали? ';
-  @override
-  String get lp12b => 'Вимкни все зайве';
-  @override
-  String get lp13a => 'Повернімось до ';
-  @override
-  String get lp13b => 'вулика';
-  @override
-  String get lp14 => 'Ого! Глянь на картку вулика — вона ідеальна!';
-  @override
-  String get lt1 =>
-      'Друже, сьогодні вчимось робити шаблони вуликів та перешкод для карти.';
-  @override
-  String get lt2a => 'Шаблони - у налаштуваннях. ';
-  @override
-  String get lt2b => 'Відкрий меню';
-  @override
-  String get lt2c => 'Обери ';
-  @override
-  String get lt3a => 'Ось ';
-  @override
-  String get lt3b => 'твої шаблони';
-  @override
-  String get lt3c => ': вулики й перешкоди.';
-  @override
-  String get lt4a => 'Новий шаблон - натисни ';
-  @override
-  String get templateCreateQuoted => '«+»';
-  @override
-  String get lt5 => 'Час малювати! Натисни ';
-  @override
-  String get lt6a => 'Це плитки для вуликів, а нам потрібні перешкоди - ';
-  @override
-  String get lt6b => 'свайпни картку вліво';
-  @override
-  String get lt7a => 'Обери будь-яку ';
-  @override
-  String get lt7b => 'перешкоду';
-  @override
-  String get lt8a => 'Тепер ';
-  @override
-  String get lt8b => 'торкнись поля';
-  @override
-  String get lt8c => ' - постав одну плитку перешкоди';
-  @override
-  String get lt9a => 'Постав поруч ще ';
-  @override
-  String get lt9b => '3 плитки';
-  @override
-  String get lt9c => ' - заповни квадрат';
-  @override
-  String get lt10a => 'Чудово! Щоб закінчити малювання, натисни ';
-  @override
-  String get lt10b => 'червоний хрестик';
-  @override
-  String get lt11a => 'Перешкоду можна пересунути. Увімкни ';
-  @override
-  String get lt11b => 'переміщення';
-  @override
-  String get lt12a => '';
-  @override
-  String get lt12b => 'Візьми перешкоду пальцем і перетягни';
-  @override
-  String get lt13a => 'Готово! Тепер ';
-  @override
-  String get lt13b => 'збережи';
-  @override
-  String get lt13c => ' шаблон';
-  @override
-  String get lt14a => 'Дай шаблону назву і ';
-  @override
-  String get lt14b => ' його';
-  @override
-  String get lt15a => 'Вау, швидко вчишся! Шаблон готовий! Натисни «Завершити».';
-  @override
-  String get lessonParamsTitle => 'Групи показників';
+  String get lessonParamsTitle => 'Що записувати';
 
   // ---- Типи даних і дані ----
   @override
@@ -2770,7 +2280,7 @@ class AppStringsUk extends AppStrings {
   @override
   String hiveN(int n) => 'Вулик $n';
   @override
-  String get stockItemNotFound => 'Номенклатуру не знайдено';
+  String get stockItemNotFound => 'Товар не знайдено';
   @override
   String get cancelCannotBeCancelled => 'Скасування не можна скасувати';
   @override
@@ -2797,8 +2307,6 @@ class AppStringsUk extends AppStrings {
   @override
   List<String> get weekdaysShort => const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
   @override
-  String get chooseDateTitle => 'Обери дату';
-  @override
   String get pickDate => 'Обрати дату';
   @override
   String get chooseTimeTitle => 'Обери час';
@@ -2806,10 +2314,6 @@ class AppStringsUk extends AppStrings {
   String get finishTutorialLower => 'завершити навчання';
   @override
   String get finish => 'Завершити';
-  @override
-  String get postbox => 'Вулик-поштомат';
-  @override
-  String postboxN(int n) => 'Вулик-поштомат: повідомлень $n';
   @override
   String get textTypeIcon => 'Аа';
   @override
@@ -2879,7 +2383,7 @@ class AppStringsUk extends AppStrings {
   @override
   String get dateTime => 'Дата й час';
   @override
-  String get parameter => 'Параметр';
+  String get parameter => 'Показник';
   @override
   String get value => 'Значення';
   @override
@@ -2961,7 +2465,7 @@ class AppStringsUk extends AppStrings {
       'Не вийшло відповісти за кілька кроків. Спитай, будь ласка, простіше.';
   @override
   Map<String, String> get screenLabels =>
-      const {'finance': 'Фінанси', 'finance_add': 'Новий запис', 'stock': 'Склад', 'apiaries': 'Мої пасіки', 'history': 'Історія', 'parameters': 'Параметри', 'templates': 'Шаблони', 'settings': 'Налаштування', 'helpers': 'Помічники', 'backups': 'Резервні копії', 'receipt': 'Чек', 'lessons': 'Навчання', 'lesson': 'Навчання', 'feedback': 'Відгук'};
+      const {'finance': 'Фінанси', 'finance_add': 'Новий запис', 'stock': 'Склад', 'apiaries': 'Мої пасіки', 'history': 'Історія', 'parameters': 'Що записувати', 'templates': 'Шаблони', 'settings': 'Налаштування', 'helpers': 'Помічники', 'backups': 'Резервні копії', 'receipt': 'Чек', 'lessons': 'Навчання', 'lesson': 'Навчання', 'feedback': 'Відгук'};
   @override
   String mapOf(String name) => 'Карта: $name';
   @override
@@ -3156,61 +2660,177 @@ class AppStringsUk extends AppStrings {
   @override
   String get fillOtherDate => 'Інша дата';
   @override
-  String get basicsRoundIntroA => 'Огляд зроблено. А тепер ';
-  @override
-  String get basicsRoundIntroB => 'відміть, як часто його робити';
-  @override
-  String get basicsRoundA => 'Торкнись ';
-  @override
-  String get basicsRoundB => 'квадрата з днями';
-  @override
   String get basicsRoundField => 'Вкажи, як часто робити обхід.';
   @override
   String get basicsRoundFieldVoice => 'Впиши число або натисни мікрофон і скажи.';
-  @override
-  String get basicsRoundC => ' в нижньому правому куті.';
   @override
   String get notifUnsavedTitle => 'Зміни не збережено';
   @override
   String get notifUnsavedText => 'Вийти без збереження? Зміни пропадуть.';
   @override
-  String get offerApiariesA => 'А ти знав, що можна додати ще свої пасіки? Ні? Пройди ';
-  @override
   List<String> get guideStats => const [
-        'Грошей поменшало. З\'ясуймо чому! Відкрий меню [«≡ Фінанси»].',
-        'Обери [«Статистика»].',
-        '[Збиток]: пішло більше, ніж прийшло.',
-        'Один [стовпчик] - один місяць. Останній пішов униз.',
-        'Риска - твій середній місяць. [Кружечок] - цей: він аж скраю, тож незвичний.',
-        'На що пішли гроші? Торкнись [«Витрати»].',
-        'Найбільше - на [«Ліки»]. Торкнись їх.',
-        'Тепер лише [«Ліки»]. Бачиш стрибок?',
-        'Торкнись [«Ліки»] ще раз - побачиш кожну покупку.',
-        'Ось і причина: [дві великі закупівлі]!',
+        'Грошей поменшало. З\'ясуймо чому! Відкрий меню.',
+        'Обери «Статистика».',
+        'Збиток: пішло більше, ніж прийшло.',
+        'Один стовпчик - один місяць. Останній пішов униз.',
+        'Риска - твій середній місяць. Кружечок - цей: він аж скраю, тож незвичний.',
+        'На що пішли гроші? Торкнись «Витрати».',
+        'Найбільше - на «Ліки». Торкнись їх.',
+        'Бачиш стрибок? Торкнись «Ліки» ще раз - побачиш покупки.',
+        'Ось і причина: дві великі закупівлі!',
         'Тепер ти знаєш, куди йдуть гроші. Зазирай сюди щомісяця!',
       ];
   @override
   String get lessonStatsCategory => 'Ліки';
   @override
-  String get offerStatsA => 'Гроші записано. А куди вони йдуть? Пройди ';
-  @override
-  String get basicsParamsA => 'Не вистачає параметрів? Їх можна додати. Пройди навчання ';
-  @override
   String get openLesson => 'Почати';
-  @override
-  String get basicsCoreA => 'Ось і вся ';
-  @override
-  String get basicsCoreB => 'основа Vulyk';
-  @override
-  String get basicsCoreC => ': карта, вулики й огляди. Решту додаси, коли знадобиться.';
-  @override
-  String tutorialSectionCount(int done, int total) => '$done з $total';
-  @override
-  String get tutorialGroupCommon => 'Загальне';
   @override
   String get tutorialAddModule => 'Додати модуль';
   @override
-  String get tutorialModulesNote => 'Додаси модуль - з\'явиться і його урок.';
-  @override
   String assistantModuleOffer(String a) => 'Для цього є модуль «$a». Додати його? Відкрий Налаштування → Модулі.';
+
+  @override
+  String get menuSignIn => 'Увійти';
+
+  @override
+  String get apiaryActRound => 'Як часто обходити';
+
+  @override
+  String get languageTitle => 'Мова';
+
+  @override
+  List<String> get guideStockItem => const [
+        'Купив щось нове? Натисни «+».',
+        'Введи «Корпус 300-й» у поле «Назва».',
+        'Обери «шт».',
+        'Натисни «Зберегти».',
+        'Є! Тепер вкажи, скільки його, - «Прихід».',
+      ];
+
+  @override
+  List<String> get guideInventory => const [
+        'Раз на сезон звір, що є насправді. Відкрий меню.',
+        'Обери «Переоблік».',
+        'Натисни «Перерахувати».',
+        'На полиці лише 6. Вкажи 6 шт.',
+        'Натисни «Зберегти».',
+        'Готово! Тепер у застосунку стільки ж, як на полиці.',
+      ];
+
+  @override
+  List<String> get guideAccounts => const [
+        'Рахунок - це де лежать гроші. Відкрий меню.',
+        'Обери «Рахунки».',
+        'Натисни «+».',
+        'Введи «Картка» у поле «Назва».',
+        'Впиши 1000 у поле «Початкова сума».',
+        'Натисни «Створити».',
+        'Рахунок є! Перекинути гроші між рахунками - «Новий переказ».',
+      ];
+
+  @override
+  List<String> get guideCategories => const [
+        'Категорія - на що йдуть гроші. Відкрий меню.',
+        'Обери «Категорії».',
+        'Основні вже є. Додай свою: натисни «+».',
+        'Введи «Вощина» у поле «Назва».',
+        'Натисни «Створити».',
+        '«Вощина» у списку. Тепер її можна обрати у витраті.',
+      ];
+
+  @override
+  String get lessonInspect => 'Огляд вулика';
+
+  @override
+  String get lessonStock => 'Прихід і списання';
+
+  @override
+  String get lessonStockNew => 'Новий товар';
+
+  @override
+  String get lessonExpense => 'Записати витрату';
+
+  @override
+  String get lessonQr => 'QR-наліпки';
+
+  @override
+  String get lessonsMore => 'Ще уроки';
+
+  @override
+  String get lessonsNext => 'Далі:';
+
+  @override
+  String get lessonsAllDone => 'Усе головне пройдено. Молодець!';
+
+  @override
+  String get lessonDoneMark => 'Пройдено';
+
+  @override
+  String lessonMinutes(int n) => '$n ${plural(n, one: 'хвилина', few: 'хвилини', many: 'хвилин')}';
+
+  @override
+  String lessonTapIt(String what) => 'Натисни «$what».';
+
+  @override
+  String get basicsPlaceDone => 'Перший вулик стоїть! Тепер навчимось його оглядати.';
+
+  @override
+  String get basicsInspectDone => 'Ось і весь обхід: торкнувся вулика, записав, зберіг.';
+
+  @override
+  String get basicsRound => 'Огляд зроблено! Як часто обходити? Торкнись квадрата з днями внизу праворуч.';
+
+  @override
+  String get lp1 => 'Кожен записує своє. Торкнись вулика.';
+
+  @override
+  String lp2(String button) => 'Натисни «$button».';
+
+  @override
+  String get lp3 => 'Увімкнене питаю під час огляду. Додай своє: натисни «+».';
+
+  @override
+  String lp7(String extra) => '«$extra» не потрібна? Вимкни.';
+
+  @override
+  String get lp8 => 'Тепер назад, до вулика.';
+
+  @override
+  String get lp9 => '«Медові рамки» вже в картці вулика!';
+
+  @override
+  String get lt1 => 'Шаблон ставить на карту кілька вуликів одразу. Відкрий меню.';
+
+  @override
+  String get lt2 => 'Ось твої шаблони. Новий - жовтий «+».';
+
+  @override
+  String get lt3 => 'Намалюймо кущі. Натисни «+» внизу.';
+
+  @override
+  String get lt4 => 'Це вулики. Торкнись «Перешкоди».';
+
+  @override
+  String get lt5 => 'Обери будь-яку перешкоду.';
+
+  @override
+  String get lt6 => 'Торкнись поля - стане одна плитка.';
+
+  @override
+  String get lt7 => 'Постав ще 3 поруч: заповни квадрат.';
+
+  @override
+  String get lt8 => 'Готово! Тепер збережи.';
+
+  @override
+  String get lt9 => 'Дай назву і натисни «Зберегти».';
+
+  @override
+  String get lt10 => 'Шаблон готовий! Він тепер у списку.';
+
+  @override
+  String get paramTableHint => 'Увімкни те, що питати під час огляду.';
+
+  @override
+  String get paramTableHintOther => 'Увімкни те, що показувати в картці.';
 }

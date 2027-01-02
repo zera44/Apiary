@@ -10,7 +10,6 @@ import 'common.dart';
 import '../icons/app_icons.dart';
 import 'guide_bubble.dart' show lessonBubbleTop;
 import 'icons.dart';
-import '../screens/parameters_screen.dart' show kGeneralGroupId;
 import '../tutorial/lesson.dart';
 import 'theme.dart';
 import 'type_picker.dart';
@@ -37,8 +36,6 @@ class PanelData {
   /// Номер наліпки прив'язаного коду (якщо відомий).
   final int? qrNumber;
 
-  /// Групи параметрів («Конструктор»): таблиця значень ділиться на секції.
-  final List<ParamGroup> groups;
 
   const PanelData({
     required this.type,
@@ -51,7 +48,6 @@ class PanelData {
     this.lastUpdated,
     this.qrCode,
     this.qrNumber,
-    this.groups = const [],
   });
 }
 
@@ -155,12 +151,6 @@ class CharacteristicsPanel extends StatefulWidget {
 }
 
 class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
-  /// Розгорнуті групи (ключ - id групи або 'other').
-  final Set<String> _open = {};
-
-  /// Урок: групи спершу розгорнуті (пасічник показує, що в них).
-  final _lessonOpened = <String>{};
-
   PanelData get data => widget.data;
 
   @override
@@ -386,7 +376,6 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
   /// Вміст вулика: чотири головні плитки, групи, «Інше» і «Параметри».
   List<Widget> _hiveBody(BuildContext context) {
     final tap = data.placed ? (widget.onValue ?? widget.onHistory) : null;
-    final byId = {for (final e in data.params) e.$1.id: e};
     final used = <String>{};
 
     (Parameter, String?)? base(String key) {
@@ -411,62 +400,34 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
       if (frames != null) _paramTile(frames, tap, icon: TablerIcons.layout_grid),
     ];
 
-    // «Загальне» - це самі головні плитки: свій параметр із нього (кладе урок «Групи показників») -
-    // така сама плитка поруч, без окремого рядка групи
-    for (final g in data.groups.where((g) => g.id == kGeneralGroupId)) {
-      for (final id in g.ids) {
-        final own = byId[id];
-        if (own == null || !used.add(id)) continue;
-        final tile = _paramTile(own, tap, glyphOf: true);
-        top.add(id == widget.lesson?.data['param_id']
-            ? _TileBox(
-                need: tile.need,
-                child: _AboveCard(
-                  lesson: widget.lesson!,
-                  child: LessonTarget(
-                    lesson: widget.lesson,
-                    name: 'panel-own',
-                    radius: 16,
-                    clear: true,
-                    child: SizedBox(width: double.infinity, child: tile.child),
-                  ),
-                ))
-            : tile);
-      }
-    }
-
-    // групи показують усі свої параметри (і ті, що вже на головних плитках);
-    // в «Інше» - лише те, чого немає ні на плитках, ні в групах
-    final groups = <(String, String, List<Widget>)>[];
-    final grouped = <String>{};
-    for (final g in data.groups.where((g) => g.id != kGeneralGroupId)) {
-      final items = [for (final id in g.ids) if (byId[id] != null && grouped.add(id)) byId[id]!];
-      if (items.isNotEmpty) groups.add((g.id, g.name, [for (final e in items) _paramTile(e, tap)]));
-    }
-    final other = <Widget>[
-      for (final e in data.params)
-        if (!used.contains(e.$1.id) && !grouped.contains(e.$1.id)) _paramTile(e, tap),
-    ];
-    if (other.isNotEmpty) groups.add(('other', tr.panelOther, other));
-    if (widget.lesson != null) {
-      // група, що з'явилась посеред уроку, - теж розгорнута
-      for (final g in groups) {
-        if (_lessonOpened.add(g.$1)) _open.add(g.$1);
-      }
+    // решта увімкнених у «Що записувати» - такими самими плитками під ними, у тому ж порядку
+    for (final e in data.params) {
+      final id = e.$1.id;
+      if (!used.add(id)) continue;
+      final tile = _paramTile(e, tap, glyphOf: true);
+      top.add(id == widget.lesson?.data['param_id']
+          ? _TileBox(
+              need: tile.need,
+              child: _AboveCard(
+                lesson: widget.lesson!,
+                child: LessonTarget(
+                  lesson: widget.lesson,
+                  name: 'panel-own',
+                  radius: 16,
+                  clear: true,
+                  child: SizedBox(width: double.infinity, child: tile.child),
+                ),
+              ))
+          : tile);
     }
 
     return [
-      if (top.isEmpty && groups.isEmpty)
+      if (top.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text('-', style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
         ),
       if (top.isNotEmpty) _grid(top, wideLast: true),
-      for (final (id, name, tiles) in groups) ...[
-        const SizedBox(height: 10),
-        _groupRow(id, name, tiles.length),
-        if (_open.contains(id)) ...[const SizedBox(height: 8), _grid(tiles)],
-      ],
       // набір параметрів вулика — внизу інформації
       const SizedBox(height: 16),
       if (widget.lesson case final lesson?)
@@ -488,32 +449,6 @@ class _CharacteristicsPanelState extends State<CharacteristicsPanel> {
           onPressed: widget.onEditParams,
         ),
       );
-
-  Widget _groupRow(String id, String name, int count) {
-    final open = _open.contains(id);
-    return Material(
-      color: AppColors.bgLight,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        key: ValueKey('panel-group-$id'),
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => setState(() => open ? _open.remove(id) : _open.add(id)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          child: Row(children: [
-            Expanded(
-              child: Text('$name · $count',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
-            ),
-            Icon(open ? TablerIcons.chevron_up : TablerIcons.chevron_down,
-                color: AppColors.create, size: 22),
-          ]),
-        ),
-      ),
-    );
-  }
 
   /// Плитки по дві в ряд (непарна остання лишає порожнє місце); на великому
   /// шрифті, коли значення чи слово назви не вміщується в половину, - по одній.

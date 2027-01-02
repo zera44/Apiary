@@ -18,25 +18,17 @@ class AppStringsEn extends AppStrings {
   @override
   String get settingsTitle => 'Settings';
   @override
-  String get settingsTabMain => 'General';
-  @override
   String get settingsTabAccount => 'Account';
   @override
   String get settingsTabTemplates => 'Templates';
   @override
   String get settingsSecLook => 'General';
   @override
-  String get settingsSecAssistant => 'AI assistant';
-  @override
   String get settingsSecAccount => 'Account and data';
   @override
   String get accountHubSync => 'Backups and sync';
   @override
   String get accountHubAccountHint => 'Sign-in, security, delete account';
-  @override
-  String get settingsSecData => 'Data';
-  @override
-  String get settingsSecAbout => 'About';
 
   // ---- Синхронізація ----
   @override
@@ -141,21 +133,9 @@ class AppStringsEn extends AppStrings {
   @override
   String firstLoginFailed(String details) => 'Failed: $details';
   @override
-  String get moreSection => 'More';
-  @override
   String get orientationSection => 'Screen orientation';
   @override
-  String get orientationHint => 'Auto - follows how the phone is turned.';
-  @override
   List<String> get orientationLevels => const ['Auto', 'Portrait', 'Landscape'];
-  @override
-  String get startScreenSection => 'Start screen';
-  @override
-  String get startScreenHint => 'What opens right after launch: last section is the one you used last time.';
-  @override
-  String get startScreenChange => 'Change start screen';
-  @override
-  List<String> get startScreenLevels => const ['Last section', 'Hive scanner', 'My apiary', 'Stock', 'Finances'];
   @override
   String get inviteLinkButton => 'Create an invite link';
   @override
@@ -187,8 +167,6 @@ class AppStringsEn extends AppStrings {
   String get joinUnavailable => 'Could not join: no connection to the server. Open the link again.';
   @override
   String get accountSection => 'Account';
-  @override
-  String accountSignedInAs(String email) => 'Signed in as $email';
   @override
   String get accountSignedInVia => 'Signed in with Google';
   @override
@@ -312,7 +290,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get helpersTitle => 'Helpers';
   @override
-  String get addHelper => 'Add a helper';
+  String get addHelper => 'Invite a helper';
   @override
   String get helperLogin => 'User login';
   @override
@@ -418,9 +396,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get assistantCopied => 'Copied';
   @override
-  String get assistantNewChatConfirm =>
-      'Start a new conversation? The previous one disappears from this phone (queued messages stay).';
-  @override
   String get assistantOffline => 'No connection - I will send it as soon as there is one';
   @override
   String get assistantWaiting => 'waiting for internet';
@@ -463,8 +438,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get assistantDemo => 'Demo mode: the assistant server is not connected';
   @override
-  String assistantMail(int n) => 'The beekeeper replied: $n new';
-  @override
   String get assistantBear => 'Little Bear';
   @override
   String get assistantBeekeeper => 'Beekeeper';
@@ -499,18 +472,6 @@ class AppStringsEn extends AppStrings {
       '$from could not cope with this question - switching to $to';
   @override
   String get assistantWhoHelps => 'Who helps';
-  @override
-  String get assistantEffort => 'Reasoning depth';
-  @override
-  String get assistantEffortHintText => 'Higher is more accurate on complex requests, but takes longer';
-  @override
-  String get assistantEffortLow => 'Low';
-  @override
-  String get assistantEffortMedium => 'Medium';
-  @override
-  String get assistantEffortHigh => 'High';
-  @override
-  String get assistantEffortXhigh => 'Very high';
   @override
   String get assistantNotHeard => 'Did not catch that - try again';
   @override
@@ -571,19 +532,15 @@ class AppStringsEn extends AppStrings {
 
   // ---- Мова ----
   @override
-  String get languageSection => 'Language';
-  @override
   String get languageName => 'English';
   @override
   String get languageFlag => '🇬🇧';
-  @override
-  String get languageChange => 'Change language';
 
   // ---- Спільні діалоги й кнопки ----
   @override
   String get menu => 'Menu';
   @override
-  String get requiredCharacteristic => 'Required characteristic';
+  String get requiredCharacteristic => 'This one is always there';
   @override
   String get confirmTitle => 'Confirmation';
   @override
@@ -662,21 +619,15 @@ class AppStringsEn extends AppStrings {
   @override
   String get color => 'Color';
   @override
-  String get values => 'Values';
-  @override
   String get inspect => 'Inspect';
   @override
   String get noChanges => 'No changes';
   @override
-  String get parameters => 'Parameters';
-  @override
-  String get characteristics => 'Characteristics';
+  String get characteristics => 'Readings';
   @override
   String get notes => 'Notes';
   @override
   String get qrCode => 'QR code';
-  @override
-  String get panelOther => 'Other';
   @override
   String get panelNextVisit => 'Next inspection';
   @override
@@ -684,9 +635,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get panelQueen => 'Queen';
   @override
-  String get panelFrames => 'Frames';
-  @override
-  String get panelAddParams => 'Add parameters';
+  String get panelAddParams => 'What to record';
   @override
   String panelInDays(int n) => 'in $n d';
   @override
@@ -735,10 +684,6 @@ class AppStringsEn extends AppStrings {
   @override
   String voiceDownloading(int percent) => 'Downloading the voice model: $percent%';
   @override
-  String get voiceSayNumber => 'Say a number';
-  @override
-  String get voiceInput => 'Voice input';
-  @override
   String get voiceTapSay => 'Tap and speak';
   @override
   String get voiceTapSayNumber => 'Tap and say a number';
@@ -748,8 +693,6 @@ class AppStringsEn extends AppStrings {
   String get voiceHint => 'No need to type - tap the microphone and speak.';
   @override
   String get voiceHintOk => 'Got it';
-  @override
-  String get download => 'Download';
 
   // ---- Меню навігації ----
   @override
@@ -774,25 +717,16 @@ class AppStringsEn extends AppStrings {
   String get feedbackTitle => 'Feedback';
   @override
   List<String> get guideStock => const [
-        'All your materials and inventory are here.',
-        '[“Time to buy”] - stock reached its minimum.',
-        'Bought something new? Tap [“+”].',
-        'Enter [“Hive body 300”] in the “Name” field.',
-        'Choose [“pcs”].',
-        'Tap [“Save”].',
-        'It\'s in stock!',
-        'Used medicine for treatment? [Write it off].',
-        'Enter [5 pcs] in the “Quantity” field.',
-        'Tap [“Write off”].',
-        'Written off! The balance went down.',
-        'Bought more? Tap [“Arrival”].',
-        'Enter [10 pcs] in the “Quantity” field.',
-        'Tap [“Save”].',
-        'Arrival recorded! The balance went up.',
-        'Once a season check the balances. Tap [“Stocktaking”].',
-        'Tap the [list] icon on top - all items at once.',
-        'Enter what you actually have and tap “Save stocktaking”.',
-        'An expense in “Finances” with the “Items” tile records the stock arrival by itself.',
+        'Here you see how much of everything you have.',
+        '"Time to buy" - this one is running low.',
+        'Bought more? Tap "Received".',
+        'Enter 10 pcs in the "Quantity" field.',
+        'Tap "Save".',
+        'Recorded! The balance went up.',
+        'Used some? Tap "Write off".',
+        'Enter 5 pcs in the "Quantity" field.',
+        'Tap "Write off".',
+        'That is the whole stock: in - "Received", out - "Write off".',
       ];
   @override
   List<String> get guideQr => const [
@@ -806,36 +740,14 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideFinance => const [
-        'Let\'s put your money in order. Open the [“≡ Finances”] menu.',
-        'Choose [“Accounts”].',
-        'An account is where your money is kept. Tap [“+”].',
-        'Enter [“Card”] in the “Name” field.',
-        'Enter [1000] in the “Starting amount” field.',
-        'Tap [“Create”].',
-        'The account is there! Now a category. Open the [“≡ Accounts”] menu.',
-        'Choose [“Categories”].',
-        'The basics are here already. Add your own: tap [“+”].',
-        'Enter [“Foundation”] in the “Name” field.',
-        'Tap [“Create”].',
-        '[“Foundation”] is on the list. Now you can record money.',
-        'Honey sold! Tap [“+”].',
-        'Money came in - choose [“Income”].',
-        'Enter [2000] in the “Amount” field.',
-        'Where did it go? Tap the [account].',
-        'Choose [“Card”].',
-        'What for? Choose [“Honey sales”].',
-        'Tap [“Add”].',
-        'Now an expense: you bought foundation. Tap [“+”].',
-        'Enter [500] in the “Amount” field.',
-        'Where do we pay from? Tap the [account].',
-        'Choose [“Card”].',
-        'What on? Choose [“Foundation”].',
-        'Tap [“Add”].',
-        'Got a receipt? The [camera] on top fills in the total itself.',
-        'There was 1000, 2000 came in, 500 went out. [2500] left!',
+        'You bought foundation. Record the expense: tap "+".',
+        'Enter 500 in the "Amount" field.',
+        'What for? Pick "Foundation".',
+        'Tap "Add".',
+        'Done! Here you see what you spent this month.',
+        'Got a receipt? The camera at the top fills in the amount.',
+        'Sold honey? The same way, just pick "Income".',
       ];
-  @override
-  String get gotIt => 'Got it';
   @override
   String get queenPresent => 'Queen present';
   @override
@@ -883,10 +795,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get start => 'Start';
   @override
-  String get startRound => 'Start inspecting';
-  @override
-  String get finTransfersMenu => 'Transfers';
-  @override
   String get partRounds => 'Hives';
   @override
   String get partRoundsDesc => 'Apiary map, hive inspections, QR codes';
@@ -899,55 +807,15 @@ class AppStringsEn extends AppStrings {
   @override
   String get partChoiceHint => 'You can switch at any time - at the bottom of the screen';
   @override
-  String get qrTile => 'QR codes';
-  @override
-  String get feedbackShort => 'Feedback';
-  @override
-  String get dataOnlyHere => 'Data is only on this device';
-  @override
-  String get signInForSync => 'Sign in with Google to sync';
-  @override
-  String get scanQr => 'Scan QR code';
-  @override
-  String get greetNight => 'Good night, beekeeper!';
-  @override
-  String get greetMorning => 'Good morning, beekeeper!';
-  @override
-  String get greetDay => 'Good afternoon, beekeeper!';
-  @override
-  String get greetEvening => 'Good evening, beekeeper!';
-  @override
-  List<String> get homeTips =>
-      const [
-      'Hold a hive on the map - and drag it to a new place right away.',
-      'Round: the red hives on the map are the ones due for inspection. Walk up to a hive and tap "Scan".',
-      'In an inspection, "Save", "No changes" and "Skip" open the next hive right away.',
-      'Picked a new parameter from the list and cannot find the "Save" button? That is because all changes are saved automatically.',
-      'Hold "Finances" - and a new expense opens right away.',
-      'Stick QR labels on - and a hive opens from the camera in a second.',
-      'Set a minimum stock level - I will remind you when it is time to buy more.',
-      'The apiary report in Excel is in the apiary settings: tap the apiary name on the map.',
-      'The square at the bottom right of the map shows days until the apiary round. Tap it to set the interval.',
-      'If a hive needs inspecting more or less often, tap "Next inspection" on its card.',
-      ];
+  String get dataOnlyHere => 'Your data is only on this phone';
   @override
   String get dueToday => 'Inspect today';
   @override
   String get myApiary => 'My apiary';
   @override
-  String get showOnMap => 'Show on the map';
-  @override
   String get feedbackReplied => 'The developer replied to your feedback';
   @override
   String dueTodayCount(int n) => 'Inspect today: $n';
-  @override
-  String timeToBuy(String items) => 'Time to buy more: $items';
-  @override
-  String get tapToGo => 'Tap to go';
-  @override
-  String get tapNext => 'Tap for next';
-  @override
-  String get mail => 'Mail';
 
   // ---- Мої пасіки ----
   @override
@@ -968,8 +836,6 @@ class AppStringsEn extends AppStrings {
   String get createMapButton => 'Add map';
   @override
   String get open => 'Open';
-  @override
-  String get qrLabels => 'QR labels';
 
   // ---- Шаблони ----
   @override
@@ -989,52 +855,11 @@ class AppStringsEn extends AppStrings {
 
   // ---- Перші підказки ----
   @override
-  String get hintHomeA => 'Welcome to the apiary! ';
-  @override
-  String get hintHomeB =>
-      ' opens the map of your apiary. When it is time for an inspection, this is where you will see ';
-  @override
-  String get hintHomeC => ' - one tap, and you are at the right hive.';
-  @override
-  String get hintMapA => 'This is the apiary map. Tap a hive - its card opens. ';
-  @override
   String get editing => 'Editing';
-  @override
-  String get hintMapB =>
-      ' (the switch at the bottom left) - to add hives, move them or change how they look. Holding a hive turns editing on right away.';
-  @override
-  String get hintPanelA =>
-      'Here are the latest values of the hive. Tap a tile to change its value. ';
-  @override
-  String get hintPanelB => ' - record an inspection; ';
-  @override
-  String get hintPanelC => ' - if nothing has changed.';
-  @override
-  String get hintFillA => 'Fill in only what has changed - the rest stays as it was. ';
-  @override
-  String get saveAndNext => 'Save and next';
-  @override
-  String get hintFillB => ' opens the next hive right away.';
-  @override
-  String get hintEditA =>
-      'Editing mode: choose a template and tap a free cell. A hive can be dragged, or rotated with the button above it. Deleted by mistake? Tap ';
-  @override
-  String get hintEditB => ' at the bottom. Switch to ';
-  @override
-  String get workMode => 'Work mode';
-  @override
-  String get hintEditC => ' to save and exit.';
-  @override
-  String get hintStockA => 'Stock: ';
   @override
   String get stockIn => 'Arrival';
   @override
-  String get hintStockB => ' - what you bought, ';
-  @override
   String get stocktake => 'Stocktaking';
-  @override
-  String get hintStockC =>
-      ' - check the balances. Set a minimum level, and the app will tell you when it is time to buy more.';
   @override
   String get skip => 'Skip';
 
@@ -1080,8 +905,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get date => 'Date';
   @override
-  String get otherDate => 'Other date';
-  @override
   String get noLabel => 'No label';
   @override
   String get labelAdd => '+ Label';
@@ -1092,9 +915,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get apiaryReportExcel => 'Apiary report (Excel)';
   @override
-  String get noCharacteristicsYet => 'No characteristics yet.';
+  String get noCharacteristicsYet => 'No readings yet.';
   @override
-  String get noStockItemsYet => 'No stock items yet.\nAdd them in the menu → "Stock".';
+  String get noStockItemsYet => 'No items in stock yet.\nAdd the first one: "Stock", the yellow "+".';
   @override
   String get noArrivalYet => 'No arrivals yet';
   @override
@@ -1126,12 +949,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get clearFilter => 'Clear filter';
   @override
-  String get nothingToExport => 'There are no records to export.';
-  @override
   String paramHistoryEmpty(bool scoped) =>
-      'No records for this parameter${scoped ? ' for this object' : ''} yet.\nRecords appear after the "Inspect" button on the map.';
-  @override
-  String get exportExcel => 'Export to Excel';
+      'No records for this reading${scoped ? ' for this object' : ''} yet.\nRecords appear after the "Inspect" button on the map.';
   @override
   String get assistantExportSave => 'Save';
   @override
@@ -1161,12 +980,11 @@ class AppStringsEn extends AppStrings {
   String get tutorialResetDone => 'Tutorial reset. The app will close. Open it again and everything starts as for the first time.';
   @override
   List<String> get guideApiaries => const [
-        'All your apiaries are here.',
-        'Under a map: [pencil] - rename, trash - delete.',
-        'A new apiary - the yellow [“+”].',
-        'Not working alone? [the helper icon] at the top right gives access to someone else.',
-        'All sections are in the menu. {Take a look there}.',
-        'Want to learn more about each feature? Take [“Tutorial”].',
+        'All your apiaries are here. Tap a map to open it.',
+        '"Edit" under the map: name, inspection days, report, delete.',
+        'Not working alone? Invite a helper here.',
+        'A new apiary is the yellow "+".',
+        'All sections are in the menu at the top.',
       ];
   @override
   List<String> get guideAssistant => const [
@@ -1179,20 +997,15 @@ class AppStringsEn extends AppStrings {
       ];
   @override
   List<String> get guideSettings => const [
-        'Today let us talk about settings. [Open the menu]!',
-        'Choose [“Settings”].',
-        'Now [“General”].',
-        'Here is the app [language].',
-        '[Start screen]: what opens first.',
-        '[Notifications] are off. Tap them.',
-        '{Turn on} [“Round notifications”].',
-        '[Morning]: the round reminder.',
-        '[Afternoon]: again, if the round is not marked.',
-        '[On which days] to remind.',
-        'The [calendar] shows these days.',
-        'You can set everything up [your way].',
-        'Tap [“Save”].',
-        'The other settings are in the same menu.',
+        'I can remind you about inspections. Open the menu.',
+        'Pick "Settings".',
+        'Now "General".',
+        'Tap "Notifications".',
+        'Turn on "Inspection notifications".',
+        'Here is the morning reminder time.',
+        'And here are the days.',
+        'Tap "Save".',
+        'Done! You will not forget an inspection now.',
       ];
   @override
   List<String> get guideFeedback => const [
@@ -1236,10 +1049,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get qrManual => 'Enter the code (link) manually';
   @override
-  String get qrTabHive => 'Hive code';
-  @override
-  String get qrTabReceipt => 'Receipt';
-  @override
   String get qrFound => 'QR code found - hold the camera still';
   @override
   String get qrReceiptHint => 'Lay the receipt flat on a contrasting background and tap "Shoot"';
@@ -1281,37 +1090,27 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonKeepTemplateText => 'You will find it in “Templates”.';
   @override
-  String get answerYes => 'Yes';
-  @override
   String get answerNo => 'No';
   @override
   String get mapTapPlusA => 'Tap ';
   @override
   String get mapTapPlusB => ' and pick what to place.';
   @override
-  String get mapNoHivesA => 'You have an apiary, no hives, not good. Turn on ';
+  String get mapNoHivesA => 'The apiary is empty. Tap ';
   @override
-  String get editingQuoted => '"Editing"';
+  String get editingQuoted => '"Edit"';
   @override
   String get mapNoHivesB => '.';
   @override
   String get mapTapAnywhere => 'Tap the map where the hive will stand.';
   @override
-  String get mapWrongPlace => 'Oops, not quite there. Drag the hive to the next cell.';
-  @override
-  String get mapConfirmA => 'Done! Now switch to ';
-  @override
-  String get mapConfirmB => ' - the eye at the bottom left.';
-  @override
-  String get workModeQuoted => '"Work mode"';
+  String get mapConfirmA => 'The hive is in place! Tap ';
   @override
   String get mapNoRest => 'No time to rest - ';
   @override
   String get mapNoRestTap => 'tap the hive';
   @override
   String quoted(String s) => '"$s"';
-  @override
-  String get mapShortNotes => 'This is the hive card: everything you need for an inspection. Tap «Inspect».';
   @override
   String get mapScrollDown => 'This is the hive card: everything you need for an inspection. Tap ';
   @override
@@ -1324,8 +1123,6 @@ class AppStringsEn extends AppStrings {
   String get mapTemplateEmpty => 'The template is empty';
   @override
   String get mapCellBusy => 'The cell is occupied';
-  @override
-  String mapDueHives(int n) => 'Inspect: ${_n(n, 'hive', 'hives')} (red)';
   @override
   String mapPlaceTemplate(String name) => 'Tap to place "$name", drag to move';
   @override
@@ -1353,7 +1150,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get mapRenameObject => 'Rename the object';
   @override
-  String get mapLinkParamFirst => 'First link at least one parameter';
+  String get mapLinkParamFirst => 'First link at least one reading';
   @override
   String get notWrittenOff => 'Not written off';
   @override
@@ -1426,34 +1223,13 @@ class AppStringsEn extends AppStrings {
   @override
   String stockItemDeleted(String name) => 'Item "$name" deleted';
   @override
-  String stockActualBad(String name) =>
-      '"$name": the actual quantity must be a number, 0 or more';
-  @override
-  String get notSaved => 'Not saved';
-  @override
-  String stockWholeFor(String name, String unit) => '"$name": enter a whole number for "$unit"';
-  @override
-  String get stockNoDiffs => 'No differences - everything matches the records';
-  @override
-  String stockTakeSaved(int n) => 'Stocktaking saved: items changed - $n';
-  @override
   String byRecords(String amount) => 'On record: $amount';
-  @override
-  String get actually => 'Actual';
-  @override
-  String get stockInOut => 'Arrivals and write-offs';
-  @override
-  String get stockViewTiles => 'Tiles';
-  @override
-  String get stockViewList => 'List';
   @override
   String get stockNothingFound => 'Nothing found';
   @override
-  String get stockNoItems => 'No stock items yet.';
+  String get stockNoItems => 'No items in stock yet.';
   @override
-  String get stockTakeSave => 'Save stocktaking';
-  @override
-  String get stockItemAdd => 'Add item';
+  String get stockItemAdd => 'Add an item';
   @override
   String get writeOff => 'Write off';
   @override
@@ -1466,10 +1242,6 @@ class AppStringsEn extends AppStrings {
   String get enterUnit => 'Enter a unit';
   @override
   String get stockMinBad => 'The minimum level must be a number, 0 or more';
-  @override
-  String get stockInQtyBad => 'Arrival: the quantity must be a number greater than 0';
-  @override
-  String get stockInCostBad => 'Arrival: enter the total cost';
   @override
   String get stockItem => 'Item';
   @override
@@ -1487,11 +1259,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get stockMinHelper => 'When it gets there - "time to buy"';
   @override
-  String get stockInNow => 'Arrival right away (optional)';
-  @override
   String get quantity => 'Quantity';
-  @override
-  String get cost => 'Cost';
   @override
   String get takePhoto => 'Take a photo';
   @override
@@ -1544,13 +1312,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get notCancelled => 'Not cancelled';
   @override
-  String get finSumBad => 'The amount must be a number, 0 or more';
-  @override
   String get finEditRecord => 'Edit the record';
-  @override
-  String get finSumUah => 'Amount, ₴';
-  @override
-  String get finSumFromLines => 'The amount is made up of the table rows';
   @override
   String get category => 'Category';
   @override
@@ -1578,15 +1340,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get later => 'Later';
   @override
-  String finBalance(String v) => 'balance $v';
-  @override
   String get finNothingInPeriod => 'Nothing in this period';
   @override
   String get finStats => 'Statistics';
   @override
   String get finProfit => 'Profit';
-  @override
-  String get finLoss => 'Loss';
   @override
   String get finLossOne => 'Loss';
   @override
@@ -1648,10 +1406,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get finTransfer => 'Transfer';
   @override
-  String get finFromAccount => 'From account';
-  @override
-  String get finToAccount => 'To account';
-  @override
   String get finAccountBalance => 'Account balance';
   @override
   String get finStartBalance => 'Starting amount';
@@ -1674,19 +1428,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get finBalanceHint => 'Changing the amount creates an adjustment: a decrease counts as an expense, an increase as income.';
   @override
-  String get finByYears => 'By years';
-  String get finWholePeriod => 'All time';
-  String finYearLabel(int year) => '$year';
-  @override
-  String get finByMonths => 'By months';
-  @override
-  String get finTabSummary => 'Summary';
-  @override
   String get finPerMonth => 'per month';
   @override
   String get finOtherCat => 'Other';
-  @override
-  String get finResult => 'Result';
   @override
   String get finMean => 'Average';
   @override
@@ -1736,13 +1480,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get finCategoryByYear => 'year to date';
   @override
-  String get finAccountSplitHint => 'Tap an account to see where most of it went.';
-  @override
   String get finTransfersBetween => 'Transfers between accounts';
   @override
   String get finTransfersNote => 'Not counted as expense or income, so money is not counted twice.';
-  @override
-  String get finSplitOf => 'Expense breakdown';
   @override
   String get finNewOperation => 'New operation';
   @override
@@ -1781,20 +1521,6 @@ class AppStringsEn extends AppStrings {
   String get finCustomTitle => 'Custom period';
   @override
   String get finShow => 'Show';
-  @override
-  String get finFromDate => 'From';
-  @override
-  String get finToDate => 'To';
-  @override
-  String get finPresetThisMonth => 'This month';
-  @override
-  String get finPresetLastMonth => 'Last month';
-  @override
-  String get finPresetQuarter => 'Quarter';
-  @override
-  String get finPresetYtd => 'Year to date';
-  @override
-  String get finOpsCount => 'Operations';
   @override
   String finExportRows(int n, String period) => 'Rows: $n · $period';
   @override
@@ -1898,9 +1624,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get receiptReading => 'Recognizing the receipt…';
   @override
-  String get receiptPhotoHint =>
-      'Photograph the receipt straight, in good light. All items will go into the table below.';
-  @override
   String get receiptPhoto => 'Photograph a receipt';
   @override
   String get finChooseAccount => 'Choose account';
@@ -1920,12 +1643,6 @@ class AppStringsEn extends AppStrings {
   String get assistantBubbleSetting => 'Show the AI assistant bubble';
   @override
   String get assistantBubbleHint => 'Drag the bubble anywhere. When off, open the assistant from the "AI assistant" menu item';
-  @override
-  String get qrScanHint => 'Point the camera at a sticker to open the hive inspection';
-  @override
-  String get qrGenerateHint => 'Create stickers with codes for hives';
-  @override
-  String get qrBindRowHint => 'Link stickers to hives one after another';
   @override
   String get finCurrencyChangeTitle => 'Change the account currency?';
   @override
@@ -1970,8 +1687,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get notifCustom => 'Custom';
   @override
-  String get notifStartFrom => 'Start from';
-  @override
   String get notifHintDaily => 'Reminders come every day when some hives are due.';
   @override
   String get notifHint52 => '5 days of reminders, 2 quiet. Tap a day to start from it.';
@@ -1980,23 +1695,15 @@ class AppStringsEn extends AppStrings {
   @override
   String get notifHintCustom => 'Tap the days you want reminders. Tap again to remove.';
   @override
-  String get notifCustomTitle => 'Custom schedule';
-  @override
-  String get notifCustomEdit => 'Choose days';
-  @override
   String get notifDaysChosen => 'Days chosen:';
   @override
   String get notifSave => 'Save';
-  @override
-  String get notifConfirm => 'Confirm';
   @override
   String get notifOffNote => 'Notifications are off.';
   @override
   String get notifEndedTitle => 'Your schedule has ended';
   @override
   String get notifEndedText => 'Fill it in again so reminders do not stop.';
-  @override
-  String get dayBeforeYesterday => 'Day before';
   @override
   String get moreCategories => 'More';
   @override
@@ -2035,10 +1742,6 @@ class AppStringsEn extends AppStrings {
   String get writeOffFromStock => 'Write off from stock';
   @override
   String get deleteRow => 'Delete row';
-  @override
-  String get byHand => 'By hand';
-  @override
-  String get fromReceipt => 'From a receipt';
   @override
   String get addRow => '+ Row';
   @override
@@ -2119,28 +1822,28 @@ class AppStringsEn extends AppStrings {
   @override
   String records(int n) => _n(n, 'record', 'records');
   @override
-  String get paramEdit => 'Edit parameter';
+  String get paramEdit => 'Edit reading';
   @override
-  String get paramNew => 'New parameter';
+  String get paramNew => 'New reading';
   @override
-  String get paramBaseNameLocked => 'The name of a Base characteristic cannot be changed';
+  String get paramBaseNameLocked => 'The name of this reading cannot be changed';
   @override
   String get dataType => 'Data type';
   @override
   String get listOptions => 'List options';
   @override
-  String get paramBaseTypeLocked => 'The data type of a Base characteristic cannot be changed';
+  String get paramBaseTypeLocked => 'The type of this reading cannot be changed';
   @override
   String get paramTypeLocked =>
-      'There are records already, so the data type cannot be changed. To change the type, create a new parameter and move the history into it.';
+      'There are records already, so the data type cannot be changed. To change the type, create a new reading and move the history into it.';
   @override
   String get paramTypeFree => 'The data type can be changed while there are no records.';
   @override
   String get paramMoveHistoryDots => 'Move history…';
   @override
-  String get paramDelete => 'Delete parameter';
+  String get paramDelete => 'Delete reading';
   @override
-  String get paramNeedName => 'That will not work - enter the parameter name';
+  String get paramNeedName => 'That will not work - enter the name';
   @override
   String get paramNeedType => 'Choose the data type';
   @override
@@ -2150,7 +1853,7 @@ class AppStringsEn extends AppStrings {
   @override
   String paramFrom(String name, String type) => 'From "$name" ($type)';
   @override
-  String get paramNewDots => '+ Parameter';
+  String get paramNewDots => '+ Reading';
   @override
   String paramMoveText(String from, String to, String type, String records) =>
       '$records of history will be moved from "$from" to "$to" ($type) with the same dates and objects.';
@@ -2168,77 +1871,27 @@ class AppStringsEn extends AppStrings {
   String paramMoved(int moved, int skipped) =>
       'Records moved: $moved.${skipped > 0 ? '\nDid not fit the type and stayed: $skipped.' : ''}';
   @override
-  String paramBaseNoDelete(String name) =>
-      '"$name" is a Base characteristic, required for the whole class of objects. It cannot be deleted.';
+  String paramBaseNoDelete(String name) => 'The app needs "$name" - it cannot be deleted.';
   @override
   String get cannotDelete => 'Cannot delete';
   @override
-  String paramDeleted(String name) => 'Parameter "$name" deleted';
+  String paramDeleted(String name) => '"$name" deleted';
   @override
-  String get paramTableOther => 'Parameters';
-  @override
-  String get paramNoGroup => 'No group';
-  @override
-  String get groupGeneral => 'General';
-  @override
-  String get looseTip => 'No group';
-  @override
-  String get looseHint => 'Tap a parameter for actions and group choice. Or grab its handle and drag.';
-  @override
-  String get looseEmpty => 'Every parameter is in a group.';
+  String get paramTableOther => 'What to record';
   @override
   String get paramAlwaysSuffix => ' · always on';
   @override
   String get paramActHistory => 'Record history';
   @override
-  String get paramActMove => 'Move to group';
-  @override
   String get paramActRename => 'Rename';
-  @override
-  String get paramActOrder => 'Change order';
-  @override
-  String paramMoveTitle(String name) => 'Move «$name» to a group';
-  @override
-  String get groupNewDots => 'New group…';
-  @override
-  String get groupEmpty => 'Empty. Drag a parameter here by the handle on the left of its row.';
   @override
   String paramShowInCard(String name) => '$name: show on the card';
   @override
-  String get lpDragTo => 'Drag onto ';
+  String get paramTable => 'What to record';
   @override
-  String get lpDragHold => '.';
+  String get paramCreate => 'Add your own reading';
   @override
-  String paramDragHandle(String name) => 'Drag «$name»';
-  @override
-  String paramDragTitle(String name) => 'Move «$name»';
-  @override
-  String paramMovedTo(String name, String group) => '«$name» - in «$group»';
-  @override
-  String paramReordered(String name) => '«$name» - in its new place';
-  @override
-  String get paramDropHint => 'Let go on a group. Hold - it opens. Elsewhere - nothing changes.';
-  @override
-  String get paramTable => 'Hive parameters';
-  @override
-  String get paramCreate => 'Create a parameter';
-  @override
-  String get paramNoneYet => 'No parameters yet.\nCreate one with the "+" button at the top.';
-  @override
-  String get characteristicCreate => 'Create a characteristic';
-  @override
-  String get groupNew => 'New group';
-  @override
-  String get groupName => 'Group name';
-  @override
-  String get groupDelete => 'Delete group';
-  @override
-  String get groupNewButton => '+ Group';
-  @override
-  String paramHasRecordsNoRename(String name) =>
-      '"$name" already has records, so its name cannot be changed. You can create a new parameter and move the history into it.';
-  @override
-  String get cannotRename => 'Cannot rename';
+  String get paramNoneYet => 'No readings yet.\nAdd the first one with the yellow "+".';
   @override
   String get editAction => 'Edit';
   @override
@@ -2250,11 +1903,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get scopeApiary => 'Whole apiary';
   @override
-  String get applyTo => 'Apply to:';
+  String get applyTo => 'For:';
 
   // ---- Огляд вулика ----
   @override
-  String get fillParams => 'Fill in parameters';
+  String get fillParams => 'Inspection';
   @override
   String get feedNeedQty => 'Feeding: enter the quantity';
   @override
@@ -2272,11 +1925,7 @@ class AppStringsEn extends AppStrings {
   @override
   String howMuch(String unit) => 'How much, $unit';
   @override
-  String get chooseDate => 'Choose a date';
-  @override
   String get choose => 'Choose';
-  @override
-  String get noteOptional => 'Optional: what you noticed';
 
   // ---- Конструктор шаблону ----
   @override
@@ -2291,7 +1940,7 @@ class AppStringsEn extends AppStrings {
   String get templateApplyTitle => 'Apply to the hives?';
   @override
   String templateApplyText(String name, int n) =>
-      'Hives already placed from the template "$name": $n. Apply the new set of characteristics to them? The value history is kept.';
+      'Hives already placed from the template "$name": $n. Apply the new set of readings to them? The value history is kept.';
   @override
   String get apply => 'Apply';
   @override
@@ -2390,8 +2039,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get send => 'Send';
   @override
-  String get feedbackChatHint =>
-      'The developer will reply here - you will see a badge on the mailbox hive and get a notification.';
+  String get feedbackChatHint => 'The developer replies here. When an answer comes, a red dot appears on the menu.';
   @override
   String get developer => 'Developer';
   @override
@@ -2406,9 +2054,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lessonSoon => 'This lesson is still being prepared - it will appear soon.';
   @override
-  String get lessonBasics => 'The basics';
-  @override
-  String get soon => 'soon';
+  String get lessonBasics => 'First hive';
 
   // ---- Захист входу (налаштування) ----
   @override
@@ -2552,8 +2198,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get continueNoSignIn => 'Continue without signing in';
   @override
-  String get noSignInHint =>
-      'Without signing in, data is stored only on this device. You can sign in and sync it later on the home screen - nothing will be lost.';
+  String get noSignInHint => 'Without signing in, records stay only on this phone. You can sign in any time: "Sign in" at the bottom of the menu.';
 
   // ---- Що нового ----
   @override
@@ -2571,40 +2216,13 @@ class AppStringsEn extends AppStrings {
 
   // ---- Нова пасіка ----
   @override
-  String get enterApiaryName => 'Enter the apiary name';
-  @override
-  String get newApiary => 'New apiary';
-  @override
   String get apiaryName => 'Apiary name';
 
   // ---- Уроки ----
   @override
-  String get lessonParamFallback => 'parameter';
-  @override
   String get lessonExtraParam => 'Open brood';
   @override
   String get lessonExtraUnit => 'frames';
-  @override
-  String get lp1a =>
-      'Friend, want to learn more about rounds? ';
-  @override
-  String get lp1b => 'Tap a hive';
-  @override
-  String get lp2a => 'As you can see, parameters are few and far between. ';
-  @override
-  String get lp2b => 'Add new ones';
-  @override
-  String get lp3a => 'This is the parameter editor. ';
-  @override
-  String get lp3b => 'Tap create parameters';
-  @override
-  String get lp4a => 'First, the ';
-  @override
-  String get lp4b => 'name';
-  @override
-  String get lp4c => '. Tap the field and enter ';
-  @override
-  String get lp4d => '. You can also dictate it.';
   @override
   String get lessonStockItem => 'Hive body 300';
   @override
@@ -2615,16 +2233,6 @@ class AppStringsEn extends AppStrings {
   String get lessonFinIncome => 'Honey sales';
   @override
   String get lessonFramesParam => 'Honey frames';
-  @override
-  String get lp5a => 'Now pick the value type. ';
-  @override
-  String get lp5a2 => ' is a ';
-  @override
-  String get lp5b => 'whole number';
-  @override
-  String get lp5c => '.';
-  @override
-  String get lp5unitA => 'Enter the unit: ';
   @override
   String get lpEnter => 'Enter ';
   @override
@@ -2642,102 +2250,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get lp5unitB => 'pcs';
   @override
-  String get lp6a => 'Do not forget to ';
-  @override
-  String get lp6b => 'save';
-  @override
-  String get lp7a => 'Well done. ';
-  @override
-  String get lp7b => ' is already on the hive card.';
-  @override
-  String get lp8a => 'Goodness, what a mess! Tap the folder ';
-  @override
-  String get lp8b => 'No group';
-  @override
-  String get lp9a => 'Name it ';
-  @override
-  String get lp9b => ' and save your progress!';
-  @override
-  String get lp10a => 'Grab by the handle on the left the parameter ';
-  @override
-  String get lp11 => 'If needed, you can apply the changes to just 1 hive or to all of them';
-  @override
-  String get lp12a => 'See, we did not use everything? ';
-  @override
-  String get lp12b => 'Turn off everything extra';
-  @override
-  String get lp13a => 'Let us go back to ';
-  @override
-  String get lp13b => 'the hive';
-  @override
-  String get lp14 => 'Wow! Look at the hive card - it is perfect!';
-  @override
-  String get lt1 =>
-      'Friend, today we learn to make templates of hives and obstacles for the map.';
-  @override
-  String get lt2a => 'Templates are in the settings. ';
-  @override
-  String get lt2b => 'Open the menu';
-  @override
-  String get lt2c => 'Choose ';
-  @override
-  String get lt3a => 'Here are ';
-  @override
-  String get lt3b => 'your templates';
-  @override
-  String get lt3c => ': hives and obstacles.';
-  @override
-  String get lt4a => 'A new template - tap ';
-  @override
-  String get templateCreateQuoted => '"+"';
-  @override
-  String get lt5 => 'Time to draw! Tap ';
-  @override
-  String get lt6a => 'These are hive tiles, but we need obstacles - ';
-  @override
-  String get lt6b => 'swipe the card left';
-  @override
-  String get lt7a => 'Choose any ';
-  @override
-  String get lt7b => 'obstacle';
-  @override
-  String get lt8a => 'Now ';
-  @override
-  String get lt8b => 'tap the grid';
-  @override
-  String get lt8c => ' - place one obstacle tile';
-  @override
-  String get lt9a => 'Place ';
-  @override
-  String get lt9b => '3 more tiles';
-  @override
-  String get lt9c => ' next to it - fill a square';
-  @override
-  String get lt10a => 'Great! To finish drawing, tap ';
-  @override
-  String get lt10b => 'the red cross';
-  @override
-  String get lt11a => 'The obstacle can be moved. Turn on ';
-  @override
-  String get lt11b => 'moving';
-  @override
-  String get lt12a => '';
-  @override
-  String get lt12b => 'Take the obstacle with your finger and drag it';
-  @override
-  String get lt13a => 'Done! Now ';
-  @override
-  String get lt13b => 'save';
-  @override
-  String get lt13c => ' the template';
-  @override
-  String get lt14a => 'Give the template a name and ';
-  @override
-  String get lt14b => ' it';
-  @override
-  String get lt15a => 'Wow, you learn fast! The template is ready! Tap “Finish”.';
-  @override
-  String get lessonParamsTitle => 'Indicator groups';
+  String get lessonParamsTitle => 'What to record';
 
   // ---- Типи даних і дані ----
   @override
@@ -2797,17 +2310,11 @@ class AppStringsEn extends AppStrings {
   @override
   String get pickDate => 'Pick a date';
   @override
-  String get chooseDateTitle => 'Choose a date';
-  @override
   String get chooseTimeTitle => 'Choose a time';
   @override
   String get finishTutorialLower => 'finish the tutorial';
   @override
   String get finish => 'Finish';
-  @override
-  String get postbox => 'Mailbox hive';
-  @override
-  String postboxN(int n) => 'Mailbox hive: $n messages';
   @override
   String get textTypeIcon => 'Aa';
   @override
@@ -2875,7 +2382,7 @@ class AppStringsEn extends AppStrings {
   @override
   String get dateTime => 'Date and time';
   @override
-  String get parameter => 'Parameter';
+  String get parameter => 'Reading';
   @override
   String get value => 'Value';
   @override
@@ -2958,7 +2465,7 @@ class AppStringsEn extends AppStrings {
       'Could not answer in a few steps. Please ask in a simpler way.';
   @override
   Map<String, String> get screenLabels =>
-      const {'finance': 'Finances', 'finance_add': 'New record', 'stock': 'Stock', 'apiaries': 'My apiaries', 'history': 'History', 'parameters': 'Parameters', 'templates': 'Templates', 'settings': 'Settings', 'helpers': 'Helpers', 'backups': 'Backups', 'receipt': 'Receipt', 'lessons': 'Tutorial', 'lesson': 'Tutorial', 'feedback': 'Feedback'};
+      const {'finance': 'Finances', 'finance_add': 'New record', 'stock': 'Stock', 'apiaries': 'My apiaries', 'history': 'History', 'parameters': 'What to record', 'templates': 'Templates', 'settings': 'Settings', 'helpers': 'Helpers', 'backups': 'Backups', 'receipt': 'Receipt', 'lessons': 'Tutorial', 'lesson': 'Tutorial', 'feedback': 'Feedback'};
   @override
   String mapOf(String name) => 'Map: $name';
   @override
@@ -3154,61 +2661,177 @@ class AppStringsEn extends AppStrings {
   @override
   String get fillOtherDate => 'Other date';
   @override
-  String get basicsRoundIntroA => 'Inspection done. Now ';
-  @override
-  String get basicsRoundIntroB => 'set how often to do it';
-  @override
-  String get basicsRoundA => 'Tap ';
-  @override
-  String get basicsRoundB => 'the days square';
-  @override
   String get basicsRoundField => 'Enter how often to do a round.';
   @override
   String get basicsRoundFieldVoice => 'Type a number, or tap the microphone and say it.';
-  @override
-  String get basicsRoundC => ' in the bottom right corner.';
   @override
   String get notifUnsavedTitle => 'Changes not saved';
   @override
   String get notifUnsavedText => 'Leave without saving? The changes will be lost.';
   @override
-  String get offerApiariesA => 'Did you know you can add more apiaries? No? Take ';
-  @override
   List<String> get guideStats => const [
-        'There is less money. Let\'s find out why! Open the [“≡ Finances”] menu.',
-        'Choose [“Statistics”].',
-        '[A loss]: more went out than came in.',
-        'One [bar] is one month. The last one went down.',
-        'The line is your average month. [The dot] is this one: it is at the very edge, so it is unusual.',
-        'What was the money spent on? Tap [“Expenses”].',
-        'Most went on [“Medicine”]. Tap it.',
-        'Now only [“Medicine”]. See the jump?',
-        'Tap [“Medicine”] again to see every purchase.',
-        'Here is the reason: [two big purchases]!',
-        'Now you know where the money goes. Look in here every month!',
+        'There is less money. Let us find out why! Open the menu.',
+        'Pick "Statistics".',
+        'A loss: more went out than came in.',
+        'One bar is one month. The last one went down.',
+        'The mark is your average month. The circle is this one: it is at the edge, so it is unusual.',
+        'Where did the money go? Tap "Expenses".',
+        'Most of it went on "Medicine". Tap it.',
+        'See the jump? Tap "Medicine" again to see the purchases.',
+        'Here is the reason: two big purchases!',
+        'Now you know where the money goes. Look here every month!',
       ];
   @override
   String get lessonStatsCategory => 'Medicine';
   @override
-  String get offerStatsA => 'The money is recorded. But where does it go? Take ';
-  @override
-  String get basicsParamsA => 'Missing some parameters? You can add them. Take the lesson ';
-  @override
   String get openLesson => 'Start';
-  @override
-  String get basicsCoreA => 'That is the whole ';
-  @override
-  String get basicsCoreB => 'core of Vulyk';
-  @override
-  String get basicsCoreC => ': the map, hives and inspections. Add the rest when you need it.';
-  @override
-  String tutorialSectionCount(int done, int total) => '$done of $total';
-  @override
-  String get tutorialGroupCommon => 'General';
   @override
   String get tutorialAddModule => 'Add a module';
   @override
-  String get tutorialModulesNote => 'Add a module and its lesson appears.';
-  @override
   String assistantModuleOffer(String a) => 'There is a module “$a” for this. Want to add it? Open Settings → Modules.';
+
+  @override
+  String get menuSignIn => 'Sign in';
+
+  @override
+  String get apiaryActRound => 'Inspection interval';
+
+  @override
+  String get languageTitle => 'Language';
+
+  @override
+  List<String> get guideStockItem => const [
+        'Bought something new? Tap "+".',
+        'Enter "Hive body 300" in the "Name" field.',
+        'Pick "pcs".',
+        'Tap "Save".',
+        'There it is! Now say how many you have - "Received".',
+      ];
+
+  @override
+  List<String> get guideInventory => const [
+        'Once a season check what you really have. Open the menu.',
+        'Pick "Stocktake".',
+        'Tap "Recount".',
+        'There are only 6 on the shelf. Enter 6 pcs.',
+        'Tap "Save".',
+        'Done! The app now matches the shelf.',
+      ];
+
+  @override
+  List<String> get guideAccounts => const [
+        'An account is where the money is. Open the menu.',
+        'Pick "Accounts".',
+        'Tap "+".',
+        'Enter "Card" in the "Name" field.',
+        'Enter 1000 in the "Starting amount" field.',
+        'Tap "Create".',
+        'The account is there! To move money between accounts use "New transfer".',
+      ];
+
+  @override
+  List<String> get guideCategories => const [
+        'A category is what the money is for. Open the menu.',
+        'Pick "Categories".',
+        'The main ones are there. Add your own: tap "+".',
+        'Enter "Foundation" in the "Name" field.',
+        'Tap "Create".',
+        '"Foundation" is on the list. Now you can pick it for an expense.',
+      ];
+
+  @override
+  String get lessonInspect => 'Hive inspection';
+
+  @override
+  String get lessonStock => 'Receiving and writing off';
+
+  @override
+  String get lessonStockNew => 'New item';
+
+  @override
+  String get lessonExpense => 'Record an expense';
+
+  @override
+  String get lessonQr => 'QR labels';
+
+  @override
+  String get lessonsMore => 'More lessons';
+
+  @override
+  String get lessonsNext => 'Next:';
+
+  @override
+  String get lessonsAllDone => 'You have done all the main lessons. Well done!';
+
+  @override
+  String get lessonDoneMark => 'Completed';
+
+  @override
+  String lessonMinutes(int n) => n == 1 ? '1 minute' : '$n minutes';
+
+  @override
+  String lessonTapIt(String what) => 'Tap "$what".';
+
+  @override
+  String get basicsPlaceDone => 'Your first hive is in place! Next we learn to inspect it.';
+
+  @override
+  String get basicsInspectDone => 'That is the whole round: tap a hive, write it down, save.';
+
+  @override
+  String get basicsRound => 'Inspection done! How often? Tap the square with days at the bottom right.';
+
+  @override
+  String get lp1 => 'Everyone keeps their own records. Tap the hive.';
+
+  @override
+  String lp2(String button) => 'Tap "$button".';
+
+  @override
+  String get lp3 => 'I ask about what is switched on. Add your own: tap "+".';
+
+  @override
+  String lp7(String extra) => 'Do not need "$extra"? Switch it off.';
+
+  @override
+  String get lp8 => 'Now back to the hive.';
+
+  @override
+  String get lp9 => '"Honey frames" is on the hive card now!';
+
+  @override
+  String get lt1 => 'A template puts several hives on the map at once. Open the menu.';
+
+  @override
+  String get lt2 => 'Here are your templates. A new one is the yellow "+".';
+
+  @override
+  String get lt3 => 'Let us draw some bushes. Tap "+" below.';
+
+  @override
+  String get lt4 => 'These are hives. Tap "Obstacles".';
+
+  @override
+  String get lt5 => 'Pick any obstacle.';
+
+  @override
+  String get lt6 => 'Tap the field to put one tile.';
+
+  @override
+  String get lt7 => 'Put 3 more next to it: fill the square.';
+
+  @override
+  String get lt8 => 'Done! Now save it.';
+
+  @override
+  String get lt9 => 'Give it a name and tap "Save".';
+
+  @override
+  String get lt10 => 'The template is ready! It is on the list now.';
+
+  @override
+  String get paramTableHint => 'Switch on what to ask about during an inspection.';
+
+  @override
+  String get paramTableHintOther => 'Switch on what to show on the card.';
 }

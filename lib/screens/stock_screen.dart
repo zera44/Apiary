@@ -11,13 +11,14 @@ import '../ui/part_bar.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/l10n.dart';
+import '../logic/news.dart';
 import '../logic/stock_format.dart';
 import '../services/stock_photos.dart';
 import '../tutorial/guided.dart';
+import '../ui/action_sheet.dart';
 import '../ui/common.dart';
 import '../ui/lesson_help_button.dart';
 import '../ui/nav_drawer.dart';
-import '../ui/first_hints.dart';
 import '../ui/keyboard_dialog.dart';
 import '../ui/date_picker.dart';
 import '../ui/icons.dart';
@@ -26,11 +27,9 @@ import 'history_hub_screen.dart' show StockHistoryScreen;
 import '../ui/thousands_input.dart';
 import '../ui/whole_words.dart';
 
-/// Склад: три вкладки.
-/// «Прихід» — плитки номенклатури (з фото), під кожною «Прихід», внизу
-/// «Додати номенклатуру». «Прихід і списання» — на кожній плитці «Прихід» і «Списати»; раніше «Вибуття» — номенклатура із залишком, під
-/// кожною «Списати». «Переоблік» — «Перерахувати»: фактична кількість,
-/// різниця (нестача/надлишок) записується окремо.
+/// «Склад» - товари списком: назва й залишок, під ними «Прихід» і «Списати»; дотик по назві - дії з товаром
+/// (змінити, історія, видалити). «Переоблік» ([op] = [StockOp.inventory]) - окремий розділ меню поверх складу:
+/// той самий список із кнопкою «Перерахувати» (фактична кількість, різниця записується окремо).
 ///
 /// За правилами обліку нічого не перезаписується: кожна операція — окремий
 /// запис (дата, кількість, ціна/причина, коментар), а залишок = прихід −
@@ -38,9 +37,9 @@ import '../ui/whole_words.dart';
 class StockScreen extends StatefulWidget {
   final Repository repo;
 
-  /// Вкладка, що відкривається першою.
-  final StockOp initialTab;
-  const StockScreen({super.key, required this.repo, this.initialTab = StockOp.receive});
+  /// Розділ: сам склад ([StockOp.receive]) чи «Переоблік».
+  final StockOp op;
+  const StockScreen({super.key, required this.repo, this.op = StockOp.receive});
   @override
   State<StockScreen> createState() => _StockScreenState();
 }
@@ -48,7 +47,7 @@ class StockScreen extends StatefulWidget {
 class _StockScreenState extends State<StockScreen> {
   List<StockItem>? items;
   bool _busy = false;
-  late StockOp _op = widget.initialTab == StockOp.writeOff ? StockOp.receive : widget.initialTab;
+  bool get _inventory => widget.op == StockOp.inventory;
 
   Repository get repo => widget.repo;
 
@@ -67,15 +66,9 @@ class _StockScreenState extends State<StockScreen> {
     _inLesson = context.findAncestorStateOfType<GuideHostState>() != null;
     if (_inLesson) GuideHost.backHandlers.add(_lessonBack);
     GuideHost.ringTarget.addListener(_lessonScrollTop);
-    repo.getMeta('stock_view').then((v) {
-      if (mounted && v == 'list') setState(() => _stockList = true);
-    });
     _reload();
     // склад змінили не тут (фото перетиснули фоном, операція з фінансів)
     repo.stockChanges.addListener(_reload);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Hints.show(context, repo, Hints.stock);
-    });
   }
 
   // позиції, що видаляються (чекають кінця «Відмінити»): _reload їх не повертає
@@ -84,14 +77,9 @@ class _StockScreenState extends State<StockScreen> {
   Future<void> _reload() async {
     final list = [for (final i in await repo.listStockItems()) if (!_hiding.contains(i.id)) i];
     if (!mounted) return;
-    // поля «Фактично», які не чіпали, показують свіжий залишок
-    for (final it in list) {
-      final base = formatAmount(it.quantity ?? 0);
-      final c = _actual[it.id];
-      if (c != null && c.text == _actualBase[it.id]) c.text = base;
-      _actualBase[it.id] = base;
-    }
     setState(() => items = list);
+    // людина на «Складі» - бачить, що докупити: крапка на «Склад» унизу більше не потрібна
+    if (!_inLesson) unawaited(News.seeStock(repo));
   }
 
   /// Одна дія за раз (подвійний тап не відкриває два діалоги).
@@ -124,24 +112,19 @@ class _StockScreenState extends State<StockScreen> {
         unawaited(_add(draft: a.draft));
         return true;
       case 'free:stock-move-save':
-        final op = _received ? StockOp.receive : StockOp.writeOff;
+        final op = _received
+            ? StockOp.receive
+            : _counted
+                ? StockOp.inventory
+                : StockOp.writeOff;
         final m = _movedInLesson[op];
         if (m == null) return false;
         await repo.restoreAll(m.before);
         await _reload();
         if (!mounted) return false;
-        setState(() {
-          _wroteOff = false;
-          _received = false;
-        });
+        setState(() => _wroteOff = _received = _counted = false);
         unawaited(_move(m.item, op, draft: m.draft));
         return true;
-      case 'stock-tab-inventory':
-        setState(() => _op = StockOp.receive);
-        return false;
-      case 'stock-view-list':
-        setState(() => _stockList = false);
-        return false;
     }
     return false;
   }
@@ -152,7 +135,7 @@ class _StockScreenState extends State<StockScreen> {
           // ціль уроку «Склад»: форму закрили - урок на крок назад
           builder: (_) => TourTarget('stock-item-form', child: _ItemDialog(draft: draft)),
         );
-        if (res == null || res.delete) return;
+        if (res == null) return;
         if (_inLesson) _addedInLesson = (before: await repo.dumpAll(), draft: res);
         final id = await repo.addStockItem(res.name, res.unit);
         if (res.photo != null || res.min != null) {
@@ -169,53 +152,47 @@ class _StockScreenState extends State<StockScreen> {
           builder: (_) => _ItemDialog(item: it),
         );
         if (res == null) return;
-        if (res.delete) {
-          if (!mounted) return;
-          // без підтвердження: позиція зникає одразу, внизу «Відмінити»
-          unawaited(deleteWithUndo(
-            context,
-            message: tr.stockItemDeleted(it.name),
-            hide: () {
-              _hiding.add(it.id);
-              setState(() => items = [...?items]..removeWhere((x) => x.id == it.id));
-            },
-            restore: () {
-              _hiding.remove(it.id);
-              _reload();
-            },
-            commit: () async {
-              // фото лишається до прибирання сиріт: воно знадобиться, якщо
-              // відновлять резервну копію з цією позицією
-              await repo.deleteStockItem(it.id);
-              _hiding.remove(it.id);
-              if (mounted) await _reload();
-            },
-          ));
-          return;
-        } else {
-          final photoChanged = res.photo != it.photo;
-          await repo.updateStockItem(it.id,
-              name: res.name,
-              unit: res.unit,
-              photo: photoChanged ? (res.photo,) : null,
-              minQuantity: res.min != it.minQuantity ? (res.min,) : null);
-          // старе фото прибере sweepOrphans (на нього можуть посилатися копії)
-        }
+        final photoChanged = res.photo != it.photo;
+        await repo.updateStockItem(it.id,
+            name: res.name,
+            unit: res.unit,
+            photo: photoChanged ? (res.photo,) : null,
+            minQuantity: res.min != it.minQuantity ? (res.min,) : null);
+        // старе фото прибере sweepOrphans (на нього можуть посилатися копії)
         await _reload();
       });
+
+  /// Без підтвердження: товар зникає одразу, внизу «Відмінити».
+  void _delete(StockItem it) => unawaited(deleteWithUndo(
+        context,
+        message: tr.stockItemDeleted(it.name),
+        hide: () {
+          _hiding.add(it.id);
+          setState(() => items = [...?items]..removeWhere((x) => x.id == it.id));
+        },
+        restore: () {
+          _hiding.remove(it.id);
+          _reload();
+        },
+        commit: () async {
+          // фото лишається до прибирання сиріт: воно знадобиться, якщо
+          // відновлять резервну копію з цією позицією
+          await repo.deleteStockItem(it.id);
+          _hiding.remove(it.id);
+          if (mounted) await _reload();
+        },
+      ));
 
   /// Списання щойно записане: урок «Склад» іде далі лише тоді
   /// (позначка `stock-written-off`), а не після «Скасувати».
   bool _wroteOff = false;
   bool _received = false;
+  bool _counted = false;
 
   /// Операція з номенклатурою: прихід, списання або переоблік.
   Future<void> _move(StockItem it, StockOp op, {_Move? draft}) => _guard(() async {
-        if (_wroteOff || _received) {
-          setState(() {
-            _wroteOff = false;
-            _received = false;
-          });
+        if (_wroteOff || _received || _counted) {
+          setState(() => _wroteOff = _received = _counted = false);
         }
         final m = await showLessonDialog<_Move>(
           context: context,
@@ -234,6 +211,7 @@ class _StockScreenState extends State<StockScreen> {
               if (mounted) setState(() => _wroteOff = true);
             case StockOp.inventory:
               await repo.inventoryStock(it.id, m.amount, date: m.date, comment: m.comment);
+              if (mounted) setState(() => _counted = true);
           }
         } on StateError catch (e) {
           if (mounted) await showInfo(context, e.message);
@@ -247,12 +225,9 @@ class _StockScreenState extends State<StockScreen> {
     await _reload(); // залишок міг змінитись (скасування запису)
   }
 
-  // вигляд складу - плитки чи список - один для обох вкладок (пам'ять цього телефона): у переобліку
-  // плитки - по одній позиції, список - усі одразу; і пошук за назвою
-  bool _stockList = false;
+  // пошук за назвою
   String _query = '';
   final TextEditingController _search = TextEditingController();
-  final Map<String, TextEditingController> _actual = {};
 
   @override
   void dispose() {
@@ -261,170 +236,108 @@ class _StockScreenState extends State<StockScreen> {
     _grid.dispose();
     repo.stockChanges.removeListener(_reload);
     _search.dispose();
-    for (final c in _actual.values) {
-      c.dispose();
-    }
     super.dispose();
   }
 
-  // чим поле «Фактично» було заповнене (щоб відрізнити неторкнуте від зміненого)
-  final Map<String, String> _actualBase = {};
-
-  TextEditingController _actualFor(StockItem it) {
-    final base = formatAmount(it.quantity ?? 0);
-    _actualBase.putIfAbsent(it.id, () => base);
-    return _actual.putIfAbsent(it.id, () => TextEditingController(text: base));
-  }
-
-  /// «Зберегти переоблік»: записуються лише позиції, де фактична
-  /// кількість відрізняється від облікової.
-  Future<void> _saveInventoryList() => _guard(() async {
-        final list = items ?? const <StockItem>[];
-        for (final it in list) {
-          final c = _actual[it.id];
-          if (c == null) continue;
-          final v = parseAmount(c.text);
-          if (v == null) {
-            if (mounted) {
-              await showInfo(context, tr.stockActualBad(it.name), title: tr.notSaved);
-            }
-            return;
-          }
-          if (!amountFitsUnit(v, it.unit)) {
-            if (mounted) {
-              await showInfo(context, tr.stockWholeFor(it.name, stockUnit(it.unit)), title: tr.notSaved);
-            }
-            return;
-          }
-        }
-        var changed = 0;
-        for (final it in list) {
-          final text = _actual[it.id]?.text ?? '';
-          if (text.trim() == _actualBase[it.id]) continue; // не чіпали
-          final v = parseAmount(text);
-          if (v == null || (v - (it.quantity ?? 0)).abs() < 1e-9) continue;
-          await repo.inventoryStock(it.id, v);
-          changed++;
-        }
-        await _reload();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: SnackText(changed == 0
-                  ? tr.stockNoDiffs
-                  : tr.stockTakeSaved(changed),
-                  kind: changed == 0 ? SnackKind.info : SnackKind.done)));
-        }
-      });
-
-  Widget _inventoryList(List<StockItem> list) => ListView.separated(
-        padding: const EdgeInsets.all(12),
-        itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (_, i) {
-          final it = list[i];
-          final info = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(it.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
-            Text(tr.byRecords('${formatAmount(it.quantity ?? 0)} ${stockUnit(it.unit)}'),
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-          ]);
-          Widget field(String? label) => TextField(
-                controller: _actualFor(it),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                textAlign: TextAlign.end,
-                style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
-                decoration: InputDecoration(isDense: true, labelText: label, suffixText: stockUnit(it.unit)),
-              );
-          // «Фактично» з одиницею не вміщується в поле праворуч (великий шрифт) -
-          // поле під назвою на всю ширину, підпис над ним
-          final style = Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16);
-          final narrow = textWidthOf(context, tr.actually, style) + textWidthOf(context, stockUnit(it.unit), style) + 36 > 110;
-          return ListCard(
-            height: 64,
-            // підпис «Фактично» - над полем (а не на його краю): не налазить на рамку
-            child: narrow
-                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    info,
-                    const SizedBox(height: 6),
-                    Text(tr.actually, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                    const SizedBox(height: 4),
-                    field(null),
-                  ])
-                : Row(children: [
-                    Expanded(child: info),
-                    SizedBox(width: 110, child: field(tr.actually)),
-                  ]),
-          );
-        },
-      );
-
-  /// Рядок списку складу: фото, назва, залишок і кнопки «−» та «+».
+  /// Товар списком: назва й залишок, «Час докупити», кнопки дій. Дотик по назві - вікно дій.
   Widget _stockRow(StockItem it, int i) {
     final qty = it.quantity == null ? '-' : '${formatAmount(it.quantity!)} ${stockUnit(it.unit)}';
-    Widget round(Key k, IconData icon, Color bg, VoidCallback? onTap) => TourTarget(
-          (k as ValueKey<String>).value,
-          child: Material(
-            color: onTap == null ? AppColors.darkBtn : bg,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(icon, color: Colors.white, size: 24)),
-            ),
-          ),
+    final nameStyle = TextStyle(color: AppColors.text, fontSize: 15, height: 1.15, fontWeight: FontWeight.w700);
+    final qtyStyle = TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800);
+    Widget btn(String target, String text, Color bg, VoidCallback? onTap, {Color? fg}) => TourTarget(
+          target,
+          child: PillButton(
+              text: text, bg: bg, fg: fg ?? Colors.white, height: 48, radius: 14, fontSize: 13.5, width: double.infinity, onPressed: onTap),
         );
     return TourTarget(
       'stock-tile-$i',
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 60),
-        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: it.low ? AppColors.danger : AppColors.darkBtn, width: 2),
+      child: Material(
+        color: AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: it.low ? AppColors.danger : AppColors.darkBtn, width: it.low ? 2 : 1),
         ),
-        child: Row(children: [
+        clipBehavior: Clip.antiAlias,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           InkWell(
-            onTap: () => _edit(it),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox(width: 44, height: 44, child: StockPhoto(photo: it.photo, thumb: true)),
+            key: ValueKey('stock-open-$i'),
+            onTap: () => _actions(it),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 6, 4),
+                child: Row(children: [
+                  if (it.photo != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: SizedBox(width: 44, height: 44, child: StockPhoto(photo: it.photo, thumb: true)),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                      NameValueRow(
+                        nameText: it.name,
+                        nameStyle: nameStyle,
+                        name: TourTarget('stock-name-$i',
+                            child: Tooltip(
+                              message: it.name,
+                              excludeFromSemantics: true,
+                              child: Text(it.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle),
+                            )),
+                        trailingTexts: [(qty, qtyStyle)],
+                        trailing: [TourTarget('stock-qty-$i', child: Text(qty, style: qtyStyle))],
+                      ),
+                      if (it.low)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TourTarget('stock-low-$i',
+                              child: Text(tr.timeToBuyShort,
+                                  style: TextStyle(color: AppColors.danger, fontSize: 13, fontWeight: FontWeight.w700))),
+                        ),
+                    ]),
+                  ),
+                  Icon(TablerIcons.chevron_right, color: AppColors.textMuted, size: 22),
+                ]),
+              ),
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: InkWell(
-              onTap: () => _edit(it),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(it.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        color: AppColors.text, fontSize: 15, fontWeight: FontWeight.bold)),
-                Text(it.low ? '$qty · ${tr.timeToBuyShort}' : qty,
-                    style: TextStyle(
-                        color: it.low ? AppColors.danger : AppColors.textMuted, fontSize: 13)),
-              ]),
-            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+            child: _inventory
+                ? btn('stock-recount-$i', tr.recount, AppColors.accent, () => _move(it, StockOp.inventory))
+                : Row(children: [
+                    Expanded(
+                        child: btn('stock-in-$i', tr.stockIn, AppColors.addObject, () => _move(it, StockOp.receive))),
+                    const SizedBox(width: 8),
+                    // списати можна лише те, що є на складі
+                    Expanded(
+                        child: btn('stock-out-$i', tr.writeOff, AppColors.neutralBtn,
+                            (it.quantity ?? 0) > 0 ? () => _move(it, StockOp.writeOff) : null,
+                            fg: AppColors.text)),
+                  ]),
           ),
-          IconButton(
-            tooltip: tr.history,
-            onPressed: () => _history(it),
-            icon: Icon(TablerIcons.history, color: AppColors.textMuted, size: 22),
-          ),
-          round(ValueKey('stock-out-$i'), TablerIcons.minus, AppColors.danger,
-              (it.quantity ?? 0) > 0 ? () => _move(it, StockOp.writeOff) : null),
-          const SizedBox(width: 8),
-          round(ValueKey('stock-in-$i'), TablerIcons.plus, AppColors.addObject,
-              () => _move(it, StockOp.receive)),
         ]),
       ),
     );
+  }
+
+  Future<void> _actions(StockItem it) async {
+    if (_inLesson) return;
+    final id = await showActionSheet(context, title: it.name, actions: [
+      (id: 'edit', icon: TablerIcons.pencil, label: tr.edit, danger: false),
+      (id: 'history', icon: TablerIcons.history, label: tr.history, danger: false),
+      (id: 'delete', icon: TablerIcons.trash, label: tr.delete, danger: true),
+    ]);
+    if (!mounted) return;
+    switch (id) {
+      case 'edit':
+        await _edit(it);
+      case 'history':
+        await _history(it);
+      case 'delete':
+        _delete(it);
+    }
   }
 
   /// Пошук за назвою над позиціями (лише коли їх багато).
@@ -443,45 +356,6 @@ class _StockScreenState extends State<StockScreen> {
         ),
       );
 
-  /// Перемикач «плитки / список» - у шапці, поруч із назвою: окремий ряд під вкладками
-  /// був майже порожній.
-  Widget _viewToggle() => Row(mainAxisSize: MainAxisSize.min, children: [
-        for (final list in [false, true])
-          Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: TourTarget(
-              list ? 'stock-view-list' : 'stock-view-tiles',
-              child: IconButton(
-                key: ValueKey(list ? 'stock-view-list' : 'stock-view-tiles'),
-                tooltip: list ? tr.stockViewList : tr.stockViewTiles,
-                style: IconButton.styleFrom(
-                  backgroundColor: _stockList == list ? AppColors.accent : AppColors.darkBtn,
-                  minimumSize: const Size(44, 44),
-                ),
-                icon: Icon(list ? TablerIcons.list : TablerIcons.layout_grid,
-                    color: _stockList == list ? Colors.white : AppColors.text),
-                onPressed: () {
-                  setState(() => _stockList = list);
-                  repo.setMeta('stock_view', list ? 'list' : 'tiles');
-                },
-              ),
-            ),
-          ),
-      ]);
-
-  Widget _tab(String text, StockOp op) => Expanded(
-        child: TourTarget('stock-tab-${op.name}', child: PillButton(
-          text: text,
-          bg: _op == op ? AppColors.accent : AppColors.darkBtn,
-          fg: _op == op ? Colors.white : AppColors.text,
-          // великий шрифт: «Прихід і списання» у два рядки - вкладка вища
-          height: math.max(40, MediaQuery.textScalerOf(context).scale(13) * 1.1 * 2 + 10),
-          minHeight: 44,
-          fontSize: 13,
-          onPressed: () => setState(() => _op = op),
-        )),
-      );
-
   @override
   Widget build(BuildContext context) {
     final all = items;
@@ -489,292 +363,57 @@ class _StockScreenState extends State<StockScreen> {
         ? all
         : [for (final it in all) if (it.name.toLowerCase().contains(_query)) it];
     return Scaffold(
-      drawer: NavDrawer(
-          repo: widget.repo,
-          current: NavSection.stock,
-          stockOp: _op,
-          onStockOp: (op) => setState(() => _op = op)),
+      drawer: NavDrawer(repo: widget.repo, current: NavSection.stock, stockOp: widget.op),
       bottomNavigationBar: PartBar(repo: repo, part: AppPart.stock),
       body: SafeArea(
         child: Stack(children: [
-          // урок «Склад»: перший крок підсвічує весь екран складу
-          TourTarget('stock-screen', child: ScreenColumn(children: [
+          ScreenColumn(children: [
             NavTopBar(
-                title: tr.stock,
-                help: LessonHelpButton(repo: repo, lessonId: 'stock'),
-                trailingWidth: (all?.isNotEmpty ?? false) ? 104 : 0,
-                trailing: (all?.isNotEmpty ?? false) ? _viewToggle() : null),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-              child: Row(children: [
-                // «Прихід» і «Списати» - на кожній плитці, тож одна вкладка
-                _tab(tr.stockInOut, StockOp.receive),
-                const SizedBox(width: 8),
-                _tab(tr.stocktake, StockOp.inventory),
-              ]),
-            ),
-            // на обох вкладках: інакше вписане в «Приході» далі відбирало б позиції й у «Переобліку», а
-            // поля вже не видно
+                title: _inventory ? tr.stocktake : tr.stock,
+                decorateTitle: (w) => TourTarget('stock-menu', child: w),
+                help: LessonHelpButton(repo: repo, lessonId: _inventory ? 'inventory' : 'stock')),
             if ((all?.length ?? 0) > 5 || _query.isNotEmpty) _searchBar(),
             Expanded(
-              child: TabSwipe(
-              index: _op == StockOp.inventory ? 1 : 0,
-              count: 2,
-              onChanged: (i) => setState(() => _op = i == 1 ? StockOp.inventory : StockOp.receive),
               child: list == null
                   ? const Center(child: CircularProgressIndicator())
                   : list.isEmpty
                       ? Center(
                           child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                                all!.isNotEmpty
-                                    ? tr.stockNothingFound
-                                    : _op == StockOp.receive
-                                        ? '${tr.stockNoItems}\n${tr.tapPlusToAdd}'
-                                        : tr.stockNoItems,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: AppColors.textMuted)),
-                          ))
-                      : (_op == StockOp.inventory && _stockList)
-                          ? _inventoryList(list)
-                          : (_op == StockOp.receive && _stockList)
-                          ? ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(12, 12, 12, AddFab.space),
-                              itemCount: list.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 8),
-                              itemBuilder: (_, i) => _stockRow(list[i], i),
-                            )
-                          : TourTarget('stock-list', child: LayoutBuilder(builder: (context, box) => ValueListenableBuilder<double>(
-                          // урок: у кінці запас на висоту картки - нова плитка прокручується над неї
-                          valueListenable: LessonSlack.height,
-                          builder: (context, slack, _) => GridView.builder(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                              all!.isNotEmpty
+                                  ? tr.stockNothingFound
+                                  : _inventory
+                                      ? tr.stockNoItems
+                                      : '${tr.stockNoItems}\n${tr.tapPlusToAdd}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.textMuted)),
+                        ))
+                      : TourTarget('stock-list', child: ListView(
                           controller: _grid,
-                          padding: EdgeInsets.fromLTRB(
-                              12, 12, 12, math.max(12 + slack, _op == StockOp.receive ? AddFab.space : 12)),
-                          // телефон боком: плитки нижчі за ширину, щоб «Прихід» і
-                          // «Списати» було видно без прокрутки
-                          gridDelegate: MediaQuery.sizeOf(context).height < 500
-                              ? SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 190,
-                                  mainAxisSpacing: 14,
-                                  crossAxisSpacing: 12,
-                                  // висота росте з шрифтом: назва й кнопки не налазять
-                                  mainAxisExtent: math.max(200, _tileMinHeight(context)),
-                                )
-                              : SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: _tileColumns(context, list, box.maxWidth - 24),
-                                  mainAxisSpacing: 14,
-                                  crossAxisSpacing: 12,
-                                  // плитка завжди звичайного розміру (і в уроці): не стискається
-                                  childAspectRatio: _tileRatio(context, list, box.maxWidth - 24),
-                                ),
-                          itemCount: list.length,
-                          itemBuilder: (_, i) => TourTarget('stock-tile-$i', child: _tile(list[i], i)),
-                        )))),
-              ),
+                          padding: EdgeInsets.fromLTRB(12, 8, 12, _inventory ? 12 : AddFab.space),
+                          children: [
+                            for (final (i, it) in list.indexed)
+                              Padding(
+                                  key: ValueKey('stock-${it.id}'),
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: _stockRow(it, i)),
+                            // урок: нова позиція прокручується над картку
+                            const LessonSlack(),
+                          ],
+                        )),
             ),
-            if (_op == StockOp.inventory && _stockList && (list?.isNotEmpty ?? false))
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: TourTarget('stock-take-save', child: PillButton(
-                  text: tr.stockTakeSave,
-                  bg: AppColors.accent,
-                  height: 48,
-                  radius: 16,
-                  width: double.infinity,
-                  onPressed: _saveInventoryList,
-                )),
-              ),
-          ])),
-          if (_op == StockOp.receive)
+          ]),
+          if (!_inventory)
             AddFab(label: tr.stockItemAdd, onPressed: _add, wrap: (w) => TourTarget('stock-add', child: w)),
-          // урок «Склад»: списання / прихід справді записані (не «Скасувати»)
+          // уроки: списання, прихід чи переоблік справді записані (не «Скасувати»)
           if (_wroteOff) const TourTarget('stock-written-off', child: SizedBox.shrink()),
           if (_received) const TourTarget('stock-received', child: SizedBox.shrink()),
+          if (_counted) const TourTarget('stock-counted', child: SizedBox.shrink()),
           const Positioned.fill(child: ScreenFrame()),
         ]),
       ),
     );
-  }
-
-  /// Найменша висота плитки: назва у два рядки, фото не менше 70, кнопки
-  /// (на великому шрифті - одна під одною, підпис може бути у два рядки).
-  double _tileMinHeight(BuildContext context, {double photo = 100}) {
-    final sc = MediaQuery.textScalerOf(context);
-    final name = sc.scale(13) * 1.3 * 2;
-    // кнопки - висотою 48 (PillButton.snapHeight), а не 36: інакше фото
-    // стискається й «Час докупити», значок і залишок налазять одне на одне
-    final btn = math.max(PillButton.snapHeight(36), sc.scale(13) * 1.2 * 2 + 6);
-    // фото - не нижче 100: смуга «Час докупити», значок і залишок не налазять
-    return name + 5 + photo + 6 + btn * 2 + 6;
-  }
-
-  /// Співвідношення сторін плитки: 0.62, але не нижча за [_tileMinHeight].
-  double _tileRatio(BuildContext context, List<StockItem> list, double width, {double? fit}) {
-    final cols = _tileColumns(context, list, width);
-    final w = (width - 12 * (cols - 1)) / cols;
-    // урок: плитка не вища за місце над карткою (фото нижче), щоб, прокручена
-    // над картку, вона не ховала назви під вкладками
-    if (fit != null) {
-      final normal = cols == 1 ? _tileMinHeight(context) + w * 0.35 : math.max(w / 0.62, _tileMinHeight(context));
-      final h = math.max(_tileMinHeight(context, photo: 56), math.min(normal, fit));
-      return w / h;
-    }
-    // одна колонка (великий шрифт): фото не на весь екран - трохи більше за мінімум
-    if (cols == 1) return w / (_tileMinHeight(context) + w * 0.35);
-    return math.min(0.62, w / _tileMinHeight(context));
-  }
-
-  /// Колонок плиток: як і було - плитка до 170 завширшки; на великому шрифті
-  /// менше колонок, щоб найдовше слово назви й підпис кнопки вмістились цілими.
-  int _tileColumns(BuildContext context, List<StockItem> list, double width) {
-    const name = TextStyle(fontSize: 13, fontWeight: FontWeight.bold);
-    const btn = TextStyle(fontSize: 13, fontWeight: FontWeight.w500);
-    var need = 0.0;
-    for (final it in list) {
-      need = math.max(need, widestWordOf(context, it.name, name));
-    }
-    for (final t in [tr.stockIn, tr.writeOff, tr.recount]) {
-      need = math.max(need, textWidthOf(context, t, btn) + 20);
-    }
-    need += 4;
-    final w = width; // без відступів сітки
-    final usual = (w / (170 + 12)).ceil();
-    final fit = ((w + 12) / (need + 12)).floor();
-    return math.max(1, math.min(usual, fit));
-  }
-
-  /// Плитка: назва, фото (тап — змінити), залишок і кнопка дії вкладки.
-  Widget _tile(StockItem it, [int i = -1]) {
-    final qty = it.quantity == null ? '-' : '${formatAmount(it.quantity!)} ${stockUnit(it.unit)}';
-    final (text, color) = switch (_op) {
-      StockOp.receive => (tr.stockIn, AppColors.addObject),
-      StockOp.writeOff => (tr.writeOff, AppColors.danger),
-      StockOp.inventory => (tr.recount, AppColors.rename),
-    };
-    return Column(children: [
-      // довга назва - два рядки, повна - утриманням
-      Tooltip(
-        message: it.name,
-        excludeFromSemantics: true,
-        child: TourTarget('stock-name-$i', child: Text(it.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.text, fontSize: 13, fontWeight: FontWeight.bold))),
-      ),
-      const SizedBox(height: 5),
-      Expanded(
-        child: Tooltip(
-          message: tr.edit,
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(18),
-              // дійшли до мінімального залишку — червона рамка
-              border: Border.all(color: it.low ? AppColors.danger : AppColors.darkBtn, width: 3),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => _edit(it),
-                  child: Stack(children: [
-                    Positioned.fill(child: StockPhoto(photo: it.photo)),
-                    if (it.low)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        // цілі уроку - самі написи: уся плитка на вузькому телефоні над карткою не вміщується
-                        child: TourTarget('stock-low-$i', child: Container(
-                          color: AppColors.danger,
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Text(tr.timeToBuyShort,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-                        )),
-                      ),
-                    // кружечок 28 на тому ж місці, зона дотику 48 (невидимо)
-                    Positioned(
-                      right: -8,
-                      top: it.low ? 14 : -8,
-                      child: Tooltip(
-                        message: tr.history,
-                        child: TapZone(
-                          label: tr.history,
-                          onTap: () => _history(it),
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.45),
-                                shape: BoxShape.circle),
-                            child: const Icon(TablerIcons.history, size: 20, color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: TourTarget('stock-qty-$i', child: Container(
-                        color: Colors.black.withValues(alpha: 0.45),
-                        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
-                        child: Text(qty,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
-                      )),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(height: 6),
-      if (_op == StockOp.receive)
-        // «Прихід» і «Списати» поруч — не треба шукати вкладку; на великому
-        // шрифті, коли не вміщуються, - одна під одною (текст не стискається)
-        ButtonRow(
-          gap: 6,
-          wrap: (k, b) => k == 0 ? TourTarget('stock-in-$i', child: b) : TourTarget('stock-out-$i', child: b),
-          buttons: [
-            PillButton(
-              text: text,
-              bg: color,
-              height: 36,
-              radius: 12,
-              fontSize: 13,
-              onPressed: () => _move(it, _op),
-            ),
-            PillButton(
-              text: tr.writeOff,
-              bg: AppColors.danger,
-              height: 36,
-              radius: 12,
-              fontSize: 13,
-              // списати можна лише те, що є на складі
-              onPressed: (it.quantity ?? 0) > 0 ? () => _move(it, StockOp.writeOff) : null,
-            ),
-          ],
-        )
-      else
-        PillButton(
-          text: text,
-          bg: color,
-          height: 36,
-          radius: 12,
-          width: double.infinity,
-          onPressed: () => _move(it, _op),
-        ),
-    ]);
   }
 }
 
@@ -853,8 +492,7 @@ class _ItemResult {
   final String unit;
   final String? photo;
   final double? min;
-  final bool delete;
-  const _ItemResult(this.name, this.unit, this.photo, {this.min, this.delete = false});
+  const _ItemResult(this.name, this.unit, this.photo, {this.min});
 }
 
 /// Створення/зміна номенклатури: назва, одиниця виміру, фото.
@@ -1118,17 +756,6 @@ class _ItemDialogState extends State<_ItemDialog> {
     final low = MediaQuery.sizeOf(context).height < 480;
     final title = Text(edit ? tr.stockItem : tr.stockItemNew);
     final actions = [
-      if (edit)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PillButton(
-            text: tr.delete,
-            bg: AppColors.danger,
-            width: double.infinity,
-            onPressed: () => Navigator.pop(
-                context, _ItemResult(widget.item!.name, widget.item!.unit, null, delete: true)),
-          ),
-        ),
       _buttons([
         TourTarget('lesson-cancel',
             child: PillButton(text: tr.cancel, bg: AppColors.neutralBtn, fg: AppColors.text, onPressed: _cancel)),
@@ -1380,13 +1007,13 @@ class _MoveDialogState extends State<_MoveDialog> {
     return false;
   }
 
-  /// Кількість, яку просить урок: списати 5, докупити 10. Іншу урок не приймає.
+  /// Кількість, яку просить урок: списати 5, докупити 10, перерахувати - 6. Іншу урок не приймає.
   double? get _lessonQty => !_inLesson
       ? null
       : switch (op) {
           StockOp.writeOff => 5,
           StockOp.receive => 10,
-          StockOp.inventory => null,
+          StockOp.inventory => 6,
         };
 
   bool get _qtyDone {
@@ -1411,7 +1038,7 @@ class _MoveDialogState extends State<_MoveDialog> {
     final from = parseAmount(_amount.text) ?? (op == StockOp.inventory ? left : 0);
     var n = math.max(0.0, from + d);
     if (d > 0 && op == StockOp.writeOff) n = math.min(n, math.max(from, left));
-    if (d > 0 && _lessonQty != null) n = math.min(n, _lessonQty!);
+    if (d > 0 && _lessonQty != null && op != StockOp.inventory) n = math.min(n, _lessonQty!);
     setState(() {
       _amount.text = n == 0 && op != StockOp.inventory ? '' : formatAmount(n);
       _error = null;
@@ -1486,7 +1113,7 @@ class _MoveDialogState extends State<_MoveDialog> {
     final numeric = thousandsInput;
     final (title, button, color) = switch (op) {
       StockOp.receive => (tr.stockIn, tr.save, AppColors.accent),
-      StockOp.writeOff => (tr.writeOffNoun, tr.writeOff, AppColors.danger),
+      StockOp.writeOff => (tr.writeOffNoun, tr.writeOff, AppColors.accent),
       StockOp.inventory => (tr.stocktake, tr.save, AppColors.accent),
     };
     final price = op == StockOp.receive ? _unitPrice : null;
@@ -1505,21 +1132,7 @@ class _MoveDialogState extends State<_MoveDialog> {
                     : tr.balance('${formatAmount(it.quantity ?? 0)} ${stockUnit(it.unit)}'),
                 style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
             const SizedBox(height: 10),
-            // 1. дата
-            Row(children: [
-              Text(tr.dateColon, style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
-              Expanded(
-                child: PillButton(
-                  text: formatDdMmYyyy(_date),
-                  bg: AppColors.neutralBtn,
-                  fg: AppColors.text,
-                  height: 36,
-                  onPressed: _pickDate,
-                ),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            // 2. кількість (урок «Склад» підсвічує поле)
+            // 1. кількість (урок «Склад» підсвічує поле)
             // підпис - над полем: медовий ободок уроку не закриває його
             Text(
                 _qtyWrong
@@ -1544,7 +1157,7 @@ class _MoveDialogState extends State<_MoveDialog> {
             ),
             if (_qtyDone) const TourTarget('stock-qty-done', child: SizedBox.shrink()),
             const SizedBox(height: 10),
-            // 3. загальна вартість (лише прихід) — ціну за одиницю рахує система
+            // 2. загальна вартість (лише прихід) — ціну за одиницю рахує система
             if (op == StockOp.receive) ...[
               LabeledField(
                 label: tr.totalCostDefault0,
@@ -1566,6 +1179,21 @@ class _MoveDialogState extends State<_MoveDialog> {
                 ),
               const SizedBox(height: 10),
             ],
+            // 3. дата - типово сьогодні
+            Row(children: [
+              Text(tr.dateColon, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PillButton(
+                  text: DateUtils.isSameDay(_date, DateTime.now()) ? tr.today : formatDdMmYyyy(_date),
+                  bg: AppColors.neutralBtn,
+                  fg: AppColors.text,
+                  height: 48,
+                  onPressed: _pickDate,
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
             // 4. коментар
             LabeledField(
               label: tr.commentOptional,

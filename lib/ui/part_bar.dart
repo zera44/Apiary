@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../data/repository.dart';
 import '../logic/app_part.dart';
 import '../logic/modules.dart';
+import '../logic/news.dart';
 import '../screens/fin_add_screen.dart';
 import '../tutorial/guided.dart' show GuideHostState;
 import 'common.dart';
+import 'menu_pill.dart';
 import 'theme.dart';
 
 /// Перемикач частин унизу екрана: «Обходи / Склад / Фінанси» ([Scaffold.bottomNavigationBar]
@@ -61,7 +63,18 @@ class PartBar extends StatelessWidget {
   Widget _item(BuildContext context, AppPart p, bool low) {
     final on = p == part;
     final color = on ? AppColors.create : AppColors.textMuted;
-    final icon = Icon(p.icon, color: color, size: 28);
+    final plain = Icon(p.icon, color: color, size: 28);
+    // «Склад»: час докупити те, про що людина ще не знає
+    final icon = p != AppPart.stock || on
+        ? plain
+        : ValueListenableBuilder<bool>(
+            valueListenable: News.stock,
+            builder: (_, dot, child) => Stack(clipBehavior: Clip.none, children: [
+              child!,
+              if (dot) const Positioned(right: -9, top: -5, child: NewsDot(key: ValueKey('stock-dot'))),
+            ]),
+            child: plain,
+          );
     final text = Text(p.label,
         maxLines: 1,
         softWrap: false,
@@ -73,7 +86,10 @@ class PartBar extends StatelessWidget {
       selected: on,
       child: InkWell(
         key: ValueKey('part-${p.name}'),
-        onTap: on ? null : () => AppParts.open(Navigator.of(context), repo, p, instant: true),
+        // своя частина - на її головний екран (з «Рахунків» - на «Фінанси», з карти - до пасік)
+        onTap: () => on
+            ? Navigator.of(context).popUntil(AppParts.isBase)
+            : AppParts.open(Navigator.of(context), repo, p, instant: true),
         onLongPress: p == AppPart.fin ? () => _quickExpense(context) : null,
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: low ? 48 : 58),

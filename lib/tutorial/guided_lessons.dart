@@ -25,42 +25,53 @@ String _t(List<String> texts, int i) => i < texts.length ? texts[i] : '';
 // Склад
 // ---------------------------------------------------------------------------
 
+/// «Прихід і списання»: що де видно, докупив - «Прихід», використав - «Списати».
 List<GuideStep> _stockSteps() {
   final t = tr.guideStock;
   return [
-    // весь екран складу
-    GuideStep.look(_t(t, 0), target: 'stock-screen', pic: LessonPic.laptop),
+    GuideStep.look(_t(t, 0), target: 'stock-qty-0', pic: LessonPic.laptop),
     GuideStep.look(_t(t, 1), target: 'stock-low-0', pic: LessonPic.laptop),
-    GuideStep.tap('stock-add', _t(t, 2), pic: LessonPic.laptop),
-    // форма номенклатури - три кроки: назва, одиниця, «Зберегти» (кожен іде далі сам,
-    // щойно зроблено; «Скасувати» - крок назад)
-    GuideStep.free(_t(t, 3), target: 'stock-name', waitFor: 'stock-name-done', form: 'stock-item-form',
-        pic: LessonPic.scheming),
-    GuideStep.free(_t(t, 4), target: 'stock-unit-pcs', waitFor: 'stock-unit-done', form: 'stock-item-form',
-        pic: LessonPic.scheming),
-    GuideStep.free(_t(t, 5), target: 'stock-item-save', waitFor: 'stock-tile-1', form: 'stock-item-form',
-        pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 6), target: 'stock-name-1', pic: LessonPic.smile),
-    GuideStep.tap('stock-out-0', _t(t, 7)),
-    // списання: кількість, потім «Списати» (далі - лише коли списання справді записане)
-    GuideStep.free(_t(t, 8), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
-    GuideStep.free(_t(t, 9), target: 'stock-move-save', waitFor: 'stock-written-off', form: 'stock-move-form'),
-    GuideStep.look(_t(t, 10), target: 'stock-qty-0', pic: LessonPic.thinking),
-    // прихід - справжній дотик, далі кількість і «Зберегти»
-    GuideStep.tap('stock-in-0', _t(t, 11), pic: LessonPic.thinking),
-    GuideStep.free(_t(t, 12), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
-    GuideStep.free(_t(t, 13), target: 'stock-move-save', waitFor: 'stock-received', form: 'stock-move-form'),
-    GuideStep.look(_t(t, 14), target: 'stock-qty-0', pic: LessonPic.smile),
-    GuideStep.tap('stock-tab-inventory', _t(t, 15), pic: LessonPic.thinking),
-    GuideStep.tap('stock-view-list', _t(t, 16), pic: LessonPic.thinking),
-    // без виділення: просто пояснення й «Далі»
-    GuideStep.look(_t(t, 17), pic: LessonPic.thinking),
-    GuideStep.done(_t(t, 18), pic: LessonPic.laptop),
+    // прихід: кількість, потім «Зберегти» (далі - лише коли запис справді зроблено)
+    GuideStep.tap('stock-in-0', _t(t, 2), pic: LessonPic.thinking),
+    GuideStep.free(_t(t, 3), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
+    GuideStep.free(_t(t, 4), target: 'stock-move-save', waitFor: 'stock-received', form: 'stock-move-form'),
+    GuideStep.look(_t(t, 5), target: 'stock-qty-0', pic: LessonPic.smile),
+    GuideStep.tap('stock-out-0', _t(t, 6), pic: LessonPic.thinking),
+    GuideStep.free(_t(t, 7), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
+    GuideStep.free(_t(t, 8), target: 'stock-move-save', waitFor: 'stock-written-off', form: 'stock-move-form'),
+    GuideStep.done(_t(t, 9), target: 'stock-qty-0', pic: LessonPic.smile),
   ];
 }
 
-/// Одна позиція (з доданою - дві плитки); ліків менше за мінімум (за назвою «Апістан» -
-/// перша плитка): 8 шт при мінімумі 10 - «Час докупити»; урок списує 5 і докуповує 10.
+/// «Новий товар»: «+» → назва → одиниця → «Зберегти».
+List<GuideStep> _stockItemSteps() {
+  final t = tr.guideStockItem;
+  return [
+    GuideStep.tap('stock-add', _t(t, 0), pic: LessonPic.laptop),
+    GuideStep.free(_t(t, 1), target: 'stock-name', waitFor: 'stock-name-done', form: 'stock-item-form',
+        pic: LessonPic.scheming),
+    GuideStep.free(_t(t, 2), target: 'stock-unit-pcs', waitFor: 'stock-unit-done', form: 'stock-item-form',
+        pic: LessonPic.scheming),
+    GuideStep.free(_t(t, 3), target: 'stock-item-save', waitFor: 'stock-tile-1', form: 'stock-item-form',
+        pic: LessonPic.scheming),
+    GuideStep.done(_t(t, 4), target: 'stock-name-1', pic: LessonPic.smile),
+  ];
+}
+
+/// «Переоблік»: меню → «Переоблік» → «Перерахувати» → скільки є насправді → «Зберегти».
+List<GuideStep> _inventorySteps() {
+  final t = tr.guideInventory;
+  return [
+    GuideStep.tap('stock-menu', _t(t, 0), pic: LessonPic.thinking),
+    GuideStep.tap('nav-stock-inventory', _t(t, 1), pic: LessonPic.thinking),
+    GuideStep.tap('stock-recount-0', _t(t, 2), pic: LessonPic.laptop),
+    GuideStep.free(_t(t, 3), target: 'stock-move-qty', waitFor: 'stock-qty-done', form: 'stock-move-form'),
+    GuideStep.free(_t(t, 4), target: 'stock-move-save', waitFor: 'stock-counted', form: 'stock-move-form'),
+    GuideStep.done(_t(t, 5), target: 'stock-qty-0', pic: LessonPic.smile),
+  ];
+}
+
+/// Одна позиція; ліків менше за мінімум: 8 шт при мінімумі 10 - «Час докупити».
 Future<void> _seedStock(Repository repo) async {
   if ((await repo.listStockItems()).isNotEmpty) return;
   final meds = await repo.addStockItem('Апістан', 'шт');
@@ -90,12 +101,27 @@ List<GuideStep> _qrSteps() {
 // Фінанси
 // ---------------------------------------------------------------------------
 
-/// Спершу рахунок і категорія, тоді дохід і витрата, наприкінці - що лишилось на рахунку.
-/// Форми - по дії на крок, приймають лише те, що в репліці ([FinLesson]).
+/// «Записати витрату»: «+» → сума → категорія → «Додати». Рахунок один («Готівка») і стоїть сам. Форма приймає
+/// лише суму з репліки ([FinLesson]).
 List<GuideStep> _financeSteps() {
   final t = tr.guideFinance;
   return [
-    // рахунок
+    GuideStep.tap('fin-add', _t(t, 0), pic: LessonPic.scheming),
+    GuideStep.free(_t(t, 1), target: 'fin-sum', waitFor: 'fin-sum-done', form: 'fin-op-form',
+        pic: LessonPic.scheming),
+    GuideStep.tap('fin-op-cat', _t(t, 2), pic: LessonPic.smile),
+    GuideStep.free(_t(t, 3), target: 'fin-op-save', waitFor: 'fin-op-saved', form: 'fin-op-form',
+        pic: LessonPic.scheming),
+    GuideStep.look(_t(t, 4), target: 'fin-total', pic: LessonPic.professor),
+    GuideStep.look(_t(t, 5), target: 'fin-receipt', pic: LessonPic.laptop),
+    GuideStep.done(_t(t, 6), target: 'fin-segment', pic: LessonPic.smile),
+  ];
+}
+
+/// «Рахунки»: меню → «Рахунки» → «+» → «Картка» → 1000 → «Створити».
+List<GuideStep> _accountsSteps() {
+  final t = tr.guideAccounts;
+  return [
     GuideStep.tap('fin-menu', _t(t, 0), pic: LessonPic.scheming),
     GuideStep.tap('nav-fin-accounts', _t(t, 1), pic: LessonPic.scheming),
     GuideStep.tap('fin-acc-add', _t(t, 2), pic: LessonPic.professor),
@@ -105,39 +131,24 @@ List<GuideStep> _financeSteps() {
         pic: LessonPic.scheming),
     GuideStep.free(_t(t, 5), target: 'fin-acc-save', waitFor: 'fin-acc-card', form: 'fin-acc-form',
         pic: LessonPic.scheming),
-    // категорія
-    GuideStep.tap('fin-accounts-menu', _t(t, 6), pic: LessonPic.professor),
-    GuideStep.tap('nav-fin-categories', _t(t, 7), pic: LessonPic.scheming),
-    GuideStep.tap('fin-cat-add', _t(t, 8), pic: LessonPic.blueprint),
-    GuideStep.free(_t(t, 9), target: 'fin-cat-name', waitFor: 'fin-cat-name-done', form: 'fin-cat-form',
-        pic: LessonPic.smile),
-    GuideStep.free(_t(t, 10), target: 'fin-cat-save', waitFor: 'fin-cat-new', form: 'fin-cat-form',
-        pic: LessonPic.scheming),
-    // «Далі» - на головну фінансів (екран «Категорій» закривається сам)
-    GuideStep.look(_t(t, 11), target: 'fin-cat-new', pic: LessonPic.smile),
-    // дохід
-    GuideStep.tap('fin-add', _t(t, 12), pic: LessonPic.smile),
-    GuideStep.tap('fin-seg-income', _t(t, 13), pic: LessonPic.scheming),
-    ..._financeOp(t, 14),
-    // витрата
-    GuideStep.tap('fin-add', _t(t, 19), pic: LessonPic.scheming),
-    ..._financeOp(t, 20),
-    GuideStep.look(_t(t, 25), target: 'fin-receipt', pic: LessonPic.laptop),
-    // «Рахунки» відкриває сам екран фінансів
-    GuideStep.done(_t(t, 26), target: 'fin-acc-card', pic: LessonPic.professor),
+    GuideStep.done(_t(t, 6), target: 'fin-acc-card', pic: LessonPic.smile),
   ];
 }
 
-/// Нова операція (дохід чи витрата): сума → рахунок → «Картка» → категорія → «Додати»; тексти з [i].
-List<GuideStep> _financeOp(List<String> t, int i) => [
-      GuideStep.free(_t(t, i), target: 'fin-sum', waitFor: 'fin-sum-done', form: 'fin-op-form',
-          pic: LessonPic.scheming),
-      GuideStep.tap('fin-account', _t(t, i + 1), pic: LessonPic.scheming),
-      GuideStep.tap('fin-acc-pick', _t(t, i + 2), pic: LessonPic.scheming),
-      GuideStep.tap('fin-op-cat', _t(t, i + 3), pic: LessonPic.smile),
-      GuideStep.free(_t(t, i + 4), target: 'fin-op-save', waitFor: 'fin-op-saved', form: 'fin-op-form',
-          pic: LessonPic.scheming),
-    ];
+/// «Категорії»: меню → «Категорії» → «+» → «Вощина» → «Створити».
+List<GuideStep> _categoriesSteps() {
+  final t = tr.guideCategories;
+  return [
+    GuideStep.tap('fin-menu', _t(t, 0), pic: LessonPic.scheming),
+    GuideStep.tap('nav-fin-categories', _t(t, 1), pic: LessonPic.scheming),
+    GuideStep.tap('fin-cat-add', _t(t, 2), pic: LessonPic.blueprint),
+    GuideStep.free(_t(t, 3), target: 'fin-cat-name', waitFor: 'fin-cat-name-done', form: 'fin-cat-form',
+        pic: LessonPic.smile),
+    GuideStep.free(_t(t, 4), target: 'fin-cat-save', waitFor: 'fin-cat-new', form: 'fin-cat-form',
+        pic: LessonPic.scheming),
+    GuideStep.done(_t(t, 5), target: 'fin-cat-new', pic: LessonPic.smile),
+  ];
+}
 
 // ---------------------------------------------------------------------------
 // Мої пасіки
@@ -147,12 +158,10 @@ List<GuideStep> _apiariesSteps() {
   final t = tr.guideApiaries;
   return [
     GuideStep.look(_t(t, 0), target: 'apiaries-card-0', pic: LessonPic.smile),
-    GuideStep.look(_t(t, 1), target: 'apiaries-card-0', pic: LessonPic.smile),
-    GuideStep.look(_t(t, 2), target: 'apiaries-new', pic: LessonPic.blueprint),
-    GuideStep.look(_t(t, 3), target: 'apiaries-helper', pic: LessonPic.thinking),
-    // меню справжнє: відкрити; далі «Навчання» в ньому - урок пройдено
-    GuideStep.tap('apiaries-menu', _t(t, 4), pic: LessonPic.professor),
-    GuideStep.done(_t(t, 5), target: 'nav-tutorial', pic: LessonPic.smile, tapToFinish: true),
+    GuideStep.look(_t(t, 1), target: 'apiaries-card-0', pic: LessonPic.blueprint),
+    GuideStep.look(_t(t, 2), target: 'apiaries-helper', pic: LessonPic.thinking),
+    GuideStep.look(_t(t, 3), target: 'apiaries-new', pic: LessonPic.smile),
+    GuideStep.done(_t(t, 4), target: 'apiaries-menu', pic: LessonPic.professor),
   ];
 }
 
@@ -179,28 +188,18 @@ List<GuideStep> _assistantSteps() {
 List<GuideStep> _settingsSteps() {
   final t = tr.guideSettings;
   return [
-    // урок починається в «Моїх пасіках»: меню справжнє - відкрити, «Налаштування», «Загальне»
+    // «Сповіщення»: з «Моїх пасік» через справжнє меню - «Налаштування», «Загальне»
     GuideStep.tap('apiaries-menu', _t(t, 0), pic: LessonPic.templates),
     GuideStep.tap('nav-settings-row', _t(t, 1), pic: LessonPic.templates),
     GuideStep.tap('nav-set-look', _t(t, 2), pic: LessonPic.templates),
-    GuideStep.look(_t(t, 3), target: 'settings-language', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 4), target: 'settings-start-screen', pic: LessonPic.templates),
-    // сповіщення типово вимкнені: торкнись, увімкни й налаштуй (час і дні), «Зберегти»
-    // крок іде далі, лише коли екран «Сповіщення» справді відкрито (дотик повз плитку,
-    // у її полях, нічого не відкриває й не пропускає кроків)
-    GuideStep.free(_t(t, 5), waitFor: 'notif-enabled', target: 'settings-notifications', pic: LessonPic.templates),
-    GuideStep.tap('notif-enabled', _t(t, 6), pic: LessonPic.templates),
-    // час - кожне нагадування окремим кроком (лише розповідь)
-    GuideStep.look(_t(t, 7), target: 'notif-morning-row', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 8), target: 'notif-repeat-row', pic: LessonPic.templates),
-    // дні - лише розповідь (без вибору), далі - календар, де видно ці дні
-    GuideStep.look(_t(t, 9), target: 'notif-days', pic: LessonPic.templates),
-    GuideStep.look(_t(t, 10), target: 'notif-cal', pic: LessonPic.templates),
-    // той самий календар в ободку - екран не стрибає, міняється лише репліка
-    GuideStep.look(_t(t, 11), target: 'notif-cal', pic: LessonPic.templates),
-    GuideStep.free(_t(t, 12),
+    // крок іде далі, лише коли екран «Сповіщення» справді відкрито (дотик повз плитку нічого не пропускає)
+    GuideStep.free(_t(t, 3), waitFor: 'notif-enabled', target: 'settings-notifications', pic: LessonPic.templates),
+    GuideStep.tap('notif-enabled', _t(t, 4), pic: LessonPic.templates),
+    GuideStep.look(_t(t, 5), target: 'notif-morning-row', pic: LessonPic.templates),
+    GuideStep.look(_t(t, 6), target: 'notif-days', pic: LessonPic.templates),
+    GuideStep.free(_t(t, 7),
         waitFor: 'settings-notifications', form: 'notif-save', target: 'notif-save', pic: LessonPic.templates),
-    GuideStep.done(_t(t, 13), pic: LessonPic.templates),
+    GuideStep.done(_t(t, 8), pic: LessonPic.templates),
   ];
 }
 
@@ -229,10 +228,9 @@ List<GuideStep> _statsSteps() {
     GuideStep.look(_t(t, 4), target: 'stat-gauge', pic: LessonPic.professor),
     GuideStep.tap('stat-expense', _t(t, 5), pic: LessonPic.scheming),
     GuideStep.tap('stat-top', _t(t, 6), pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 7), target: 'stat-chart', pic: LessonPic.surprised),
-    GuideStep.tap('stat-top-again', _t(t, 8), pic: LessonPic.scheming),
-    GuideStep.look(_t(t, 9), target: 'stat-ops', pic: LessonPic.professor),
-    GuideStep.done(_t(t, 10), pic: LessonPic.smile),
+    GuideStep.tap('stat-top-again', _t(t, 7), pic: LessonPic.surprised),
+    GuideStep.look(_t(t, 8), target: 'stat-ops', pic: LessonPic.professor),
+    GuideStep.done(_t(t, 9), pic: LessonPic.smile),
   ];
 }
 
@@ -261,18 +259,17 @@ Future<void> _seedStats(Repository repo) async {
   await op(kFinExpense, meds, 2100, day(0, 10));
 }
 
-/// Чисті фінанси: «Готівка» й готові категорії. Витрат - чотири (без останньої): створена в уроці
-/// стає п'ятою, і її видно на екрані операції одразу, а не за «Більше».
-Future<void> _seedFinance(Repository repo) async {
+/// Чисті фінанси: «Готівка» й готові категорії. Витрат - чотири, щоб категорію уроку було видно на екрані
+/// операції одразу, а не за «Більше». [category] - «Вощина» вже є (урок «Записати витрату»).
+Future<void> _seedFinance(Repository repo, {bool category = false}) async {
   FinLesson.reset();
   await repo.defaultFinAccountId();
   final exp = await repo.listFinCategories(kind: kFinExpense);
   for (final c in exp.skip(4)) {
     await repo.deleteFinCategory(c.id);
   }
-  final inc = await repo.listFinCategories(kind: kFinIncome);
   // готові категорії названі українською: в англійському уроці - так, як у репліці
-  if (inc.isNotEmpty) await repo.updateFinCategory(inc.first.id, name: tr.lessonFinIncome);
+  if (category) await repo.updateFinCategory(exp[2].id, name: tr.lessonFinCategory);
 }
 
 // ---------------------------------------------------------------------------
@@ -292,7 +289,7 @@ List<GuidedLesson> get kGuidedLessons => [
       ),
       GuidedLesson(
         id: 'stock',
-        title: () => tr.stock,
+        title: () => tr.lessonStock,
         image: 'assets/guide/beekeeper_laptop.webp',
         steps: _stockSteps,
         start: (repo) async {
@@ -301,10 +298,50 @@ List<GuidedLesson> get kGuidedLessons => [
         },
       ),
       GuidedLesson(
+        id: 'stock_item',
+        title: () => tr.lessonStockNew,
+        image: 'assets/guide/beekeeper_blueprint.webp',
+        steps: _stockItemSteps,
+        start: (repo) async {
+          await _seedStock(repo);
+          return StockScreen(repo: repo);
+        },
+      ),
+      GuidedLesson(
+        id: 'inventory',
+        title: () => tr.stocktake,
+        image: 'assets/guide/beekeeper_thinking.webp',
+        steps: _inventorySteps,
+        start: (repo) async {
+          await _seedStock(repo);
+          return StockScreen(repo: repo);
+        },
+      ),
+      GuidedLesson(
         id: 'finance',
-        title: () => tr.finances,
+        title: () => tr.lessonExpense,
         image: 'assets/guide/beekeeper_scheming.webp',
         steps: _financeSteps,
+        start: (repo) async {
+          await _seedFinance(repo, category: true);
+          return FinanceScreen(repo: repo);
+        },
+      ),
+      GuidedLesson(
+        id: 'accounts',
+        title: () => tr.finAccounts,
+        image: 'assets/guide/beekeeper_professor.webp',
+        steps: _accountsSteps,
+        start: (repo) async {
+          await _seedFinance(repo);
+          return FinanceScreen(repo: repo);
+        },
+      ),
+      GuidedLesson(
+        id: 'categories',
+        title: () => tr.finCategories,
+        image: 'assets/guide/beekeeper_blueprint.webp',
+        steps: _categoriesSteps,
         start: (repo) async {
           await _seedFinance(repo);
           return FinanceScreen(repo: repo);
@@ -322,7 +359,7 @@ List<GuidedLesson> get kGuidedLessons => [
       ),
       GuidedLesson(
         id: 'qr',
-        title: () => tr.qrCode,
+        title: () => tr.lessonQr,
         image: 'assets/guide/beekeeper_professor.webp',
         steps: _qrSteps,
         start: (repo) async {
@@ -343,7 +380,7 @@ List<GuidedLesson> get kGuidedLessons => [
       ),
       GuidedLesson(
         id: 'settings',
-        title: () => tr.settingsTitle,
+        title: () => tr.notifTitle,
         image: 'assets/guide/beekeeper_templates.webp',
         steps: _settingsSteps,
         // з «Моїх пасік»: до налаштувань - через меню, як поза уроком
