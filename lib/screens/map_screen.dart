@@ -1270,7 +1270,9 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           child: HoneyRing(
             on: gate != null && widget.tutorial && pending == null && !_lessonPlaced,
             radius: 16,
-            child: Material(
+            // на всю свою третину й на висоту найвищої плитки (ободок свого місця не розтягує)
+            child: SizedBox.expand(
+                child: Material(
               key: gate,
               color: AppColors.card,
               shape: RoundedRectangleBorder(
@@ -1297,7 +1299,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   ),
                 ),
               ),
-            ),
+            )),
           ),
         );
     return Material(

@@ -3017,4 +3017,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get apiaryOwnerSets => 'How often to go round this apiary is up to its owner.';
+
+  @override
+  List<String> get queenMarksShown => const ['Present, no mark', 'White', 'Yellow', 'Red', 'Green', 'Blue'];
 }

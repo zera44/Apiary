@@ -3016,4 +3016,7 @@ class AppStringsUk extends AppStrings {
 
   @override
   String get apiaryOwnerSets => 'Як часто обходити цю пасіку, вирішує її власник.';
+
+  @override
+  List<String> get queenMarksShown => const ['Є, без мітки', 'Біла', 'Жовта', 'Червона', 'Зелена', 'Синя'];
 }

@@ -16,6 +16,7 @@ import 'package:apiary/screens/voice_round_screen.dart';
 import 'package:apiary/screens/whats_new_screen.dart';
 import 'package:apiary/services/sharing.dart';
 import 'package:apiary/tutorial/guided.dart';
+import 'package:apiary/ui/characteristics_panel.dart';
 import 'package:apiary/ui/grid_view.dart';
 import 'package:apiary/ui/menu_pill.dart';
 import 'package:apiary/ui/mode_toggle.dart';
@@ -222,6 +223,8 @@ void main() {
     await tester.tapAt(box.localToGlobal(grid.cellRect(0, 0).center));
     await settle(8);
     await snap('07_vulyk');
+    await tester.scrollUntilVisible(find.text('Що записувати'), 120,
+        scrollable: find.descendant(of: find.byType(CharacteristicsPanel), matching: find.byType(Scrollable)).last);
     await tap(find.text('Що записувати'));
     await snap('08_shcho_zapysuvaty');
     await back();
